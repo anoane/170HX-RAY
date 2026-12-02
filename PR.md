@@ -1,3 +1,5 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Contribution and release gates
 
 Changes to XRAY are reviewed as evidence tooling for irreversible hardware, not
@@ -53,8 +55,17 @@ runtime available to CI/release engineering. The minimum matrix is CPython 3.9
 and the current 3.15; include 3.14 when available.
 
 ```sh
+python3 -m pip install -r requirements-crypto.txt
 python3 -m compileall -q .
 python3 -m unittest discover -s tests -p 'test_*.py' -v
+python3 -m unittest -v \
+  tests.test_console_compat tests.test_native_plan_auth \
+  tests.test_native_plan_v2 tests.test_sealed_capsule \
+  tests.test_sealed_capsule_v2 tests.test_glitch_bench \
+  tests.test_glitch_adapters tests.test_storage_planes \
+  tests.test_feature_stages tests.test_feature_frontend \
+  tests.test_epoch_routes tests.test_epoch_validation \
+  tests.test_operational_ux
 python3 tools/update_unlock_plan_contract.py --check
 python3 170HX-XRAY.py self-test --output /tmp/xray-self-test-new.json
 python3 170HX-XRAY.py registry-audit \
@@ -92,17 +103,22 @@ is a recorded waiver, not a silent pass.
 ruff check --select E9,F 170HX-XRAY.py otp_vfi_append.py diagnostics tools
 pylint --errors-only --jobs=1 \
   170HX-XRAY.py otp_vfi_append.py diagnostics/*.py tools/*.py
-black --check .
-mypy --strict 170HX-XRAY.py diagnostics tools
-bandit -r 170HX-XRAY.py diagnostics tools
-semgrep scan --config p/python --config p/c --metrics=off \
-  170HX-XRAY.py otp_vfi_append.py diagnostics tools kernel
-pip-audit
+mypy --check-untyped-defs xray_*.py
+bandit -r 170HX-XRAY.py xray_*.py diagnostics tools
+semgrep scan --no-git-ignore --timeout=120 \
+  --config p/python --config p/c --metrics=off \
+  170HX-XRAY.py otp_vfi_append.py xray_*.py diagnostics tools kernel tests
+pip-audit -r requirements-crypto.txt
 ```
 
 Repository style is the controlling format where an automatic formatter would
-produce a broad unrelated rewrite. Resolve or document each warning; never hide
-a hardware-safety finding behind a global ignore.
+produce a broad unrelated rewrite. `black --check` and full `mypy --strict`
+remain advisory debt gates until the legacy corpus is formatted/annotated in a
+separately reviewed change; do not claim that either passes. Semgrep timeouts
+and triaged false positives must be reported explicitly rather than counted as
+a clean run. Resolve or document each warning; never hide a hardware-safety
+finding behind a global ignore. Linux-macro partial parsing must be cross-checked
+against the mandatory GCC and Clang Kbuild gates.
 
 ## Kernel and C/CUDA gates
 
@@ -116,7 +132,18 @@ make -C kernel -f Makefile.therm clean
 make -C kernel -f Makefile.therm
 make -C kernel -f Makefile.therm abi-test
 make -C kernel -f Makefile.otp-spec test
+make -C kernel otp-abi-test
+make -C kernel otp-model-test
+make -C kernel otp-kunit-objects
+make -C kernel otp-contract
 ```
+
+The optional OTP contract target is hardware-inert and must advertise no
+execution capability. Its first-party module/policy/model/UAPI sources are
+dual-licensed `GPL-2.0-only OR AGPL-3.0-or-later`, and the loadable module uses
+the kernel-compatible GPL option. A successful build or contract-only load
+does not waive the missing trust parser, PCI owner, journal, electrical or
+physical-validation gates.
 
 When installed:
 
@@ -207,11 +234,10 @@ Before merge/release:
 4. generate a fresh complete report with explicit skips;
 5. regenerate `SHA256SUMS` and `RELEASE_HASHES.md`, then verify every listed
    file;
-6. verify both a non-recursive clone's fail-closed behavior and a clean
-   `git clone --recurse-submodules` checkout;
-7. verify `.gitmodules`, the ArchBench JSON lock, its 104-entry mode/SHA-256
-   manifest, the origin URL and the mode-`160000` gitlink all bind the exact
-   reviewed submodule commit/tree;
+6. verify the initialized ArchBench submodule against its 104-entry
+   mode/SHA-256 manifest and repeat the public edition from a recursive clone;
+7. verify the public `.gitmodules`, JSON lock, origin URL, commit/tree and
+   mode-`160000` gitlink bind that same reviewed ArchBench content;
 8. tag/commit the exact tested tree; and
 9. publish only after the commit, report and hashes agree.
 

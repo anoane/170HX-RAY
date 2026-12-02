@@ -1,3 +1,5 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Why 170HX-XRAY exists
 
 170HX-XRAY is not a renamed copy of one public unlock utility. It combines
@@ -11,11 +13,41 @@ equivalent or stricter way to represent and verify the useful behavior. It does
 not mean that every proposed fuse semantic is proven, or that an XRAY candidate
 plan is permission to program OTP.
 
-## Pinned upstream reconciliation (2026-11-27 through 2026-11-28)
+## Controlling current reconciliation (2026-12-02)
+
+The detailed current audit is
+[UPSTREAM_RECONCILIATION_2026-12-02.md](UPSTREAM_RECONCILIATION_2026-12-02.md).
+It supersedes older revision-ledger conclusions where upstream changed; older
+sections below remain dated comparison evidence.
+
+| Project | Current audited revision | Current result and decisive boundary |
+|---|---|---|
+| `cmp170hx-ffcalc` | `2a438ba1a09ea310453a2f92233aabcc57a1c7e8` (2026-12-01) | 173/173 upstream tests pass. Hard-row/RIR/rate/media work is useful, but fixed boundaries, missing-block-to-zero, unsafe media default, unproved whole-word identity/PCIe targets and a generic userspace executor remain rejected. |
+| `pico-ga100vfi` | `f342d996c02b63a09430febb7a725c271ef13591` (2026-12-01) | The delta is documentation/funding only; no firmware, protocol, waveform or strategy change. |
+| `pico-ga100vfi-console` | `2a07acca721723a2a29f0f014e54d250db41a9ee` (2026-12-02) | Adds useful typed planning, IFF parsing and waveform UX, but the web planner materially drifts from the typed Python planner; fixed/timeout-as-absence paths, generic direct writes, cleanup after uncertainty and userspace ownership remain. Public HEAD also deleted the tests/evidence its claims cite. |
+| JRex286 gist | `0db3baa71954009c4e2269544b6b74a67f1fa08e` (2026-05-31) | No new revision; observational register evidence only. |
+| `scrameta/cmpunlocker_fused` | `8d28f2f88abd8a8c1f8a83958a314b709c5e05ad` (2026-12-02) | Useful volatile SW-IFF/driver continuation and test ideas, but no signed plan or OTP executor. SM arithmetic omits PES closure and master ECC “working” claims are reporting spoof, not correction evidence. |
+
+XRAY now independently parses GA100DMP v1/v2 and signed GA100PLN v2,
+verifies frame hashes, IDV2, complete BASE/POST, ordered monotonic STEP replay,
+masked COND consistency, typed RCHK adjacency and optional Ed25519 signatures.
+The parser always emits `correct=false`, `authorized=false` and
+`execution_eligible=false` regardless of signature validity.
+
+XRAY also distinguishes exact compatibility from projections. Its typed IR
+uses B0/B1/B2/B3/B4/P levels, preserves unknown members and timeout rows, and
+replays current ffcalc, CMPGlitch, ga100-ff-tools and Danylo record formats
+against an exact baseline. A complete expected 512-row post image is mandatory
+before B4 is claimed. The directory-level Danylo verifier independently passes
+the three retained before/immediate-post/post-cold bundles. These improvements
+do not imply that every producer policy is correct; producer-validator and
+cross-tool intended-target tests remain acceptance gates.
+
+## Historical pinned reconciliation (2026-11-27 through 2026-11-28)
 
 The comparisons below are bound to exact commits. A project date or a passing
 offline suite does not promote an electrically irreversible recipe by itself.
-The detailed disposition of every material delta is recorded in
+The historical disposition of every material delta is recorded in
 [UPSTREAM_RECONCILIATION_2026-11-27.md](UPSTREAM_RECONCILIATION_2026-11-27.md).
 
 | Project | Audited commit | Commit date | Scope of the current delta |
@@ -68,15 +100,16 @@ The important conclusion is not that the public tool is “bad.” Its constrain
 planner and benchmark are valuable. The contradictions and retained coverage
 gaps above explain why XRAY does not import its behavior blindly.
 
-## Fuse-by-fuse coverage audit
+## Historical fuse-by-fuse coverage audit
 
-The second public baseline in this table is `cmp170hx-ffcalc` revision
+The second public baseline in this historical table is `cmp170hx-ffcalc` revision
 `e28e03a40ade83079f518df7416072daea047bf9` (2026-11-27). It retains the
 SYS_PIPE/media and identity options from the earlier snapshot and adds a much
 broader read-only status map, stricter write-window observations and an
 explicitly hardware-untested SW-IFF path. The `ga100-ff-tools` baseline remains revision
 `594e83ddd336469aea303d466d0c1d2a1edb2d05` (2026-11-20). Dates matter, but a
-newer claim still needs an exact-card proof. “Eligible” below means only that
+newer claim still needs an exact-card proof. The 2026-12-02 reconciliation is
+controlling for changed code. “Eligible” below means only that
 XRAY's independent compiler/runtime policy can review a sealed candidate;
 every candidate is still `executable=false` and externally gated.
 
@@ -96,8 +129,8 @@ every candidate is still `executable=false` and externally gated.
 | `PCIE_MAGIC_BITS_D_GEN4_SPEED_DISABLE` | Raw block-47 recipe changes co-resident bits | Maps block 47 bit 3/direct bit 25 but also offers an unproved whole-word target | 97%; isolated bit only is eligible; all whole-word MAGIC_D policies remain offline |
 | `OPT_PCIE_BOOT_GEN23_DISABLE` | Raw block-49 recipe clears the field | Mapped bit | 96%; isolated block-49 bit 6 is eligible |
 | `OPT_PCIE_BOOT_GEN3_DISABLE` | Raw block-49 recipe clears the field | Mapped bit | 96%; isolated block-49 bit 7 is eligible |
-| `FEATURE_OVERRIDE_SM_SPEED_SELECT` | Absent; IFF is rejected by its replay | Absent | SS0 IFF review only: target/value 85%, portable placement 0%, non-executable |
-| `FEATURE_OVERRIDE_SM_SPEED_SELECT_1` | Absent; IFF is rejected by its replay | Absent | SS1/IMLA4 IFF review only: target/value 85%, portable placement 0%, row 487 quarantined |
+| `FEATURE_OVERRIDE_SM_SPEED_SELECT` | Absent; IFF is rejected by its replay | Absent | SS0 IFF review only: words/conditioned placement ~95%, universal placement 0%, non-executable |
+| `FEATURE_OVERRIDE_SM_SPEED_SELECT_1` | Absent; IFF is rejected by its replay | Absent | SS1/IMLA4 IFF review only: words/conditioned placement ~95%, universal placement 0%; row 487 is conditional, not a universal FF endpoint |
 | `OPT_TPC_GPC0_DISABLE` | Per-card defect target | Mapped floorsweep target | 93%; fixed-point GPC0 closure; manifest-eligible |
 | `OPT_TPC_GPC1_DISABLE` | Per-card defect target | Mapped floorsweep target | 93%; fixed-point GPC1 closure; manifest-eligible |
 | `OPT_TPC_GPC2_DISABLE` | Per-card defect target | Mapped floorsweep target | 93%; fixed-point GPC2 closure; manifest-eligible |

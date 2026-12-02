@@ -776,9 +776,9 @@ PROFILE_SPECS = [
             "reported_words": ["0x082381fd", "0x88888888"],
             "reported_rows": [484, 485],
             "meaning": "IMLA0-3/FMLA/FFMA/DP throttle override",
-            "coordinate_certainty_percent": 85,
+            "coordinate_certainty_percent": 95,
             "portable_placement_certainty_percent": 0,
-            "blocker": "IFF placement depends on the measured boundary and record grammar; no executable IFF allocator exists",
+            "blocker": "conditioned use requires blank rows 484-487, live IFF start 488, a valid complete suffix and exact collision/replay checks; universal placement remains 0% and execution is unqualified",
         }],
     ),
     review_only_profile(
@@ -792,9 +792,9 @@ PROFILE_SPECS = [
             "reported_words": ["0x0823823d", "0x00000008"],
             "reported_rows": [486, 487],
             "meaning": "IMLA4 throttle override; not the FP64 selector",
-            "coordinate_certainty_percent": 85,
+            "coordinate_certainty_percent": 95,
             "portable_placement_certainty_percent": 0,
-            "blocker": "row 487 is quarantined and no executable IFF allocator or portable value proof exists",
+            "blocker": "row 487 is usable only under the same exact blank-row/live-start/suffix/collision conditions; universal placement remains 0% and execution is unqualified",
         }],
     ),
     review_only_profile(
@@ -868,10 +868,8 @@ PROFILE_SPECS = [
         "review-reconfig-last-sm-ff",
         "Inventory the reported per-specimen RECONFIG FF record for the last SMs without treating its GPC pair or word as portable.",
         [{
-            "feature": "TPC RECONFIG / last SMs",
-            "plane": "FF",
-            "reported_chain": 1,
-            "reported_block": 26,
+            "feature": "TPC RECONFIG / last SMs", "plane": "FF",
+            "reported_chain": 1, "reported_block": 26,
             "reported_word": "0x00000681",
             "reported_effect": "one Allspark specimen cleared its GPC3/GPC4 RECONFIG pair and gained four SMs",
             "source_revision": "darkmaniac7-cmp170hx-8gb-vfi-tools@f422f80:docs/FUSES.md:150-153,280",
@@ -884,8 +882,7 @@ PROFILE_SPECS = [
         "review-speed-select-ff",
         "Inventory the reported FF speed-select records without turning specimen words into a portable throttle-unlock recipe.",
         [{
-            "feature": "scalar FP/integer speed selectors",
-            "plane": "FF",
+            "feature": "scalar FP/integer speed selectors", "plane": "FF",
             "reported_records": [
                 {"chain": 2, "block": 78, "word": "0x00001382"},
                 {"chain": 2, "block": 79, "word": "0x2e0013c2"},
@@ -901,11 +898,8 @@ PROFILE_SPECS = [
         "review-row-remapper-conventional",
         "Inventory the proposed conventional row-remapper enable pair without claiming an ECC or repair recipe.",
         [{
-            "feature": "row remapper",
-            "plane": "conventional-primary-redundant",
-            "rows": [48, 49],
-            "bit": 5,
-            "reported_name": "OPT_ROW_REMAPPER_EN",
+            "feature": "row remapper", "plane": "conventional-primary-redundant",
+            "rows": [48, 49], "bit": 5, "reported_name": "OPT_ROW_REMAPPER_EN",
             "source_revision": "darkmaniac7-cmp170hx-8gb-vfi-tools@f422f80:docs/FUSES.md:324",
             "coordinate_certainty_percent": 60,
             "feature_sufficiency_certainty_percent": 20,
@@ -916,11 +910,8 @@ PROFILE_SPECS = [
         "review-vgx-conventional",
         "Inventory the proposed conventional VGX/vGPU enable pair without claiming license or firmware enablement.",
         [{
-            "feature": "VGX/vGPU",
-            "plane": "conventional-primary-redundant",
-            "rows": [22, 23],
-            "bit": 19,
-            "reported_name": "OPT_VGX_EN",
+            "feature": "VGX/vGPU", "plane": "conventional-primary-redundant",
+            "rows": [22, 23], "bit": 19, "reported_name": "OPT_VGX_EN",
             "source_revision": "darkmaniac7-cmp170hx-8gb-vfi-tools@f422f80:docs/FUSES.md:325",
             "coordinate_certainty_percent": 60,
             "feature_sufficiency_certainty_percent": 10,
@@ -931,11 +922,8 @@ PROFILE_SPECS = [
         "review-opengl-conventional",
         "Inventory the proposed conventional OpenGL enable pair without claiming a complete graphics enablement path.",
         [{
-            "feature": "OpenGL enable",
-            "plane": "conventional-primary-redundant",
-            "rows": [6, 7],
-            "bit": 18,
-            "reported_name": "OPT_OPENGL_EN",
+            "feature": "OpenGL enable", "plane": "conventional-primary-redundant",
+            "rows": [6, 7], "bit": 18, "reported_name": "OPT_OPENGL_EN",
             "source_revision": "darkmaniac7-cmp170hx-8gb-vfi-tools@f422f80:docs/FUSES.md:326",
             "coordinate_certainty_percent": 60,
             "feature_sufficiency_certainty_percent": 10,
@@ -947,9 +935,7 @@ PROFILE_SPECS = [
         "Inventory the proposed TTU/poison conventional pair without equating one fuse with a safe poison-policy change.",
         [{
             "feature": "TTU / poison feature readout",
-            "plane": "conventional-primary-redundant",
-            "rows": [2, 3],
-            "bit": 21,
+            "plane": "conventional-primary-redundant", "rows": [2, 3], "bit": 21,
             "reported_effect": "FEATURE_READOUT bit 9 clear",
             "source_revision": "darkmaniac7-cmp170hx-8gb-vfi-tools@f422f80:docs/FUSES.md:328",
             "coordinate_certainty_percent": 55,
@@ -1002,18 +988,22 @@ def load_bundled_public_lineage(package_root):
     if not path.is_file():
         raise PlanFailure("missing public-source lineage %s" % path)
     document = load_json_file(path, normalize_legacy=False)
-    if (document.get("schema") != "170hx-xray-public-source-lineage-v1" or
-            document.get("execution_authorized") is not False or
-            document.get("raw_sources_redistributed") is not False):
+    if (
+        document.get("schema") != "170hx-xray-public-source-lineage-v1"
+        or document.get("execution_authorized") is not False
+        or document.get("raw_sources_redistributed") is not False
+    ):
         raise PlanFailure("public-source lineage policy mismatch")
     sources = document.get("sources")
     if not isinstance(sources, dict) or set(sources) != set(PUBLIC_SOURCE_METADATA):
         raise PlanFailure("public-source lineage inventory mismatch")
     for name, metadata in PUBLIC_SOURCE_METADATA.items():
         source = sources.get(name)
-        if (not isinstance(source, dict) or
-                source.get("source_sha256") != metadata["expected_sha256"] or
-                source.get("raw_source_redistributed") is not False):
+        if (
+            not isinstance(source, dict)
+            or source.get("source_sha256") != metadata["expected_sha256"]
+            or source.get("raw_source_redistributed") is not False
+        ):
             raise PlanFailure("public-source lineage mismatch for %s" % name)
     return path, document
 
@@ -1168,7 +1158,19 @@ def validate_catalog_alignment(xray):
             "certainty_reason": remote.get("certainty_reason"),
             "source_class": remote.get("source_class"),
             "xray_planning_allowed": remote.get("planning_allowed"),
+            "xray_catalog_planning_authority": remote.get(
+                "catalog_planning_authority"
+            ),
+            "planning_allowed_semantics": remote.get(
+                "planning_allowed_semantics"
+            ),
         }
+        if (
+            remote.get("planning_allowed") is not False
+            or remote.get("catalog_planning_authority") is not False
+            or not isinstance(remote.get("planning_allowed_semantics"), str)
+        ):
+            errors.append("%s catalog planning authority is ambiguous" % name)
     remote_pcie = {
         item["name"]: item for item in xray.LOGICAL_FIELD_CATALOG
         if item["name"] in (
@@ -2854,7 +2856,31 @@ def build_profile(xray, profile, baseline_rows, baseline_state, live_card,
         "stages": profile["stages"],
         "field_targets": field_targets,
         "pcie_bit_targets": [
-            {"field": name, "target": 0, **PCIE_BIT_SPECS[name]}
+            {
+                "field": name,
+                "current": (
+                    baseline_state.get(
+                        (PCIE_BIT_SPECS[name]["chain"], PCIE_BIT_SPECS[name]["block"]),
+                        0,
+                    ) >> PCIE_BIT_SPECS[name]["bit_in_block"]
+                ) & 1,
+                "target": 0,
+                "final": (
+                    final_state.get(
+                        (PCIE_BIT_SPECS[name]["chain"], PCIE_BIT_SPECS[name]["block"]),
+                        0,
+                    ) >> PCIE_BIT_SPECS[name]["bit_in_block"]
+                ) & 1,
+                "target_reached": (
+                    (
+                        final_state.get(
+                            (PCIE_BIT_SPECS[name]["chain"], PCIE_BIT_SPECS[name]["block"]),
+                            0,
+                        ) >> PCIE_BIT_SPECS[name]["bit_in_block"]
+                    ) & 1
+                ) == 0,
+                **PCIE_BIT_SPECS[name],
+            }
             for name in sorted(target_bits)
         ],
         "operations": operations,
@@ -3544,8 +3570,8 @@ def unsupported_targets():
             "target": "SS0 IFF override",
             "plan_state": "first-class-review-only",
             "planner_profile": "review-ss0-iff",
-            "reason": "reported IFF words and target register are retained, but row placement and portable values are not established",
-            "coordinate_certainty_percent": 85,
+            "reason": "the words and one conditioned placement are strongly corroborated, but universal row placement is not established",
+            "coordinate_certainty_percent": 95,
             "portable_placement_certainty_percent": 0,
             "required_checks": [
                 "recover a portable IFF allocator and exact record grammar",
@@ -3556,8 +3582,8 @@ def unsupported_targets():
             "target": "SS1 IFF override",
             "plan_state": "first-class-review-only",
             "planner_profile": "review-ss1-iff",
-            "reason": "the reported target is IMLA4, not FP64; row 487 is quarantined and placement is not portable",
-            "coordinate_certainty_percent": 85,
+            "reason": "the reported target is IMLA4, not FP64; the words and conditioned placement are strongly corroborated, but placement is not universal",
+            "coordinate_certainty_percent": 95,
             "portable_placement_certainty_percent": 0,
             "required_checks": [
                 "recover a portable IFF allocator and exact record grammar",
@@ -3615,6 +3641,11 @@ def build_report(root, physical_dir, live_path, xray_path, selected_profile_ids=
     xray_version = getattr(xray, "TOOL_VERSION", None)
     if not isinstance(xray_version, str) or not xray_version:
         raise PlanFailure("selected XRAY decoder lacks a non-empty TOOL_VERSION")
+    package_root = Path(__file__).resolve().parent.parent
+    feature_frontend_path = package_root / "xray_feature_frontend.py"
+    feature_frontend = load_python_module(
+        feature_frontend_path, "xray_candidate_feature_frontend"
+    )
     field_evidence = validate_catalog_alignment(xray)
     profile_by_id = {item["id"]: item for item in PROFILE_SPECS}
     if selected_profile_ids:
@@ -3640,7 +3671,6 @@ def build_report(root, physical_dir, live_path, xray_path, selected_profile_ids=
         item["public_source"] for item in profile_specs
         if item.get("public_source")
     })
-    package_root = Path(__file__).resolve().parent.parent
     bundled_lineage = None
     for name in required_public_sources:
         relative = PUBLIC_SOURCE_PATHS[name]
@@ -3655,8 +3685,7 @@ def build_report(root, physical_dir, live_path, xray_path, selected_profile_ids=
             if actual_public_sha256 != expected_public_sha256:
                 raise PlanFailure(
                     "public source hash mismatch for %s: expected %s, got %s"
-                    % (reported_path, expected_public_sha256,
-                       actual_public_sha256)
+                    % (reported_path, expected_public_sha256, actual_public_sha256)
                 )
             public_hashes[name] = {
                 "path": reported_path,
@@ -3752,6 +3781,14 @@ def build_report(root, physical_dir, live_path, xray_path, selected_profile_ids=
                           gib_per_subpartition=gib_per_subpartition)
         for physical in physical_cards
     ]
+    for card in card_reports:
+        observed_at = card["physical_capture"].get("generated_utc")
+        if not isinstance(observed_at, str) or not observed_at:
+            raise PlanFailure("candidate card lacks a timestamp for feature evidence")
+        try:
+            feature_frontend.attach_candidate_card_summaries(card, observed_at)
+        except feature_frontend.FeatureFrontendError as exc:
+            raise PlanFailure("feature-stage integration failed: %s" % exc) from exc
     if public_hashes:
         public_audit_binding = validate_public_faithful_audit(root, public_hashes)
     else:
@@ -3844,6 +3881,16 @@ def build_report(root, physical_dir, live_path, xray_path, selected_profile_ids=
             "planning_override_of_xray_planning_allowed_false": (
                 "explicit research artifact only; every output remains non-executable"
             ),
+        },
+        "feature_evidence_contract": {
+            "schema": feature_frontend.SCHEMA,
+            "frontend_path": path_for_report(root, feature_frontend_path),
+            "frontend_sha256": sha256_file(feature_frontend_path),
+            "feature_count": len(feature_frontend.STAGES.FEATURE_CATALOG),
+            "profile_names_create_evidence": False,
+            "unknown_coordinates_remain_review_only": True,
+            "execution_authority": False,
+            "physical_validation_authority": False,
         },
         "shared_ff_iff_bounds_model": {
             "S": FUSELESS_START,

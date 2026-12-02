@@ -1,0 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Reproducible optional dependency for native-plan Ed25519 verification.
+cryptography==50.0.2

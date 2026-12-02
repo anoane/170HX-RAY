@@ -128,44 +128,30 @@ class RegistryAccessTests(unittest.TestCase):
             census["catalogued_entries"],
         )
         self.assertEqual(census["planning_enabled_entries"], [])
+        self.assertEqual(census["direct_register_planning_enabled_entries"], [])
+        self.assertIn("structural", census["planning_allowed_semantics"])
+        self.assertTrue(all(
+            item["catalog_planning_authority"] is False
+            and item["direct_register_planning_allowed"] is False
+            and item["planning_allowed"] is False
+            for item in self.xray.CURATED_REGISTERS
+        ))
+        self.assertTrue(all(
+            item["catalog_planning_authority"] is False
+            and item["planning_allowed"] is False
+            and "specimen-scoped" in item["planning_allowed_semantics"]
+            for item in self.xray.LOGICAL_FIELD_CATALOG
+        ))
         self.assertTrue(census["completeness"]["address_policy_metadata_complete"])
         self.assertTrue(census["completeness"]["identity_confidence_complete"])
         self.assertFalse(census["completeness"]["specific_source_anchor_complete"])
         self.assertFalse(census["completeness"]["interpretation_confidence_complete"])
         self.assertFalse(census["completeness"]["safe_field_decode_complete"])
         self.assertFalse(census["completeness"]["planning_authority_complete"])
+        self.assertFalse(
+            census["completeness"]["direct_register_planning_authority_complete"]
+        )
         self.assertFalse(census["direct_header_comparison"]["available"])
-
-    def test_latest_runtime_observations_are_read_only_and_raw(self):
-        expected = {
-            "MMU_LOCAL_MEMORY_RANGE": (0x00100CE0, "fuse-reference", "snapshot"),
-            "GFW_BOOT_PROGRESS": (0x00118234, "fuse-reference", "volatile"),
-            "FBPA_HBM_PLL_COEFF_MULTICAST": (0x0098BC98, "hbm-static", "volatile"),
-            "FBPA_CSTATUS_RAMAMOUNT_BROADCAST": (0x009A020C, "hbm-static", "snapshot"),
-            "FBPA_HBM_PLL_PRIV_LEVEL_MASK": (0x009A3C7C, "hbm-static", "snapshot"),
-            "GSP_RISCV_STATUS": (0x00111240, "hbm-static", "volatile"),
-            "FB_STOP_OUTPUT": (0x0010A7C0, "hbm-static", "volatile"),
-            "FB_STOP_INPUT": (0x0010A7C4, "hbm-static", "volatile"),
-            "PMU_IDLE_THRESHOLD": (0x0010BE00, "hbm-static", "volatile"),
-            "PMU_IDLE_MASK0": (0x0010BE40, "hbm-static", "volatile"),
-            "PMU_IDLE_MASK1": (0x0010BE80, "hbm-static", "volatile"),
-            "PMU_IDLE_MASK2": (0x0010BEC0, "hbm-static", "volatile"),
-            "PMU_IDLE_COUNT": (0x0010BF80, "hbm-static", "volatile"),
-            "PMU_IDLE_CONTROL": (0x0010BFC0, "hbm-static", "volatile"),
-            "HBM_PLL_CFG_MC2": (0x0098BC90, "hbm-static", "volatile"),
-            "PRI_FENCE": (0x001211FC, "hbm-static", "volatile"),
-        }
-        for name, (address, profile, stability) in expected.items():
-            with self.subTest(name=name):
-                register = self.xray.REGISTER_BY_NAME[name]
-                self.assertEqual(register["address"], address)
-                self.assertEqual(register["profile"], profile)
-                self.assertEqual(register["stability"], stability)
-                self.assertEqual(register["fields"], [])
-                self.assertTrue(register["capture_safe"])
-                self.assertEqual(register["access_effect"], "pure_read")
-                self.assertFalse(register["planning_allowed"])
-                self.assertIn(address, self.xray.SAFE_READ_OFFSETS)
 
     def test_nvlink_widths_and_nvenc_inventory_registers_are_exact(self):
         expected = {

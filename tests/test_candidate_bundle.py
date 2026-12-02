@@ -361,8 +361,9 @@ class CandidateBundleTests(unittest.TestCase):
         )
         self.assertFalse(document["raw_sources_redistributed"])
         self.assertFalse(document["execution_authorized"])
-        self.assertEqual(set(document["sources"]),
-                         set(TOOL.PUBLIC_SOURCE_METADATA))
+        self.assertEqual(
+            set(document["sources"]), set(TOOL.PUBLIC_SOURCE_METADATA)
+        )
         public_hashes = {
             name: {"sha256": source["source_sha256"]}
             for name, source in document["sources"].items()

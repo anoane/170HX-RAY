@@ -1,3 +1,5 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY
 
 ## ⚠️ DANGER — HIGHLY EXPERIMENTAL; IRREVERSIBLE USE CAN PERMANENTLY BRICK YOUR GPU
@@ -28,7 +30,7 @@
   <img src="assets/logo-readme.png" alt="170HX-XRAY logo" width="520">
 </p>
 
-**[Usage](./USAGE.md) · [unlock-plan contract](./UNLOCK_PLAN.md) · [public-tool comparison](./docs/TOOL_COMPARISON.md) · [plan models](./docs/PLAN_MODELS.md) · [credits](./docs/CREDITS.md) · [contributing and release gates](./PR.md)**
+**[Usage](./USAGE.md) · [R&D archive](./R&D/README.md) · [unlock-plan contract](./UNLOCK_PLAN.md) · [public-tool comparison](./docs/TOOL_COMPARISON.md) · [plan models](./docs/PLAN_MODELS.md) · [credits](./docs/CREDITS.md) · [contributing and release gates](./PR.md)**
 
 Clone with the pinned ArchBench dependency:
 
@@ -44,8 +46,8 @@ git -C /path/to/170HX-RAY submodule update --init --recursive
 ```
 
 Both repositories are public. A recursive clone requires no GitHub credential;
-the parent repository still verifies the ArchBench URL, commit and tree against
-its checked-in lock.
+the parent repository still verifies the ArchBench URL, commit, tree, modes and
+tracked bytes against its checked-in lock.
 
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to
@@ -65,40 +67,37 @@ fixed-operation thermal helper is version 1.5.1 with native LP64 ABI 5. XRAY acc
 immutable RAY 3.6.1/3.7.0 capture and full-dump envelopes only through explicit
 read-only compatibility normalization; every newly emitted schema, key, profile
 and helper identity uses XRAY. The broader evidence and operational conclusions live
-in the [research runbook](docs/PROVENANCE.md#workspace-only-evidence).
+in the [public-safe research runbook](./R&D/CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md).
 
 ArchBench 0.2.0 is a separately versioned, commit-pinned Git submodule under
 [`third_party/archbench_cuda13_5_v0_2_0`](./third_party/archbench_cuda13_5_v0_2_0/)
-from [anoane/archbench](https://github.com/anoane/archbench). It is offered under
+from [anoane/archbench](https://github.com/anoane/archbench), under
 `AGPL-3.0-or-later`. On the Linux/CUDA host, build the SM80 worker once with
-`./bench selftest` and
-`./bench build --arch 80`; XRAY then discovers the initialized submodule and
-`build/bin/archbench_sm80` automatically. The exact URL, commit and tree are
-locked in [`docs/ARCHBENCH_SUBMODULE_LOCK.json`](./docs/ARCHBENCH_SUBMODULE_LOCK.json). The
-report verifies the initialized checkout against that lock before execution.
-Full-report 0.8 additionally verifies all 104 reviewed paths, executable-mode
-classifications and SHA-256 values against
-[`docs/ARCHBENCH_TRACKED_SHA256SUMS`](./docs/ARCHBENCH_TRACKED_SHA256SUMS),
-then binds the submodule's origin URL, commit and Git tree. Untracked build
-output is not mistaken for reviewed source.
-`--archbench-root` selects a separately reviewed tree and automatically derives
-its `build/bin/archbench_sm80`; `--archbench-binary` overrides that worker path.
+`./bench selftest` and `./bench build --arch 80`; XRAY then discovers the
+initialized submodule and `build/bin/archbench_sm80` automatically. Full-report
+0.8 verifies all 104 reviewed paths, executable-mode classifications and
+SHA-256 values against `docs/ARCHBENCH_SUBMODULE_LOCK.json` and
+`docs/ARCHBENCH_TRACKED_SHA256SUMS`, then binds the origin URL, commit and Git
+tree. Untracked build output is not treated as reviewed source. The
+`--archbench-root` and `--archbench-binary` options remain available for a
+separately reviewed build.
 
 The maintainers retain a complete four-card validated demonstration report,
 but it is deliberately not distributed in this source repository: it contains
 host/card inventory, raw fuse images, candidate artifacts and command logs.
 The [historical release-validation ledger](./docs/RELEASE_VALIDATION_2026-11-26.md)
-records its bounded result without republishing the private capture. Current
-4.4.0 source admission is in the
-[2026-11-28 release-validation ledger](./docs/RELEASE_VALIDATION_2026-11-28.md).
-Generate a new specimen-local report with `full-report` or
-`full-report-bench`; generated `reports/` content is ignored by Git.
+records its bounded result without republishing the capture. Generate a new
+specimen-local report with `full-report` or `full-report-bench`; generated
+`reports/` content is ignored by Git. The current public-source admission is in the
+[2026-12-02 release-validation ledger](./docs/RELEASE_VALIDATION_2026-12-02.md),
+with the evidence reconciliation in
+[UPSTREAM_RECONCILIATION_2026-12-02.md](./docs/UPSTREAM_RECONCILIATION_2026-12-02.md).
 
 The public package includes a first-party public-plan audit and a hash-only
 source-lineage descriptor under `evidence/public/`. It does not redistribute or
-relicense the referenced raw third-party plan files. Candidate output marks
-those bindings `hash_attestation_only: true` and `hash_verified: false` when the
-raw bytes are absent.
+relicense the referenced raw third-party plans. Candidate output marks those
+bindings `hash_attestation_only: true` and `hash_verified: false` when the raw
+bytes are absent.
 
 Historical links below intentionally retain their original `170hx-ray-*`
 filenames. Those names identify immutable pre-XRAY evidence and are not current
@@ -147,8 +146,10 @@ independent last-record-wins and defect replay, a separately reviewed receipt,
 an exact `20c2` BDF/PCI tuple, canonical root-owned journal registry, a live
 DSOV=0/CRC=0x55 gate, `EN_SW_OVERRIDE=0` at entry, two exact 512-row passes,
 interactive authorization, a fresh native DSOV=0 held-state capture, an
-armed-plane recapture, a one-shot test row for non-identity profiles (or the
-sealed two-row identity commit group), per-command durable journal, and
+armed-plane recapture, a one-shot **first real sealed target row** for
+non-identity profiles (the CLI compatibility name is `--test-row-only`; it is
+never a sacrificial/no-op canary), or the sealed two-row identity commit group,
+per-command durable journal, and
 independent native cold MAIN/RIR verification. The live backend is version
 1.1.0 and still uses userspace `resource0` mmap: the exact tuple, resource
 inode, private process lock, `driver_override` sentinel and immediate
@@ -173,13 +174,6 @@ workspace CLI `tools/170hx_otp_executor_spec.py` preserves the older inert v1
 oracle. The v3 compiler/reviewer/cold verifier is
 `tools/170hx_vfi_append_manifest.py`; the only live v3 transport is the
 allowlisted `otp_vfi_append.py` backend shipped beside XRAY.
-
-The public-source faithful/corrected comparison profiles additionally require
-the exact externally obtained source artifacts whose paths and SHA-256 values
-are recorded in [`docs/PLAN_MODELS.md`](./docs/PLAN_MODELS.md). Those captures
-have no confirmed redistribution license and are therefore not bundled here.
-Profiles that do not depend on them load no public-source fixture; selecting a
-dependent profile without its exact source fails closed.
 
 The remaining refusals are intentional. The available evidence does not yet
 establish an authoritative GA100 fuse descriptor, electrical instrumentation
@@ -287,11 +281,17 @@ read. XRAY journals and reports those writes rather than calling the operation
   controller transactions with `EOPNOTSUPP`; enabling those additionally
   requires the explicit load-time gate `allow_a100_controller=1`.
 
-The Python implementation uses only the standard library and is written to the
-Python 3.9 grammar/API baseline. The release gate runs the complete normal and
-sanitized suites under the available CPython 3.9, 3.14 and 3.15 runtimes; exact
-counts and hashes belong in the regenerated release ledger because they change
-when tests are added. Live kernel behavior remains Linux- and
+The observation, dump, decoding, planning, reporting, compatibility and local
+UX paths use the Python standard library and target the Python 3.9 grammar/API
+baseline. Authenticated native-plan verification additionally requires the
+pinned optional dependency in `requirements-crypto.txt`; install it with
+`python3 -m pip install -r requirements-crypto.txt`. Independent signed
+GA100PLN verification invokes an external `openssl` executable with Ed25519
+`pkeyutl -verify -rawin` support. Neither dependency is silently replaced by a
+weaker verifier. The release gate runs the complete normal and sanitized suites
+under CPython 3.9, 3.14 and 3.15 with the optional crypto dependency installed;
+exact counts and hashes belong in the regenerated release ledger because they
+change when tests are added. Live kernel behavior remains Linux- and
 kernel-version-specific.
 
 Before live use, run:
@@ -310,8 +310,11 @@ This suite locks the Python/kernel allowlist, supported read identities, ABI and
 ioctl constants, the absence of programming ioctls, controller-write targets,
 provenance census, fail-closed header-conflict behavior, and no-backend fallback
 for every access-level name. It is offline and does not touch a GPU.
-The current results and remaining hardware gaps are recorded in the
-[current release-validation ledger](./docs/RELEASE_VALIDATION_2026-11-28.md).
+The last public-release results remain in the historical
+[2026-11-28 release-validation ledger](./docs/RELEASE_VALIDATION_2026-11-28.md).
+The local post-roadmap source result is in the
+[2026-12-02 release-validation ledger](./docs/RELEASE_VALIDATION_2026-12-02.md),
+and its remaining hardware gaps are in the controlling reconciliation.
 The [legacy registry/access hardening report](docs/PROVENANCE.md#workspace-only-evidence)
 remains historical acquisition provenance.
 
@@ -321,7 +324,9 @@ an existing artifact. Choose a new filename for every acquisition.
 ### Self-contained package layout
 
 Each packaged edition includes the same reviewed companion CLIs used by the
-repository-root examples:
+repository-root examples. This abbreviated tree shows the major groups; the
+`tools/` directory is authoritative and also contains the format, native-plan,
+capsule, glitch, evidence, epoch-validation and offline-console frontends:
 
 ```text
 repository-root/
@@ -331,9 +336,20 @@ repository-root/
   diagnostics/
   tools/
     170hx_candidate_plan.py
+    170hx_console_compat.py
+    170hx_epoch_route.py
+    170hx_feature_evidence.py
+    170hx_glitch_campaign.py
+    170hx_native_plan.py
+    170hx_native_plan_v2.py
+    170hx_sealed_capsule.py
+    170hx_sealed_capsule_v2.py
+    170hx_validate_epoch.py
+    170hx_xray_console.py
     170hx_vfi_append_manifest.py
     170hx_otp_executor_spec.py
     170hx_full_release_bundle.py
+    update_unlock_plan_contract.py
 ```
 
 Commands written as `python3 tools/TOOL.py` assume the repository root and use
@@ -673,9 +689,10 @@ Generate the field/register schema:
 python3 ./170HX-XRAY.py schema --output xray-schema.json
 ```
 
-When an explicitly supplied compatible GA100 register specification exists, it
-can be parsed for literal register and primary/redundant alias pieces. A header
-name/address is not treated as a programming coordinate or unlock recipe.
+When a caller explicitly supplies an independently obtained compatible GA100
+register specification, XRAY can parse literal register and primary/redundant
+alias pieces. A header name/address is not treated as a programming coordinate
+or unlock recipe, and no private descriptor is bundled or auto-discovered.
 
 Externally acquired rows can be decoded with explicit boundaries and
 provenance:
@@ -731,8 +748,8 @@ single functional report from becoming an automatic burn recipe.
 
 | Feature | Current interpretation | Planning consequence |
 |---|---|---|
-| SS0 | `FEATURE_OVERRIDE_SM_SPEED_SELECT` at `0x0082381c`; broad IMLA0-3, FMLA, FFMA and DP override, 95% identity confidence | XRAY reports the external-recipe IFF pair `0x082381fd`, `0x88888888` (target value `0x88888888`, reported rows 484/485) at 85% recipe confidence. It is non-executable and not a portable row allocation. |
-| SS1 | `FEATURE_OVERRIDE_SM_SPEED_SELECT_1` at `0x00823820`; IMLA4 override, 95% identity confidence | XRAY reports the external-recipe IFF pair `0x0823823d`, `0x00000008` (target value `0x8`, reported rows 486/487) under the same non-executable boundary. The older “SS1 equals FP64” conclusion is rejected. |
+| SS0 | `FEATURE_OVERRIDE_SM_SPEED_SELECT` at `0x0082381c`; broad IMLA0-3, FMLA, FFMA and DP override, 95% identity confidence | XRAY reports the external-recipe IFF pair `0x082381fd`, `0x88888888` (target value `0x88888888`, reported rows 484/485) at roughly 95% confidence for the words and demonstrated conditioned placement. It is non-executable and universal placement remains 0%. |
+| SS1 | `FEATURE_OVERRIDE_SM_SPEED_SELECT_1` at `0x00823820`; IMLA4 override, 95% identity confidence | XRAY reports the external-recipe IFF pair `0x0823823d`, `0x00000008` (target value `0x8`, reported rows 486/487) under the same 95%-conditioned/0%-universal, non-executable boundary. The older “SS1 equals FP64” conclusion is rejected. |
 | FP64 | `OPT_SM_SPEED_SELECT_DP` at `0x00820224`, row 6/7 bit 26, 99% coordinate confidence | Adjacent bit 27 is named `OPT_SM_SPEED_SELECT_DP_CONTROL`, but its undo behavior is only 65%-confidence because retained static specimens never vary it and no isolated cold functional result is sealed. |
 | ECC | Enable/control at row 6/7 bits 28/29, 99% coordinate confidence | Inventory-only: domain gates, row remapper, firmware/InfoROM policy and a corrected-error test remain open. |
 | MIG | SYS_PIPE Chain-1 bits 372..379, 94% coordinate confidence from one reported functional campaign | Experimental candidate only; preserve the distinct per-card SYS_PIPE defect mask and prove profile isolation. |
@@ -766,9 +783,13 @@ The four planning models are deliberately separate:
 - `compare` places the last two side by side without resolving an unknown by
   majority vote.
 
-Each `--reference-plan` is recorded only by path, SHA-256, declared schema and
-top-level declarations. Its operations are never imported as authority.
-Physical operations remain empty under every model.
+Each JSON `--reference-plan` is recorded only by path, SHA-256, declared schema
+and top-level declarations. A binary GA100PLN v2 reference is additionally
+frame-verified and independently replayed through IDV2/BASE/RCHK/COND/STEP/POST,
+and can be signature-verified with an exact
+`--reference-plan-public-key PLAN=PEM` binding. Signature validity remains a
+separate provenance verdict: operations are never imported as authority and
+physical operations remain empty under every model.
 
 ### Strict dump compatibility
 
@@ -779,10 +800,78 @@ python3 ./170HX-XRAY.py dump-formats --output xray-formats.json
 ```
 
 `analyze-rows` and `convert-dump` accept strict XRAY, indexed text, Danylo JSONL,
-xPatrik/kprinssu, `ga100-fuse-re`, and current/legacy Danylo backup structures;
+xPatrik/kprinssu, `ga100-fuse-re`, current/legacy Danylo backup structures, and
+hash-framed GA100DMP v1/v2. Only GA100DMP binary input is detected by magic;
 raw little-endian input is never guessed. Outputs include portable XRAY JSON,
 indexed text, raw u32le, Danylo JSONL, `ga100-fuse-re`, ffcalc, xPatrik and an
 explicitly nonconformant Danylo-shaped projection.
+
+Inspect a public binary dump or signed plan without device access:
+
+```sh
+python3 ./170HX-XRAY.py inspect-ga100-artifact capture.ga100dmp \
+  --artifact-type ga100dmp --output capture-inspection.json
+
+python3 ./170HX-XRAY.py inspect-ga100-artifact plan.bin \
+  --artifact-type ga100pln \
+  --public-key ga100_plan.pub.pem --require-valid-signature \
+  --output plan-inspection.json
+```
+
+GA100PLN verification covers every frame hash, exact section set, IDV2/BASE,
+ordered strict-addition STEP replay, POST, masked COND consistency and typed
+RCHK adjacency. A valid Ed25519 signature authenticates bytes to the supplied
+key only. It never marks the plan correct, reviewed, authorized, current-card
+eligible or executable.
+
+Bind one complete collector image to one signed plan by both IDV2 and all 512
+BASE words:
+
+```sh
+python3 ./170HX-XRAY.py bind-ga100-plan capture.ga100dmp plan.bin \
+  --public-key ga100_plan.pub.pem --require-valid-signature \
+  --output dmp-plan-binding.json
+```
+
+Validated binary artifacts can be preserved byte-for-byte with
+`reemit-ga100-artifact`; the command has no semantic editor because changing a
+signed-plan byte invalidates its signature.
+
+Public JSON compatibility is classified explicitly as B0 (byte-identical), B1
+(producer-container), B2 (physical-state), B3 (decoded-state), B4 (complete
+plan/post-state), or P (projection). Inspect exact current variants with:
+
+```sh
+python3 ./170HX-XRAY.py inspect-public-format ffcalc.json \
+  --kind dump --variant ffcalc-snapshot-vcurrent \
+  --output ffcalc-inspection.json
+```
+
+Plan variants require their exact baseline. B4 is reported only when a complete
+512-row expected post image is also supplied; valid record encoding alone is
+never feature-policy proof. See
+[FORMAT_COMPATIBILITY.md](docs/FORMAT_COMPATIBILITY.md).
+
+The current pico-console needs a separate typed codec because its direct
+columns, conventional FF append, IFF append and in-place IFF patch have
+different baselines and safety conditions. Inspect those artifacts with the
+hardware-inert standalone frontend:
+
+```sh
+python3 tools/170hx_console_compat.py snapshot Snapshot.json \
+  --output snapshot-inspection.json
+python3 tools/170hx_console_compat.py plan Plan.json \
+  --snapshot Snapshot.json --rir rir.json \
+  --expected-post complete-post.json --output plan-inspection.json
+python3 tools/170hx_console_compat.py journal planner-journal.jsonl \
+  --output journal-inspection.json
+```
+
+It validates dynamic IFF geometry, complete primary/redundant column pairs,
+typed adjacent RCHK relations, RIR collisions, exact P2P header/data patches,
+complete suffix preservation and executor ordering. `--reemit` creates only a
+byte-identical B0 copy. There is no execute command, and an untyped arbitrary
+web-queue column remains lossy/review-only.
 
 Strict indexed text accepts only a complete row syntax on each non-comment line;
 unknown headings and trailing tokens are errors. Automatic text detection may
@@ -806,6 +895,163 @@ still reported as an unrecomputed claim unless its exact source maps accompany
 the artifact. ffcalc logical `option_words`, including unknown future keys, are
 carried through portable XRAY and restored by ffcalc export; their represented and
 omitted key sets are explicit in the conversion loss report.
+
+For a native Danylo backup directory, use the directory-level verifier rather
+than treating `backup.json` alone as the bundle:
+
+```sh
+python3 ./170HX-XRAY.py inspect-dstoro-bundle backup-dir \
+  --output backup-inspection.json
+```
+
+It verifies manifest closure, every manifested file, complete backup MAIN/RIR
+hashes and both complete MAIN JSONL passes. `reemit-dstoro-bundle` copies a
+validated bundle byte-identically and refuses an existing destination; neither
+command runs the producer's semantic planner or creates write authority.
+
+### Authenticated native plans
+
+`tools/170hx_native_plan.py` implements the strict, canonical, non-executing
+blank-row-FF native-plan v1 contract. It binds complete MAIN/RIR images and IDV2, ordered typed
+operations, exact card/PCI/helper/tool hashes, board/VRM/adapter/waveform
+profiles, expiry and expected post-state. Detached Ed25519 approvals require a
+distinct author and independent reviewer. Revocation, key validity and keyset
+epoch rollback are checked.
+
+The exact trust-root bytes must also match an independently distributed
+`--trusted-root-sha256`; a root delivered beside an untrusted plan is not a
+trust anchor. Private keys never belong on the GPU/glitch host. The five
+verdicts—signature, semantics, independent approval, authorization and live
+execution eligibility—remain separate. This release always fails the last one
+and always emits `execution_authorized=false`.
+
+See [Authenticated native plans](docs/AUTHENTICATED_NATIVE_PLANS.md) for the
+offline/HSM workflow. The kernel-side counterpart is a hardware-inert sealed
+ABI and policy contract described in
+[Kernel-owned sealed executor contract](docs/KERNEL_SEALED_EXECUTOR.md); it maps
+no BAR. Its optional `LOAD_CAPSULE` ioctl can copy two fully sealed memfds,
+verify exact sizes and caller hashes, run the strict outer capsule parser, and
+bind immutable bytes only as far as `CAPSULE_LOADED`. It does not verify the
+opaque signature bundle or set any verdict bit. Preflight, execution, recovery
+and attestation remain `EOPNOTSUPP`; malformed, unreadable, or ABI-invalid
+loads fail with their typed validation error.
+
+`tools/170hx_native_plan_v2.py` adds a separately domain-separated tagged
+contract for exactly one FF, FPF, IFF-prefix, IFF-retarget, empty-IFF-init,
+SW-IFF, review-only RIR, or VBIOS-migration transaction per epoch. It replays
+the corresponding `xray_storage_planes.py` result against complete MAIN/RIR
+images and enforces pair/RCHK/suffix/epoch/monotonicity boundaries without
+changing v1. V2 approvals can authorize immutable intent offline, but its
+execution and physical-validation verdicts always fail. The separate
+`tools/170hx_sealed_capsule_v2.py` bridge now compiles and replays the typed v2
+intent into the same 13-section outer envelope while keeping every group
+unauthorized; RIR capsule compilation is refused. The kernel understands only
+the outer hashes and does not consume v2 semantics, approvals, trust or typed
+replay. See [Authenticated typed native plans — v2](docs/AUTHENTICATED_NATIVE_PLANS_V2.md)
+and [Typed v2 sealed-capsule bridge](docs/SEALED_CAPSULE_BRIDGE_V2.md).
+
+### Glitch campaign model
+
+`tools/170hx_glitch_campaign.py` is a hardware-inert campaign compiler and
+telemetry verifier for typed Pico 2, Pico, ESP32 and PMBus profiles. It models
+fixed, adaptive three-dimensional and reset-overlap searches, binds exact
+board/VRM/adapter/firmware/profile digests, and stops on Goldilocks, partial,
+timeout, link-loss or controller uncertainty. Recomputed hash chains are still
+replayed through the campaign grammar and cannot bypass stop semantics.
+
+Its strict adapter layer compiles canonical, non-transmitted frames and replays
+typed ADC/reset/link/controller transcripts for Pico 2, Pico/RP2040, ESP32 and
+PMBus profiles. It additionally fails closed on disconnect, profile or firmware
+mismatch, uncertain sequence, incomplete telemetry, malformed data, and
+out-of-order data. A deterministic loopback adapter covers the complete offline
+path. Parsers for retained public Pico 2, RP2040 Wire Protocol 3, and ESP32
+0.5.11 output are observation-only; they never emit the corresponding command.
+
+The tool has no serial, USB, GPIO, I2C, PMBus, MMIO or device transport. A
+Goldilocks phenotype sets `successful_glitch=true` while
+`eligible_to_burn=false`. Adapter/profile inspection, inert compilation,
+loopback, replay, and retained-output parsing are documented in
+[Glitch bench](docs/GLITCH_BENCH.md).
+
+### Typed storage-plane contracts
+
+`xray_storage_planes.py` keeps FF append, conventional/FPF columns, permanent
+IFF, volatile SW-IFF and RIR in separate grammars. It has no device transport
+or generic row/MMIO writer. Every result denies authority, execution
+eligibility and physical validation.
+
+The FF allocator derives a contiguous blank frontier and enforces named hard
+reserves. FPF actions accept only allowlisted field roles, bind both physical
+copies and include explicitly modeled adjacent columns in RCHK without calling
+an incompletely proven control bit an “undo.” Permanent IFF prefixing preserves
+the exact suffix and evaluates only the live execution interval; a stale
+physical/live epoch blocks further planning. Whole-stream initialization is
+allowed only when the physical IFF stream is empty, so it cannot invalidate a
+factory command or consume an existing FF row. SW-IFF save/readback/restore
+bind exact observed words and three distinct observations. RIR remains
+representable review material with no allocator or execution surface.
+
+See [Typed storage planes](docs/TYPED_STORAGE_PLANES.md) for the API, evidence
+stages and deliberate limitations.
+
+Claims that require real specimens, measured waveforms, power-cut injection,
+cold persistence or independent reproduction follow the explicit
+[physical evidence qualification program](docs/PHYSICAL_EVIDENCE_PROGRAM.md).
+Missing physical evidence remains a reported blocker; software does not turn
+it into a synthetic pass.
+
+Every unlock feature is also classified independently through
+`observed → representable → plannable → execution-eligible → physically
+validated` by `xray_feature_stages.py`. The catalog includes HBM, SM topology,
+PCIe, A100 identity, global and per-link NVLink, MIG, media engines, SS0/SS1,
+DP, ECC, RECONFIG, speed selectors, remapper, VGX, OpenGL, TTU, SR-IOV and OC.
+Unknown coordinates remain review-only; contradictions block progression; and
+newer evidence must explicitly supersede older evidence by content ID. See
+[Feature evidence stages](docs/FEATURE_EVIDENCE_STAGES.md).
+
+`xray_feature_frontend.py` connects that engine directly to all three offline
+frontends. Candidate plans carry a recomputable 22-feature matrix per profile,
+card, and route; ordinary plan/full-dump artifacts carry a matrix per specimen;
+and full-report independently recomputes the candidate matrices before
+rendering them. A profile name creates no evidence, direct-register inventory
+stops at review-only representation, and the integrated outputs still set
+execution and physical-validation authority to false.
+
+`tools/170hx_epoch_route.py` provides an offline, signed multi-epoch tracker
+for the two distinct retain-`20c2` and convert-`20b5` routes. It will advance
+only from an executor receipt and a separately signed, fresh, kernel-owned
+exclusive complete capture bound to the exact prior state. It enforces cold
+rebase boundaries, monotonic MAIN state, unchanged RIR, board-bound VBIOS
+migration and external SPI recovery evidence. A capture now enters a
+validation-pending state: the next request is refused until a canonical,
+content-closed, all-pass post-epoch validation bundle binds the exact capture,
+receipt, state and previous validation. Every next-plan request remains
+planning-only and non-executable. See
+[Signed multi-epoch routes](docs/MULTI_EPOCH_ROUTES.md).
+
+After each epoch, `tools/170hx_validate_epoch.py` verifies a canonical,
+content-addressed evidence bundle spanning HBM, per-SM operation classes,
+endpoint/root PCIe and P2P, GDS/NVMe, NVLink, MIG, NVDEC/NVJPG/OFA, ECC,
+power/clock/thermal envelopes, stability and repeated cold boots. It checks the
+requested power limit plus sampled limit/draw minimum, maximum and average for
+every test. The verifier opens no GPU and never manufactures a pass; even a
+closed all-pass bundle remains distinct from physical laboratory validation.
+See [Post-epoch functional validation](docs/FUNCTIONAL_VALIDATION.md).
+
+### Offline operational console and headless API
+
+`tools/170hx_xray_console.py` provides a private, loopback-only Phase-9
+foundation: a web console and JSON API, typed preflight/recovery guidance,
+no-overwrite campaign history, a read-only VBIOS-backup inventory, and closed
+support bundles. The state root is `0700`, the bearer token is `0600`, API
+writes require CSRF, and archive/path handling is fail-closed.
+
+This service is deliberately hardware-inert. It has no shell runner, planner
+or report promotion endpoint, driver/rail control, adapter transport, VBIOS
+flash path, MMIO writer, or OTP executor. Every result keeps
+`execution_authorized=false`; an offline workflow shown as complete does not
+mean the corresponding hardware action happened or is safe. See
+[Offline operational UX and API](docs/OPERATIONAL_UX.md).
 
 From the release directory, run the standalone parser/registry regression suite with:
 
@@ -872,35 +1118,27 @@ historical 4.2 32-manifest result. `specimen-nvlink-global` remains available
 for offline candidate review only: Chain-1 bits 368--370 are global IOCTRL
 group disables, not the twelve-link physical map, so the compiler and backend
 reject it. See [`UNLOCK_PLAN.md`](UNLOCK_PLAN.md) for the code-locked admission
-and evidence contract. The seven current-baseline manifests for one card are
-siblings, not seven ordered operations: applying any one makes the other six
-stale.
+and evidence contract.
 
 `xray-common-permanent-topology` is the preferred common foundation for either
 dual-path end state: it seals FBIO/FBPA/shared ROP-L2, then TPC0..7/PES, then
 activates FBP, then activates GPC, and stops for cold validation before any PCIe,
-identity or VBIOS change. PCIe requires a new exact-current rebase; NVLink is
-excluded from both routes and remains rejected/research-only. The separate
-memory and compute profiles remain available for isolated research and
-regression comparisons.
+NVLink, identity or VBIOS change. The separate memory and compute profiles remain
+available for isolated research and regression comparisons.
 
-### 1. Generate a capture-bound candidate
+### 1. Generate an exact-current candidate
 
 Use the same native Level-3 artifact for MAIN, RIR, identity, and ordinary
-register context. A cross-date Level-2 candidate is refused. This direct,
-offline planner proves internal same-capture consistency; it cannot prove that
-the supplied file is temporally exact-current. Treat its output as historical
-review material unless a live full-report invocation produced and promoted the
-verified semantic capture itself:
+register context. A cross-date Level-2 candidate is refused:
 
 ```sh
 python3 tools/170hx_candidate_plan.py \
   --root . \
-  --physical-capture /absolute/path/to/capture-bound-level3.json \
+  --physical-capture /absolute/path/to/exact-level3-capture.json \
   --physical-card 0000:01:00.0 \
   --same-capture-context \
   --xray ./170HX-XRAY.py \
-  --output candidate-capture-bound.json
+  --output candidate-exact-current.json
 ```
 
 For a multi-card artifact, repeat `--physical-capture` and
@@ -917,7 +1155,7 @@ one profile:
 
 ```sh
 python3 tools/170hx_vfi_append_manifest.py compile \
-  --candidate candidate-capture-bound.json \
+  --candidate candidate-exact-current.json \
   --bdf 0000:01:00.0 \
   --profile specimen-80gb-hbm \
   --cold-main /absolute/path/to/main-pass-001.raw-u32le.bin \
@@ -1015,12 +1253,15 @@ word. It is absent from `WRITE_STRATEGIES` and the CLI execution choices
 because it doubles irreversible pulses and lacks independent electrical,
 per-substep journal/authorization, interruption and cold-recovery qualification.
 
-### 5. Execute one test row (non-identity profiles only)
+### 5. Execute the first real target row (non-identity profiles only)
 
-The safest supported irreversible shape is one sealed row followed by a full
-power removal, cold capture, and a newly generated plan. The journal path must
-be new, reside directly in the canonical registry, and begin with the normalized
-BDF:
+The CLI retains the compatibility name `--test-row-only`, but this is **not** a
+test/canary/no-op fuse. It is the first real operation from the reviewed sealed
+target plan, and it permanently changes that intended logical field. The
+narrowest supported irreversible shape is one such sealed target row followed
+by a full power removal, cold capture, and a newly generated plan. The journal
+path must be new, reside directly in the canonical registry, and begin with the
+normalized BDF:
 
 ```sh
 sudo install -d -m 0700 /var/lib/170hx-xray/otp
@@ -1612,196 +1853,7 @@ before host access. Its diagnostics, ArchBench, and benchmark-power components
 remain explicit `not-requested` records. The separate `full-report-bench`
 frontend (alias `full-report+bench`) produces the same report plus diagnostics,
 ArchBench, transient 150-W-by-default power control, and sampled power
-envelopes. It does not replace or weaken the planning path: both frontends run
-the same three-layer, non-authorizing planning and row-export workflow.
-
-The report contract is deliberately explicit. Its planning products are related
-by evidence provenance, not by an implied execution order:
-
-| Layer | Requested output | Completion proof |
-|---|---|---|
-| 1. Goal/checklist | All four models (`evidence-only`, `public-model`, `cross-checked-theory`, `compare`), each in JSON, JSONL, text, and canonical-JSON binary, with inert apply dry-run and OTP-readiness records | Every requested artifact is present in, and hash-bound by, the verified full-dump index |
-| 2. Exact-current option matrix | All 24 independent profiles per card; the complete candidate in JSON, JSONL, text, and canonical-JSON binary; every proposed 512-row MAIN image in JSON, JSONL, indexed text, and raw u32le | Every transport is independently decoded and compared; every row image replays to the candidate's bound digest |
-| 3. Current-baseline sibling manifests | All seven admitted v3 profiles per card, retained as mutually exclusive review artifacts | Each manifest is compiled and independently verified; no review receipt is created and execution remains unauthorized. They are not an ordered or cumulative burn sequence. |
-
-### Route-aware report layout
-
-Every successful planning run separates observed evidence, independent options,
-two final-state routes, and non-route overlays. `full-report` and
-`full-report-bench` produce the same planning tree; the latter only adds the
-benchmark campaign.
-
-```text
-<report>/
-|-- read-dump-plan-bundle/                 # compatibility evidence/export view
-|-- candidate-plan-exports/                # compatibility candidate view
-|   `-- candidate-plan.{json,jsonl,txt,canonical-json.bin}
-|-- candidate-proposed-images/<BDF>/<PROFILE>/  # compatibility row view
-|   `-- proposed-main.{json,jsonl,indexed.txt,raw-u32le.bin}
-|-- shared/
-|   |-- index.json
-|   |-- evidence/index.json
-|   |-- layer-1-checklists/index.json
-|   `-- baselines/<BDF>/
-|       |-- baseline-binding.json
-|       |-- main.u32le.bin
-|       `-- rir.u32le.bin
-|-- option-matrix/
-|   |-- option-matrix.json
-|   |-- SHA256SUMS
-|   |-- candidate-plan.{json,jsonl,txt,canonical-json.bin}
-|   |-- cards/<BDF>/profiles/<PROFILE>/    # 24 independent outcomes
-|   |   |-- profile-binding.json
-|   |   `-- proposed-main.{json,jsonl,indexed.txt,raw-u32le.bin}
-|   `-- current-baseline-sibling-manifests/<BDF>/
-|       |-- README-NOT-CUMULATIVE.md
-|       `-- <PROFILE>.json                 # exactly 7 sibling manifests
-|-- routes/
-|   |-- route-index.{json,jsonl,txt,canonical-json.bin}
-|   |-- retain-cmp-20c2/
-|   |   |-- route.{json,jsonl,txt,canonical-json.bin}
-|   |   `-- cards/<BDF>/
-|   |       |-- route-status.json
-|   |       |-- epochs/000-baseline/evidence-binding.json
-|   |       `-- segments/{010-common-topology,020-isolated-pcie,
-|   |                     030-retain-identity,040-software-continuation}/
-|   |-- convert-a100-20b5/
-|   |   |-- route.{json,jsonl,txt,canonical-json.bin}
-|   |   `-- cards/<BDF>/
-|   |       |-- route-status.json
-|   |       |-- epochs/000-baseline/evidence-binding.json
-|   |       `-- segments/{010-common-topology,020-isolated-pcie,
-|   |                     030-identity-20b5-last,040-signed-a100-vbios,
-|   |                     050-software-sm-continuation}/
-|   `-- comparison/route-comparison.json
-`-- overlays/
-    |-- index.json
-    |-- media-mig-experimental/overlay.json
-    |-- sys-pipe-experimental/overlay.json
-    `-- nvlink-rejected/overlay.json
-```
-
-This derived tree is emitted only when candidate generation and the complete
-verified sibling-manifest matrix succeed. Otherwise the report records
-`route-aware-output-layout` as `skipped` or `failed` and does not fabricate a
-partial route tree.
-
-In directory names, `<BDF>` is the filesystem-safe full BDF (for example,
-`0000-01-00-0` for `0000:01:00.0`). The JSON documents retain the canonical
-colon/dot form. Every segment directory contains `segment-status.json`; the
-current `010-common-topology` directory also contains
-`next-required-capture.json` and references the option matrix's authoritative
-manifest.
-
-The 24 option profiles are a matrix of **independent, non-additive** answers to
-“what would this one policy propose from this exact baseline?” They are not 24
-steps. In particular, HBM-only and SM-only are alternatives/subsets of the
-common-topology profile, and SYS_PIPE-only overlaps the media/MIG experimental
-profile. Likewise, the seven files in each
-`current-baseline-sibling-manifests/<BDF>/` directory all start from the same
-`000-baseline`. Executing any one of them changes the card and makes every
-sibling stale; row images or operations from siblings must never be
-concatenated. The nested `SHA256SUMS` binds exactly those `7 x card-count`
-siblings; the outer report manifest also binds that checksum and every route
-artifact.
-
-The route tree is a sequencing contract, not execution authorization. On the
-current exact baseline, only `segments/010-common-topology/` can reference a
-compiled next manifest. The authoritative manifest is stored once in the option
-matrix's sibling area rather than duplicated into each route. Later segments
-contain explicit withheld markers until a cold cycle, a new complete capture,
-and an exact-current rebase create the next epoch:
-
-```text
-000-baseline --010 common topology--> 001-post-topology
-001-post-topology --020 isolated PCIe--> 002-post-pcie
-002-post-pcie --030 A100 identity last--> terminal 20b5  (A100 route only)
-```
-
-Those epoch-001/002 arrows are a sequencing forecast, not implemented planner
-transitions. Full-report 0.8 packages only the initial `000-baseline` state; it
-does not promote a changed-card capture or compile PCIe/identity as the new
-current segment. Preserve the initial report after any card change and use
-separately reviewed tooling that explicitly supports the observed later epoch.
-
-The names describe required evidence epochs; a report generated from
-`000-baseline` does not predict the actual post-write rows and cannot precompile
-the later manifests. The route's `final_device_id` is only a terminal forecast,
-not an executable row image. The observed terminal state exists only after cold
-validation and a new capture.
-
-Each card's `route-status.json` states its current epoch, next segment, expected
-identity, and references every segment status. Those records bind the sole
-current manifest or give the withheld/external reason, and always record
-`execution_authorized: false`. Missing or ineligible evidence yields an explicit
-`skipped` or `failed` component status rather than a route silently built from
-historical data.
-Segment records distinguish `compiled-current-baseline-review-only`,
-`historical-review-only-requires-exact-current-recapture`,
-`withheld-requires-cold-recapture-and-rebase`, the no-OTP CMP
-`withheld-post-cold-device-20c2-checkpoint`, and
-`withheld-external-action`. See [USAGE.md](./USAGE.md) for their operational
-meanings.
-
-The two route models differ only where the final platform policy requires it:
-
-- `retain-cmp-20c2` exposes `010-common-topology`, withheld
-  `020-isolated-pcie`, the expectation-only `030-retain-identity`, and external
-  `040-software-continuation`. It keeps CMP identity and never contains an
-  identity OTP manifest.
-- `convert-a100-20b5` exposes `010-common-topology`, withheld
-  `020-isolated-pcie`, withheld `030-identity-20b5-last`, external
-  `040-signed-a100-vbios`, and external `050-software-sm-continuation`.
-  Identity is the final OTP segment because the qualified append backend
-  requires a live `20c2`. A matching signed A100 VBIOS migration and any
-  required software SM continuation are external actions with validation
-  contracts, not fuse manifests.
-
-NVLink and media are deliberately absent from both base routes. Global NVLink
-disable bits do not constitute a physical per-link enable plan, so NVLink is a
-rejected/research-only overlay. The defect-gated media/MIG and SYS_PIPE options
-are experimental overlays. Selecting or reviewing an overlay never makes it an
-implicit step in either terminal route.
-
-No additional route switch is required: the full-report commands below emit
-both routes and their shared route index. Inspect the machine-readable index
-and every per-card status before considering any separately authorized
-workflow:
-
-```sh
-XRAY_REPORT=/absolute/new/report-directory
-python3 -m json.tool "$XRAY_REPORT/routes/route-index.json"
-find "$XRAY_REPORT/routes" -name route-status.json -print \
-  -exec python3 -m json.tool '{}' \;
-find "$XRAY_REPORT/option-matrix/current-baseline-sibling-manifests" \
-  -name '*.json' -print
-```
-
-The JSONL, text, and canonical-JSON binary route transports are replay-checked
-equivalents, not additional plans. The whole report remains bound by its
-top-level index and `SHA256SUMS`.
-
-The same full-dump also requests four observation transports, all nine covered
-MAIN row formats, all four RIR formats, and all four register formats. The nine
-MAIN formats are XRAY JSON/JSONL, indexed text, raw u32le, ffcalc JSON, xPatrik
-JSON, ga100-fuse-re JSON, dstoro projection JSON, and dstoro JSONL. Candidate
-row exports are neutral proposed-image transports and are kept distinct from
-observed MAIN rows. The RIR set is raw u32le, indexed text, JSON, and JSONL;
-the register set is JSON, JSONL, text, and address/value u32le. An explicitly
-selected glitch-read branch requests the same applicable exporters without
-relabeling its access state.
-
-This is evidence-gated. With no verified complete 512-row MAIN prerequisite, a
-dependent layer is recorded as `skipped`; with eligible MAIN input but a missing or
-inconsistent required output, it is `failed`. A verified live semantic capture
-in the same report invocation can be promoted into the exact-current candidate
-layer. `--no-live-capture` imports are always historical review-only, even when
-their timestamps are recent, because age does not prove that no intervening
-device-state change occurred. Neither mode invents
-rows, RIR, registers, defects, or a candidate. The compatible public-shaped
-serializers use the empirical retained-population interval `S=222`, `E=511`.
-That interval is explicitly **not** an official GA100 physical descriptor or
-an OTP-physics claim, and enabling those serializers grants no write authority.
+envelopes.
 
 A complete maintenance-window campaign looks like this after replacing paths
 and reviewing every access acknowledgement:
@@ -1810,6 +1862,7 @@ and reviewing every access acknowledgement:
 python3 170HX-XRAY.py full-report-bench /absolute/new/report-directory -- \
   --sudo-read-inventory \
   --read-level passive --read-level bar-read --read-level semantic-read \
+  --physical-capture /absolute/path/to/exact-current-level3.json \
   --power-limit-watts 150 \
   --power-sample-interval-ms 100 \
   --bandwidth-bytes 512M --bandwidth-iterations 200 \
@@ -1822,13 +1875,6 @@ python3 170HX-XRAY.py full-report-bench /absolute/new/report-directory -- \
   --gds-io-size 16M
 ```
 
-Do not add `--physical-capture` to that live command. The report promotes only
-the verified semantic artifact it captured in the same invocation into the
-exact-current layer. An explicitly supplied file and every imported bundle are
-historical review inputs regardless of timestamp; using either for planning
-requires `--allow-historical-candidate` and yields zero authoritative current
-route manifests.
-
 `--sudo-read-inventory` permits only the orchestrator's fixed non-interactive
 read-only DMI query; it does not enable a GPU setter or arbitrary elevated
 command. Omit it when that host policy has not been reviewed, and the report
@@ -1838,8 +1884,7 @@ The report retains full `nvidia-smi`, `-q`, XML, topology, NVLink and MIG
 output; CPU, DIMM, motherboard, BIOS, kernel, driver/module, CUDA/library, PCIe
 and NVMe evidence; every covered dump format; specimen-specific 64/80/96-GiB
 and up-to-128-SM defect ceilings; both CMP-retained and A100-identity/VBIOS route
-models; the 24-profile independent option matrix and seven current-baseline
-sibling manifests; and
+models; the 24-profile candidate and seven-profile manifest matrix; and
 explicit feature boundaries for ECC, MIG, NVENC, NVDEC, NVJPEG and OFA.
 
 Every executed benchmark scope must prove the exact requested and enforced limit
@@ -2277,8 +2322,8 @@ derived artifact or evidence report and preserve the source hash.
 ## Release provenance
 
 The immutable RAY 3.4.0/3.7.0 capture and predecessor-release hashes remain in
-the private legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is
-the current XRAY 4.4.0 public-source identity ledger. Recoverable pre-migration archives
+the legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is the
+current XRAY 4.4.0 local identity ledger. Recoverable pre-migration archives
 and their checksums are under
 [`release-backups/pre-xray-3.7.0-2026-11-23`](docs/PROVENANCE.md#workspace-only-evidence).
 The legacy manifest separately identifies
@@ -2291,18 +2336,22 @@ A hash establishes byte identity, not hardware safety or authorization.
 The old 4.2 validation notes that described unavailable Python security tools,
 a Clang Kbuild flag blocker, and 780 outstanding Linux-format differences are
 historical and superseded. The current exact commands, bounded static-analysis
-findings, clean LLVM/GCC/Sparse/clang-tidy results, and pre/post-format object
-comparison are in
-[`STATIC_AND_KERNEL_VALIDATION_2026-11-28.md`](docs/STATIC_AND_KERNEL_VALIDATION_2026-11-28.md).
+findings, final GCC/LLVM/KUnit builds and pinned Linux-format result are in
+[`STATIC_AND_KERNEL_VALIDATION_2026-12-02.md`](docs/STATIC_AND_KERNEL_VALIDATION_2026-12-02.md).
+The broader 2026-11-28 Sparse/clang-tidy/object-equivalence record remains a
+historical checkpoint for the files it names.
 
 ## License
 
 Original first-party userspace source and documentation are copyright 2026
 Fabiano Anemone (`fabiano.anemone@gmail.com`) and licensed under the
 [GNU Affero General Public License, version 3 or later](./LICENSE). See
-[`NOTICE`](./NOTICE) for the exact boundary. Linux kernel helpers retain their
-file-level GPL-2.0 identifiers and Linux syscall-note exceptions. The independent
-ArchBench submodule is licensed `AGPL-3.0-or-later`;
+[`NOTICE`](./NOTICE) for the exact boundary. Derived observation helpers retain
+their file-level GPL-2.0-only identifiers and Linux syscall-note exceptions.
+The first-party optional sealed-contract module, policy, model and UAPI sources
+are dual-licensed `GPL-2.0-only OR AGPL-3.0-or-later`, with the optional modules
+declaring `MODULE_LICENSE("GPL v2")`. The ArchBench 0.2.0 submodule is the
+reviewed AGPL-3.0-or-later repository content;
 third-party evidence retains its own provenance and is not relicensed by XRAY.
 
 ## Credits and provenance
@@ -2321,18 +2370,20 @@ XRAY is a synthesis and independent reimplementation of ideas tested against
 the following pinned research inputs. Attribution does not mean that every
 upstream claim is accepted. The local
 [`SOURCE_INDEX.md`](docs/PROVENANCE.md#workspace-only-evidence) and the runbook record
-the trust boundaries and contradictions.
+the trust boundaries and contradictions. The controlling current public-source
+audit is [`docs/UPSTREAM_RECONCILIATION_2026-12-02.md`](docs/UPSTREAM_RECONCILIATION_2026-12-02.md).
 
 | Source | Pin used here | Contribution / boundary |
 |---|---|---|
 | [matstatman/gpcprobe](https://github.com/matstatman/gpcprobe) | `c68e7fc05df6fba27e2ee8c5caad82bc70adf03b` | GPL-2.0 kernel BAR/ioctl lineage. XRAY fixes identity, BAR, ownership, bounds, and transaction deficiencies. Its Python frontend was not copied and has no clear repository-level license. |
 | [Kate Land, “Using voltage glitching to unlock the A100”](https://blog.kate.land/posts/using-voltage-glitching-to-unlock-the-a100/) | accessed 2026-11-17 | Primary account and conceptual VFI provenance; not a complete permanent-fuse procedure. |
 | [kate-land/ga100vfi](https://github.com/kate-land/ga100vfi) | current `39b7bfe5a148731d90a052b13cad6d69188c59bf`; historical tree preserved locally at `b71e3990cc652a07cdbb5c6d1192e3e8116692d2` | Current upstream withdraws the obsolete PCB/firmware and redirects to community implementations. Technical analysis of Kate's original hardware, firmware and captures uses the separately pinned historical tree; it contains no complete FF writer. |
-| [dalzyu/pico-ga100vfi](https://github.com/dalzyu/pico-ga100vfi) | `8be8296afe2a8a62a9d6ab76f641567f96b0323f` (2026-11-20) | Current 3-D adaptive Pico search/telemetry implementation; its classifier still writes EN_SW, and a favorable result is not fuse-write authorization. |
-| [portz3r0/pico-ga100vfi-console](https://github.com/portz3r0/pico-ga100vfi-console) | `e9e9a33c8b3515563959f7239a0df2a1a3b6eef3` (2026-11-28) | Current console/guarded-reader/burn-window reference, including an inert-then-arm two-step idea, paired identity queue and richer campaign safeguards. Timeout-as-absence, fixed bounds, reserve/plane-gate bypass and abort/cleanup uncertainty remain rejected; the repository is not electrical qualification or fuse-write authority. |
+| [dalzyu/pico-ga100vfi](https://github.com/dalzyu/pico-ga100vfi) | `f342d996c02b63a09430febb7a725c271ef13591` (2026-12-01) | Current 3-D adaptive Pico search/telemetry implementation. The latest delta is documentation/funding only; its classifier still writes EN_SW, and a favorable result is not fuse-write authorization. |
+| [portz3r0/pico-ga100vfi-console](https://github.com/portz3r0/pico-ga100vfi-console) | `2a07acca721723a2a29f0f014e54d250db41a9ee` (2026-12-02) | Current console/typed-planner/waveform reference. Its web and Python planners materially drift; timeout-as-absence, generic direct writes, fixed fallback bounds, cleanup after uncertainty and userspace ownership remain rejected. Public HEAD deleted the tests/evidence still cited by current claims. |
 | [darkmaniac7/cmp170hx-8gb-vfi-tools](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools) | `f422f80a716fff2c1dc112abcf2e9d43a04b6614` (2026-11-27) | Current difficult-card, topology and fuse-plan synthesis, including review hypotheses for RECONFIG, speed-select and conventional fields. Fixed-row/reserve contradictions and specimen-specific claims remain non-universal and non-executable. |
 | [repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock](https://github.com/repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock) | `e3826fee39583f1e8f03ef97c1914f3631f1c005` (2026-11-22) | One-card SYS_PIPE/NVDEC/NVJPG/OFA burn-and-function report. It raises coordinate confidence but does not separate the two NVJPG/OFA bits or supply an independently sealed campaign bundle. |
-| [sayhellotojungle/cmp170hx-ffcalc](https://github.com/sayhellotojungle/cmp170hx-ffcalc) | `e28e03a40ade83079f518df7416072daea047bf9` (2026-11-27) | Current public FF calculator, expanded read/status inventory and write-window discussion, retained as forensic input. Missing blocks can still become zero, warnings need not stop output, and fixed-bound/dependency assumptions remain; it is not burner authority. |
+| [sayhellotojungle/cmp170hx-ffcalc](https://github.com/sayhellotojungle/cmp170hx-ffcalc) | `2a438ba1a09ea310453a2f92233aabcc57a1c7e8` (2026-12-01) | Current public FF calculator with hard-row/RIR/rate/media additions. Missing blocks can still become zero, boundaries remain fixed, media is an unsafe default, and whole-word identity/PCIe hypotheses remain; it is not burner authority. |
+| [scrameta/cmpunlocker_fused](https://github.com/scrameta/cmpunlocker_fused) | `8d28f2f88abd8a8c1f8a83958a314b709c5e05ad` (2026-12-02) | Volatile SW-IFF/driver continuation and useful geometry/P2P/PRAMIN test ideas. It has no signed permanent plan or OTP executor; SM arithmetic omits PES closure and master ECC support is reporting spoof rather than correction proof. |
 | [sayhellotojungle/cmpunlocker](https://github.com/sayhellotojungle/cmpunlocker) | `8b6c556fedaa0150a6fc40c74297b20cb5e508a6` (2026-11-26) | HBM/firmware/power diagnostic reads and experimental link-training telemetry. Pure-read observations were imported individually; runtime power/link transitions add no fuse coordinate or write authority. |
 | [lixiangwuxian/170hx-rir-tool](https://github.com/lixiangwuxian/170hx-rir-tool) | `03a612af5f6ebfdd8df50fe9e88cacce7c512a54` | RIR and override experiments; its 10 GB path cannot be transplanted automatically to an 8 GB card. |
 | [JRex286 GA100 fuse gist](https://gist.github.com/JRex286/0480d2b2b35ad594e57b6543952be307) | `0db3baa71954009c4e2269544b6b74a67f1fa08e` (2026-05-31) | Comparative empirical register table; not an authoritative physical descriptor. |
@@ -2348,13 +2399,13 @@ the trust boundaries and contradictions.
 | [dev-boz/cmp170hx-testsuite](https://github.com/dev-boz/cmp170hx-testsuite) | `c86cf87352e6f820cadb35338525e492da58863a` | Useful post-change tests; current raw SM paths can overstate complete coverage. |
 | Supplied VIX loader and A100 OC bundle | audited 2026-11-23 | VIX is an in-memory VBIOS transport, not persistence. The OC bundle is experimental ROM editing/runtime RM control, not fuse-map evidence. |
 
-A non-redistributed internal implementation corpus was also used as high-value
-evidence for controller sequences, FF/IFF grammar, RIR behavior, GA100 topology
-closure, program-source lifecycle, timing, security, resense, and reset logic.
-It is proprietary evidence, not an upstream dependency or a body of code
-licensed for redistribution. Internal code shows what that software attempts;
-it does not certify a CMP 170HX board's electrical prerequisites or make the
-recovered implementation free of defects.
+Non-public GA100 implementation references were also used as high-value
+internal evidence for controller sequences, FF/IFF grammar, RIR behavior,
+topology closure, program-source lifecycle, timing, security, resense, and
+reset logic. They are not upstream dependencies or material licensed for
+redistribution. Such references show what one implementation attempts; they do
+not certify a CMP 170HX board's electrical prerequisites or make the recovered
+logic free of defects.
 
 The Discord-exported `CMPGlitch.zip` (uploaded by xPatrik) and
 `ff_message3.txt` (uploaded by RazK/`port00`, wrapper authorship unknown), plus
@@ -2362,34 +2413,35 @@ the owner-supplied ROMs, binaries and deleted/recovered repository objects,
 remain evidence inputs with their original provenance. XRAY does not treat their
 presence as independent corroboration.
 
-The kernel sources in this directory retain GPL-2.0 attribution for their
-`gpcprobe` lineage. This README is attribution and technical documentation, not
-a substitute for a repository-level license for unrelated Python or research
-materials.
+The derived observation kernel sources retain GPL-2.0-only attribution for
+their `gpcprobe` lineage. Separately authored sealed-contract sources use their
+dual-license SPDX expressions. This README is attribution and technical
+documentation, not a substitute for a repository-level license for unrelated
+Python or research materials.
 
 ## Start here
 
 For operational decisions, read these together:
 
-- [CMP170HX 8 GB VFI/fuse research runbook](docs/PROVENANCE.md#workspace-only-evidence)
-- [public-R&D contradictions, IFF theory, and live-audit report](docs/PROVENANCE.md#workspace-only-evidence)
-- [2026-11-23 current-tools adversarial audit](docs/PROVENANCE.md#workspace-only-evidence)
-- [Danylo raw before/after and controller-plane audit](docs/PROVENANCE.md#workspace-only-evidence)
-- [priority Discord timestamp audit](docs/PROVENANCE.md#workspace-only-evidence)
-- [persistent-DSOV goal](docs/PROVENANCE.md#workspace-only-evidence)
-- [legacy 3.4.0 exact-current four-card Level-1/2 validation](docs/PROVENANCE.md#workspace-only-evidence)
-- [legacy 3.4.0 exact-current four-card Level-3 validation](docs/PROVENANCE.md#workspace-only-evidence)
-- [legacy final release/full-dump/planner/OTP-spec audit](docs/PROVENANCE.md#workspace-only-evidence)
-- [legacy candidate-plan independent adversarial validation](docs/PROVENANCE.md#workspace-only-evidence)
-- [firmware/DSOV boot-chain reverse engineering](docs/PROVENANCE.md#workspace-only-evidence)
-- [complete observation goal](docs/PROVENANCE.md#workspace-only-evidence)
-- [permanent planning goal](docs/PROVENANCE.md#workspace-only-evidence)
-- [A100/SM staged goal](docs/PROVENANCE.md#workspace-only-evidence)
-- [glitch-tuning/LLM goal](docs/PROVENANCE.md#workspace-only-evidence)
-- [complete GA100 file audit](docs/PROVENANCE.md#workspace-only-evidence)
-- [GA100 binary and ROM audit](docs/PROVENANCE.md#workspace-only-evidence)
-- [GA100 fuse-re adversarial audit](docs/PROVENANCE.md#workspace-only-evidence)
-- [source lock and interpretation policy](docs/PROVENANCE.md#workspace-only-evidence)
+- [CMP170HX 8 GB VFI/fuse research runbook](./R&D/CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md)
+- [public-R&D contradictions, IFF theory, and live-audit report](./R&D/research-evidence/ga100-public-rnd-contradictions-iff-live-audit-2026-11-17.md)
+- [2026-11-23 current-tools adversarial audit](./R&D/research-evidence/new-tools-repo-audit-2026-11-23.md)
+- [Danylo raw before/after and controller-plane audit](./R&D/research-evidence/dstoro-dump-audit-2026-11-23.md)
+- [priority Discord timestamp audit](./R&D/research-evidence/discord-priority-audit-2026-11-23.md)
+- [persistent-DSOV goal](./R&D/research-evidence/goals_persistent_dsov0.md)
+- [legacy 3.4.0 exact-current four-card Level-1/2 validation](./R&D/research-evidence/170hx-ray-3.4.0-validation-2026-11-23.md)
+- [legacy 3.4.0 exact-current four-card Level-3 validation](./R&D/research-evidence/170hx-ray-ai-ws-level3-3.4.0-2026-11-23/README.md)
+- [legacy final release/full-dump/planner/OTP-spec audit](./R&D/research-evidence/170hx-ray-final-release-audit-2026-11-23.md)
+- [legacy candidate-plan independent adversarial validation](./R&D/research-evidence/170hx-ray-candidate-planner-adversarial-validation-2026-11-23.md)
+- [firmware/DSOV boot-chain reverse engineering](./R&D/research-evidence/ga100-firmware-dsov-boot-chain-re-2026-11-23.md)
+- [complete observation goal](./R&D/research-evidence/goals_read_everything.md)
+- [permanent planning goal](./R&D/research-evidence/goals_permanent_unlock_planning.md)
+- [A100/SM staged goal](./R&D/research-evidence/goals_a100_conversion_sm_unlock.md)
+- [glitch-tuning/LLM goal](./R&D/research-evidence/goals_glitch_tuning.md)
+- [complete GA100 file audit](./R&D/research-evidence/ga100-complete-file-audit.md)
+- [GA100 binary and ROM audit](./R&D/research-evidence/ga100-binary-rom-audit.md)
+- [GA100 fuse-re adversarial audit](./R&D/research-evidence/ga100-fuse-re-audit-2026-11-17.md)
+- [public R&D inventory and provenance policy](./R&D/README.md)
 - [current byte-identity and validation ledger](./RELEASE_HASHES.md)
 
 If those documents and a XRAY artifact disagree, stop. Preserve the raw evidence,

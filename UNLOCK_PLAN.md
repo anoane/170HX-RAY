@@ -1,6 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: 0e5c018841776b39146ad1d0ce8a5f251eb755602faf870e68695709c2e6da2e -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: 3d1200357ddacb8fd372b2d7ca0d0b93ed2eae93f2347e7e935c91a086ea98ad -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -70,14 +72,51 @@ strategy and cannot reach authorization or live command issue.
 
 ### Row observations
 
-The frontend dump importer accepts `auto`, `json`, `jsonl`, `indexed-text`, and
-`raw-u32le`. The row exporter supports `xray-json`, `xray-jsonl`,
+The frontend dump importer accepts `auto`, `json`, `jsonl`, `indexed-text`,
+`raw-u32le`, and strict `ga100dmp`. The row exporter supports `xray-json`, `xray-jsonl`,
 `indexed-text`, `raw-u32le`, `ffcalc-json`, `xpatrik-json`,
 `ga100-fuse-re-json`, `dstoro-projection-json`, and `dstoro-jsonl`.
 
 Those formats describe observations or row projections. The public-shaped
 formats can lose structure, provenance, IFF/RIR boundaries, or certainty. They
 are not semantic fuse-plan formats and are never accepted as burn authority.
+
+### Public binary artifacts
+
+`inspect-ga100-artifact` independently parses GA100DMP v1/v2 and GA100PLN v2.
+GA100DMP requires hash-valid nested frames, complete META/CARD/DONE counts, the
+full register address set, two equal 512-row MAIN images and matching IDV2; v1
+also requires two equal eight-word RIR images. It can enter the observation
+conversion pipeline, but not candidate/current-card certification.
+
+GA100PLN requires exact `IDV2`, `BASE`, `RCHK`, `COND`, `STEP` and `POST`
+sections. XRAY recomputes IDV2, replays each ordered strict 0→1 addition,
+recomputes POST, rejects conflicting masked conditions, requires every direct
+delta column in RCHK, and separately checks typed control/undo adjacency. TTU
+uses rows 2/3 bits 20/21 and ECC uses rows 6/7 bits 28/29; no generic
+neighboring-bit rule is allowed, and row-remapper bit 5 has no asserted
+adjacent column.
+
+An optional public PEM verifies the detached 64-byte Ed25519 signature over the
+exact header and payload. Signature validity authenticates those bytes to that
+key only. It never sets plan correctness, independent review, authorization,
+current-card eligibility or execution eligibility. `--reference-plan` can
+replay the structure without a key, records the signature as unverified, and
+never imports operations. An exact `--reference-plan-public-key PLAN=PEM`
+binding verifies the signature in the normal `plan`/`full-dump` path without
+changing that authority boundary.
+
+`bind-ga100-plan` additionally requires the plan IDV2 and every one of its 512
+BASE words to match the selected strict GA100DMP card. `reemit-ga100-artifact`
+is B0-only: it validates and copies unchanged bytes, and cannot retain an old
+signature after any rewrite.
+
+Public JSON compatibility uses explicit B0/B1/B2/B3/B4/P levels. Baseline-bound
+record replay can establish B3 for current ffcalc, CMPGlitch, ga100-ff-tools
+and Danylo shapes. B4 requires a separately supplied complete expected post
+image; target names, valid encodings and producer signatures are insufficient.
+The Danylo directory verifier also checks manifest closure and both full MAIN
+passes rather than treating `backup.json` alone as a complete producer bundle.
 
 ### Candidate-plan inputs
 
@@ -251,8 +290,8 @@ four different statements.
 | `PCIE_MAGIC_BITS_D_GEN4_SPEED_DISABLE` | C2 block 47 bit 3/direct MAGIC_D bit 25, 97% | Clear the isolated Gen4-disable declaration without importing a whole-word guess | Candidate; eligible in isolated-PCIe profile |
 | `OPT_PCIE_BOOT_GEN23_DISABLE` | C2 block 49 bit 6, 96% | Clear this isolated boot-speed gate and preserve co-resident policy | Candidate; eligible in isolated-PCIe profile |
 | `OPT_PCIE_BOOT_GEN3_DISABLE` | C2 block 49 bit 7, 96% | Clear this isolated boot-speed gate and preserve co-resident policy | Candidate; eligible in isolated-PCIe profile |
-| `FEATURE_OVERRIDE_SM_SPEED_SELECT` | IFF target `0x0082381c`; reported words `0x082381fd,0x88888888`; 85% target/value, 0% portable placement | Review the reported SS0 override for IMLA0–3/FMLA/FFMA/DP without copying rows 484/485 to another card | Zero-operation `review-ss0-iff`; rejected |
-| `FEATURE_OVERRIDE_SM_SPEED_SELECT_1` | IFF target `0x00823820`; reported words `0x0823823d,0x00000008`; 85% target/value, 0% portable placement | Review the reported SS1/IMLA4 override; it is not FP64 and reported row 487 is quarantined | Zero-operation `review-ss1-iff`; rejected |
+| `FEATURE_OVERRIDE_SM_SPEED_SELECT` | IFF target `0x0082381c`; reported words `0x082381fd,0x88888888`; ~95% words/conditioned placement, 0% universal placement authority | Review the reported SS0 override for IMLA0–3/FMLA/FFMA/DP only when rows 484–487 are blank, live IFF starts at 488 and the complete suffix/collision replay passes | Zero-operation `review-ss0-iff`; execution rejected |
+| `FEATURE_OVERRIDE_SM_SPEED_SELECT_1` | IFF target `0x00823820`; reported words `0x0823823d,0x00000008`; ~95% words/conditioned placement, 0% universal placement authority | Review the reported SS1/IMLA4 override; it is not FP64, and row 487 is conditional IFF storage rather than a universal FF endpoint | Zero-operation `review-ss1-iff`; execution rejected |
 | `OPT_TPC_GPC0_DISABLE` | C1 bits 187–194, 8 bits, 93% | Fixed-point normalized/direct `TPC_GPC0_DEFECTIVE` | Candidate; eligible in SM/common-topology profiles |
 | `OPT_TPC_GPC1_DISABLE` | C1 bits 195–202, 8 bits, 93% | Fixed-point normalized/direct `TPC_GPC1_DEFECTIVE` | Candidate; eligible in SM/common-topology profiles |
 | `OPT_TPC_GPC2_DISABLE` | C1 bits 203–210, 8 bits, 93% | Fixed-point normalized/direct `TPC_GPC2_DEFECTIVE` | Candidate; eligible in SM/common-topology profiles |
@@ -325,7 +364,9 @@ being represented by placeholder coordinates.
 
 The plan frontend binds more than the candidate coordinate table. These are
 the exact evidence families consumed by each goal and explain why an otherwise
-plausible field target can still be blocked:
+plausible field target can still be blocked. The DSOV observation appears in
+both persistence and write-eligibility predicates intentionally; this is one
+shared input, not a duplicate coordinate, target or support-plane operation:
 
 | Goal | Bound evidence families |
 |---|---|
@@ -480,12 +521,14 @@ The alias `specimen-hbm-to-defect-ceiling` resolves to `specimen-80gb-hbm`.
 
 - `review-ss0-iff`: IFF target `FEATURE_OVERRIDE_SM_SPEED_SELECT` at
   `0x0082381c`; reported words `0x082381fd, 0x88888888`, reported rows 484/485.
-  Coordinate/value evidence is 85%; portable placement is 0%. SS0 covers
-  IMLA0-3/FMLA/FFMA/DP override policy.
+  The words and demonstrated conditioned placement are roughly 95%; universal
+  placement authority is 0%. SS0 covers IMLA0-3/FMLA/FFMA/DP override policy.
 - `review-ss1-iff`: IFF target `FEATURE_OVERRIDE_SM_SPEED_SELECT_1` at
   `0x00823820`; reported words `0x0823823d, 0x00000008`, reported rows 486/487.
-  Coordinate/value evidence is 85%; portable placement is 0%; row 487 is
-  quarantined. SS1 is IMLA4, not FP64.
+  The words and demonstrated conditioned placement are roughly 95%; universal
+  placement authority is 0%. Row 487 is usable only under the exact blank-row,
+  live-start, complete-suffix and collision/replay conditions; it remains
+  quarantined as a generic FF endpoint. SS1 is IMLA4, not FP64.
 - `review-dp-conventional`: conventional primary/redundant rows 6/7,
   `OPT_SM_SPEED_SELECT_DP` bit 26 (99%) and proposed
   `OPT_SM_SPEED_SELECT_DP_CONTROL` undo/control bit 27 (65%). No isolated cold
@@ -1393,7 +1436,8 @@ release/PR gate.
     "json",
     "jsonl",
     "indexed-text",
-    "raw-u32le"
+    "raw-u32le",
+    "ga100dmp"
   ],
   "dump_output_formats": [
     "xray-json",
@@ -1421,14 +1465,16 @@ release/PR gate.
   ],
   "non_executable_catalog": [
     {
-      "certainty": 85,
-      "certainty_percent": 85,
+      "catalog_planning_authority": false,
+      "certainty": 95,
+      "certainty_percent": 95,
       "certainty_reason": "The target register identity is strong and one tested campaign reports the exact IFF WRITE_DW pair/value; physical rows 484/485 are recipe-specific placement, not a universal allocation.",
       "execution_supported": false,
       "name": "FEATURE_OVERRIDE_SM_SPEED_SELECT",
-      "placement_boundary": "rows are one tested recipe, not a universal allocation",
+      "placement_boundary": "roughly 95% for the words and demonstrated conditioned placement; rows are not a universal allocation (0% universal allocation authority)",
       "plane": "IFF-candidate",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "reported_rows": [
         484,
         485
@@ -1441,14 +1487,16 @@ release/PR gate.
       "target_address": 8534044
     },
     {
-      "certainty": 85,
-      "certainty_percent": 85,
+      "catalog_planning_authority": false,
+      "certainty": 95,
+      "certainty_percent": 95,
       "certainty_reason": "The IMLA4 target register identity is strong and one tested campaign reports the exact IFF WRITE_DW pair/value; physical rows 486/487 are recipe-specific placement, not a universal allocation.",
       "execution_supported": false,
       "name": "FEATURE_OVERRIDE_SM_SPEED_SELECT_1",
-      "placement_boundary": "rows are one tested recipe, not a universal allocation",
+      "placement_boundary": "roughly 95% for the words and demonstrated conditioned placement; rows are not a universal allocation (0% universal allocation authority)",
       "plane": "IFF-candidate",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "reported_rows": [
         486,
         487
@@ -1461,6 +1509,7 @@ release/PR gate.
       "target_address": 8534048
     },
     {
+      "catalog_planning_authority": false,
       "certainty": 0,
       "certainty_percent": 0,
       "certainty_reason": "Twelve-bit register identity is direct; no physical FF coordinate is known.",
@@ -1468,40 +1517,47 @@ release/PR gate.
       "name": "OPT_PERLINK_DISABLE",
       "plane": "FF",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "width": 12
     },
     {
       "bit": 28,
+      "catalog_planning_authority": false,
       "certainty": 99,
       "certainty_percent": 99,
       "certainty_reason": "Rows 6/7 bit 28 are literal aliases; feature sufficiency is not implied.",
       "name": "OPT_ECC_EN",
       "plane": "conventional",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "primary_row": 6,
       "redundant_row": 7,
       "width": 1
     },
     {
       "bit": 29,
+      "catalog_planning_authority": false,
       "certainty": 99,
       "certainty_percent": 99,
       "certainty_reason": "Rows 6/7 bit 29 are literal aliases; sense semantics remain incomplete.",
       "name": "OPT_ECC_EN_CONTROL",
       "plane": "conventional",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "primary_row": 6,
       "redundant_row": 7,
       "width": 1
     },
     {
       "bit": 26,
+      "catalog_planning_authority": false,
       "certainty": 99,
       "certainty_percent": 99,
       "certainty_reason": "The one-bit DP selector is direct at 0x820224 and aliases row 6/7 bit 26; its reduced/full semantics are directly named.",
       "name": "OPT_SM_SPEED_SELECT_DP",
       "plane": "conventional",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "primary_row": 6,
       "redundant_row": 7,
       "width": 1
@@ -1509,6 +1565,7 @@ release/PR gate.
     {
       "bit": 27,
       "candidate_role": "DP control/undo",
+      "catalog_planning_authority": false,
       "certainty": 65,
       "certainty_percent": 65,
       "certainty_reason": "Rows 6/7 bit 27 are directly named as DP_CONTROL, but available static specimens leave the bit invariant and the proposed undo behavior has no isolated cold functional proof.",
@@ -1516,18 +1573,21 @@ release/PR gate.
       "name": "OPT_SM_SPEED_SELECT_DP_CONTROL",
       "plane": "conventional",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "primary_row": 6,
       "redundant_row": 7,
       "width": 1
     },
     {
       "bit": 11,
+      "catalog_planning_authority": false,
       "certainty": 99,
       "certainty_percent": 99,
       "certainty_reason": "Rows 14/15 bit 11 are literal aliases; MIG sufficiency is unproved.",
       "name": "OPT_SW_SMC_DISABLE",
       "plane": "conventional",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "primary_row": 14,
       "redundant_row": 15,
       "width": 1
@@ -1537,6 +1597,7 @@ release/PR gate.
         146,
         371
       ],
+      "catalog_planning_authority": false,
       "certainty": 0,
       "certainty_percent": 0,
       "certainty_reason": "The set {bit146, bit371} maps to {NVJPG,OFA} in one functional campaign, but neither individual attribution is known; direct defect/status words are required.",
@@ -1546,10 +1607,12 @@ release/PR gate.
       "paired_with": "OPT_OFA_DISABLE",
       "plane": "FF",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "set_mapping_certainty_percent": 88,
       "width": 1
     },
     {
+      "catalog_planning_authority": false,
       "certainty": 0,
       "certainty_percent": 0,
       "certainty_reason": "Two-bit option exists, but no physical FF coordinate is recovered.",
@@ -1557,6 +1620,7 @@ release/PR gate.
       "name": "OPT_NVENC_DISABLE",
       "plane": "FF",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "width": 2
     },
     {
@@ -1564,6 +1628,7 @@ release/PR gate.
         146,
         371
       ],
+      "catalog_planning_authority": false,
       "certainty": 0,
       "certainty_percent": 0,
       "certainty_reason": "The set {bit146, bit371} maps to {NVJPG,OFA} in one functional campaign, but neither individual attribution is known; direct defect/status words are required.",
@@ -1573,6 +1638,7 @@ release/PR gate.
       "paired_with": "OPT_NVJPG_DISABLE",
       "plane": "FF",
       "planning_allowed": false,
+      "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "set_mapping_certainty_percent": 88,
       "width": 1
     }
@@ -2170,8 +2236,8 @@ release/PR gate.
         "runtime_eligible": false,
         "subjects": [
           {
-            "blocker": "IFF placement depends on the measured boundary and record grammar; no executable IFF allocator exists",
-            "coordinate_certainty_percent": 85,
+            "blocker": "conditioned use requires blank rows 484-487, live IFF start 488, a valid complete suffix and exact collision/replay checks; universal placement remains 0% and execution is unqualified",
+            "coordinate_certainty_percent": 95,
             "feature": "SS0",
             "meaning": "IMLA0-3/FMLA/FFMA/DP throttle override",
             "plane": "IFF",
@@ -2201,8 +2267,8 @@ release/PR gate.
         "runtime_eligible": false,
         "subjects": [
           {
-            "blocker": "row 487 is quarantined and no executable IFF allocator or portable value proof exists",
-            "coordinate_certainty_percent": 85,
+            "blocker": "row 487 is usable only under the same exact blank-row/live-start/suffix/collision conditions; universal placement remains 0% and execution is unqualified",
+            "coordinate_certainty_percent": 95,
             "feature": "SS1",
             "meaning": "IMLA4 throttle override; not the FP64 selector",
             "plane": "IFF",

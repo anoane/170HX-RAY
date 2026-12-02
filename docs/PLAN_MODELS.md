@@ -1,3 +1,5 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Fuse-plan models
 
 170HX-XRAY separates source reproduction, correction, specimen derivation and execution
@@ -107,8 +109,8 @@ authorized to program OTP.
 | `PCIE_MAGIC_BITS_D_GEN4_SPEED_DISABLE` | FF C2 block 47 bit 3; direct MAGIC_D bit 25 | 97% | Clear only the mapped Gen4-disable bit | Eligible in the isolated-PCIe profile |
 | `OPT_PCIE_BOOT_GEN23_DISABLE` | FF C2 block 49 bit 6 | 96% | Clear isolated boot-speed gate | Eligible in the isolated-PCIe profile |
 | `OPT_PCIE_BOOT_GEN3_DISABLE` | FF C2 block 49 bit 7 | 96% | Clear isolated boot-speed gate | Eligible in the isolated-PCIe profile |
-| `FEATURE_OVERRIDE_SM_SPEED_SELECT` | IFF target `0x0082381c`; reported value `0x88888888` and words `0x082381fd,0x88888888` | 85% target/value; 0% portable placement | `review-ss0-iff`, reported rows 484/485 only | Rejected; no portable IFF allocator/value proof |
-| `FEATURE_OVERRIDE_SM_SPEED_SELECT_1` | IFF target `0x00823820`; reported value `0x8` and words `0x0823823d,0x00000008` | 85% target/value; 0% portable placement | `review-ss1-iff`, reported rows 486/487 only | Rejected; row 487 is quarantined and no portable allocator exists |
+| `FEATURE_OVERRIDE_SM_SPEED_SELECT` | IFF target `0x0082381c`; reported value `0x88888888` and words `0x082381fd,0x88888888` | ~95% words and demonstrated conditioned placement; 0% universal placement authority | `review-ss0-iff`, reported rows 484/485 only | Review-only; conditioned use requires four blank rows, live start 488, a valid complete suffix and exact collision/replay checks |
+| `FEATURE_OVERRIDE_SM_SPEED_SELECT_1` | IFF target `0x00823820`; reported value `0x8` and words `0x0823823d,0x00000008` | ~95% words and demonstrated conditioned placement; 0% universal placement authority | `review-ss1-iff`, reported rows 486/487 only | Review-only; row 487 is usable only under the same exact conditions, never as a universal FF endpoint |
 | `OPT_TPC_GPC0_DISABLE` | FF C1 bits 187–194, width 8 | 93% | Fixed-point GPC0 TPC defect closure | Eligible in SM and common-topology profiles |
 | `OPT_TPC_GPC1_DISABLE` | FF C1 bits 195–202, width 8 | 93% | Fixed-point GPC1 TPC defect closure | Eligible in SM and common-topology profiles |
 | `OPT_TPC_GPC2_DISABLE` | FF C1 bits 203–210, width 8 | 93% | Fixed-point GPC2 TPC defect closure | Eligible in SM and common-topology profiles |
@@ -142,6 +144,9 @@ Candidate targets are not accepted from an option word alone. The frontend
 keeps the following supporting planes in each goal so missing, stale or
 contradictory evidence becomes a blocker rather than an assumed zero. These
 registers are evidence inputs; they are not additional physical coordinates.
+The intentional overlap between `DSOV persistence` and `Fuse-write
+eligibility` is one shared observation used by two predicates, not a duplicate
+DSOV coordinate, target or planned operation.
 
 | Goal/family | Required supporting observations |
 |---|---|
@@ -262,6 +267,55 @@ or containing commit and must be retained because later work often corrects earl
 
 Additional Discord attachments and newer public repositories must be added by byte hash before
 their claims enter any corrected or XRAY model.
+
+### Current-source addendum (2026-12-02)
+
+The initial table above remains provenance for the historical models. Current
+comparison is pinned separately so newer claims cannot silently rewrite an old
+plan:
+
+| Source | Current pin | Planning disposition |
+|---|---|---|
+| `cmp170hx-ffcalc` | `2a438ba1a09ea310453a2f92233aabcc57a1c7e8` | Hard-floor, four-word FB geometry, RIR decoding and masked rate-selector preservation are useful representational inputs. Fixed 222–487 allocation, missing-block-to-zero, default media clearing, lexical ordering and generic userspace execution are rejected. `20b5/20f5`, `20b5/20b5` and DEVIDA-only are separate hypotheses, not one averaged target. |
+| `pico-ga100vfi-console` | `2a07acca721723a2a29f0f014e54d250db41a9ee` | Its typed Python planner and JavaScript web planner are materially different. Neither may supply an XRAY target until one shared state machine preserves every known/unknown neighbor and enforces evidence stages. |
+| `scrameta/cmpunlocker_fused` | `8d28f2f88abd8a8c1f8a83958a314b709c5e05ad` | Volatile SW-IFF and driver behavior is representable; it supplies no permanent plan. Its SM count omits PES-parent closure and its ECC status is not correction proof. |
+| GA100PLN v2 | public framed grammar; no native artifact supplied here | XRAY can independently verify Ed25519, IDV2, complete BASE/POST, ordered STEP, masked COND and typed RCHK. A valid signature never promotes a target past review or authorization gates. |
+
+Compatibility is reported independently from planning confidence. `B0` means
+unchanged bytes, `B1` a lossless producer container, `B2` physical state, `B3`
+decoded replay, `B4` an exact complete BASE-to-POST result, and `P` a lossy
+projection. Current ffcalc, CMPGlitch, ga100-ff-tools and Danylo records can be
+replayed through the typed compatibility IR, but B4 requires a separately
+supplied complete 512-row expected post image. A producer signature, name,
+mode, target list or passing record encoder cannot substitute for that image.
+
+Every feature now follows the explicit progression
+`observed → representable → plannable → execution-eligible → physically validated`.
+Unknown coordinates, inferred media fields, disputed whole words, unqualified
+per-link NVLink, SS0/SS1 placement, ECC sufficiency and identity variants stop
+before execution eligibility. A frontend label such as “full unlock” cannot
+advance this state.
+
+### Authenticated XRAY-native plan
+
+`170hx-xray-native-plan-v1` is an immutable intent envelope above the public
+format compatibility layer. It is not another lossy exporter. It requires
+complete MAIN/RIR pre/post images, ordered typed replay, IDV2 and packed-image
+digests, exact card/helper/tool/waveform binding, an expiry window and expected
+post-state. Its detached author and independent-reviewer Ed25519 approvals are
+checked against a revocation-aware keyset whose exact root bytes must match an
+out-of-band SHA-256 pin.
+
+Cryptographic validity, semantic correctness, independent approval, policy
+authorization and live execution eligibility are distinct verdicts. The
+current offline implementation can establish the first four only; eligibility
+and `execution_authorized` remain false. Version 1 represents only blank-row FF
+append, so it cannot be used to disguise FPF, IFF, SW-IFF, RIR or VBIOS work.
+Domain-separated native-plan v2 represents exactly one typed FF, FPF, IFF,
+SW-IFF, RIR-review or VBIOS transaction and has its own authenticated offline
+capsule bridge. The v2 bridge refuses RIR capsule compilation, keeps VBIOS
+separate from OTP and leaves every group unauthorized. Neither capsule bridge
+supplies kernel semantic consumption or live execution eligibility.
 
 ### First faithful normalization result
 

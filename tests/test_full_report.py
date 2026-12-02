@@ -1279,6 +1279,22 @@ class FullReportTests(unittest.TestCase):
             ledger[-1]["id"], "three-planning-layer-coverage"
         )
         self.assertEqual(ledger[-1]["status"], "completed")
+        TOOL.record_authenticated_plan_surfaces(ledger)
+        self.assertEqual(
+            ledger[-1]["id"], "authenticated-native-plan-capsule-surfaces"
+        )
+        self.assertEqual(ledger[-1]["status"], "not-requested")
+        self.assertFalse(
+            ledger[-1]["three_planning_layers_include_authenticated_surfaces"]
+        )
+        self.assertEqual(
+            {surface["surface"] for surface in ledger[-1]["surfaces"]},
+            {
+                "native-plan-v1", "native-plan-v2-typed",
+                "sealed-capsule-v1", "sealed-capsule-v2-typed",
+                "kernel-capsule-consumption",
+            },
+        )
 
     def test_candidate_proposed_images_export_every_profile_in_four_formats(self):
         words = [index for index in range(512)]
@@ -1852,6 +1868,35 @@ class FullReportTests(unittest.TestCase):
         malformed["cards"][0]["dual_path_plans"].pop()
         with self.assertRaisesRegex(TOOL.ReportError, "dual-route"):
             TOOL.candidate_target_summary(malformed, ["0000:01:00.0"])
+
+    def test_feature_stage_markdown_keeps_plannability_non_authorizing(self):
+        rows = TOOL.candidate_target_summary(
+            self.candidate_document(), ["0000:01:00.0"]
+        )
+        self.assertFalse(rows[0]["planning_authority"])
+        markdown = TOOL.render({
+            "generated_utc": "2026-12-02T00:00:00+00:00",
+            "status": "complete-with-explicit-skips",
+            "selected_bdfs": ["0000:01:00.0"],
+            "safety": {"sudo_read_inventory": False},
+            "power": {
+                "requested_limit_watts": 150.0,
+                "restoration_status": "not-needed",
+                "before": {"0000:01:00.0": {}},
+                "after_set": {"0000:01:00.0": {}},
+            },
+            "components": [{
+                "id": "exact-current-permanent-plans",
+                "status": "completed",
+                "reason": "fixture",
+                "specimen_targets": rows,
+            }],
+        }, Path("/tmp"), {})
+        self.assertIn("Structurally plannable (non-authorizing)", markdown)
+        self.assertIn("| Planning authority |", markdown)
+        self.assertIn("structurally plannable under the offline replay contract", markdown)
+        self.assertIn("| `0000:01:00.0` | 22 |", markdown)
+        self.assertIn("| `false` |", markdown)
 
     def test_verified_full_dump_import_requires_explicit_historical_opt_in(self):
         with tempfile.TemporaryDirectory() as directory:

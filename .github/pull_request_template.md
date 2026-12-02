@@ -1,3 +1,5 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 ## Outcome and scope
 
 <!-- What changes? Which files, schemas, ABIs, registers and access levels? -->

@@ -35,7 +35,7 @@ class SanitizedBoundaryTests(unittest.TestCase):
     def test_private_provenance_tokens_are_absent(self):
         # Keep the forbidden names split so this guard does not itself embed
         # any name that it is intended to reject, including in compiled
-        # bytecode.  Adjacent literals and constant ``+`` expressions are not
+        # bytecode. Adjacent literals and constant ``+`` expressions are not
         # sufficient here because CPython folds them before writing ``.pyc``.
         literal_tokens = (
             _joined("integ", "dev", "_", "gpu", "_drv"),
@@ -69,7 +69,6 @@ class SanitizedBoundaryTests(unittest.TestCase):
             folded = raw.lower()
             if any(token in folded for token in forbidden_bytes):
                 findings.append("%s:binary-token" % relative)
-                # Text scanning would report the same literal a second time.
                 continue
             try:
                 text = raw.decode("utf-8")
@@ -77,9 +76,7 @@ class SanitizedBoundaryTests(unittest.TestCase):
                 continue
             for line_number, line in enumerate(text.splitlines(), 1):
                 if any(pattern.search(line) for pattern in forbidden):
-                    findings.append(
-                        "%s:%d" % (relative, line_number)
-                    )
+                    findings.append("%s:%d" % (relative, line_number))
         self.assertEqual(findings, [])
 
     def test_workspace_private_header_discovery_is_disabled(self):

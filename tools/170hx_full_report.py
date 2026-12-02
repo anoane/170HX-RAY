@@ -13,6 +13,7 @@ import argparse
 from collections import Counter
 import datetime
 import hashlib
+import importlib.util
 import json
 import math
 import os
@@ -272,6 +273,27 @@ ARCHBENCH_STABLE_POLICY = {
 
 class ReportError(RuntimeError):
     pass
+
+
+_FEATURE_FRONTEND = None
+
+
+def feature_frontend():
+    """Load the shared stage adapter without relying on the caller's cwd."""
+    global _FEATURE_FRONTEND
+    if _FEATURE_FRONTEND is not None:
+        return _FEATURE_FRONTEND
+    path = PROJECT_ROOT / "xray_feature_frontend.py"
+    spec = importlib.util.spec_from_file_location(
+        "xray_full_report_feature_frontend", str(path)
+    )
+    if spec is None or spec.loader is None:
+        raise ReportError("cannot load the XRAY feature-stage frontend")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    _FEATURE_FRONTEND = module
+    return module
 
 
 def now_utc():
@@ -2308,6 +2330,52 @@ def record_planning_layer_coverage(ledger):
     ))
 
 
+def record_authenticated_plan_surfaces(ledger):
+    """Expose manual cryptographic stages without manufacturing approvals.
+
+    A full report cannot create author/reviewer signatures or select an offline
+    trust root on the operator's behalf.  These shipped surfaces must therefore
+    be visible but explicitly not requested/integrated, rather than silently
+    folded into the three ordinary planning layers.
+    """
+    surfaces = [
+        {
+            "surface": "native-plan-v1",
+            "integration_state": "manual-only",
+            "frontend": "tools/170hx_native_plan.py",
+        },
+        {
+            "surface": "native-plan-v2-typed",
+            "integration_state": "manual-only",
+            "frontend": "tools/170hx_native_plan_v2.py",
+        },
+        {
+            "surface": "sealed-capsule-v1",
+            "integration_state": "manual-only",
+            "frontend": "tools/170hx_sealed_capsule.py",
+        },
+        {
+            "surface": "sealed-capsule-v2-typed",
+            "integration_state": "manual-only",
+            "frontend": "tools/170hx_sealed_capsule_v2.py",
+        },
+        {
+            "surface": "kernel-capsule-consumption",
+            "integration_state": "not-yet-integrated",
+            "frontend": None,
+        },
+    ]
+    ledger.append(item(
+        "authenticated-native-plan-capsule-surfaces",
+        "not-requested",
+        "author/reviewer approvals and offline trust material were not supplied; "
+        "the report never creates or assumes them",
+        surfaces=surfaces,
+        three_planning_layers_include_authenticated_surfaces=False,
+        execution_authorized=False,
+    ))
+
+
 def run_glitch_dump(args, project, output, runner, bdfs, ledger):
     if not args.include_glitch_read:
         ledger.append(item(
@@ -2840,6 +2908,20 @@ def export_candidate_proposed_images(document, destination, report_root):
 
 def candidate_target_summary(document, bdfs):
     """Extract and cross-check specimen-specific capacity ceilings."""
+    frontend = feature_frontend()
+    contract = document.get("feature_evidence_contract") if isinstance(document, dict) else None
+    has_feature_contract = isinstance(contract, dict)
+    if has_feature_contract and (
+        contract.get("schema") != frontend.SCHEMA
+        or contract.get("feature_count") != len(frontend.STAGES.FEATURE_CATALOG)
+        or contract.get("profile_names_create_evidence") is not False
+        or contract.get("unknown_coordinates_remain_review_only") is not True
+        or contract.get("execution_authority") is not False
+        or contract.get("physical_validation_authority") is not False
+        or contract.get("frontend_sha256")
+        != sha256_file(PROJECT_ROOT / "xray_feature_frontend.py")
+    ):
+        raise ReportError("candidate feature-evidence contract is absent or stale")
     cards = document.get("cards") if isinstance(document, dict) else None
     if not isinstance(cards, list) or len(cards) != len(bdfs):
         raise ReportError("candidate target card count mismatch")
@@ -2857,6 +2939,53 @@ def candidate_target_summary(document, bdfs):
     }
     for bdf in bdfs:
         card = by_bdf[bdf]
+        if has_feature_contract:
+            try:
+                stage_documents = frontend.validate_attached_card(card)
+            except frontend.FeatureFrontendError as exc:
+                raise ReportError(
+                    "candidate feature-stage summary failed to recompute for %s: %s"
+                    % (bdf, exc)
+                ) from exc
+        else:
+            stage_documents = {
+                "card": frontend.empty_summary("legacy-card", bdf),
+                "routes": {
+                    route_id: frontend.empty_summary("legacy-route", route_id)
+                    for route_id in expected_routes
+                },
+            }
+        authority = stage_documents["card"].get("authority")
+        if (
+            not isinstance(authority, dict)
+            or authority.get("planning_authority") is not False
+            or authority.get("execution_authority") is not False
+            or authority.get("physically_validated") is not False
+        ):
+            raise ReportError(
+                "candidate feature-stage authority boundary is invalid: %s" % bdf
+            )
+        card_features = stage_documents["card"]["features"]
+        maximum_stage_features = {
+            stage: sorted(
+                feature for feature, state in card_features.items()
+                if state.get("maximum_stage") == stage
+            )
+            for stage in frontend.STAGES.STAGES
+        }
+        route_stage_status = {}
+        for route_id, summary in sorted(stage_documents["routes"].items()):
+            evaluation = summary.get("route_evaluation")
+            if has_feature_contract and not isinstance(evaluation, dict):
+                raise ReportError("candidate route lacks feature-stage evaluation")
+            route_stage_status[route_id] = {
+                "passed": evaluation.get("passed") if isinstance(evaluation, dict) else False,
+                "maximum_common_required_stage": evaluation.get(
+                    "maximum_common_required_stage"
+                ) if isinstance(evaluation, dict) else None,
+                "confidence": evaluation.get("confidence") if isinstance(evaluation, dict) else None,
+                "evidence_ids": evaluation.get("evidence_ids") if isinstance(evaluation, dict) else [],
+            }
         projection = card.get("specimen_ceiling_projection")
         if not isinstance(projection, dict):
             raise ReportError("candidate specimen ceiling is absent: %s" % bdf)
@@ -2902,6 +3031,17 @@ def candidate_target_summary(document, bdfs):
             "system_pipe_confidence_percent": pipe.get("confidence_percent"),
             "route_ids": sorted(expected_routes),
             "research_profile_count": len(profiles),
+            "feature_stage_schema": frontend.SCHEMA,
+            "feature_count": len(card_features),
+            "planning_authority": False,
+            "maximum_stage_features": maximum_stage_features,
+            "route_feature_stage_status": route_stage_status,
+            "execution_eligible_features": maximum_stage_features[
+                "execution-eligible"
+            ],
+            "physically_validated_features": maximum_stage_features[
+                "physically-validated"
+            ],
         })
     return rows
 
@@ -4806,6 +4946,33 @@ def render(document, output, commands):
     else:
         lines.append("| No exact-current Level-3 candidate supplied | - | - | - | - | - | - |")
     lines.extend([
+        "", "### Feature evidence-stage gate", "",
+        (
+            "The shared stage engine recomputes every profile, card and route. "
+            "A profile name creates no evidence; unknown coordinates remain "
+            "review-only. Here, `plannable` means structurally plannable under "
+            "the offline replay contract; it grants no planning authority, "
+            "execution eligibility or physical validation."
+        ),
+        "",
+        "| BDF | Catalogued | Structurally plannable (non-authorizing) | Planning authority | Execution-eligible | Physically validated | Route structural gates |",
+        "|---|---:|---|---|---|---|---|",
+    ])
+    if target_rows:
+        for row in target_rows:
+            stages = row.get("maximum_stage_features", {})
+            route_status = row.get("route_feature_stage_status", {})
+            lines.append("| `%s` | %s | `%s` | `%s` | `%s` | `%s` | `%s` |" % (
+                esc(row.get("bdf")), esc(row.get("feature_count")),
+                esc(", ".join(stages.get("plannable", [])) or "none"),
+                esc(json.dumps(row.get("planning_authority"))),
+                esc(", ".join(row.get("execution_eligible_features", [])) or "none"),
+                esc(", ".join(row.get("physically_validated_features", [])) or "none"),
+                esc(json.dumps(route_status, sort_keys=True, allow_nan=False)),
+            ))
+    else:
+        lines.append("| No candidate evidence matrix | - | none | `false` | none | none | `{}` |")
+    lines.extend([
         "", "## Benchmark power evidence", "",
         "Each executed family must retain requested/enforced limits, draw minimum/maximum/average, sample count/failures/interval and provenance. Missing evidence makes that component fail.",
         "", "| BDF | Before | Allowed min | Allowed max | During campaign |",
@@ -5073,6 +5240,7 @@ def build_report(args, project=None, runner=None):
         run_full_dump(args, project, output, runner, bdfs, ledger)
         run_candidates(args, project, output, runner, bdfs, ledger)
         record_planning_layer_coverage(ledger)
+        record_authenticated_plan_surfaces(ledger)
         run_diagnostics(args, project, output, runner, bdfs, ledger)
         run_archbench(args, output, runner, bdfs, ledger)
         campaign_result, power["after_campaign"] = power_query(

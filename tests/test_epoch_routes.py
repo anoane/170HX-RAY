@@ -1,0 +1,473 @@
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Offline tests for strict multi-epoch advancement; no hardware is accessed."""
+
+import base64
+import copy
+import datetime
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import xray_crypto as crypto
+import xray_epoch_routes as routes
+import xray_epoch_validation as validation
+from tests.test_epoch_validation import build_fixture
+
+NOW = datetime.datetime(
+    2026, 12, 2, 12, 10, tzinfo=datetime.timezone.utc  # noqa: UP017 -- Python 3.9
+)
+
+
+def hx(value):
+    return f"0x{value:08x}"
+
+
+def key(principal, roles):
+    private = Ed25519PrivateKey.generate()
+    der = private.public_key().public_bytes(
+        serialization.Encoding.DER,
+        serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    return private, {
+        "key_id": crypto.key_id_from_spki_der(der),
+        "principal_id": principal,
+        "roles": list(roles),
+        "spki_der_base64": base64.b64encode(der).decode("ascii"),
+        "not_before_utc": "2026-12-01T00:00:00+00:00",
+        "expires_utc": "2027-12-01T00:00:00+00:00",
+        "revoked_at_utc": None,
+    }
+
+
+def signed(payload, artifact_type, private, public, signed_at):
+    statement = routes.make_statement(
+        payload, artifact_type, "epoch-test", public["key_id"], signed_at
+    )
+    signature = private.sign(routes.signing_preimage(statement))
+    return routes.canonical_bytes(routes.assemble_signed(statement, signature))
+
+
+def target(route):
+    return {
+        "schema": routes.TARGET_SCHEMA,
+        "domain_bdf": "0000:01:00.0",
+        "physical_path": "pci-0000:00:01.0/0000:01:00.0",
+        "board_id": "board-a",
+        "board_revision": "rev-a",
+        "serial": "SERIAL-1",
+        "initial_device": "0x20c2",
+        "expected_final_device": "0x20b5" if route == "convert-a100-20b5" else "0x20c2",
+        "source_vbios_sha256": "1" * 64,
+        "target_vbios_sha256": "2" * 64 if route == "convert-a100-20b5" else None,
+    }
+
+
+def recovery():
+    return {
+        "schema": routes.RECOVERY_SCHEMA,
+        "board_id": "board-a",
+        "spi_backup_sha256": "3" * 64,
+        "spi_backup_size_bytes": 1048576,
+        "external_programmer_profile_sha256": "4" * 64,
+        "recovery_procedure_sha256": "5" * 64,
+        "restore_test_artifact_sha256": "6" * 64,
+        "restore_test_status": "independently-verified",
+        "otp_recovery_claimed": False,
+    }
+
+
+def capture_payload(campaign, route, purpose, stage_index, stage_id, receipt_sha,
+                    main, rir, device, vbios, boot, power_cycle, cold,
+                    captured_at):
+    return {
+        "schema": routes.CAPTURE_SCHEMA,
+        "campaign_id": campaign,
+        "route_id": route,
+        "purpose": purpose,
+        "stage_index": stage_index,
+        "stage_id": stage_id,
+        "receipt_sha256": receipt_sha,
+        "captured_at_utc": captured_at,
+        "source_mode": "kernel-owned-exclusive-live",
+        "capture_transaction_id": f"capture-{stage_id}-{stage_index}",
+        "helper_sha256": "7" * 64,
+        "domain_bdf": "0000:01:00.0",
+        "physical_path": "pci-0000:00:01.0/0000:01:00.0",
+        "board_id": "board-a",
+        "board_revision": "rev-a",
+        "serial": "SERIAL-1",
+        "device": device,
+        "vbios_sha256": vbios,
+        "boot_id": boot,
+        "power_cycle_id": power_cycle,
+        "cold_power_cycle": cold,
+        "owner_exclusive": True,
+        "hardware_atomic_snapshot": False,
+        "main_passes_equal": True,
+        "rir_passes_equal": True,
+        "main_words": [hx(value) for value in main],
+        "rir_words": [hx(value) for value in rir],
+        "main_sha256": crypto.packed_u32le_sha256(main),
+        "main_idv2": crypto.state_id_v2(main),
+        "rir_sha256": crypto.packed_u32le_sha256(rir),
+    }
+
+
+class EpochRouteTests(unittest.TestCase):
+    def setUp(self):
+        self.executor_private, self.executor_key = key(
+            "executor", ("executor-receipt",)
+        )
+        self.capture_private, self.capture_key = key(
+            "capture-team", ("capture-attestor",)
+        )
+        self.trust = {
+            "schema": routes.TRUST_SCHEMA,
+            "trust_domain": "epoch-test",
+            "valid_from_utc": "2026-12-01T00:00:00+00:00",
+            "expires_utc": "2027-12-01T00:00:00+00:00",
+            "keys": [self.executor_key, self.capture_key],
+        }
+        self.trust_bytes = routes.canonical_bytes(self.trust)
+        self.trust_pin = routes.sha256_hex(self.trust_bytes)
+        self.campaign = "campaign-epoch-test"
+        self.main = [0] * 512
+        self.rir = [0] * 8
+
+    def initialize(self, route="convert-a100-20b5"):
+        baseline = capture_payload(
+            self.campaign, route, "baseline", -1, "baseline", None,
+            self.main, self.rir, "0x20c2", "1" * 64, "boot-0", "power-0",
+            False, "2026-12-02T12:00:00+00:00",
+        )
+        signed_baseline = signed(
+            baseline, "capture", self.capture_private, self.capture_key,
+            "2026-12-02T12:01:00+00:00",
+        )
+        return routes.initialize_route(
+            route, self.campaign, target(route), recovery(), signed_baseline,
+            self.trust_bytes, self.trust_pin, NOW,
+        )
+
+    def make_epoch(self, state, post_main=None, post_device=None,
+                   post_vbios=None, same_signer=False):
+        stage = state["stages"][state["current_stage_index"]]
+        baseline = state["baseline"]
+        before_main = [int(value, 16) for value in baseline["main_words"]]
+        before_rir = [int(value, 16) for value in baseline["rir_words"]]
+        after_main = list(before_main if post_main is None else post_main)
+        if post_main is None and stage["kind"].startswith("otp-"):
+            after_main[222 + stage["index"]] |= 1 << stage["index"]
+        device = post_device or stage["expected_post_device"]
+        vbios = post_vbios or baseline["vbios_sha256"]
+        cold = stage["requires_cold_power_cycle"]
+        boot = "boot-{}".format(stage["index"] + 1) if cold else baseline["boot_id"]
+        power = "power-{}".format(stage["index"] + 1) if cold else baseline["power_cycle_id"]
+        if stage["kind"] == "signed-vbios-migration":
+            bindings = {
+                "board_id": state["target"]["board_id"],
+                "source_vbios_sha256": baseline["vbios_sha256"],
+                "target_vbios_sha256": state["target"]["target_vbios_sha256"],
+                "spi_backup_sha256": state["recovery"]["spi_backup_sha256"],
+                "external_programmer_profile_sha256": state["recovery"]["external_programmer_profile_sha256"],
+                "recovery_procedure_sha256": state["recovery"]["recovery_procedure_sha256"],
+                "restore_test_artifact_sha256": state["recovery"]["restore_test_artifact_sha256"],
+            }
+        elif stage["kind"] == "efi-driver-continuation":
+            bindings = {
+                "efi_artifact_sha256": "8" * 64,
+                "driver_artifact_sha256": "9" * 64,
+                "driver_patch_manifest_sha256": "a" * 64,
+                "software_validation_sha256": "b" * 64,
+            }
+        else:
+            bindings = {
+                "native_plan_sha256": "c" * 64,
+                "authorization_bundle_sha256": "d" * 64,
+                "waveform_profile_sha256": "e" * 64,
+                "electrical_qualification_sha256": "f" * 64,
+            }
+        receipt = {
+            "schema": routes.RECEIPT_SCHEMA,
+            "campaign_id": state["campaign_id"],
+            "route_id": state["route_id"],
+            "stage_index": stage["index"],
+            "stage_id": stage["stage_id"],
+            "stage_kind": stage["kind"],
+            "prior_state_sha256": routes.sha256_hex(routes.canonical_bytes(state)),
+            "plan_sha256": "c" * 64,
+            "journal_sha256": "d" * 64,
+            "attestation_sha256": "e" * 64,
+            "completed_at_utc": "2026-12-02T12:02:00+00:00",
+            "pre_state": {
+                "main_sha256": baseline["main_sha256"],
+                "main_idv2": baseline["main_idv2"],
+                "rir_sha256": baseline["rir_sha256"],
+                "device": baseline["device"],
+                "vbios_sha256": baseline["vbios_sha256"],
+                "boot_id": baseline["boot_id"],
+                "power_cycle_id": baseline["power_cycle_id"],
+            },
+            "expected_post": {
+                "main_sha256": crypto.packed_u32le_sha256(after_main),
+                "main_idv2": crypto.state_id_v2(after_main),
+                "rir_sha256": crypto.packed_u32le_sha256(before_rir),
+                "device": device,
+                "vbios_sha256": vbios,
+                "boot_id": boot,
+                "power_cycle_id": power,
+            },
+            "operation_bindings": bindings,
+            "command_outcome": "unambiguous-complete",
+            "source_proven_low": True,
+            "controller_poisoned": False,
+            "ambiguous_attempt": False,
+        }
+        signed_receipt = signed(
+            receipt, "receipt", self.executor_private, self.executor_key,
+            "2026-12-02T12:03:00+00:00",
+        )
+        capture = capture_payload(
+            state["campaign_id"], state["route_id"], "post-stage-live",
+            stage["index"], stage["stage_id"], routes.sha256_hex(signed_receipt),
+            after_main, before_rir, device, vbios, boot, power, cold,
+            "2026-12-02T12:04:00+00:00",
+        )
+        capture_private = self.executor_private if same_signer else self.capture_private
+        capture_key = self.executor_key if same_signer else self.capture_key
+        signed_capture = signed(
+            capture, "capture", capture_private, capture_key,
+            "2026-12-02T12:05:00+00:00",
+        )
+        return routes.canonical_bytes(state), signed_receipt, signed_capture
+
+    def accept_validation(self, state, signed_receipt, signed_capture):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = build_fixture(root)
+            replacements = {
+                "capture.bin": signed_capture,
+                "cold-receipt.json": signed_receipt,
+            }
+            for path, data in replacements.items():
+                (root / path).write_bytes(data)
+                artifact = next(item for item in manifest["artifacts"]
+                                if item["path"] == path)
+                artifact["sha256"] = validation.sha256_hex(data)
+                artifact["size_bytes"] = len(data)
+            latest = state["completed_epochs"][-1]
+            previous = (None if len(state["completed_epochs"]) == 1 else
+                        state["completed_epochs"][-2][
+                            "functional_validation_manifest_sha256"
+                        ])
+            manifest.update({
+                "campaign_id": state["campaign_id"],
+                "route_id": state["route_id"],
+                "epoch_index": latest["index"],
+                "epoch_label": latest["stage_id"],
+            })
+            manifest["target"].update({
+                "bdf": state["target"]["domain_bdf"],
+                "vendor": "0x10de",
+                "device": state["baseline"]["device"],
+                "serial": state["target"]["serial"],
+                "board_id": state["target"]["board_id"],
+                "board_revision": state["target"]["board_revision"],
+            })
+            manifest["state_binding"] = {
+                "main_idv2": state["baseline"]["main_idv2"],
+                "main_sha256": state["baseline"]["main_sha256"],
+                "rir_sha256": state["baseline"]["rir_sha256"],
+                "capture_artifact_sha256": validation.sha256_hex(signed_capture),
+                "cold_receipt_artifact_sha256": validation.sha256_hex(signed_receipt),
+                "prior_epoch_validation_sha256": previous,
+            }
+            manifest["cold_cycle"]["boot_id"] = state["baseline"]["boot_id"]
+            manifest["epoch_binding_sha256"] = validation.epoch_binding_sha256(manifest)
+            for result in manifest["test_results"]:
+                result["epoch_binding_sha256"] = manifest["epoch_binding_sha256"]
+            manifest_bytes = validation.canonical_json(manifest)
+            closed, report = routes.accept_epoch_validation(
+                routes.canonical_bytes(state), manifest_bytes, root
+            )
+            self.assertEqual(report["overall_status"], "PASS")
+            return closed
+
+    def test_initialization_and_next_request_are_nonexecuting(self):
+        state = self.initialize()
+        routes.validate_state(state)
+        request = routes.next_plan_request(state)
+        self.assertEqual(request["stage"]["stage_id"], "common-topology")
+        self.assertEqual(len(request["exact_baseline"]["main_words"]), 512)
+        self.assertFalse(request["execution_authorized"])
+        self.assertFalse(state["next_epoch_execution_eligible"])
+
+    def test_full_a100_route_advances_only_through_fresh_rebases(self):
+        state = self.initialize()
+        for index in range(5):
+            stage = state["stages"][state["current_stage_index"]]
+            main = [int(value, 16) for value in state["baseline"]["main_words"]]
+            if stage["kind"].startswith("otp-"):
+                main[222 + index] = 1 << index
+            device = "0x20b5" if stage["index"] >= 2 else "0x20c2"
+            vbios = "2" * 64 if stage["index"] >= 3 else "1" * 64
+            state_bytes, receipt, capture = self.make_epoch(
+                state, post_main=main, post_device=device, post_vbios=vbios
+            )
+            state = routes.advance_route(
+                state_bytes, receipt, capture, self.trust_bytes,
+                self.trust_pin, NOW,
+            )
+            self.assertTrue(state["validation_pending"])
+            with self.assertRaisesRegex(routes.EpochRouteError, "validation is pending"):
+                routes.next_plan_request(state)
+            state = self.accept_validation(state, receipt, capture)
+        self.assertTrue(state["route_complete"])
+        self.assertEqual(state["baseline"]["device"], "0x20b5")
+        self.assertEqual(state["baseline"]["vbios_sha256"], "2" * 64)
+        self.assertEqual(len(state["completed_epochs"]), 5)
+        self.assertFalse(state["execution_authorized"])
+        with self.assertRaises(routes.EpochRouteError):
+            routes.next_plan_request(state)
+
+    def test_receipt_must_bind_exact_state_bytes(self):
+        state = self.initialize()
+        _state_bytes, receipt, capture = self.make_epoch(state)
+        altered = copy.deepcopy(state)
+        altered["baseline"]["capture_transaction_id"] = "other"
+        with self.assertRaisesRegex(routes.EpochRouteError, "prior route-state"):
+            routes.advance_route(
+                routes.canonical_bytes(altered), receipt, capture,
+                self.trust_bytes, self.trust_pin, NOW,
+            )
+
+    def test_historical_capture_is_never_promoted(self):
+        route = "retain-cmp-20c2"
+        baseline = capture_payload(
+            self.campaign, route, "baseline", -1, "baseline", None,
+            self.main, self.rir, "0x20c2", "1" * 64, "boot-0", "power-0",
+            False, "2026-12-02T12:00:00+00:00",
+        )
+        baseline["source_mode"] = "historical-import"
+        artifact = signed(
+            baseline, "capture", self.capture_private, self.capture_key,
+            "2026-12-02T12:01:00+00:00",
+        )
+        with self.assertRaisesRegex(routes.EpochRouteError, "Historical|historical"):
+            routes.initialize_route(
+                route, self.campaign, target(route), recovery(), artifact,
+                self.trust_bytes, self.trust_pin, NOW,
+            )
+
+    def test_unpinned_trust_document_is_rejected(self):
+        state = self.initialize()
+        state_bytes, receipt, capture = self.make_epoch(state)
+        with self.assertRaisesRegex(routes.EpochRouteError, "independently pinned"):
+            routes.advance_route(
+                state_bytes, receipt, capture, self.trust_bytes, "0" * 64, NOW
+            )
+
+    def test_signature_must_be_created_inside_trust_validity(self):
+        trust = copy.deepcopy(self.trust)
+        trust["valid_from_utc"] = "2026-12-02T00:00:00+00:00"
+        trust_bytes = routes.canonical_bytes(trust)
+        trust_pin = routes.sha256_hex(trust_bytes)
+        baseline = capture_payload(
+            self.campaign, "convert-a100-20b5", "baseline", -1, "baseline",
+            None, self.main, self.rir, "0x20c2", "1" * 64, "boot-0",
+            "power-0", False, "2026-12-01T11:59:00+00:00",
+        )
+        artifact = signed(
+            baseline, "capture", self.capture_private, self.capture_key,
+            "2026-12-01T12:00:00+00:00",
+        )
+        with self.assertRaisesRegex(routes.EpochRouteError, "outside trust-keyset"):
+            routes.verify_signed(
+                artifact, trust_bytes, trust_pin, "capture", NOW
+            )
+
+    def test_executor_and_capture_attestor_must_be_independent(self):
+        shared_private, shared_key = key(
+            "same-person", ("executor-receipt", "capture-attestor")
+        )
+        self.executor_private = shared_private
+        self.executor_key = shared_key
+        self.capture_private = shared_private
+        self.capture_key = shared_key
+        self.trust["keys"] = [shared_key]
+        self.trust_bytes = routes.canonical_bytes(self.trust)
+        self.trust_pin = routes.sha256_hex(self.trust_bytes)
+        state = self.initialize()
+        state_bytes, receipt, capture = self.make_epoch(state, same_signer=True)
+        with self.assertRaisesRegex(routes.EpochRouteError, "independent"):
+            routes.advance_route(
+                state_bytes, receipt, capture, self.trust_bytes,
+                self.trust_pin, NOW,
+            )
+
+    def test_vbios_change_is_rejected_outside_migration_epoch(self):
+        state = self.initialize()
+        state_bytes, receipt, capture = self.make_epoch(
+            state, post_vbios="2" * 64
+        )
+        with self.assertRaisesRegex(routes.EpochRouteError, "VBIOS changed"):
+            routes.advance_route(
+                state_bytes, receipt, capture, self.trust_bytes,
+                self.trust_pin, NOW,
+            )
+
+    def test_tampered_capture_signature_fails(self):
+        state = self.initialize()
+        state_bytes, receipt, capture = self.make_epoch(state)
+        damaged = bytearray(capture)
+        damaged[-5] ^= 1
+        with self.assertRaises(routes.EpochRouteError):
+            routes.advance_route(
+                state_bytes, receipt, bytes(damaged), self.trust_bytes,
+                self.trust_pin, NOW,
+            )
+
+    def test_completed_epoch_history_cannot_be_relabelled(self):
+        state = self.initialize()
+        state_bytes, receipt, capture = self.make_epoch(state)
+        advanced = routes.advance_route(
+            state_bytes, receipt, capture, self.trust_bytes,
+            self.trust_pin, NOW,
+        )
+        advanced = self.accept_validation(advanced, receipt, capture)
+        advanced["completed_epochs"][0]["stage_id"] = "a100-identity"
+        with self.assertRaisesRegex(routes.EpochRouteError, "fixed stage graph"):
+            routes.validate_state(advanced)
+
+    def test_later_otp_epoch_cannot_clear_an_existing_main_bit(self):
+        state = self.initialize()
+        state_bytes, receipt, capture = self.make_epoch(state)
+        state = routes.advance_route(
+            state_bytes, receipt, capture, self.trust_bytes,
+            self.trust_pin, NOW,
+        )
+        state = self.accept_validation(state, receipt, capture)
+        damaged_post = [int(value, 16) for value in state["baseline"]["main_words"]]
+        damaged_post[222] = 0
+        damaged_post[223] = 2
+        state_bytes, receipt, capture = self.make_epoch(
+            state, post_main=damaged_post
+        )
+        with self.assertRaisesRegex(routes.EpochRouteError, "clear a MAIN bit"):
+            routes.advance_route(
+                state_bytes, receipt, capture, self.trust_bytes,
+                self.trust_pin, NOW,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,3 +1,5 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY usage guide
 
 This guide covers the complete command surface without turning examples into
@@ -278,6 +280,127 @@ Public burner-shaped projections (`ffcalc-json`, `xpatrik-json`,
 `--allow-unsafe-projection`. That switch authorizes serialization only; it does
 not make a projection complete, current, or writable.
 
+Import a complete GA100DMP through the same row pipeline:
+
+```sh
+python3 "$XRAY" convert-dump capture.ga100dmp \
+  --input-format ga100dmp --card 0000:41:00.0 \
+  --output-format xray-json --output capture-portable.json
+```
+
+The importer verifies every nested frame hash, META/CARD/DONE counts, the full
+register-address census, two equal 512-row MAIN passes and IDV2. GA100DMP v1
+also requires two equal eight-word RIR passes. A multi-card artifact requires
+an exact zero-based index, BDF or IDV2 via `--card`.
+
+Inspect GA100DMP or GA100PLN directly:
+
+```sh
+python3 "$XRAY" inspect-ga100-artifact capture.ga100dmp \
+  --artifact-type ga100dmp --output capture-inspection.json
+
+python3 "$XRAY" inspect-ga100-artifact plan.bin \
+  --artifact-type ga100pln \
+  --public-key /offline/review/ga100_plan.pub.pem \
+  --require-valid-signature --output plan-inspection.json
+```
+
+The plan path verifies framed SHA-256 values, exact IDV2/BASE, ordered strict
+OTP additions, POST, masked conditions and typed RCHK adjacency without
+inferring unproven control/undo polarity.
+Keep public keys in reviewed storage and private signing keys off the GPU/glitch
+host. Signature success authenticates bytes to that public key only; the output
+always keeps correctness, independent review, authorization and execution
+eligibility false.
+
+Bind the plan to the exact complete collector image:
+
+```sh
+python3 "$XRAY" bind-ga100-plan capture.ga100dmp plan.bin \
+  --dump-card 0000:41:00.0 --plan-card 0 \
+  --public-key /offline/review/ga100_plan.pub.pem \
+  --require-valid-signature --output dmp-plan-binding.json
+```
+
+Preserve a validated artifact without changing a byte:
+
+```sh
+python3 "$XRAY" reemit-ga100-artifact plan.bin \
+  --artifact-type ga100pln \
+  --public-key /offline/review/ga100_plan.pub.pem \
+  --require-valid-signature \
+  --output plan-preserved.bin --report plan-preserved.report.json
+```
+
+Changing a binary artifact is deliberately outside this command: a modified
+GA100PLN must lose the old signature and undergo a new review.
+
+Inspect exact current public JSON formats through the B0/B1/B2/B3/B4/P
+compatibility model:
+
+```sh
+python3 "$XRAY" inspect-public-format ffcalc.json \
+  --kind dump --variant ffcalc-snapshot-vcurrent \
+  --reemit ffcalc-preserved.json --output ffcalc-format-report.json
+
+python3 "$XRAY" inspect-public-format public-plan.json \
+  --kind plan --variant ga100-ff-tools-plan-vcurrent \
+  --baseline public-dump.json \
+  --baseline-variant ga100-ff-tools-dump-vcurrent \
+  --output public-plan-format-report.json
+```
+
+Without `--expected-post` plus a complete compatible dump variant, a record
+plan stops at B3. This prevents syntactically valid records from being
+misreported as complete intended-target equivalence.
+
+Verify or byte-preserve a complete Danylo backup directory:
+
+```sh
+python3 "$XRAY" inspect-dstoro-bundle backup-dir \
+  --output dstoro-bundle-report.json
+python3 "$XRAY" reemit-dstoro-bundle backup-dir backup-preserved \
+  --output dstoro-bundle-copy-report.json
+```
+
+The directory verifier checks the manifest, every file digest, `backup.json`
+MAIN/RIR hashes and both MAIN JSONL passes. It never fills missing rows with
+zero and does not run or impersonate Danylo's semantic planner.
+
+Verify a GA100PLN reference while generating a non-executable XRAY plan:
+
+```sh
+python3 "$XRAY" plan analysis.json --access plan \
+  --reference-plan plan.bin \
+  --reference-plan-public-key plan.bin=/offline/review/ga100_plan.pub.pem \
+  --require-valid-reference-signatures \
+  --output comparison-plan.json
+```
+
+Inspect current pico-console typed artifacts without flattening their four
+storage planes into a generic row record:
+
+```sh
+python3 tools/170hx_console_compat.py schema \
+  --output "$XRAY_OUT/console-compat-schema.json"
+python3 tools/170hx_console_compat.py snapshot Snapshot.json \
+  --output "$XRAY_OUT/console-snapshot.json"
+python3 tools/170hx_console_compat.py plan Plan.json \
+  --snapshot Snapshot.json --rir rir.json \
+  --expected-post complete-post.json \
+  --output "$XRAY_OUT/console-plan.json"
+python3 tools/170hx_console_compat.py queue queue.json \
+  --variant api --snapshot Snapshot.json \
+  --output "$XRAY_OUT/console-queue.json"
+python3 tools/170hx_console_compat.py journal planner-journal.jsonl \
+  --output "$XRAY_OUT/console-journal.json"
+```
+
+Every command is read-only. Optional `--reemit` is exact B0 byte preservation
+to a new file; it refuses overwrite and does not edit, sign, authorize, or
+execute an artifact. B4 requires the complete expected post image. Missing RIR
+is an explicit collision-check loss, not an assumed all-zero image.
+
 ## Offline row analysis and planning
 
 Decode a retained dump:
@@ -369,7 +492,7 @@ The output does not give every goal the same support level:
 | NVDEC/NVJPG/OFA | Experimental candidate. NVDEC bits 139..143 are modeled; bits 146 and 371 are only the inseparable unordered NVJPG/OFA pair. |
 | NVENC | `not-yet-supported`: production A100 is documented without NVENC. The option/control/defect/status words and PTOP count remain read-only inventory and do not supply a physical programming coordinate or prove a usable engine is populated. |
 | ECC | Inventory-only for permanent planning. Row 6/7 bits 28/29 have 99% coordinate confidence, but the complete domain, row-remap, firmware, InfoROM and functional-error path is unproved. |
-| SS0/SS1/FP64 | Inventory and comparison only. `0x82381c` is the broad SS0-style IMLA0-3/FMLA/FFMA/DP override; the reported IFF pair is `0x082381fd`/`0x88888888` at recipe-specific rows 484/485. `0x823820` is the SS1-style IMLA4 override, not dedicated FP64; its reported pair is `0x0823823d`/`0x00000008` at recipe-specific rows 486/487. XRAY exposes both as non-executable 85%-confidence candidates only. FP64 has `OPT_SM_SPEED_SELECT_DP` at `0x820224`/row 6/7 bit 26; adjacent bit 27 is a 65%-confidence undo/control hypothesis. None is an admitted FF-only manifest operation. |
+| SS0/SS1/FP64 | Inventory and comparison only. `0x82381c` is the broad SS0-style IMLA0-3/FMLA/FFMA/DP override; the reported IFF pair is `0x082381fd`/`0x88888888` at recipe-specific rows 484/485. `0x823820` is the SS1-style IMLA4 override, not dedicated FP64; its reported pair is `0x0823823d`/`0x00000008` at recipe-specific rows 486/487. XRAY assigns roughly 95% confidence to the words and demonstrated conditioned placement, but 0% universal placement authority; both remain non-executable. FP64 has `OPT_SM_SPEED_SELECT_DP` at `0x820224`/row 6/7 bit 26; adjacent bit 27 is a 65%-confidence undo/control hypothesis. None is an admitted FF-only manifest operation. |
 | Persistent DSOV=0 and OC | Research/inventory only; no cold-persistent DSOV mechanism or portable, reliability-qualified frequency-fuse recipe is known. |
 
 Scalar speed-select names do not prove Tensor throughput. Use the separate
@@ -590,24 +713,24 @@ correctness/capability gate, not exhaustive CUDA operation/dtype/shape
 coverage, sustained-peak proof, a full-memory sweep, long-duration stability
 evidence, sanitizer coverage or profiler evidence:
 
-Initialize and build the pinned ArchBench SM80 worker once on the Linux/CUDA host:
+Initialize the pinned ArchBench submodule and build its SM80 worker once on the
+Linux/CUDA host:
 
 ```sh
-git -C "$XRAY_ROOT" submodule update --init --recursive
 cd "$XRAY_ROOT/third_party/archbench_cuda13_5_v0_2_0"
 ./bench selftest
 ./bench build --arch 80 --nvcc /usr/local/cuda-13.5/bin/nvcc --jobs 4
 cd "$XRAY_ROOT"
 ```
 
-Full-report 0.8 defaults to that commit-pinned submodule. Before execution it
-verifies the exact 104-path mode/SHA-256 manifest, then the origin URL, commit,
-Git tree, tracked path set and clean tracked state against
+Full-report 0.8 defaults to that pinned submodule source. Before execution it
+verifies the exact 104-path mode/SHA-256 manifest against
 `docs/ARCHBENCH_SUBMODULE_LOCK.json` and
-`docs/ARCHBENCH_TRACKED_SHA256SUMS`. Untracked build products are allowed but
-never counted as reviewed source. `--archbench-root` selects a different
-reviewed tree and derives `build/bin/archbench_sm80` below it; pass
-`--archbench-binary` only when that reviewed worker is elsewhere.
+`docs/ARCHBENCH_TRACKED_SHA256SUMS`, and also binds the initialized checkout's
+origin URL, commit and Git tree. Untracked build products are allowed but never
+counted as reviewed source. `--archbench-root` selects a different reviewed tree
+and derives `build/bin/archbench_sm80` below it; pass `--archbench-binary` only
+when that reviewed worker is elsewhere.
 
 ```sh
 python3 tools/170hx_full_report.py "$XRAY_OUT/report-archbench" \
@@ -764,10 +887,11 @@ forecast only:   002-post-pcie -> A100 identity after future rebase support
 
 Never reuse the initial report's sibling manifests after the card changes, and
 never construct a later epoch by editing names or copying predicted row images.
-Retain the report unchanged and obtain a newly reviewed plan with tooling that
-explicitly supports the observed post-write epoch. The route document's
-`final_device_id` is a forecast, not an executable final image; only post-cold
-observation establishes terminal state.
+Retain the report unchanged. The separate signed tracker in
+`tools/170hx_epoch_route.py` now supports observed post-write advancement and
+functional-validation gating, but it deliberately does not rewrite or extend
+this report tree. The route document's `final_device_id` is a forecast, not an
+executable final image; only post-cold observation establishes terminal state.
 
 The `retain-cmp-20c2` route stops OTP planning after separately rebased common
 topology and PCIe stages. `030-retain-identity` is an expectation-only record,
@@ -882,12 +1006,16 @@ ls -l "$XRAY_REPORT/routes/retain-cmp-20c2"/route.*
 ls -l "$XRAY_REPORT/routes/convert-a100-20b5"/route.*
 ```
 
-After an independently authorized segment and required cold validation, retain
-the old report unchanged. Capture the changed card, but do not feed it to v0.8
-and assume that a newly generated `000-baseline` tree represents epoch 001.
-Automatic post-write epoch advancement is not implemented. Do not copy an old
-manifest, edit `current_epoch`, or rename a withheld marker; use separately
-reviewed tooling that explicitly supports the observed post-write epoch.
+After an independently authorized segment, retain the old report unchanged.
+Capture the changed card, but do not feed it to the full-report frontend and
+assume that a newly generated `000-baseline` tree represents epoch 001. The
+report generator does not mutate a route. Use the signed offline tracker in
+`tools/170hx_epoch_route.py`: `advance` requires the exact prior state, signed
+executor receipt, and a separate fresh signed cold capture; it then blocks in
+`validation_pending` until `accept-validation` verifies the exact epoch's
+content-closed all-pass evidence bundle. Only then can `next-plan-request`
+emit the next exact-current planning request. Do not copy an old manifest,
+edit `current_epoch`, or rename a withheld marker.
 
 Repeat `--bdf` for every card in the exact-current multi-card live campaign; the
 single verified semantic observation must contain the same complete BDF set.
@@ -945,6 +1073,353 @@ resolved paths and capabilities, then schedule the maintenance window. The
 release evidence must retain the exact successful SSH command, stdout/stderr,
 source/module hashes, kernel/driver versions, selected BDFs and skip reasons.
 
+## Authenticated native-plan review
+
+This is an offline authorization workflow, not an execution workflow. The
+native tool accepts no private key and exposes no execute command:
+
+```sh
+python3 tools/170hx_native_plan.py inspect \
+  --plan /absolute/path/to/plan.xray.json \
+  --output "$XRAY_OUT/native-plan-inspection.json"
+
+python3 tools/170hx_native_plan.py verify \
+  --plan /absolute/path/to/plan.xray.json \
+  --approval /absolute/path/to/author.approval.json \
+  --approval /absolute/path/to/reviewer.approval.json \
+  --trust-root /absolute/path/to/trust-root.json \
+  --trusted-root-sha256 <independently-distributed-root-sha256> \
+  --trust-keyset /absolute/path/to/trust-keyset.json \
+  --minimum-seen-epoch <highest-previously-accepted-epoch> \
+  --output "$XRAY_OUT/native-plan-verification.json"
+```
+
+The root pin must come from a separately reviewed channel; deriving it from the
+same untrusted root file defeats the trust boundary. Even when authorization
+passes, execution eligibility remains `FAIL`. Full statement/preimage/offline
+signer instructions are in `docs/AUTHENTICATED_NATIVE_PLANS.md`.
+
+Compile and inspect the authenticated v1 blank-FF intent as a hardware-inert
+13-section review capsule:
+
+```sh
+python3 tools/170hx_sealed_capsule.py compile \
+  --plan /absolute/path/to/plan.xray.json \
+  --approval /absolute/path/to/author.approval.json \
+  --approval /absolute/path/to/reviewer.approval.json \
+  --trust-root /absolute/path/to/trust-root.json \
+  --trust-keyset /absolute/path/to/trust-keyset.json \
+  --trusted-root-sha256 <independently-distributed-root-sha256> \
+  --minimum-seen-epoch <highest-previously-accepted-epoch> \
+  --output "$XRAY_OUT/native-plan-v1.xrayotp" \
+  --report "$XRAY_OUT/native-plan-v1.xrayotp.report.json"
+
+python3 tools/170hx_sealed_capsule.py inspect \
+  --capsule "$XRAY_OUT/native-plan-v1.xrayotp" \
+  --output "$XRAY_OUT/native-plan-v1.xrayotp.inspection.json"
+```
+
+This bridge has no device or execution command. V1 inspection establishes
+container/structural replay only; it does not import a signature, policy or
+physical authority into the kernel. See `docs/SEALED_CAPSULE_BRIDGE.md`.
+
+For a reviewed typed-plane draft, use the separately domain-separated v2
+frontend; do not rename a v1 plan or approval:
+
+```sh
+python3 tools/170hx_native_plan_v2.py build \
+  --input typed-draft.json --output typed-plan.v2.json
+python3 tools/170hx_native_plan_v2.py inspect \
+  --plan typed-plan.v2.json --output typed-plan.v2.inspection.json
+python3 tools/170hx_native_plan_v2.py verify \
+  --plan typed-plan.v2.json \
+  --approval author.v2.approval.json \
+  --approval reviewer.v2.approval.json \
+  --trust-root trust-root.json \
+  --trusted-root-sha256 <independent-pin> \
+  --trust-keyset trust-keyset.json \
+  --minimum-seen-epoch <highest-previously-accepted-epoch> \
+  --output typed-plan.v2.verification.json
+```
+
+V2 keeps FF, FPF, each IFF mode, SW-IFF, RIR and VBIOS in distinct grammars.
+RIR remains review-only; VBIOS is not an OTP transaction; SW-IFF requires an
+exact save/apply/readback/restore transcript. Compile an authenticated typed
+review capsule only with the separate v2 bridge:
+
+```sh
+python3 tools/170hx_sealed_capsule_v2.py compile \
+  --plan typed-plan.v2.json \
+  --approval author.v2.approval.json \
+  --approval reviewer.v2.approval.json \
+  --trust-root trust-root.json \
+  --trust-keyset trust-keyset.json \
+  --trusted-root-sha256 <independent-pin> \
+  --minimum-seen-epoch <highest-previously-accepted-epoch> \
+  --output typed-plan-v2.xrayotp \
+  --report typed-plan-v2.xrayotp.report.json
+
+python3 tools/170hx_sealed_capsule_v2.py inspect \
+  --capsule typed-plan-v2.xrayotp \
+  --approval author.v2.approval.json \
+  --approval reviewer.v2.approval.json \
+  --trust-root trust-root.json \
+  --trust-keyset trust-keyset.json \
+  --trusted-root-sha256 <independent-pin> \
+  --minimum-seen-epoch <highest-previously-accepted-epoch> \
+  --output typed-plan-v2.xrayotp.inspection.json
+```
+
+The bridge is hardware-inert, refuses `rir-review-only`, exposes no signing or
+execution command and never promotes offline authorization to execution
+eligibility. The kernel can validate only the shared outer section/hash layout;
+it does not parse or authorize v2 typed semantics. See
+`docs/AUTHENTICATED_NATIVE_PLANS_V2.md` and
+`docs/SEALED_CAPSULE_BRIDGE_V2.md` for the exact schemas and gates.
+
+## Hardware-inert glitch campaign review
+
+Compile or simulate a fully bound campaign without opening any hardware
+transport:
+
+```sh
+python3 tools/170hx_glitch_campaign.py inspect campaign.json \
+  --output "$XRAY_OUT/glitch-campaign-inspection.json"
+
+python3 tools/170hx_glitch_campaign.py plan campaign.json \
+  --output "$XRAY_OUT/glitch-campaign-points.json"
+
+python3 tools/170hx_glitch_campaign.py simulate campaign.json \
+  --samples observations.jsonl \
+  --telemetry "$XRAY_OUT/glitch-telemetry.jsonl" \
+  --output "$XRAY_OUT/glitch-result.json"
+
+python3 tools/170hx_glitch_campaign.py adapter-schema \
+  --output "$XRAY_OUT/glitch-adapter-schema.json"
+python3 tools/170hx_glitch_campaign.py adapter-inspect \
+  campaign.json adapter-profile.json \
+  --output "$XRAY_OUT/glitch-adapter-inspection.json"
+python3 tools/170hx_glitch_campaign.py adapter-compile \
+  campaign.json adapter-profile.json \
+  --output "$XRAY_OUT/glitch-adapter-frames.json"
+python3 tools/170hx_glitch_campaign.py adapter-loopback \
+  campaign.json adapter-profile.json \
+  --outcome ordinary --outcome goldilocks \
+  --output "$XRAY_OUT/glitch-adapter-loopback.json"
+jq '.transcript' "$XRAY_OUT/glitch-adapter-loopback.json" \
+  > "$XRAY_OUT/glitch-adapter-transcript.json"
+python3 tools/170hx_glitch_campaign.py adapter-replay \
+  campaign.json adapter-profile.json \
+  "$XRAY_OUT/glitch-adapter-transcript.json" \
+  --output "$XRAY_OUT/glitch-adapter-replay.json"
+```
+
+The adapter profile must exactly repeat the campaign adapter object and the
+five board/VRM/waveform/classifier/reset binding digests, bind one allowlisted
+protocol family/version and its native size limits, declare typed ADC/reset
+telemetry requirements and a nonce-seed digest, and set execution to
+`compile-replay` with `hardware_transport=absent`. See
+`docs/GLITCH_BENCH.md` for the compatibility matrix and schema details.
+
+Already-retained public output can be normalized without opening an adapter:
+
+```sh
+python3 tools/170hx_glitch_campaign.py parse-native \
+  --format portz3r0 retained-pico-output.txt \
+  --output "$XRAY_OUT/retained-pico-observation.json"
+python3 tools/170hx_glitch_campaign.py parse-native \
+  --format rp2040-wire3 retained-wire3-reply.jsonl \
+  --output "$XRAY_OUT/retained-wire3-observation.json"
+python3 tools/170hx_glitch_campaign.py parse-native \
+  --format esp32-0.5.11 retained-esp32-output.txt \
+  --output "$XRAY_OUT/retained-esp32-observation.json"
+```
+
+There is no live pulse or adapter transport command. Every mandatory stop is
+replay-checked, malformed or out-of-order input fails closed, and a Goldilocks
+classification never changes `eligible_to_burn` or `execution_authorized` from
+false. The hash chain is an integrity/replay binding, not a signature or a
+global freshness ledger.
+
+Evaluate a reviewed feature-evidence bundle with the same stage engine used by
+the planner model:
+
+```sh
+python3 tools/170hx_feature_evidence.py catalog \
+  --output "$XRAY_OUT/feature-catalog.json"
+python3 tools/170hx_feature_evidence.py evaluate evidence-bundle.json \
+  --output "$XRAY_OUT/feature-evaluation.json"
+```
+
+This classifies evidence only; it does not create a plan or execution authority.
+
+The ordinary `plan` command, every full-dump planning layer, and the candidate
+planner also emit the same 22-feature matrix through
+`xray_feature_frontend.py`. Full-dump and full-report recompute those matrices
+instead of trusting serialized maximum-stage labels. In the generated Markdown
+report, inspect **Feature evidence-stage gate** for the plannable,
+execution-eligible, physically-validated, and per-route lists. Empty or unknown
+evidence stays explicit; a profile name or direct register observation cannot
+promote a feature.
+
+Track an authorized external campaign across cold rebase boundaries without
+ever overwriting an old state file:
+
+```sh
+python3 tools/170hx_epoch_route.py init \
+  --route convert-a100-20b5 --campaign-id campaign-001 \
+  --target target.json --recovery external-spi-recovery.json \
+  --baseline-capture baseline.signed.json \
+  --trust-keyset epoch-trust.json \
+  --trusted-keyset-sha256 <independent-pin> \
+  --output epoch-000.state.json
+
+python3 tools/170hx_epoch_route.py next-plan-request \
+  --state epoch-000.state.json --output epoch-000.plan-request.json
+
+python3 tools/170hx_epoch_route.py advance \
+  --state epoch-000.state.json \
+  --receipt epoch-000.receipt.signed.json \
+  --capture epoch-000.post-cold.signed.json \
+  --trust-keyset epoch-trust.json \
+  --trusted-keyset-sha256 <independent-pin> \
+  --output epoch-001.state.json
+```
+
+An accepted capture rebases the physical state but leaves
+`validation_pending=true`; `next-plan-request` is refused at this point. After
+building and verifying the exact epoch evidence package, close that gate:
+
+```sh
+python3 tools/170hx_epoch_route.py accept-validation \
+  --state epoch-001.state.json \
+  --manifest epoch-000.validation.json \
+  --evidence-root /absolute/path/to/epoch-000-evidence \
+  --report epoch-000.validation-report.json \
+  --output epoch-001.validated.state.json
+```
+
+Only the validated state can emit a later planning request, and it still never
+marks that epoch execution-eligible. Full signing, evidence and recovery
+requirements are in `docs/MULTI_EPOCH_ROUTES.md`.
+
+Verify the complete post-epoch evidence package before reviewing a later
+epoch:
+
+```sh
+python3 tools/170hx_validate_epoch.py schema \
+  --output "$XRAY_OUT/epoch-validation-schema.json"
+python3 tools/170hx_validate_epoch.py canonicalize validation-draft.json \
+  --output "$XRAY_OUT/epoch-validation.json"
+python3 tools/170hx_validate_epoch.py verify \
+  "$XRAY_OUT/epoch-validation.json" \
+  --evidence-root /absolute/path/to/closed-evidence-root \
+  --output "$XRAY_OUT/epoch-validation-report.json"
+```
+
+`PASS` means all required test declarations and bytes close consistently. It
+does not set `physically_validated` or authorize the next irreversible epoch.
+
+## Typed storage-plane offline planning
+
+The storage-plane module is a Python API, not a live command. It opens no
+device and every returned artifact keeps `authority=false` and
+`execution_eligible=false`.
+
+Plan a suffix-preserving, named SS0/SS1 IFF prefix from an exact complete image:
+
+```python
+import xray_storage_planes as xsp
+
+descriptor = xsp.IFFDescriptor(
+    fuseless_start=S,
+    fuseless_end=E,
+    active_start=physical_iff_start,
+    active_last=final_active_command_row,
+    live_start=live_iff_start,
+    live_last=live_iff_last,
+    image_sha256=xsp.words_sha256(main_words),
+    suffix_sha256=xsp.words_sha256(main_words[physical_iff_start:E + 1]),
+    source="capture-id-and-provenance",
+)
+result = xsp.plan_iff_prefix(
+    main_words,
+    descriptor,
+    [
+        xsp.IFFWriteDwordIntent(
+            "FEAT_OVR_SM_SPD", 0x88888888, "ss0"
+        ),
+        xsp.IFFWriteDwordIntent(
+            "FEAT_OVR_SM_SPD_1", 0x00000008, "ss1"
+        ),
+    ],
+    xsp.IFFReservePolicy(
+        ff_future_rows=4, correction_rows=4, recovery_rows=4
+    ),
+)
+```
+
+The planner refuses a pending physical/live IFF epoch, any nonblank prefix
+destination, a later command that defeats the requested state, or a reserve
+shortage. `plan_iff_replacement` is intentionally narrower: it initializes
+only an empty physical IFF stream and cannot replace factory commands or touch
+existing FF rows.
+
+Conventional fields use named primary or neutral adjacent roles. “Adjacent”
+records the coordinate without asserting an unproven undo polarity:
+
+```python
+result = xsp.plan_fpf_actions(
+    conventional_words,
+    [xsp.FPFAction("OPT_ECC_EN", "assert-primary", "ecc-primary")],
+    rir_words,
+)
+```
+
+The SW-IFF transcript binds the actual rows, not only a claimed digest:
+
+```python
+sandbox = xsp.SWIFFSandbox(xsp.SWIFFBounds(S, E, "capture-id"))
+sandbox.save(saved_interval_words, saved_snapshot)
+compiled = sandbox.apply(typed_intents)
+checked = sandbox.readback(independent_readback_words, readback_snapshot)
+restored = sandbox.restore(independent_restored_words, restore_snapshot)
+```
+
+Save, readback, and restore require three distinct observation IDs. Any
+mismatch poisons the transcript. See `docs/TYPED_STORAGE_PLANES.md` for exact
+digest scope, field policies and all deliberate refusals.
+
+## Offline operational console and headless API
+
+Initialize a private, hardware-inert state root and inspect its exact
+capabilities:
+
+```sh
+python3 tools/170hx_xray_console.py init \
+  --state-root "$XRAY_OUT/offline-console"
+python3 tools/170hx_xray_console.py capabilities
+python3 tools/170hx_xray_console.py status \
+  --state-root "$XRAY_OUT/offline-console"
+```
+
+Start the authenticated IPv4-loopback service only after reading its token and
+path model:
+
+```sh
+python3 tools/170hx_xray_console.py serve \
+  --state-root "$XRAY_OUT/offline-console" \
+  --host 127.0.0.1 --port 8765
+```
+
+The API can record immutable-through-the-API history, inventory operator-
+supplied `.rom` backups, emit stop-first recovery guidance, and create a
+manifest-closed support ZIP. It cannot run the planner or full report, bind a
+driver, control rails, flash firmware/VBIOS, pulse a glitch adapter, write
+MMIO, or execute OTP. All hardware workflows are `manual-only` or
+`not-supported`, never silently completed. Complete CLI/API examples and the
+security boundary are in `docs/OPERATIONAL_UX.md`.
+
 ## Experimental Level 6 review and preflight
 
 The following does not program OTP. It creates a human review receipt, verifies
@@ -997,6 +1472,21 @@ python3 tools/170hx_vfi_append_manifest.py cold-verify \
   --power-attestation /absolute/path/to/power-cycle-attestation.json \
   --output "$XRAY_OUT/0000-01-00-0.execution.journal.cold.json"
 ```
+
+## Maintaining the generated unlock-plan contract
+
+`UNLOCK_PLAN.md` contains generated code/catalog sections. After an intentional
+planner/catalog change, regenerate those sections, review the complete diff,
+then require the check mode to pass before release:
+
+```sh
+python3 tools/update_unlock_plan_contract.py
+git diff -- UNLOCK_PLAN.md
+python3 tools/update_unlock_plan_contract.py --check
+```
+
+Regeneration updates documentation only; it does not validate a physical
+coordinate, sign a plan, authorize execution or regenerate release hashes.
 
 ## Interpreting success
 

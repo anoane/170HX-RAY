@@ -1,3 +1,5 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Legacy OTP executor safety specification (hardware-inert v1)
 
 Status: **offline v1 tooling and host tests only**. This document describes the
@@ -51,8 +53,10 @@ proofs, or changes outside the exact allowlist.
 `kernel/170hx_xray_otp_spec.h` is a pure C state-machine specification. It has no
 kernel or device dependency. `XRAY_OTP_ENABLE_REAL_HW` is a compile error. Its
 fault-injection hook is compile-time-disabled by default and is also a compile
-error under `__KERNEL__`; the host test explicitly enables it. The default
-kernel `Makefile` does not include these files.
+error under `__KERNEL__`; the host test explicitly enables it. The ordinary
+kernel `all` target excludes the optional sealed-contract/KUnit sources; they
+are built only by their explicit review/test targets and still contain no real
+hardware backend.
 
 ## State contract
 
@@ -81,7 +85,7 @@ From the research-workspace root:
 
 ```bash
 python3 tools/170hx_otp_executor_spec.py compile \
-  --candidate /absolute/path/to/170hx-xray-specimen-plans-exact-current-level3-native-v4.0.0.json \
+  --candidate research-evidence/170hx-xray-specimen-plans-exact-current-level3-native-v4.0.0-2026-11-23.json \
   --bdf 0000:01:00.0 \
   --profile specimen-80gb-hbm \
   --output /secure/create-only/manifest.json

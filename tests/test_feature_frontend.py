@@ -1,0 +1,168 @@
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+import copy
+import unittest
+
+import xray_feature_frontend as frontend
+
+
+SHA_A = "a" * 64
+SHA_B = "b" * 64
+WHEN = "2026-12-02T12:00:00+00:00"
+
+
+def profile(field="OPT_FBP_DISABLE", confidence=93):
+    return {
+        "model_id": "structured-evidence-not-name-derived",
+        "baseline_complete_image_u32le_sha256": SHA_A,
+        "proposed_complete_image_u32le_sha256": SHA_B,
+        "field_targets": [{
+            "field": field,
+            "current": "0x3",
+            "target": "0x1",
+            "final": "0x1",
+            "target_reached": True,
+            "all_observed_defects_remain_disabled": True,
+            "coordinate_evidence": {
+                "certainty_percent": confidence,
+                "certainty_reason": "typed synthetic coordinate evidence",
+                "sources": ["unit-test-source"],
+            },
+        }],
+        "pcie_bit_targets": [],
+        "operations": [],
+        "review_only": None,
+        "completeness_state": "prefix-analyzed",
+        "every_prefix_structurally_valid": True,
+        "active_iff_unchanged_at_every_prefix": True,
+        "physical_transition_proof": {
+            "all_target_rows_were_zero": True,
+            "all_operations_are_zero_to_programmed_word": True,
+            "no_existing_physical_row_is_modified": True,
+        },
+        "rir_preservation_proof": {
+            "physical_rir_words_changed": False,
+            "baseline_rir_u32le_sha256": SHA_A,
+            "proposed_rir_u32le_sha256": SHA_A,
+        },
+    }
+
+
+def capture_proof():
+    return {
+        "status": "PASS",
+        "capture_artifact_sha256": "c" * 64,
+        "baseline_main_sha256": SHA_A,
+        "field_crosscheck_verified": True,
+    }
+
+
+class FeatureFrontendTests(unittest.TestCase):
+    def test_known_structured_target_reaches_plannable_only(self):
+        summary = frontend.candidate_profile_summary(
+            profile(), WHEN, SHA_A, capture_proof()
+        )
+        self.assertEqual(summary["feature_count"], 22)
+        hbm = summary["features"]["hbm"]
+        self.assertEqual(hbm["maximum_stage"], "plannable")
+        self.assertFalse(hbm["review_only"])
+        self.assertFalse(hbm["stages"]["execution-eligible"]["passed"])
+        self.assertFalse(summary["authority"]["execution_authority"])
+        self.assertFalse(
+            summary["authority"]["structurally_plannable_is_authority"]
+        )
+        self.assertFalse(summary["authority"]["physically_validated"])
+
+    def test_ambiguous_media_pair_stays_review_only(self):
+        value = profile("NVJPG_OFA_DISABLE_CANDIDATE_BIT146", 88)
+        summary = frontend.candidate_profile_summary(
+            value, WHEN, SHA_A, capture_proof()
+        )
+        for feature in ("nvjpg", "ofa"):
+            state = summary["features"][feature]
+            self.assertEqual(state["maximum_stage"], "representable")
+            self.assertTrue(state["review_only"])
+            self.assertFalse(state["stages"]["plannable"]["passed"])
+            self.assertIn(
+                "review-only",
+                " ".join(state["stages"]["plannable"]["blockers"]),
+            )
+
+    def test_profile_name_alone_creates_no_evidence(self):
+        value = profile()
+        value["model_id"] = "specimen-pcie-gen4-isolated"
+        value["field_targets"] = []
+        summary = frontend.candidate_profile_summary(
+            value, WHEN, SHA_A, capture_proof()
+        )
+        self.assertIsNone(summary["features"]["pcie"]["maximum_stage"])
+        self.assertEqual(summary["features"]["pcie"]["evidence"], [])
+
+    def test_goal_inventory_never_becomes_plannable(self):
+        summary = frontend.goal_plan_summary([{
+            "goal": "ecc",
+            "observed_registers": ["OPT_ECC_EN"],
+            "likely_fields": [{
+                "logical_mapping": {"plane": "conventional"},
+                "mapping_confirmed_for_programming": False,
+            }],
+        }], WHEN, SHA_A, "specimen-0-evidence-only")
+        ecc = summary["features"]["ecc"]
+        self.assertEqual(ecc["maximum_stage"], "representable")
+        self.assertTrue(ecc["review_only"])
+        self.assertFalse(ecc["stages"]["plannable"]["passed"])
+
+    def test_catalog_target_without_bound_current_capture_is_rejected(self):
+        value = profile()
+        value["field_targets"][0].pop("current")
+        with self.assertRaisesRegex(
+            frontend.FeatureFrontendError, "captured/current/final"
+        ):
+            frontend.candidate_profile_summary(
+                value, WHEN, SHA_A, capture_proof()
+            )
+
+    def test_tampered_attached_summary_fails_recomputation(self):
+        value = profile()
+        card = {
+            "bdf": "0000:01:00.0",
+            "physical_capture": {"sha256": "c" * 64, "generated_utc": WHEN},
+            "baseline": {"complete_main_u32le_sha256": SHA_A},
+            "physical_to_same_capture_field_crosscheck": {"status": "PASS"},
+            "profiles": [value],
+            "dual_path_plans": [{
+                "id": "path-b-retain-cmp-software-geometry-gen4",
+                "steps": [{"component": {"profile_id": value["model_id"]}}],
+            }],
+        }
+        frontend.attach_candidate_card_summaries(card, WHEN)
+        frontend.validate_attached_card(card)
+        tampered = copy.deepcopy(card)
+        tampered["feature_evidence_stages"]["authority"][
+            "execution_authority"
+        ] = True
+        with self.assertRaises(frontend.FeatureFrontendError):
+            frontend.validate_attached_card(tampered)
+
+    def test_card_attachment_rejects_unhashed_capture(self):
+        value = profile()
+        card = {
+            "bdf": "0000:01:00.0",
+            "physical_capture": {"sha256": "not-a-digest", "generated_utc": WHEN},
+            "baseline": {"complete_main_u32le_sha256": SHA_A},
+            "physical_to_same_capture_field_crosscheck": {"status": "PASS"},
+            "profiles": [value],
+            "dual_path_plans": [{
+                "id": "path-b-retain-cmp-software-geometry-gen4",
+                "steps": [{"component": {"profile_id": value["model_id"]}}],
+            }],
+        }
+        with self.assertRaisesRegex(
+            frontend.FeatureFrontendError, "capture artifact digest"
+        ):
+            frontend.attach_candidate_card_summaries(card, WHEN)
+
+
+if __name__ == "__main__":
+    unittest.main()

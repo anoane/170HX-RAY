@@ -1,0 +1,371 @@
+// SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/* Executable userspace fault test for the hardware-inert kernel model. */
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define XRAY_OTP_HOST_TEST 1
+#include "170hx_xray_otp_model.h"
+
+int xray_otp_policy_transition(struct xray_otp_policy_ctx *ctx,
+			       enum xray_otp_policy_event event)
+{
+	if (!ctx || ctx->terminal || ctx->poisoned)
+		return -EPERM;
+	if (event == XRAY_OTP_EVENT_FAULT || event == XRAY_OTP_EVENT_REMOVE) {
+		if (ctx->setup_started || ctx->attempt_consumed) {
+			ctx->poisoned = true;
+			ctx->terminal = true;
+			ctx->state = XRAY_OTP_STATE_POISONED;
+			return -EUCLEAN;
+		}
+		ctx->terminal = true;
+		ctx->state = event == XRAY_OTP_EVENT_REMOVE ?
+				     XRAY_OTP_STATE_REMOVED :
+				     XRAY_OTP_STATE_REFUSED;
+		return event == XRAY_OTP_EVENT_REMOVE ? -ENODEV : -ECANCELED;
+	}
+	if (event != XRAY_OTP_EVENT_COMMAND_BOUNDARY ||
+	    ctx->state != XRAY_OTP_STATE_ATTEMPT_DURABLE ||
+	    !ctx->journal_durable || !ctx->attempt_consumed)
+		return -EPROTO;
+	ctx->source_proven_low = false;
+	ctx->state = XRAY_OTP_STATE_COMMAND_UNCERTAIN;
+	return 0;
+}
+
+static struct xray_otp_device_model test_device(void)
+{
+	struct xray_otp_device_model device = {
+		.driver_bound = true,
+		.exclusive_owner = true,
+		.present = true,
+		.runtime_pm_held = true,
+		.power_d0 = true,
+		.memory_decode = true,
+		.bar_resource_claimed = true,
+		.bar_mapping_valid = true,
+		.domain = 0,
+		.bus = 0x21,
+		.devfn = 0,
+		.vendor = 0x10de,
+		.device = 0x20c2,
+		.subvendor = 0x10de,
+		.subdevice = 0x145f,
+		.revision = 0xa1,
+		.class_code = { 0x03, 0x02, 0x00 },
+		.probe_generation = 11,
+		.device_epoch = 22,
+		.bar0_start = 0x10000000,
+		.bar0_length = 0x1000000,
+		.decoded_bar0_start = 0x10000000,
+		.mapping_generation = 33,
+		.bar0_flags = 0x200,
+		.pci_command = 0x2,
+	};
+
+	device.physical_path_sha256.bytes[0] = 1;
+	device.board_identity_sha256.bytes[0] = 2;
+	return device;
+}
+
+static void prepare_attempt(struct xray_otp_policy_ctx *policy,
+			    struct xray_otp_model_ctx *model)
+{
+	struct xray_otp_device_model device = test_device();
+
+	memset(policy, 0, sizeof(*policy));
+	policy->state = XRAY_OTP_STATE_ATTEMPT_DURABLE;
+	policy->setup_started = true;
+	policy->attempt_consumed = true;
+	policy->attempts_consumed = 1;
+	policy->journal_durable = true;
+	policy->source_proven_low = true;
+	policy->probe_generation = device.probe_generation;
+	policy->device_epoch = device.device_epoch;
+	assert(xray_otp_model_init(model, policy, &device, 0x7, 0x2) == 0);
+	assert(xray_otp_model_lock(model, XRAY_OTP_LOCK_DEVICE) == 0);
+	assert(xray_otp_model_lock(model, XRAY_OTP_LOCK_TRANSACTION) == 0);
+	assert(xray_otp_model_lock(model, XRAY_OTP_LOCK_SESSION) == 0);
+}
+
+static void prepare_pre_command(struct xray_otp_policy_ctx *policy,
+				struct xray_otp_model_ctx *model)
+{
+	struct xray_otp_device_model device = test_device();
+
+	memset(policy, 0, sizeof(*policy));
+	policy->state = XRAY_OTP_STATE_PREFLIGHT_OK;
+	policy->source_proven_low = true;
+	policy->probe_generation = device.probe_generation;
+	policy->device_epoch = device.device_epoch;
+	assert(xray_otp_model_init(model, policy, &device, 0x7, 0x2) == 0);
+	assert(xray_otp_model_lock(model, XRAY_OTP_LOCK_DEVICE) == 0);
+	assert(xray_otp_model_lock(model, XRAY_OTP_LOCK_TRANSACTION) == 0);
+	assert(xray_otp_model_lock(model, XRAY_OTP_LOCK_SESSION) == 0);
+}
+
+static void test_lock_order(void)
+{
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+	struct xray_otp_device_model device = test_device();
+
+	memset(&policy, 0, sizeof(policy));
+	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) == 0);
+	assert(xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION) ==
+	       -EDEADLK);
+	assert(xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE) == 0);
+	assert(xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION) == 0);
+	assert(xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION) == 0);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_DEVICE) == -EDEADLK);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) == 0);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION) == 0);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_DEVICE) == 0);
+}
+
+static void test_command_and_post_boundary_change(void)
+{
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command(&model) == 0);
+	assert(model.revalidation_count == 2);
+	assert(model.fake_command_count == 1);
+	assert(policy.state == XRAY_OTP_STATE_COMMAND_UNCERTAIN);
+
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command_begin(&model) == 0);
+	model.observed.probe_generation++;
+	assert(xray_otp_model_fake_command_end(&model) == -EUCLEAN);
+	assert(policy.poisoned && policy.terminal && policy.attempt_consumed);
+	assert(model.command_window_open);
+	assert(xray_otp_model_fake_command_begin(&model) != 0);
+}
+
+struct invariant_mutator {
+	const char *name;
+	void (*mutate)(struct xray_otp_device_model *device);
+};
+
+#define DEFINE_MUTATOR(name, statement)                                 \
+	static void mutate_##name(struct xray_otp_device_model *device) \
+	{                                                               \
+		statement;                                              \
+	}
+
+DEFINE_MUTATOR(domain, device->domain++)
+DEFINE_MUTATOR(bus, device->bus++)
+DEFINE_MUTATOR(devfn, device->devfn++)
+DEFINE_MUTATOR(vendor, device->vendor++)
+DEFINE_MUTATOR(device, device->device++)
+DEFINE_MUTATOR(subvendor, device->subvendor++)
+DEFINE_MUTATOR(subdevice, device->subdevice++)
+DEFINE_MUTATOR(revision, device->revision++)
+DEFINE_MUTATOR(class_code, device->class_code[0]++)
+DEFINE_MUTATOR(physical_path, device->physical_path_sha256.bytes[0] ^= 1)
+DEFINE_MUTATOR(board_identity, device->board_identity_sha256.bytes[0] ^= 1)
+DEFINE_MUTATOR(generation, device->probe_generation++)
+DEFINE_MUTATOR(epoch, device->device_epoch++)
+DEFINE_MUTATOR(bar_start, device->bar0_start++)
+DEFINE_MUTATOR(bar_length, device->bar0_length++)
+DEFINE_MUTATOR(decoded_bar_start, device->decoded_bar0_start++)
+DEFINE_MUTATOR(mapping_generation, device->mapping_generation++)
+DEFINE_MUTATOR(bar_flags, device->bar0_flags ^= 1)
+DEFINE_MUTATOR(pci_command, device->pci_command = 0)
+DEFINE_MUTATOR(bound, device->driver_bound = false)
+DEFINE_MUTATOR(exclusive, device->exclusive_owner = false)
+DEFINE_MUTATOR(present, device->present = false)
+DEFINE_MUTATOR(removing, device->removing = true)
+DEFINE_MUTATOR(resetting, device->resetting = true)
+DEFINE_MUTATOR(suspended, device->suspended = true)
+DEFINE_MUTATOR(aer, device->aer_recovery = true)
+DEFINE_MUTATOR(runtime_pm, device->runtime_pm_held = false)
+DEFINE_MUTATOR(power_d0, device->power_d0 = false)
+DEFINE_MUTATOR(memory_decode, device->memory_decode = false)
+DEFINE_MUTATOR(bar_claimed, device->bar_resource_claimed = false)
+DEFINE_MUTATOR(bar_mapping, device->bar_mapping_valid = false)
+
+static const struct invariant_mutator invariant_mutators[] = {
+	{ "domain", mutate_domain },
+	{ "bus", mutate_bus },
+	{ "devfn", mutate_devfn },
+	{ "vendor", mutate_vendor },
+	{ "device", mutate_device },
+	{ "subvendor", mutate_subvendor },
+	{ "subdevice", mutate_subdevice },
+	{ "revision", mutate_revision },
+	{ "class", mutate_class_code },
+	{ "physical-path", mutate_physical_path },
+	{ "board", mutate_board_identity },
+	{ "generation", mutate_generation },
+	{ "epoch", mutate_epoch },
+	{ "bar-start", mutate_bar_start },
+	{ "bar-length", mutate_bar_length },
+	{ "decoded-bar-start", mutate_decoded_bar_start },
+	{ "mapping-generation", mutate_mapping_generation },
+	{ "bar-flags", mutate_bar_flags },
+	{ "pci-command", mutate_pci_command },
+	{ "bound", mutate_bound },
+	{ "exclusive", mutate_exclusive },
+	{ "present", mutate_present },
+	{ "removing", mutate_removing },
+	{ "resetting", mutate_resetting },
+	{ "suspended", mutate_suspended },
+	{ "aer", mutate_aer },
+	{ "runtime-pm", mutate_runtime_pm },
+	{ "d0", mutate_power_d0 },
+	{ "memory-decode", mutate_memory_decode },
+	{ "bar-claimed", mutate_bar_claimed },
+	{ "bar-mapping", mutate_bar_mapping },
+};
+
+static void require_result(const char *name, const char *phase, int actual,
+			   int expected)
+{
+	if (actual == expected)
+		return;
+	fprintf(stderr, "%s invariant %s: got %d expected %d\n", phase, name,
+		actual, expected);
+	abort();
+}
+
+static void test_exact_revalidation(void)
+{
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+	size_t index;
+
+	for (index = 0;
+	     index < sizeof(invariant_mutators) / sizeof(invariant_mutators[0]);
+	     ++index) {
+		const struct invariant_mutator *invariant =
+			&invariant_mutators[index];
+
+		prepare_pre_command(&policy, &model);
+		invariant->mutate(&model.observed);
+		require_result(invariant->name, "pre-command",
+			       xray_otp_model_revalidate(&model), -ECANCELED);
+		assert(policy.state == XRAY_OTP_STATE_REFUSED);
+		assert(policy.terminal && !policy.poisoned);
+
+		prepare_attempt(&policy, &model);
+		assert(xray_otp_model_fake_command_begin(&model) == 0);
+		invariant->mutate(&model.observed);
+		require_result(invariant->name, "post-boundary",
+			       xray_otp_model_fake_command_end(&model),
+			       -EUCLEAN);
+		assert(policy.state == XRAY_OTP_STATE_POISONED);
+		assert(policy.terminal && policy.poisoned);
+		assert(policy.attempt_consumed && model.command_window_open);
+	}
+}
+
+static void test_lifecycle_and_power_loss(void)
+{
+	static const enum xray_otp_session_state dirty_states[] = {
+		XRAY_OTP_STATE_SETUP_DIRTY,
+		XRAY_OTP_STATE_GROUP_ACTIVE,
+		XRAY_OTP_STATE_ATTEMPT_DURABLE,
+		XRAY_OTP_STATE_COMMAND_UNCERTAIN,
+		XRAY_OTP_STATE_COMMAND_IDLE,
+		XRAY_OTP_STATE_SOURCE_LOW,
+		XRAY_OTP_STATE_OP_VERIFIED,
+		XRAY_OTP_STATE_PENDING_COLD,
+	};
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+	size_t index;
+	unsigned int event;
+
+	for (event = XRAY_OTP_DEVICE_REMOVE;
+	     event <= XRAY_OTP_DEVICE_EPOCH_CHANGE; ++event) {
+		prepare_attempt(&policy, &model);
+		assert(xray_otp_model_device_event(&model, event) == -EUCLEAN);
+		assert(policy.poisoned && policy.terminal);
+	}
+
+	for (index = 0; index < sizeof(dirty_states) / sizeof(dirty_states[0]);
+	     ++index) {
+		prepare_attempt(&policy, &model);
+		policy.state = dirty_states[index];
+		policy.setup_started = true;
+		policy.attempt_consumed = dirty_states[index] >=
+					  XRAY_OTP_STATE_ATTEMPT_DURABLE;
+		assert(xray_otp_model_power_loss(&model) == -EUCLEAN);
+		assert(policy.poisoned && policy.terminal);
+		if (dirty_states[index] >= XRAY_OTP_STATE_ATTEMPT_DURABLE)
+			assert(policy.attempt_consumed);
+	}
+
+	prepare_attempt(&policy, &model);
+	policy.state = XRAY_OTP_STATE_PREFLIGHT_OK;
+	policy.setup_started = false;
+	policy.attempt_consumed = false;
+	assert(xray_otp_model_power_loss(&model) == -ECANCELED);
+	assert(policy.state == XRAY_OTP_STATE_REFUSED && !policy.poisoned);
+}
+
+static void test_initialization_refusals(void)
+{
+	struct xray_otp_device_model device = test_device();
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	memset(&policy, 0, sizeof(policy));
+	device.physical_path_sha256.bytes[0] = 0;
+	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
+	       -EINVAL);
+	device = test_device();
+	assert(xray_otp_model_init(&model, &policy, &device, 0x1, 0x2) ==
+	       -EINVAL);
+}
+
+static void test_capsule_binding_is_immutable(void)
+{
+	struct xray_otp_capsule_binding binding = { 0 };
+	struct xray_otp_capsule_binding snapshot;
+	struct xray_otp_sha256 capsule_sha256 = { .bytes = { 1 } };
+	struct xray_otp_sha256 signatures_sha256 = { .bytes = { 2 } };
+	struct xray_otp_sha256 policy_sha256 = { .bytes = { 3 } };
+	__u8 session_nonce[16] = { 4 };
+
+	assert(xray_otp_model_bind_validated_capsule(
+		       &binding, &capsule_sha256, &signatures_sha256,
+		       &policy_sha256, 4096, 128, 150, session_nonce) == 0);
+	assert(binding.bound && binding.capsule_size == 4096);
+	assert(binding.signatures_size == 128);
+	assert(memcmp(binding.session_nonce, session_nonce,
+		      sizeof(session_nonce)) == 0);
+	snapshot = binding;
+	assert(xray_otp_model_bind_validated_capsule(
+		       &binding, &capsule_sha256, &signatures_sha256,
+		       &policy_sha256, 4096, 128, 150,
+		       session_nonce) == -EALREADY);
+	assert(memcmp(&binding, &snapshot, sizeof(binding)) == 0);
+
+	memset(&binding, 0, sizeof(binding));
+	memset(session_nonce, 0, sizeof(session_nonce));
+	assert(xray_otp_model_bind_validated_capsule(
+		       &binding, &capsule_sha256, &signatures_sha256,
+		       &policy_sha256, 4096, 128, 150,
+		       session_nonce) == -EINVAL);
+	assert(!binding.bound);
+}
+
+int main(void)
+{
+	test_lock_order();
+	test_command_and_post_boundary_change();
+	test_exact_revalidation();
+	test_lifecycle_and_power_loss();
+	test_initialization_refusals();
+	test_capsule_binding_is_immutable();
+	puts("170hx_xray_otp_model_host_test: PASS (hardware-inert)");
+	return 0;
+}

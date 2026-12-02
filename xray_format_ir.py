@@ -1,0 +1,875 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Typed, read-only compatibility IR for public GA100 dump and plan formats.
+
+The module has no device access and no execution surface.  It distinguishes
+byte/container preservation from physical-state, decoded-state and plan
+equivalence.  In particular, a producer-shaped JSON object is never treated as
+write authority and a valid record encoding is not treated as proof that the
+requested target is safe.
+
+Compatibility levels used here are:
+
+``B0`` byte-identical preservation of an unmodified source artifact;
+``B1`` lossless producer container (typed and unknown members preserved);
+``B2`` physical-state equivalence, including explicit unknown/failed rows;
+``B3`` decoded FF/IFF state equivalence after independently replayed records;
+``B4`` complete intended post-image equivalence against caller-supplied truth;
+``P``  projection only, with explicit losses.
+
+The caller must supply a matching baseline for every plan parser.  The optional
+``expected_post`` argument is intentionally the only way these generic codecs
+claim B4: public plan metadata alone does not establish a complete intended
+post-state.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from copy import deepcopy
+from dataclasses import dataclass, field
+from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple
+
+
+class FormatIRError(ValueError):
+    """Input is ambiguous, malformed or internally inconsistent."""
+
+
+COMPATIBILITY_LEVELS = ("B0", "B1", "B2", "B3", "B4", "P")
+FF_FIRST = 222
+FF_LAST = 487
+MAIN_ROWS = 512
+
+
+def _no_duplicate_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise FormatIRError("JSON contains duplicate key %r" % key)
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value):
+    raise FormatIRError("non-finite JSON value is forbidden: %s" % value)
+
+
+def _reject_json_float(value):
+    raise FormatIRError("floating-point JSON value is forbidden: %s" % value)
+
+
+def strict_json_loads(data):
+    """Load UTF-8 JSON while refusing duplicate object keys."""
+    if isinstance(data, bytes):
+        try:
+            data = data.decode("utf-8", errors="strict")
+        except UnicodeError as exc:
+            raise FormatIRError("artifact is not valid UTF-8 JSON") from exc
+    if not isinstance(data, str):
+        raise FormatIRError("JSON input must be bytes or text")
+    try:
+        return json.loads(
+            data,
+            object_pairs_hook=_no_duplicate_object,
+            parse_float=_reject_json_float,
+            parse_constant=_reject_json_constant,
+        )
+    except json.JSONDecodeError as exc:
+        raise FormatIRError("invalid JSON: %s" % exc) from exc
+
+
+def _u32(value, label):
+    if isinstance(value, bool):
+        raise FormatIRError("%s is boolean, not u32" % label)
+    if isinstance(value, int):
+        parsed = value
+    elif isinstance(value, str):
+        try:
+            parsed = int(value, 0)
+        except ValueError as exc:
+            raise FormatIRError("%s is not an integer: %r" % (label, value)) from exc
+    else:
+        raise FormatIRError("%s is not an integer: %r" % (label, value))
+    if not 0 <= parsed <= 0xFFFFFFFF:
+        raise FormatIRError("%s is outside u32 range" % label)
+    return parsed
+
+
+def _bounded(value, maximum, label):
+    parsed = _u32(value, label)
+    if parsed > maximum:
+        raise FormatIRError("%s exceeds %d" % (label, maximum))
+    return parsed
+
+
+def _mapping(value, label):
+    if not isinstance(value, Mapping):
+        raise FormatIRError("%s must be an object" % label)
+    return value
+
+
+def _row_index(value, label):
+    parsed = _bounded(value, MAIN_ROWS - 1, label)
+    return parsed
+
+
+def _normalize_rows(value, label, allow_unknown_values=False):
+    """Normalize list/map rows; unknown sentinels remain explicit and absent."""
+    rows = {}
+    unknown = set()
+    iterable: Iterable[Tuple[Any, Any]]
+    if isinstance(value, Mapping):
+        iterable = value.items()
+    elif isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
+        iterable = enumerate(value)
+    else:
+        raise FormatIRError("%s must be a row object or array" % label)
+    logical_keys = set()
+    for raw_index, raw_value in iterable:
+        index = _row_index(raw_index, "%s row" % label)
+        if index in logical_keys:
+            raise FormatIRError("%s repeats logical row %d" % (label, index))
+        logical_keys.add(index)
+        if allow_unknown_values and (
+            raw_value is None
+            or isinstance(raw_value, str)
+            and (raw_value == "TIMEOUT" or raw_value.startswith("ERR"))
+        ):
+            unknown.add(index)
+            continue
+        rows[index] = _u32(raw_value, "%s row %d" % (label, index))
+    return rows, unknown
+
+
+def _encode_record(chain, block, data):
+    return ((data & 0xFFFF) << 16) | ((block & 0x3FF) << 6) | (chain & 0x1F)
+
+
+def _decode_record(value):
+    if value == 0:
+        return None
+    return {
+        "chain": value & 0x1F,
+        "iff": (value >> 5) & 1,
+        "block": (value >> 6) & 0x3FF,
+        "data": (value >> 16) & 0xFFFF,
+    }
+
+
+def replay_ff(rows, start=FF_FIRST, end=FF_LAST):
+    """Replay conventional FF records up to the first physical IFF command.
+
+    IFF operands are arbitrary words and must never be decoded as independent
+    FF records.  A fully invalidated ``0xffffffff`` row is not a boundary.
+    """
+    state = {}
+    for row in range(start, end + 1):
+        if row not in rows:
+            continue
+        value = rows[row]
+        if value == 0xFFFFFFFF:
+            continue
+        decoded = _decode_record(value)
+        if decoded is None:
+            continue
+        if decoded["iff"]:
+            break
+        state[(decoded["chain"], decoded["block"])] = decoded["data"]
+    return state
+
+
+def _canonical_json(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def _document_and_bytes(value):
+    if isinstance(value, bytes):
+        document = strict_json_loads(value)
+        source_bytes = bytes(value)
+    elif isinstance(value, str):
+        source_bytes = value.encode("utf-8")
+        document = strict_json_loads(value)
+    elif isinstance(value, Mapping):
+        document = deepcopy(dict(value))
+        source_bytes = None
+    else:
+        raise FormatIRError("artifact must be JSON bytes, text or object")
+    if not isinstance(document, dict):
+        raise FormatIRError("artifact root must be an object")
+    return document, source_bytes
+
+
+@dataclass(frozen=True)
+class DumpIR:
+    producer: str
+    variant: str
+    rows: Mapping[int, int]
+    unknown_rows: Tuple[int, ...]
+    original: Mapping[str, Any]
+    roundtrip_levels: Tuple[str, ...]
+    projection_losses: Tuple[str, ...] = ()
+    metadata: Mapping[str, Any] = field(default_factory=dict)
+    source_bytes: Optional[bytes] = field(default=None, repr=False)
+    authorization: Mapping[str, Any] = field(default_factory=lambda: {
+        "correct": False,
+        "reviewed": False,
+        "authorized": False,
+        "execution_eligible": False,
+    })
+
+    def to_source_document(self):
+        """Return a lossless B1 copy, including unknown producer members."""
+        return deepcopy(dict(self.original))
+
+    def to_source_bytes(self):
+        """Return B0 bytes when parsed from bytes/text, else canonical B1 JSON."""
+        if self.source_bytes is not None:
+            return bytes(self.source_bytes)
+        return _canonical_json(self.original)
+
+    @property
+    def complete_main(self):
+        return len(self.rows) == MAIN_ROWS and not self.unknown_rows
+
+
+@dataclass(frozen=True)
+class PlanRecord:
+    row: int
+    chain: int
+    block: int
+    before: Optional[int]
+    after: int
+    encoded: int
+    plane: str = "ff"
+
+
+@dataclass(frozen=True)
+class PlanIR:
+    producer: str
+    variant: str
+    records: Tuple[PlanRecord, ...]
+    base_rows: Mapping[int, int]
+    post_rows: Mapping[int, int]
+    original: Mapping[str, Any]
+    roundtrip_levels: Tuple[str, ...]
+    projection_losses: Tuple[str, ...]
+    validation: Mapping[str, Any]
+    source_bytes: Optional[bytes] = field(default=None, repr=False)
+    authorization: Mapping[str, Any] = field(default_factory=lambda: {
+        "signature_valid": False,
+        "correct": False,
+        "reviewed": False,
+        "authorized": False,
+        "execution_eligible": False,
+    })
+
+    def to_source_document(self):
+        return deepcopy(dict(self.original))
+
+    def to_source_bytes(self):
+        if self.source_bytes is not None:
+            return bytes(self.source_bytes)
+        return _canonical_json(self.original)
+
+
+def _levels(source_bytes, *semantic):
+    values = (["B0"] if source_bytes is not None else []) + ["B1"] + list(semantic)
+    return tuple(dict.fromkeys(values))
+
+
+def parse_ffcalc_snapshot(value):
+    document, source_bytes = _document_and_bytes(value)
+    if document.get("sku", "8gb") not in ("8gb", "10gb"):
+        raise FormatIRError("ffcalc sku must be 8gb or 10gb")
+    rows, unknown = _normalize_rows(
+        _mapping(document.get("ff_rows"), "ffcalc ff_rows"), "ffcalc ff_rows"
+    )
+    options = _mapping(document.get("option_words", {}), "ffcalc option_words")
+    normalized_options = {
+        str(name): _u32(raw, "ffcalc option_words.%s" % name)
+        for name, raw in options.items()
+        if isinstance(name, str) and name.strip() == name and name
+    }
+    if len(normalized_options) != len(options):
+        raise FormatIRError("ffcalc option_words contains an invalid name")
+    info = _mapping(document.get("info", {}), "ffcalc info")
+    for name, raw in info.items():
+        if raw is None:
+            raise FormatIRError("ffcalc info.%s is null, not a producer numeric value" % name)
+        _u32(raw, "ffcalc info.%s" % name)
+    missing = tuple(row for row in range(FF_FIRST, FF_LAST + 1) if row not in rows)
+    losses = () if not missing else (
+        "ffcalc planning interval 222..487 is incomplete (%d missing rows)" % len(missing),
+    )
+    return DumpIR(
+        producer="cmp170hx-ffcalc",
+        variant="ffcalc-snapshot-vcurrent",
+        rows=rows,
+        unknown_rows=tuple(sorted(set(unknown) | set(missing))),
+        original=document,
+        roundtrip_levels=_levels(source_bytes, "B2"),
+        projection_losses=losses,
+        metadata={
+            "sku": document.get("sku", "8gb"),
+            "option_words": normalized_options,
+            "planning_interval_complete": not missing,
+        },
+        source_bytes=source_bytes,
+    )
+
+
+def _validate_public_record_claim(raw_record, value, label):
+    expected = _decode_record(value)
+    if raw_record is None:
+        if expected is not None:
+            raise FormatIRError("%s record is null for a nonblank word" % label)
+        return
+    if not isinstance(raw_record, Mapping) or expected is None:
+        raise FormatIRError("%s record claim does not match raw word" % label)
+    claimed = {
+        "chain": _bounded(raw_record.get("chain"), 31, "%s chain" % label),
+        "iff": _bounded(raw_record.get("iff"), 1, "%s iff" % label),
+        "block": _bounded(raw_record.get("block"), 1023, "%s block" % label),
+        "data": _bounded(raw_record.get("data"), 0xFFFF, "%s data" % label),
+    }
+    if claimed != expected:
+        raise FormatIRError("%s decoded record disagrees with raw word" % label)
+
+
+def parse_cmpglitch_dump(value, producer="CMPGlitch"):
+    document, source_bytes = _document_and_bytes(value)
+    if producer not in ("CMPGlitch", "ga100-ff-tools"):
+        raise FormatIRError("unsupported shared dump producer %r" % producer)
+    rows_value = document.get("rows")
+    shadow_only = document.get("shadow_only") is True
+    if rows_value is None:
+        if not shadow_only:
+            raise FormatIRError("public FF dump lacks rows without shadow_only=true")
+        rows_value = []
+    if not isinstance(rows_value, list):
+        raise FormatIRError("public FF dump rows must be a list")
+    rows = {}
+    unknown = set()
+    observed_errors = set()
+    for offset, entry in enumerate(rows_value):
+        if not isinstance(entry, Mapping) or "row" not in entry:
+            raise FormatIRError("public FF dump row entry %d is malformed" % offset)
+        row = _row_index(entry["row"], "public FF row")
+        if row in rows or row in unknown:
+            raise FormatIRError("public FF dump repeats row %d" % row)
+        raw = entry.get("raw")
+        if raw is None:
+            if not isinstance(entry.get("error"), str) or not entry["error"]:
+                raise FormatIRError("row %d is unknown without an error" % row)
+            unknown.add(row)
+            observed_errors.add(row)
+            continue
+        parsed = _u32(raw, "public FF row %d raw" % row)
+        _validate_public_record_claim(entry.get("record"), parsed, "row %d" % row)
+        rows[row] = parsed
+    blank_rows = document.get("blank_rows", [])
+    if not isinstance(blank_rows, list):
+        raise FormatIRError("blank_rows must be a list")
+    for raw_row in blank_rows:
+        row = _row_index(raw_row, "blank row")
+        if row in unknown:
+            raise FormatIRError("row %d is both blank and unreadable" % row)
+        if row in rows and rows[row] != 0:
+            raise FormatIRError("blank_rows includes nonzero row %d" % row)
+        rows.setdefault(row, 0)
+    read_errors = document.get("read_errors", [])
+    if read_errors is None:
+        read_errors = []
+    if not isinstance(read_errors, list):
+        raise FormatIRError("read_errors must be a list or null")
+    declared_errors = {_row_index(row, "read error row") for row in read_errors}
+    if observed_errors != declared_errors:
+        raise FormatIRError(
+            "error row entries and read_errors disagree: entries=%s declared=%s"
+            % (sorted(observed_errors), sorted(declared_errors))
+        )
+    chains = document.get("chains")
+    if chains is not None:
+        chains = _mapping(chains, "chains")
+        claimed = {}
+        for raw_chain, blocks in chains.items():
+            chain = _bounded(raw_chain, 31, "chain key")
+            for raw_block, raw_data in _mapping(blocks, "chain blocks").items():
+                block = _bounded(raw_block, 1023, "block key")
+                claimed[(chain, block)] = _bounded(raw_data, 0xFFFF, "chain data")
+        replayed = replay_ff(rows, min(rows) if rows else FF_FIRST, max(rows) if rows else FF_LAST)
+        if claimed != replayed:
+            raise FormatIRError("declared chains disagree with known row replay")
+    missing_default = tuple(
+        row for row in range(FF_FIRST, FF_LAST + 1)
+        if row not in rows and row not in unknown
+    )
+    complete_default = not missing_default and not observed_errors
+    return DumpIR(
+        producer=producer,
+        variant="cmpglitch-ga100-ff-tools-dump-vcurrent",
+        rows=rows,
+        unknown_rows=tuple(sorted(unknown | set(missing_default))),
+        original=document,
+        roundtrip_levels=_levels(
+            source_bytes, "B2", *(["B3"] if complete_default else [])
+        ),
+        projection_losses=(
+            ("default producer interval 222..487 is incomplete (%d absent rows)" % len(missing_default)),
+        ) if missing_default else (),
+        metadata={
+            "shadow_only": shadow_only,
+            "default_interval_complete": complete_default,
+            "read_error_rows": sorted(observed_errors),
+        },
+        source_bytes=source_bytes,
+    )
+
+
+def parse_pico_console_dump(value, bound=None):
+    document, source_bytes = _document_and_bytes(value)
+    inferred_bound = document.get("driver_bound") is True or "passes_agree" in document
+    if bound is None:
+        bound = inferred_bound
+    if bool(bound) != inferred_bound:
+        raise FormatIRError("console dump variant disagrees with driver_bound/passes_agree")
+    if "rows" not in document:
+        raise FormatIRError("console dump has no rows mapping")
+    rows, unknown = _normalize_rows(
+        document["rows"], "pico console rows", allow_unknown_values=True
+    )
+    declared_count = document.get("row_count")
+    if declared_count is not None and _u32(declared_count, "row_count") != len(document["rows"]):
+        raise FormatIRError("console row_count disagrees with rows container")
+    if bound and document.get("passes_agree") is not True:
+        raise FormatIRError("bound console dump does not attest passes_agree=true")
+    absent = set(range(MAIN_ROWS)) - set(rows) - set(unknown)
+    losses = []
+    if absent:
+        losses.append(
+            "%d physical rows were not captured; absent rows remain unknown" % len(absent)
+        )
+    if bound:
+        losses.append(
+            "passes_agree is a producer claim; only one row vector is serialized"
+        )
+    return DumpIR(
+        producer="pico-ga100vfi-console",
+        variant=(
+            "pico-console-bound-dump-vcurrent"
+            if bound else "pico-console-fusedump-vcurrent"
+        ),
+        rows=rows,
+        unknown_rows=tuple(sorted(unknown | absent)),
+        original=document,
+        roundtrip_levels=_levels(source_bytes, "B2"),
+        projection_losses=tuple(losses),
+        metadata={
+            "bound": bool(bound),
+            "serialized_passes": 1,
+            "declared_passes_agree": document.get("passes_agree"),
+        },
+        source_bytes=source_bytes,
+    )
+
+
+def parse_dump(value, variant):
+    if variant == "ffcalc-snapshot-vcurrent":
+        return parse_ffcalc_snapshot(value)
+    if variant == "cmpglitch-ff-dump-vcurrent":
+        return parse_cmpglitch_dump(value, "CMPGlitch")
+    if variant == "ga100-ff-tools-dump-vcurrent":
+        return parse_cmpglitch_dump(value, "ga100-ff-tools")
+    if variant == "pico-console-fusedump-vcurrent":
+        return parse_pico_console_dump(value, bound=False)
+    if variant == "pico-console-bound-dump-vcurrent":
+        return parse_pico_console_dump(value, bound=True)
+    raise FormatIRError("unsupported dump variant %r" % variant)
+
+
+def _require_baseline(baseline, first=FF_FIRST, last=FF_LAST):
+    if not isinstance(baseline, DumpIR):
+        raise FormatIRError("plan validation requires a typed DumpIR baseline")
+    missing = [
+        row for row in range(first, last + 1)
+        if row not in baseline.rows or row in baseline.unknown_rows
+    ]
+    if missing:
+        raise FormatIRError(
+            "plan baseline lacks exact rows %d..%d (%d missing; first=%d)"
+            % (first, last, len(missing), missing[0])
+        )
+    return dict(baseline.rows)
+
+
+def _expected_post_rows(expected_post):
+    if expected_post is None:
+        return None
+    if isinstance(expected_post, DumpIR):
+        if not expected_post.complete_main:
+            raise FormatIRError("expected post DumpIR is not a complete MAIN image")
+        return dict(expected_post.rows)
+    rows, unknown = _normalize_rows(expected_post, "expected post")
+    if unknown or len(rows) != MAIN_ROWS:
+        raise FormatIRError("expected post must contain exact rows 0..511")
+    return rows
+
+
+def _normalize_plan_record(entry, style, label):
+    if not isinstance(entry, Mapping):
+        raise FormatIRError("%s must be an object" % label)
+    row = _row_index(entry.get("row"), "%s row" % label)
+    chain = _bounded(entry.get("chain"), 31, "%s chain" % label)
+    block = _bounded(entry.get("block"), 1023, "%s block" % label)
+    if style == "ffcalc":
+        before_raw = entry.get("old")
+        after_raw = entry.get("new")
+        encoded_raw = entry.get("record")
+    elif style in ("cmpglitch", "ga100-ff-tools"):
+        before_raw = entry.get("old_data")
+        after_raw = entry.get("new_data")
+        encoded_raw = entry.get("encoded")
+    elif style == "dstoro":
+        before_raw = entry.get("old")
+        after_raw = entry.get("new")
+        encoded_raw = entry.get("record")
+    else:
+        raise FormatIRError("unknown record style")
+    before = None if before_raw is None else _bounded(before_raw, 0xFFFF, "%s old" % label)
+    after = _bounded(after_raw, 0xFFFF, "%s new" % label)
+    encoded = _u32(encoded_raw, "%s encoded" % label)
+    expected = _encode_record(chain, block, after)
+    if encoded != expected:
+        raise FormatIRError(
+            "%s encoding mismatch: got 0x%08x expected 0x%08x"
+            % (label, encoded, expected)
+        )
+    return PlanRecord(row, chain, block, before, after, encoded)
+
+
+def _replay_plan_records(base_rows, records, first=FF_FIRST, last=FF_LAST):
+    post = dict(base_rows)
+    baseline_state = replay_ff(base_rows, first, last)
+    physical_end = next((
+        row for row in range(first, last + 1)
+        if base_rows.get(row, 0) != 0xFFFFFFFF and base_rows.get(row, 0) & 0x20
+    ), last + 1)
+    seen = set()
+    seen_blocks = set()
+    for record in records:
+        if not first <= record.row < physical_end:
+            raise FormatIRError(
+                "plan row %d is outside the physical FF interval %d..%d"
+                % (record.row, first, physical_end - 1)
+            )
+        if record.row in seen:
+            raise FormatIRError("plan repeats target row %d" % record.row)
+        seen.add(record.row)
+        location = (record.chain, record.block)
+        if location in seen_blocks:
+            raise FormatIRError(
+                "plan repeats decoded chain/block %d/%d"
+                % (record.chain, record.block)
+            )
+        seen_blocks.add(location)
+        if base_rows.get(record.row) != 0:
+            raise FormatIRError("plan target row %d is not blank" % record.row)
+        current = baseline_state.get((record.chain, record.block), 0)
+        if record.before is not None and record.before != current:
+            raise FormatIRError(
+                "row %d planned old 0x%04x differs from replayed 0x%04x"
+                % (record.row, record.before, current)
+            )
+        post[record.row] = record.encoded
+        baseline_state[(record.chain, record.block)] = record.after
+    return post
+
+
+def _finish_plan(producer, variant, document, source_bytes, records, base_rows,
+                 expected_post, losses, extra_validation=None):
+    post = _replay_plan_records(base_rows, records)
+    expected = _expected_post_rows(expected_post)
+    levels = list(_levels(source_bytes, "B3"))
+    complete_match = None
+    if expected is not None:
+        missing_base = set(range(MAIN_ROWS)) - set(post)
+        if missing_base:
+            raise FormatIRError(
+                "B4 comparison requires complete baseline MAIN; missing %d rows"
+                % len(missing_base)
+            )
+        complete_match = post == expected
+        if not complete_match:
+            differing = [row for row in range(MAIN_ROWS) if post[row] != expected[row]]
+            raise FormatIRError(
+                "independent plan replay differs from expected post image at row(s) %s"
+                % differing[:16]
+            )
+        levels.append("B4")
+        losses = tuple(
+            loss for loss in losses if loss != "complete intended post-image was not supplied"
+        )
+    validation = {
+        "record_encoding": True,
+        "unique_blank_rows": True,
+        "baseline_old_values": True,
+        "ordered_replay": True,
+        "complete_expected_post_match": complete_match,
+        "valid_signature_implies_authority": False,
+    }
+    if extra_validation:
+        validation.update(extra_validation)
+    return PlanIR(
+        producer=producer,
+        variant=variant,
+        records=tuple(records),
+        base_rows=base_rows,
+        post_rows=post,
+        original=document,
+        roundtrip_levels=tuple(dict.fromkeys(levels)),
+        projection_losses=tuple(losses),
+        validation=validation,
+        source_bytes=source_bytes,
+    )
+
+
+def parse_ffcalc_plan(value, baseline, expected_post=None):
+    document, source_bytes = _document_and_bytes(value)
+    records_value = document.get("burn")
+    if not isinstance(records_value, list):
+        raise FormatIRError("ffcalc plan burn must be a list")
+    base_rows = _require_baseline(baseline)
+    for name in ("uuid", "fingerprint"):
+        planned = document.get(name)
+        observed = baseline.original.get(name)
+        if planned and observed and planned != observed:
+            raise FormatIRError("ffcalc plan %s does not match baseline" % name)
+    records = [
+        _normalize_plan_record(entry, "ffcalc", "ffcalc burn[%d]" % index)
+        for index, entry in enumerate(records_value)
+    ]
+    if any(record.before is None for record in records):
+        raise FormatIRError("ffcalc records require old values")
+    for index, entry in enumerate(records_value):
+        fields = entry.get("fields")
+        if not isinstance(fields, list) or any(not isinstance(item, str) for item in fields):
+            raise FormatIRError("ffcalc burn[%d].fields must be a string list" % index)
+    targets = document.get("targets")
+    if not isinstance(targets, Mapping):
+        raise FormatIRError("ffcalc plan targets must be an object")
+    for name, raw in targets.items():
+        if not isinstance(name, str) or not name:
+            raise FormatIRError("ffcalc target name is invalid")
+        _u32(raw, "ffcalc target %s" % name)
+    return _finish_plan(
+        "cmp170hx-ffcalc", "ffcalc-plan-vcurrent", document, source_bytes,
+        records, base_rows, expected_post,
+        ("complete intended post-image was not supplied", "logical target field registry was not supplied"),
+        {"identity_binding": True, "targets_syntax": True},
+    )
+
+
+def parse_cmpglitch_plan(value, baseline, expected_post=None):
+    document, source_bytes = _document_and_bytes(value)
+    mode = document.get("mode")
+    if not isinstance(mode, str) or not mode:
+        raise FormatIRError("CMPGlitch plan mode must be a nonempty string")
+    records_value = document.get("records")
+    if not isinstance(records_value, list):
+        raise FormatIRError("CMPGlitch plan records must be a list")
+    base_rows = _require_baseline(baseline)
+    records = [
+        _normalize_plan_record(entry, "cmpglitch", "CMPGlitch records[%d]" % index)
+        for index, entry in enumerate(records_value)
+    ]
+    if mode != "noop" and any(record.before is None for record in records):
+        raise FormatIRError("non-noop CMPGlitch records require old_data")
+    # A no-op record may omit old_data, but its after value must equal replay.
+    state = replay_ff(base_rows)
+    for record in records:
+        current = state.get((record.chain, record.block), 0)
+        if record.before is None and mode == "noop" and record.after != current:
+            raise FormatIRError("CMPGlitch no-op record changes decoded state")
+        state[(record.chain, record.block)] = record.after
+    return _finish_plan(
+        "CMPGlitch", "cmpglitch-plan-v1", document, source_bytes, records,
+        base_rows, expected_post,
+        ("complete intended post-image was not supplied", "mode-specific logical targets were not independently supplied"),
+        {"mode": mode},
+    )
+
+
+def _ga100_ff_tools_fingerprint(rows):
+    used = [row for row in range(FF_FIRST, FF_LAST + 1) if rows[row]]
+    if not used:
+        raise FormatIRError("ga100-ff-tools baseline has no FF records")
+    last = used[-1]
+    holes = [row for row in range(FF_FIRST, last) if rows[row] == 0]
+    if holes:
+        raise FormatIRError("ga100-ff-tools baseline has holes before last record")
+    iff = [row for row in used if rows[row] & 0x20]
+    if iff:
+        raise FormatIRError("ga100-ff-tools baseline contains IFF rows")
+    text = ",".join("0x%08X" % rows[row] for row in range(FF_FIRST, last + 1))
+    return last, hashlib.sha256(text.encode("ascii")).hexdigest()[:16]
+
+
+def parse_ga100_ff_tools_plan(value, baseline, expected_post=None):
+    document, source_bytes = _document_and_bytes(value)
+    records_value = document.get("records")
+    if not isinstance(records_value, list):
+        raise FormatIRError("ga100-ff-tools plan records must be a list")
+    base_rows = _require_baseline(baseline)
+    baseline_claim = _mapping(document.get("baseline"), "ga100-ff-tools baseline")
+    last, fingerprint = _ga100_ff_tools_fingerprint(base_rows)
+    if _u32(baseline_claim.get("last_row"), "baseline.last_row") != last:
+        raise FormatIRError("ga100-ff-tools baseline last_row mismatch")
+    if baseline_claim.get("fingerprint") != fingerprint:
+        raise FormatIRError("ga100-ff-tools baseline fingerprint mismatch")
+    order = _u32(document.get("order"), "ga100-ff-tools order")
+    mode = document.get("mode")
+    if not isinstance(mode, str) or not mode:
+        raise FormatIRError("ga100-ff-tools mode must be a string")
+    records = [
+        _normalize_plan_record(entry, "ga100-ff-tools", "ga100-ff-tools records[%d]" % index)
+        for index, entry in enumerate(records_value)
+    ]
+    if any(record.before is None for record in records):
+        raise FormatIRError("ga100-ff-tools records require old_data")
+    if any(record.row <= last for record in records):
+        raise FormatIRError(
+            "ga100-ff-tools plan record is not after the occupied prefix"
+        )
+    unchanged = _mapping(document.get("unchanged_fields", {}), "unchanged_fields")
+    for name, raw in unchanged.items():
+        _u32(raw, "unchanged field %s" % name)
+    return _finish_plan(
+        "ga100-ff-tools", "ga100-ff-tools-plan-vcurrent", document, source_bytes,
+        records, base_rows, expected_post,
+        ("complete intended post-image was not supplied", "expect/unchanged field coordinates were not independently supplied"),
+        {
+            "baseline_fingerprint": True,
+            "order": order,
+            "mode": mode,
+            "declared_expectations_syntax": True,
+        },
+    )
+
+
+def _danylo_baseline(value):
+    document, _ = _document_and_bytes(value)
+    rows, unknown = _normalize_rows(document.get("main"), "Danylo backup main")
+    if unknown or len(rows) != MAIN_ROWS:
+        raise FormatIRError("Danylo backup must contain complete 512-word main")
+    return document, DumpIR(
+        producer="dstoro-ga100-unlock-tools",
+        variant="dstoro-backup-v1",
+        rows=rows,
+        unknown_rows=(),
+        original=document,
+        roundtrip_levels=("B1", "B2"),
+        metadata={"identity": document.get("identity")},
+    )
+
+
+def parse_dstoro_plan(value, backup, expected_post=None):
+    document, source_bytes = _document_and_bytes(value)
+    backup_document, baseline = _danylo_baseline(backup)
+    if document.get("schema") != 1 or isinstance(document.get("schema"), bool):
+        raise FormatIRError("Danylo plan schema must be integer 1")
+    if document.get("backup_hash") != hashlib.sha256(_canonical_json(backup_document)).hexdigest():
+        raise FormatIRError("Danylo plan backup_hash mismatch")
+    if document.get("identity") != backup_document.get("identity"):
+        raise FormatIRError("Danylo plan identity mismatch")
+    if document.get("policy") != backup_document.get("policy"):
+        raise FormatIRError("Danylo plan policy mismatch")
+    records_value = document.get("records")
+    if not isinstance(records_value, list):
+        raise FormatIRError("Danylo plan records must be a list")
+    records = [
+        _normalize_plan_record(entry, "dstoro", "Danylo records[%d]" % index)
+        for index, entry in enumerate(records_value)
+    ]
+    used = [row for row in range(FF_FIRST, FF_LAST + 1) if baseline.rows[row]]
+    if not used:
+        raise FormatIRError("Danylo backup has no existing FF history")
+    last_used = max(used)
+    if any(record.before is None for record in records):
+        raise FormatIRError("Danylo records require old values")
+    if any(record.row <= last_used for record in records):
+        raise FormatIRError("Danylo plan record is not after the existing FF history")
+    features = document.get("features")
+    if not isinstance(features, list) or not features or features != sorted(set(features)):
+        raise FormatIRError("Danylo plan features must be a sorted unique nonempty list")
+    changes = document.get("changes")
+    if not isinstance(changes, list):
+        raise FormatIRError("Danylo plan changes must be a list")
+    return _finish_plan(
+        "dstoro-ga100-unlock-tools", "dstoro-plan-v1", document, source_bytes,
+        records, dict(baseline.rows), expected_post,
+        ("complete intended post-image was not supplied", "fixed Danylo feature policy/defect floor was not independently supplied"),
+        {
+            "backup_hash": True,
+            "identity_binding": True,
+            "policy_binding": True,
+            "append_after_history": True,
+        },
+    )
+
+
+def parse_plan(value, variant, baseline, expected_post=None):
+    if variant == "ffcalc-plan-vcurrent":
+        return parse_ffcalc_plan(value, baseline, expected_post)
+    if variant == "cmpglitch-plan-v1":
+        return parse_cmpglitch_plan(value, baseline, expected_post)
+    if variant == "ga100-ff-tools-plan-vcurrent":
+        return parse_ga100_ff_tools_plan(value, baseline, expected_post)
+    if variant == "dstoro-plan-v1":
+        return parse_dstoro_plan(value, baseline, expected_post)
+    raise FormatIRError("unsupported plan variant %r" % variant)
+
+
+def compatibility_schema():
+    return {
+        "levels": {
+            "B0": "byte-identical unmodified artifact preservation",
+            "B1": "lossless producer container preservation",
+            "B2": "physical-state equivalence including explicit unknown rows",
+            "B3": "independently replayed decoded-state equivalence",
+            "B4": "complete intended post-image equivalence",
+            "P": "projection only with enumerated losses",
+        },
+        "dump_variants": [
+            "ffcalc-snapshot-vcurrent",
+            "cmpglitch-ff-dump-vcurrent",
+            "ga100-ff-tools-dump-vcurrent",
+            "pico-console-fusedump-vcurrent",
+            "pico-console-bound-dump-vcurrent",
+        ],
+        "plan_variants": [
+            "ffcalc-plan-vcurrent",
+            "cmpglitch-plan-v1",
+            "ga100-ff-tools-plan-vcurrent",
+            "dstoro-plan-v1",
+        ],
+        "separate_typed_codecs": {
+            "module": "xray_console_compat",
+            "reason": (
+                "console direct-column, FF append, IFF append and IFF patch "
+                "operations cannot be flattened into the FF-only PlanIR"
+            ),
+            "standalone_frontend": "tools/170hx_console_compat.py",
+            "cli_dispatch_integrated": False,
+        },
+        "coordinate_scope": (
+            "222..487 is validated only where it is part of the named public "
+            "producer contract; console typed Snapshot/Plan uses its live and "
+            "physical IFF boundaries and does not make it universal"
+        ),
+        "authority": (
+            "all codecs are read-only; compatibility, signatures and successful "
+            "replay never grant correctness, review, authorization or execution eligibility"
+        ),
+    }

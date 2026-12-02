@@ -1,9 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: GPL-2.0-only OR AGPL-3.0-or-later
+
+ifeq ($(XRAY_ONLY_OTP_CONTRACT),1)
+obj-m := 170hx_xray_otp_contract.o
+170hx_xray_otp_contract-y := 170hx_xray_otp.o 170hx_xray_otp_policy.o \
+	170hx_xray_otp_model.o
+else ifeq ($(XRAY_ONLY_OTP_KUNIT),1)
+obj-m := 170hx_xray_otp_kunit_suite.o
+170hx_xray_otp_kunit_suite-y := 170hx_xray_otp_kunit.o \
+	170hx_xray_otp_policy.o 170hx_xray_otp_model.o
+else
 obj-m := 170hx_xray.o 170hx_xray_therm.o
+endif
 KDIR ?= /lib/modules/$(shell uname -r)/build
 HOSTCC ?= cc
 UAPI_TEST := .170hx_xray_uapi_abi_test
+OTP_UAPI_TEST := .170hx_xray_otp_uapi_abi_test
+OTP_CAPSULE_ABI_TEST := .170hx_xray_otp_capsule_abi_probe
+OTP_MODEL_TEST := .170hx_xray_otp_model_host_test
 
-.PHONY: all abi-test clean
+.PHONY: all abi-test otp-abi-test otp-contract otp-kunit \
+	otp-kunit-objects otp-kunit-module otp-model-test clean
 
 all:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) modules
@@ -14,6 +31,42 @@ abi-test:
 	./$(UAPI_TEST)
 	$(RM) $(UAPI_TEST)
 
+otp-abi-test:
+	$(HOSTCC) $(HOSTCFLAGS) -std=c11 -Wall -Wextra -Werror -I$(CURDIR) \
+		170hx_xray_otp_uapi_abi_test.c -o $(OTP_UAPI_TEST)
+	./$(OTP_UAPI_TEST)
+	$(HOSTCC) $(HOSTCFLAGS) -std=c11 -Wall -Wextra -Werror -I$(CURDIR) \
+		170hx_xray_otp_capsule_abi_probe.c -o $(OTP_CAPSULE_ABI_TEST)
+	./$(OTP_CAPSULE_ABI_TEST)
+	$(RM) $(OTP_UAPI_TEST) $(OTP_CAPSULE_ABI_TEST)
+
+otp-model-test:
+	$(HOSTCC) $(HOSTCFLAGS) -DXRAY_OTP_HOST_TEST -std=c11 \
+		-Wall -Wextra -Werror -I$(CURDIR) 170hx_xray_otp_model.c \
+		170hx_xray_otp_model_host_test.c -o $(OTP_MODEL_TEST)
+	./$(OTP_MODEL_TEST)
+	$(RM) $(OTP_MODEL_TEST)
+
+# Optional, hardware-inert builds.  These targets contain no PCI ID table,
+# BAR mapping, MMIO address or programming callback.  The contract module
+# can admit and retain a structurally valid capsule plus opaque signature
+# bundle from sealed memfds.  Preflight, recovery, attestation and execution
+# remain -EOPNOTSUPP; malformed or ABI-invalid requests retain typed errors.
+otp-contract:
+	$(MAKE) -C $(KDIR) M=$(CURDIR) XRAY_ONLY_OTP_CONTRACT=1 modules
+
+otp-kunit: otp-kunit-objects
+
+otp-kunit-objects:
+	$(MAKE) -C $(KDIR) M=$(CURDIR) 170hx_xray_otp_kunit.o \
+		170hx_xray_otp_policy.o 170hx_xray_otp_model.o
+
+# Requires a kernel configured with loadable KUnit support.  The ordinary
+# object target above is the portable compile gate for distribution headers.
+otp-kunit-module:
+	$(MAKE) -C $(KDIR) M=$(CURDIR) XRAY_ONLY_OTP_KUNIT=1 modules
+
 clean:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) clean
-	$(RM) $(UAPI_TEST)
+	$(RM) $(UAPI_TEST) $(OTP_UAPI_TEST) $(OTP_CAPSULE_ABI_TEST) \
+		$(OTP_MODEL_TEST)

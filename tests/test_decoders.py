@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Self-contained public-vector tests for DEC-01 through DEC-04.
-
-The normal edition additionally locks its model to retained source anchors and
-private captures. This sanitized suite intentionally has no dependency on
-those files or on the normal package.
-"""
+"""Differential and retained-evidence tests for DEC-01 through DEC-04."""
 
 import importlib.util
 import random
@@ -19,9 +14,7 @@ SCRIPT = ROOT / "170HX-XRAY.py"
 
 
 def load_xray():
-    spec = importlib.util.spec_from_file_location(
-        "xray_sanitized_decoder_test_target", SCRIPT
-    )
+    spec = importlib.util.spec_from_file_location("xray_decoder_test_target", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -49,16 +42,16 @@ class DecoderHardeningTests(unittest.TestCase):
         self.assertFalse(
             self.xray.IFF_MACHINE_SPEC["shared_interval"]["official_ga100_bounds_known"]
         )
-        poison = self.xray.decode_ga100_rir_words(
+        decoded = self.xray.decode_ga100_rir_words(
             [0, 0, 0, 0, 0, 0, 0, 0xFFFF0923]
         )
         self.assertEqual(
             [(item["slot"], item["absolute_bit_address"], item["forced_data"])
-             for item in poison["enabled_records"]],
+             for item in decoded["enabled_records"]],
             [(14, 584, 1)],
         )
 
-    def test_rir_linear_round_trip_exhaustive_and_duplicates_fail_closed(self):
+    def test_rir_linear_round_trip_exhaustive_and_fail_closed_duplicates(self):
         for address in range(1 << 14):
             for data in (0, 1):
                 raw = (address << 2) | (data << 1) | 1
@@ -71,23 +64,26 @@ class DecoderHardeningTests(unittest.TestCase):
                 self.assertEqual(record["forced_data"], data)
 
         address = 0x123
-        zero = (address << 2) | 1
-        one = (address << 2) | 3
-        same = self.xray.decode_ga100_rir_words([zero | (zero << 16)] + [0] * 7)
-        self.assertFalse(same["effective_replay_available"])
-        self.assertTrue(same["duplicate_address_groups"][0]["values_consistent"])
-        conflict = self.xray.decode_ga100_rir_words([zero | (one << 16)] + [0] * 7)
-        self.assertFalse(conflict["effective_replay_available"])
-        self.assertTrue(conflict["duplicate_address_groups"][0]["conflicting_values"])
+        same = (address << 2) | 1
+        conflict = (address << 2) | 3
+        same_group = self.xray.decode_ga100_rir_words([same | (same << 16)] + [0] * 7)
+        self.assertFalse(same_group["effective_replay_available"])
+        self.assertTrue(same_group["duplicate_address_groups"][0]["values_consistent"])
+        conflict_group = self.xray.decode_ga100_rir_words(
+            [same | (conflict << 16)] + [0] * 7
+        )
+        self.assertFalse(conflict_group["effective_replay_available"])
+        self.assertTrue(conflict_group["duplicate_address_groups"][0]["conflicting_values"])
 
-    def test_rir_input_validation_and_nonblank_inactive_state(self):
-        for bad in (None, [0] * 7, [0] * 9, [0] * 7 + [-1],
-                    [0] * 7 + [1 << 32], [0] * 7 + [True]):
+    def test_rir_input_validation_and_slot_states(self):
+        for bad in (None, [0] * 7, [0] * 9, [0] * 7 + [-1], [0] * 7 + [1 << 32],
+                    [0] * 7 + [True]):
             with self.assertRaises(self.xray.AuditError):
                 self.xray.decode_ga100_rir_words(bad)
-        inactive = self.xray.decode_ga100_rir_words([2] + [0] * 7)
+        inactive = self.xray.decode_ga100_rir_words([0x0002] + [0] * 7)
         self.assertEqual(inactive["entries"][0]["state"], "disabled_record")
-        self.assertEqual((inactive["used_slots"], inactive["blank_slots"]), (1, 15))
+        self.assertEqual(inactive["used_slots"], 1)
+        self.assertEqual(inactive["blank_slots"], 15)
 
     @staticmethod
     def reference_ff(rows, start, end):
@@ -106,9 +102,8 @@ class DecoderHardeningTests(unittest.TestCase):
                 frontier = index + 1
             chain = value & 0x1F
             if value and chain not in (0, 0x1F):
-                effective[(chain, (value >> 6) & 0x3FF)] = (
-                    (value >> 16) & 0xFFFF, index
-                )
+                block = (value >> 6) & 0x3FF
+                effective[(chain, block)] = ((value >> 16) & 0xFFFF, index)
         return boundary, frontier, effective
 
     def test_ff_frontier_boundary_and_replay_differential(self):
@@ -128,11 +123,8 @@ class DecoderHardeningTests(unittest.TestCase):
                 elif kind == 3:
                     value = (rng.randrange(0x10000) << 16) | (rng.randrange(1024) << 6) | 0x1F
                 else:
-                    value = (
-                        (rng.randrange(0x10000) << 16)
-                        | (rng.randrange(1024) << 6)
-                        | rng.randint(1, 30)
-                    )
+                    chain = rng.randint(1, 30)
+                    value = (rng.randrange(0x10000) << 16) | (rng.randrange(1024) << 6) | chain
                 rows[index] = value
             if boundary < length:
                 rows[boundary:] = [0x20] * (length - boundary)
@@ -143,35 +135,35 @@ class DecoderHardeningTests(unittest.TestCase):
             self.assertTrue(decoded["structurally_complete"], decoded["errors"])
             self.assertEqual(
                 decoded["boundary"]["iff_start"],
-                expected_b if expected_b < length else None,
+                expected_b if expected_b <= length - 1 else None,
             )
             self.assertEqual(decoded["boundary"]["first_available_ff_row"], expected_f)
-            observed = {
+            observed_effective = {
                 (item["chain"], item["block"]): (int(item["data"], 0), item["row"])
                 for item in decoded["effective_ff_records"]
             }
-            self.assertEqual(observed, expected_effective)
+            self.assertEqual(observed_effective, expected_effective)
             capacity = decoded["capacity_snapshot"]
-            self.assertEqual(
-                (capacity["iff_boundary_B"], capacity["ff_frontier_F"],
-                 capacity["zero_gap_rows"]),
-                (expected_b, expected_f, expected_b - expected_f),
-            )
+            self.assertEqual(capacity["iff_boundary_B"], expected_b)
+            self.assertEqual(capacity["ff_frontier_F"], expected_f)
+            self.assertEqual(capacity["zero_gap_rows"], expected_b - expected_f)
             self.assertTrue(capacity["physical_partition"]["partition_matches"])
             self.assertEqual(
                 capacity["physical_partition"]["iff_side_span_rows_including_spent_suffix"],
                 length - expected_b,
             )
 
-    def test_iff_lengths_order_and_set_field_properties(self):
-        set0 = 0x20 | 0x1E | (3 << 6)
-        set1 = 0x20 | 0x1E | (3 << 6) | (1 << 18)
+    def test_iff_opcode_lengths_order_and_operand_properties(self):
+        set0 = 0x20 | 0x1E | (0x03 << 6)
+        set1 = 0x20 | 0x1E | (0x03 << 6) | (1 << 18)
         rows = [
             set0,
             0x20 | 0x1D, 0xA5A5A5A5,
             0x20 | 0x1C, 0x0F0F0F0F, 0x10101010,
             0x20 | 0x1B, 0x11111111, 0x22222222,
-            0x20, 0xFFFFFFFF, set1,
+            0x20,
+            0xFFFFFFFF,
+            set1,
         ]
         decoded = self.xray.decode_ff_iff(rows, 0, len(rows) - 1)
         self.assertTrue(decoded["structurally_complete"])
@@ -195,6 +187,7 @@ class DecoderHardeningTests(unittest.TestCase):
                 min(0xFFC, info["valid_max"] - info["base"]),
             ]
             for offset in offsets:
+                offset &= ~3
                 for field_spec in (1, 2, 3, 0x7F):
                     width = field_spec.bit_length() - 1
                     bit_index = 31 - width
@@ -203,32 +196,38 @@ class DecoderHardeningTests(unittest.TestCase):
                         | (space << 18) | ((offset >> 2) << 22)
                     )
                     result = self.xray.decode_iff_operands(0x1E, [word])
+                    self.assertEqual(result["space"], space)
                     self.assertEqual(result["field_width_bits"], width)
                     self.assertTrue(result["target_in_advertised_space_range"])
                     self.assertNotIn("malformed", result)
 
-    def test_malformed_inputs_and_incomplete_capacity_fail_closed(self):
-        for rows in (None, [], [True], [-1], [1 << 32]):
+    def test_malformed_vectors_and_incomplete_capacity_fail_closed(self):
+        for bad_rows, start, end in ((None, 0, 0), ([], 0, 0), ([True], 0, 0),
+                                     ([-1], 0, 0), ([1 << 32], 0, 0)):
             with self.assertRaises(self.xray.AuditError):
-                self.xray.decode_ff_iff(rows, 0, 0)
-        for opcode, words in ((0x1D, [0x3D]), (0x1E, []), (1, [0x21]),
-                              (0x1E, [0x3D]), (0x1E, [-1])):
-            with self.assertRaises(self.xray.AuditError):
-                self.xray.decode_iff_operands(opcode, words)
+                self.xray.decode_ff_iff(bad_rows, start, end)
         with self.assertRaises(self.xray.AuditError):
             self.xray.scan_shared_ff_iff_capacity([0], 0, 0, reserve=-1)
         with self.assertRaises(self.xray.AuditError):
             self.xray.scan_shared_ff_iff_capacity([0], 0, 0, reserve=True)
+        for opcode, words in ((0x1D, [0x3D]), (0x1E, []), (0x01, [0x21]),
+                              (0x1E, [0x3D]), (0x1E, [-1])):
+            with self.assertRaises(self.xray.AuditError):
+                self.xray.decode_iff_operands(opcode, words)
 
-        for rows, expected_text in (([0x21], "unknown IFF opcode"),
-                                    ([0x3D], "overruns explicit end"),
-                                    ([0x20, 0], "type bit 5 clear")):
-            decoded = self.xray.decode_ff_iff(rows, 0, len(rows) - 1)
-            self.assertFalse(decoded["structurally_complete"])
-            self.assertIn(expected_text, decoded["structural_errors"][0])
+        unknown_opcode = self.xray.decode_ff_iff([0x21], 0, 0)
+        self.assertFalse(unknown_opcode["structurally_complete"])
+        self.assertIn("unknown IFF opcode", unknown_opcode["structural_errors"][0])
+        truncated = self.xray.decode_ff_iff([0x3D], 0, 0)
+        self.assertFalse(truncated["structurally_complete"])
+        self.assertIn("overruns explicit end", truncated["structural_errors"][0])
+        type_clear = self.xray.decode_ff_iff([0x20, 0], 0, 1)
+        self.assertFalse(type_clear["structurally_complete"])
+        self.assertIn("type bit 5 clear", type_clear["structural_errors"][0])
         malformed_set = self.xray.decode_ff_iff([0x3E], 0, 0)
         self.assertTrue(malformed_set["structurally_complete"])
         self.assertFalse(malformed_set["ga100_semantically_valid"])
+        self.assertIn("FIELDSPEC is zero", malformed_set["validation_errors"][0])
 
         rows = [1, 0, 0, 0, 0, 0, 0, 0x20, None, None]
         capacity = self.xray.scan_shared_ff_iff_capacity(rows, 0, 9, reserve=5)
@@ -237,8 +236,51 @@ class DecoderHardeningTests(unittest.TestCase):
         self.assertTrue(capacity["observed_gap_meets_reserve"])
         self.assertIsNone(capacity["reserve_satisfied"])
         self.assertFalse(capacity["allocation_proof_complete"])
+        unknown_before_b = list(rows)
+        unknown_before_b[3] = None
+        early = self.xray.scan_shared_ff_iff_capacity(unknown_before_b, 0, 9)
+        self.assertFalse(early["frontier_complete"])
+        self.assertIsNone(early["observed_gap_meets_reserve"])
 
-    def test_restricted_topology_formula_and_unresolved_control_state(self):
+    def test_public_synthetic_ff_iff_rir_geometry(self):
+        # The public source package deliberately does not redistribute raw
+        # specimen rows.  Exercise the four retained F/B/gap observations with
+        # self-contained synthetic images instead of reaching outside the
+        # repository.  This proves decoder behavior, not specimen provenance.
+        for frontier, boundary, gap in (
+            (296, 488, 192),
+            (297, 488, 191),
+            (298, 488, 190),
+            (297, 488, 191),
+        ):
+            rows = [0] * 512
+            for index in range(222, frontier):
+                rows[index] = 0x00010001
+            for index in range(boundary, 512):
+                rows[index] = 0x0000003F
+            decoded = self.xray.decode_ff_iff(rows, 222, 511)
+            capacity = decoded["capacity_snapshot"]
+            self.assertEqual(
+                (capacity["ff_frontier_F"], capacity["iff_boundary_B"], capacity["zero_gap_rows"]),
+                (frontier, boundary, gap),
+            )
+            self.assertTrue(capacity["allocation_proof_complete"])
+            self.assertTrue(capacity["physical_partition"]["partition_matches"])
+            self.assertEqual(
+                capacity["physical_partition"]["iff_side_span_rows_including_spent_suffix"],
+                24,
+            )
+            self.assertTrue(decoded["ga100_semantically_valid"])
+            rir = self.xray.decode_ga100_rir_words(
+                [0, 0, 0, 0, 0, 0, 0, 0xFFFF0923]
+            )
+            self.assertEqual(
+                [(item["slot"], item["absolute_bit_address"], item["forced_data"])
+                 for item in rir["enabled_records"]],
+                [(14, 584, 1)],
+            )
+
+    def test_public_topology_formula_and_unresolved_control_state(self):
         disable_masks = [0xFF, 0xFF, 0x01, 0x00, 0x00, 0xFF, 0x01, 0x01]
         fixture = {
             name: {"status": "ok", "raw": "0x00000000"}
@@ -259,7 +301,9 @@ class DecoderHardeningTests(unittest.TestCase):
             }
             for name, value in values.items():
                 fixture[name] = {"status": "ok", "raw": "0x%08x" % value}
+
         result = self.xray.analyze_tpc_layers(fixture)
+        self.assertEqual(result["state"], "complete")
         self.assertEqual(result["totals"]["effective_enabled_tpcs"], 37)
         self.assertEqual(result["sm_count_if_two_sms_per_tpc"]["effective_sms"], 74)
         self.assertEqual(
@@ -267,9 +311,16 @@ class DecoderHardeningTests(unittest.TestCase):
              result["architecture_capacity"]["maximum_sms"]),
             (64, 128),
         )
+        self.assertTrue(all(item["base_formula_assessable"] for item in result["per_gpc"]))
         self.assertTrue(all(item["base_formula_matches"] for item in result["per_gpc"]))
+        self.assertEqual(
+            result["evidence_separation"]["empirical_observations"],
+            ["the restricted base formula matches all assessable retained samples"],
+        )
 
-        fixture["CTRL_OPT_TPC_GPC0"] = {"status": "ok", "raw": "0x00000001"}
+        fixture["CTRL_OPT_TPC_GPC0"] = {
+            "status": "ok", "raw": "0x00000001"
+        }
         unresolved = self.xray.analyze_tpc_layers(fixture)
         self.assertFalse(unresolved["per_gpc"][0]["base_formula_assessable"])
         self.assertIsNone(unresolved["per_gpc"][0]["base_formula_matches"])
@@ -318,14 +369,16 @@ class DecoderHardeningTests(unittest.TestCase):
                 result["capacity_projection"]["defect_preserving_target_gib"],
                 expected_target,
             )
+            self.assertIn(
+                result["capacity_projection"]["current_effective_gib"],
+                (48, 56, 64, 72, 80, 88, 96),
+            )
 
         inconsistent = fixture(0x840, 0x852)
         inconsistent["FBPA_DEFECTIVE"] = reading(expand(0x840) ^ 1)
         result = self.xray.analyze_memory_layers(inconsistent)
         self.assertFalse(result["capacity_projection"]["target_admissible"])
-        self.assertIsNone(
-            result["capacity_projection"]["defect_preserving_target_gib"]
-        )
+        self.assertIsNone(result["capacity_projection"]["defect_preserving_target_gib"])
         self.assertEqual(result["state"], "incomplete_or_inconsistent")
 
     def test_normalized_topology_rejects_unsupported_capacity_classes(self):
@@ -420,7 +473,7 @@ class DecoderHardeningTests(unittest.TestCase):
             [80, 100, 120],
         )
 
-    def test_compute_ceiling_gates_tpcs_by_gpc_layer(self):
+    def test_compute_ceiling_gates_tpcs_by_gpc_defect_disable_and_status(self):
         def reading(value):
             return {"status": "ok", "raw": "0x%08x" % value}
 
@@ -441,9 +494,7 @@ class DecoderHardeningTests(unittest.TestCase):
                 "DISABLE_EXTEND_TPC_GPC%d" % gpc: 0,
                 "STATUS_OPT_TPC_GPC%d" % gpc: 0,
             }
-            values.update({
-                name: reading(value) for name, value in layer_values.items()
-            })
+            values.update({name: reading(value) for name, value in layer_values.items()})
         result = self.xray.analyze_tpc_layers(values)
         counts = result["sm_count_if_two_sms_per_tpc"]
         self.assertEqual(counts["defect_ceiling_sms"], 112)

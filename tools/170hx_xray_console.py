@@ -1,0 +1,453 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Loopback-only offline operational API and web console for 170HX-XRAY."""
+
+import argparse
+import hmac
+import importlib.util
+import ipaddress
+import json
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "xray_operational_ux_console", ROOT / "xray_operational_ux.py"
+)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("could not load the offline operational module")
+UX = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(UX)
+
+
+HTML = b"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>170HX-XRAY offline console</title>
+<style>
+body{font:15px system-ui,sans-serif;background:#0b1020;color:#e8ecf5;max-width:1050px;margin:auto;padding:2rem}
+h1{color:#76d7ff}.warn{border:2px solid #ffbf69;background:#2b1d08;padding:1rem}.card{background:#151d32;padding:1rem;margin:1rem 0;border-radius:8px}input,button,select{padding:.55rem;margin:.25rem;background:#202b48;color:#fff;border:1px solid #577}button{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#060a12;padding:1rem}.bad{color:#ff8e8e}.ok{color:#83f3b4}
+</style></head><body>
+<h1>170HX-XRAY offline operational console</h1>
+<div class="warn"><strong>Hardware-inert:</strong> this console cannot bind drivers, power-cycle a card, flash Pico/VBIOS, write MMIO, or program OTP. A completed UI workflow is never execution authorization.</div>
+<div class="card"><h2>Session</h2><label>API token <input id="token" type="password" size="55"></label><button onclick="connect()">Connect</button><span id="state"></span></div>
+<div class="card"><h2>Status</h2><button onclick="get('/api/v1/status')">Refresh</button><button onclick="get('/api/v1/capabilities')">Capabilities</button><button onclick="get('/api/v1/history')">History</button><button onclick="get('/api/v1/vbios/backups')">VBIOS backups</button><button onclick="get('/api/v1/support-bundles')">Support bundles</button></div>
+<div class="card"><h2>Guided workflow</h2><select id="kind"><option>driver-management</option><option>cold-power-cycle</option><option>pico-firmware-flash</option><option>vbios-backup</option><option>vbios-restore</option><option>vbios-flash</option><option>irreversible-otp</option></select><input id="campaign" value="review-001"><button onclick="workflow()">Review</button></div>
+<div class="card"><h2>Recovery guidance</h2><select id="scenario"><option>controller-uncertain</option><option>link-loss</option><option>failed-vbios</option><option>ambiguous-pulse</option><option>post-cold-mismatch</option></select><button onclick="recovery()">Review stop-first guidance</button></div>
+<div class="card"><h2>Campaign history</h2><input id="summary" value="Offline review recorded" size="45"><button onclick="historyAdd()">Append immutable observation</button></div>
+<div class="card"><h2>Support bundles</h2><input id="bundle" value="support-001"><button onclick="supportCreate()">Create</button><button onclick="supportInspect()">Inspect</button></div>
+<pre id="output">Enter the private local API token to begin.</pre>
+<script>
+let bearer='',csrf=''; const out=document.getElementById('output');
+async function request(path,options={}){options.headers=Object.assign({'Authorization':'Bearer '+bearer},options.headers||{});let r=await fetch(path,options);let t=await r.text();let v;try{v=JSON.parse(t)}catch(e){v={error:t}}out.textContent=JSON.stringify(v,null,2);if(!r.ok)throw new Error(v.error||r.status);return v}
+async function connect(){bearer=document.getElementById('token').value;try{let v=await request('/api/v1/session');csrf=v.csrf_token;document.getElementById('state').textContent=' connected';document.getElementById('state').className='ok';await get('/api/v1/status')}catch(e){document.getElementById('state').textContent=' refused';document.getElementById('state').className='bad'}}
+async function get(path){try{return await request(path)}catch(e){}}
+async function post(path,value){try{return await request(path,{method:'POST',headers:{'Content-Type':'application/json','X-XRAY-CSRF':csrf},body:JSON.stringify(value)})}catch(e){}}
+async function workflow(){let campaign=document.getElementById('campaign').value;await post('/api/v1/workflows/preflight',{kind:document.getElementById('kind').value,context:{campaign_id:campaign,card_identity_sha256:null,artifact_sha256:null}})}
+async function recovery(){await post('/api/v1/recovery',{scenario:document.getElementById('scenario').value,campaign_id:document.getElementById('campaign').value})}
+async function historyAdd(){let now=new Date();await post('/api/v1/history',{schema:'170hx-xray-campaign-history-event-v1',event_id:'event-'+now.getTime(),campaign_id:document.getElementById('campaign').value,created_utc:now.toISOString(),category:'operator-observation',status:'observed',artifact_sha256:null,summary:document.getElementById('summary').value,details:{source:'local-web-console'},execution_authorized:false,hardware_access_performed:false})}
+async function supportCreate(){await post('/api/v1/support-bundles',{bundle_id:document.getElementById('bundle').value})}
+async function supportInspect(){await get('/api/v1/support-bundles/'+encodeURIComponent(document.getElementById('bundle').value+'.zip'))}
+</script></body></html>"""
+
+
+def emit(value):
+    data = json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True) + "\n"
+    sys.stdout.write(data)
+
+
+def read_json(path):
+    if path == "-":
+        data = sys.stdin.buffer.read(UX.MAX_JSON_BYTES + 1)
+    else:
+        source = UX._reject_symlink_components(path)
+        UX._safe_leaf(source.name, "JSON input")
+        directory_fd = UX._open_directory(source.parent)
+        try:
+            data, _ = UX._read_regular_at(directory_fd, source.name, UX.MAX_JSON_BYTES)
+        finally:
+            UX.os.close(directory_fd)
+    return UX.strict_json_loads(data)
+
+
+def handler_factory(store, token):
+    csrf = UX.csrf_for_token(token)
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "170HX-XRAY-Offline/1"
+        sys_version = ""
+        protocol_version = "HTTP/1.1"
+
+        def version_string(self):
+            return self.server_version
+
+        def log_message(self, fmt, *args):
+            # Never log Authorization headers or request bodies.
+            sys.stderr.write(f"{self.address_string()} - {fmt % args}\n")
+
+        def _headers(self, status, content_type, length):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(length))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
+            )
+            self.end_headers()
+
+        def _json(self, status, value):
+            body = json.dumps(
+                value, sort_keys=True, separators=(",", ":"), ensure_ascii=True
+            ).encode("ascii")
+            self._headers(status, "application/json; charset=ascii", len(body))
+            self.wfile.write(body)
+
+        def _error(self, status, message):
+            self.close_connection = True
+            self._json(
+                status,
+                {
+                    "error": message,
+                    "execution_authorized": False,
+                    "hardware_access_performed": False,
+                },
+            )
+
+        def _authorized(self):
+            supplied_values = self.headers.get_all("Authorization", [])
+            supplied = supplied_values[0] if len(supplied_values) == 1 else ""
+            expected = "Bearer " + token
+            if not hmac.compare_digest(supplied, expected):
+                self._error(401, "authentication required")
+                return False
+            return True
+
+        def _csrf(self):
+            supplied_values = self.headers.get_all("X-XRAY-CSRF", [])
+            supplied = supplied_values[0] if len(supplied_values) == 1 else ""
+            if not hmac.compare_digest(supplied, csrf):
+                self._error(403, "CSRF token mismatch")
+                return False
+            return True
+
+        def _body(self):
+            if self.headers.get_all("Transfer-Encoding", []):
+                raise UX.OperationalUXError("transfer encoding is unsupported")
+            length_values = self.headers.get_all("Content-Length", [])
+            if len(length_values) != 1:
+                raise UX.OperationalUXError("exactly one Content-Length is required")
+            raw_length = length_values[0]
+            if not raw_length or len(raw_length) > 20 or not raw_length.isascii():
+                raise UX.OperationalUXError("a numeric Content-Length is required")
+            if not raw_length.isdigit():
+                raise UX.OperationalUXError("a numeric Content-Length is required")
+            length = int(raw_length)
+            if length > UX.MAX_JSON_BYTES:
+                raise UX.OperationalUXError("request body exceeds the size limit")
+            if self.headers.get_content_type() != "application/json":
+                raise UX.OperationalUXError("Content-Type must be application/json")
+            data = self.rfile.read(length)
+            if len(data) != length:
+                raise UX.OperationalUXError("request body is truncated")
+            return UX.strict_json_loads(data)
+
+        def _request_headers_are_safe(self):
+            hosts = self.headers.get_all("Host", [])
+            if len(hosts) != 1:
+                raise UX.OperationalUXError("Host must name this loopback service")
+            host_authority = self._local_authority(hosts[0], False)
+            if host_authority is None:
+                raise UX.OperationalUXError("Host must name this loopback service")
+            origins = self.headers.get_all("Origin", [])
+            if len(origins) > 1:
+                raise UX.OperationalUXError("multiple Origin headers are forbidden")
+            if origins:
+                origin_authority = self._local_authority(origins[0], True)
+                if origin_authority != host_authority:
+                    raise UX.OperationalUXError(
+                        "Origin must match this loopback service"
+                    )
+
+        def _local_authority(self, value, is_origin):
+            if not isinstance(value, str) or not value or len(value) > 255:
+                return None
+            try:
+                parsed = urlsplit(value if is_origin else "http://" + value)
+                port = parsed.port
+            except ValueError:
+                return None
+            if is_origin and parsed.scheme != "http":
+                return None
+            if parsed.username is not None or parsed.password is not None:
+                return None
+            if parsed.path not in ("",) or parsed.query or parsed.fragment:
+                return None
+            if parsed.hostname not in ("127.0.0.1", "localhost"):
+                return None
+            if port != self.server.server_address[1]:
+                return None
+            return parsed.hostname, port
+
+        def _guard_request(self):
+            try:
+                self._request_headers_are_safe()
+            except ValueError as exc:
+                self._error(400, str(exc))
+                return False
+            return True
+
+        def do_GET(self):
+            if not self._guard_request():
+                return
+            path = urlsplit(self.path).path
+            if path == "/":
+                self._headers(200, "text/html; charset=utf-8", len(HTML))
+                self.wfile.write(HTML)
+                return
+            if not self._authorized():
+                return
+            try:
+                if path == "/api/v1/session":
+                    value = {
+                        "schema": "170hx-xray-api-session-v1",
+                        "csrf_token": csrf,
+                        "execution_authorized": False,
+                        "hardware_access_performed": False,
+                    }
+                elif path == "/api/v1/capabilities":
+                    value = UX.capabilities()
+                elif path == "/api/v1/status":
+                    value = store.status()
+                elif path == "/api/v1/history":
+                    value = {
+                        "schema": "170hx-xray-history-index-v1",
+                        "events": store.history(),
+                        "execution_authorized": False,
+                        "hardware_access_performed": False,
+                    }
+                elif path == "/api/v1/vbios/backups":
+                    value = {
+                        "schema": "170hx-xray-vbios-backup-index-v1",
+                        "backups": store.vbios_backups(),
+                        "read_only": True,
+                        "execution_authorized": False,
+                        "hardware_access_performed": False,
+                    }
+                elif path == "/api/v1/support-bundles":
+                    value = {
+                        "schema": "170hx-xray-support-index-v1",
+                        "bundles": store.support_bundles(),
+                        "execution_authorized": False,
+                        "hardware_access_performed": False,
+                    }
+                elif path.startswith("/api/v1/support-bundles/"):
+                    name = path.removeprefix("/api/v1/support-bundles/")
+                    value = store.inspect_support_bundle(name)
+                else:
+                    self._error(404, "endpoint not found")
+                    return
+                self._json(200, value)
+            except (OSError, ValueError) as exc:
+                self._error(422, str(exc))
+
+        def do_POST(self):
+            if not self._guard_request() or not self._authorized() or not self._csrf():
+                return
+            path = urlsplit(self.path).path
+            try:
+                body = self._body()
+                if path == "/api/v1/history":
+                    value = store.add_history(body)
+                elif path == "/api/v1/workflows/preflight":
+                    UX._exact(body, ("kind", "context"), "workflow request")
+                    value = UX.guided_workflow(body["kind"], body["context"])
+                elif path == "/api/v1/recovery":
+                    UX._exact(body, ("scenario", "campaign_id"), "recovery request")
+                    value = UX.recovery_guidance(body["scenario"], body["campaign_id"])
+                elif path == "/api/v1/support-bundles":
+                    UX._exact(body, ("bundle_id",), "support request")
+                    value = store.create_support_bundle(body["bundle_id"])
+                else:
+                    self._error(404, "endpoint not found")
+                    return
+                self._json(200, value)
+            except (OSError, ValueError) as exc:
+                self._error(422, str(exc))
+
+    return Handler
+
+
+class SafeThreadingHTTPServer(ThreadingHTTPServer):
+    """Small loopback server with bounded idle sockets and explicit shutdown policy."""
+
+    allow_reuse_address = False
+    daemon_threads = True
+    block_on_close = True
+    request_queue_size = 16
+
+    def __init__(self, *args, **kwargs):
+        self._worker_slots = threading.BoundedSemaphore(16)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        if not self._worker_slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._worker_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._worker_slots.release()
+
+    def get_request(self):
+        connection, address = super().get_request()
+        connection.settimeout(10)
+        return connection, address
+
+
+def make_server(store, token, host="127.0.0.1", port=8765):
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError as exc:
+        raise UX.OperationalUXError(
+            "API host must be a literal loopback address"
+        ) from exc
+    if not address.is_loopback or address.version != 4:
+        raise UX.OperationalUXError("API binds only to an IPv4 loopback address")
+    if isinstance(port, bool) or not isinstance(port, int) or not 0 <= port <= 65535:
+        raise UX.OperationalUXError("API port is out of range")
+    try:
+        return SafeThreadingHTTPServer((host, port), handler_factory(store, token))
+    except OSError as exc:
+        raise UX.OperationalUXError(f"could not bind loopback API: {exc}") from exc
+
+
+def parser():
+    ap = argparse.ArgumentParser(description=__doc__)
+    commands = ap.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init", help="create one private offline state root")
+    init.add_argument("--state-root", required=True)
+    commands.add_parser("capabilities")
+    for name in (
+        "status",
+        "history-list",
+        "vbios-list",
+        "support-list",
+    ):
+        command = commands.add_parser(name)
+        command.add_argument("--state-root", required=True)
+    add = commands.add_parser("history-add")
+    add.add_argument("--state-root", required=True)
+    add.add_argument("--event", required=True)
+    workflow = commands.add_parser("workflow")
+    workflow.add_argument("--kind", choices=UX.WORKFLOW_KINDS, required=True)
+    workflow.add_argument("--context", required=True)
+    recovery = commands.add_parser("recovery")
+    recovery.add_argument("--scenario", choices=UX.RECOVERY_SCENARIOS, required=True)
+    recovery.add_argument("--campaign-id", required=True)
+    create = commands.add_parser("support-create")
+    create.add_argument("--state-root", required=True)
+    create.add_argument("--bundle-id", required=True)
+    inspect = commands.add_parser("support-inspect")
+    inspect.add_argument("--state-root", required=True)
+    inspect.add_argument("--bundle", required=True)
+    serve = commands.add_parser("serve")
+    serve.add_argument("--state-root", required=True)
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8765)
+    return ap
+
+
+def main(argv=None):
+    try:
+        args = parser().parse_args(argv)
+        if args.command == "init":
+            root = UX.initialize_state_root(args.state_root)
+            emit(
+                {
+                    "schema": UX.STORE_SCHEMA,
+                    "state_root": str(root),
+                    "token_file": str(root / "api-token"),
+                    "execution_authorized": False,
+                    "hardware_access_performed": False,
+                }
+            )
+            return 0
+        if args.command == "capabilities":
+            emit(UX.capabilities())
+            return 0
+        if args.command == "workflow":
+            emit(UX.guided_workflow(args.kind, read_json(args.context)))
+            return 0
+        if args.command == "recovery":
+            emit(UX.recovery_guidance(args.scenario, args.campaign_id))
+            return 0
+        with UX.OperationalStore(args.state_root) as store:
+            if args.command == "status":
+                value = store.status()
+            elif args.command == "history-list":
+                value = {
+                    "schema": "170hx-xray-history-index-v1",
+                    "events": store.history(),
+                    "execution_authorized": False,
+                    "hardware_access_performed": False,
+                }
+            elif args.command == "vbios-list":
+                value = {
+                    "schema": "170hx-xray-vbios-backup-index-v1",
+                    "backups": store.vbios_backups(),
+                    "read_only": True,
+                    "execution_authorized": False,
+                    "hardware_access_performed": False,
+                }
+            elif args.command == "support-list":
+                value = {
+                    "schema": "170hx-xray-support-index-v1",
+                    "bundles": store.support_bundles(),
+                    "execution_authorized": False,
+                    "hardware_access_performed": False,
+                }
+            elif args.command == "history-add":
+                value = store.add_history(read_json(args.event))
+            elif args.command == "support-create":
+                value = store.create_support_bundle(args.bundle_id)
+            elif args.command == "support-inspect":
+                value = store.inspect_support_bundle(args.bundle)
+            elif args.command == "serve":
+                token = store.read_token()
+                with make_server(store, token, args.host, args.port) as server:
+                    print(
+                        "offline console: http://{}:{}/".format(*server.server_address),
+                        file=sys.stderr,
+                    )
+                    try:
+                        server.serve_forever()
+                    except KeyboardInterrupt:
+                        print("offline console: stopped", file=sys.stderr)
+                        return 130
+                return 0
+            else:
+                raise UX.OperationalUXError("unsupported command")
+            emit(value)
+        return 0
+    except (OSError, UX.OperationalUXError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

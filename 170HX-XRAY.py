@@ -69,13 +69,80 @@ import tempfile
 from pathlib import Path
 
 
+def _load_ga100_artifact_module():
+    """Load the adjacent read-only binary compatibility module by exact path."""
+    module_path = Path(__file__).resolve().with_name("xray_ga100_artifacts.py")
+    spec = importlib.util.spec_from_file_location(
+        "xray_ga100_artifacts_runtime", str(module_path)
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load GA100 artifact compatibility module")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+GA100_ARTIFACTS = _load_ga100_artifact_module()
+
+
+def _load_feature_frontend_module():
+    """Load the adjacent fail-closed evidence-stage frontend by exact path."""
+    module_path = Path(__file__).resolve().with_name("xray_feature_frontend.py")
+    spec = importlib.util.spec_from_file_location(
+        "xray_feature_frontend_runtime", str(module_path)
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load feature-stage frontend module")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+FEATURE_FRONTEND = _load_feature_frontend_module()
+
+
+def _load_dstoro_bundle_module():
+    """Load the adjacent read-only Danylo bundle compatibility module."""
+    module_path = Path(__file__).resolve().with_name("xray_dstoro_bundle.py")
+    spec = importlib.util.spec_from_file_location(
+        "xray_dstoro_bundle_runtime", str(module_path)
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load Danylo bundle compatibility module")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+DSTORO_BUNDLE = _load_dstoro_bundle_module()
+
+
+def _load_format_ir_module():
+    """Load the adjacent typed public-format compatibility IR."""
+    module_path = Path(__file__).resolve().with_name("xray_format_ir.py")
+    spec = importlib.util.spec_from_file_location(
+        "xray_format_ir_runtime", str(module_path)
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load public-format compatibility IR")
+    module = importlib.util.module_from_spec(spec)
+    # dataclasses resolves the module by name while decorating the IR types.
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+FORMAT_IR = _load_format_ir_module()
+
+
 TOOL_NAME = "170HX-XRAY"
 TOOL_VERSION = "4.4.0"
 SCHEMA_VERSION = "170hx-xray-v1"
-# Immutable pre-migration artifacts remain valid inputs.  These constants are
-# input-only compatibility labels; XRAY never emits them.
-LEGACY_TOOL_NAME = "170HX-RAY"
+# Read-only compatibility with immutable evidence produced by the final RAY
+# release. New documents are always emitted with the XRAY identity above.
 LEGACY_SCHEMA_VERSION = "170hx-ray-v1"
+LEGACY_TOOL_NAME = "170HX-RAY"
 LEGACY_HELPER_ABI = 5
 DEFAULT_SYSFS_ROOT = "/sys/bus/pci/devices"
 DEFAULT_GPCPROBE = "/dev/gpcprobe"
@@ -113,7 +180,7 @@ ACCESS_MODES = ACCESS_LEVELS + tuple(ACCESS_ALIASES)
 ACCESS_RANK = {name: index for index, name in enumerate(ACCESS_LEVELS)}
 
 DUMP_INPUT_FORMATS = (
-    "auto", "json", "jsonl", "indexed-text", "raw-u32le",
+    "auto", "json", "jsonl", "indexed-text", "raw-u32le", "ga100dmp",
 )
 DUMP_OUTPUT_FORMATS = (
     "xray-json", "xray-jsonl", "indexed-text", "raw-u32le", "ffcalc-json",
@@ -465,6 +532,12 @@ def _reg(
         "confidence_reason": confidence_reason or (
             "curated direct-header/register-map identity; safe recipe is not implied"
         ),
+        "direct_register_planning_allowed": False,
+        "catalog_planning_authority": False,
+        "planning_allowed_semantics": (
+            "deprecated compatibility alias for direct-register/catalog authority; "
+            "not the specimen-scoped structural plannable evidence stage"
+        ),
         "planning_allowed": False,
     }
     return result
@@ -792,9 +865,9 @@ CURATED_REGISTERS.extend([
         {"name": "DATA", "msb": 7, "lsb": 0},
     ], source="GA100 register specification"),
     _reg("FEATURE_OVERRIDE_ECC", 0x0082380C, "ecc", "feature_override_observation",
-         source="GA100 register specification; defined bits mask 0x00999999"),
+         source="GA100 register specification"),
     _reg("FEATURE_OVERRIDE_ECC_1", 0x00823810, "ecc", "feature_override_observation",
-         source="GA100 register specification; defined bits mask 0x003fffff"),
+         source="GA100 register specification"),
     _reg("FEATURE_READOUT", 0x00823814, "feature", "feature_readout",
          source="GA100 register specification"),
     _reg("FEATURE_READOUT_1", 0x00823818, "feature", "feature_readout",
@@ -802,7 +875,7 @@ CURATED_REGISTERS.extend([
     _reg("FEATURE_READOUT_2", 0x00823828, "feature", "feature_readout",
          source="GA100 register specification"),
     _reg("FEATURE_OVERRIDE_ECC_2", 0x0082382C, "ecc", "feature_override_observation",
-         source="GA100 register specification; defined bits mask 0x0000000f"),
+         source="GA100 register specification"),
 ])
 
 # Direct-header topology scalars and missing option/control/status planes.  They
@@ -904,7 +977,7 @@ CURATED_REGISTERS.extend([
     _reg("FBPA_GENERIC_EMRS", 0x009A0304, "hbm", "mode_register_latch",
          source="GA100 register specification", stability="snapshot"),
     _reg("FBPA_GENERIC_EMRS2", 0x009A0320, "hbm", "mode_register_latch",
-         source="GA100 register specification; density interpretation remains empirical",
+         source="GA100 register specification",
          stability="snapshot"),
     _reg("FBPA_GENERIC_MRS2", 0x009A0334, "hbm", "mode_register_latch",
          source="GA100 register specification", stability="snapshot"),
@@ -937,7 +1010,7 @@ CURATED_REGISTERS.extend([
     _reg("I1500_MODE", 0x009A3CB8, "hbm_i1500", "runtime_latch",
          source="GA100 register specification", stability="volatile"),
     _reg("I1500_DATA", 0x009A3CBC, "hbm_i1500", "stateful_data_port",
-         source="GA100 register specification; read-to-advance semantics",
+         source="GA100 register specification",
          capture_safe=False, access_effect="read_to_advance", stability="volatile",
          profile="stateful-maintenance"),
     _reg("I1500_SHADOW_WIR", 0x009A3CC0, "hbm_i1500", "runtime_latch",
@@ -1579,12 +1652,12 @@ LOGICAL_FIELD_CATALOG = [
     {"name": "OPT_PCIE_BOOT_GEN3_DISABLE", "plane": "FF", "chain": 2, "block": 49, "bit_in_block": 7, "width": 1, "certainty": 96},
     {"name": "FEATURE_OVERRIDE_SM_SPEED_SELECT", "plane": "IFF-candidate", "target_address": 0x0082381C,
      "reported_value": 0x88888888, "reported_words": [0x082381FD, 0x88888888], "reported_rows": [484, 485],
-     "certainty": 85, "execution_supported": False,
-     "placement_boundary": "rows are one tested recipe, not a universal allocation"},
+     "certainty": 95, "execution_supported": False,
+     "placement_boundary": "roughly 95% for the words and demonstrated conditioned placement; rows are not a universal allocation (0% universal allocation authority)"},
     {"name": "FEATURE_OVERRIDE_SM_SPEED_SELECT_1", "plane": "IFF-candidate", "target_address": 0x00823820,
      "reported_value": 0x00000008, "reported_words": [0x0823823D, 0x00000008], "reported_rows": [486, 487],
-     "certainty": 85, "execution_supported": False,
-     "placement_boundary": "rows are one tested recipe, not a universal allocation"},
+     "certainty": 95, "execution_supported": False,
+     "placement_boundary": "roughly 95% for the words and demonstrated conditioned placement; rows are not a universal allocation (0% universal allocation authority)"},
 ]
 for _catalog_gpc in range(8):
     LOGICAL_FIELD_CATALOG.append({
@@ -1639,19 +1712,19 @@ LOGICAL_FIELD_EVIDENCE = {
     "OPT_PCIE_BOOT_GEN23_DISABLE": (["Kate GA100 map", "GA100 register specification", "runbook 24.4"], "Map and direct field identity agree."),
     "OPT_PCIE_BOOT_GEN3_DISABLE": (["Kate GA100 map", "GA100 register specification", "runbook 24.4"], "Map and direct field identity agree."),
     "OPT_PERLINK_DISABLE": (["GA100 register specification", "runbook 24.5"], "Twelve-bit register identity is direct; no physical FF coordinate is known."),
-    "OPT_ECC_EN": (["GA100 register specification primary/redundant aliases", "runbook 24.5"], "Rows 6/7 bit 28 are literal aliases; feature sufficiency is not implied."),
-    "OPT_ECC_EN_CONTROL": (["GA100 register specification primary/redundant aliases", "runbook 24.5"], "Rows 6/7 bit 29 are literal aliases; sense semantics remain incomplete."),
+    "OPT_ECC_EN": (["GA100 register specification", "runbook 24.5"], "Rows 6/7 bit 28 are literal aliases; feature sufficiency is not implied."),
+    "OPT_ECC_EN_CONTROL": (["GA100 register specification", "runbook 24.5"], "Rows 6/7 bit 29 are literal aliases; sense semantics remain incomplete."),
     "OPT_SM_SPEED_SELECT_DP": (["GA100 direct and primary/redundant aliases", "CMP/A100 row differential", "runbook 48.3"], "The one-bit DP selector is direct at 0x820224 and aliases row 6/7 bit 26; its reduced/full semantics are directly named."),
     "OPT_SM_SPEED_SELECT_DP_CONTROL": (["GA100 primary/redundant alias name", "Double_Precision__SS1.txt", "runbook 48.3"], "Rows 6/7 bit 27 are directly named as DP_CONTROL, but available static specimens leave the bit invariant and the proposed undo behavior has no isolated cold functional proof."),
-    "OPT_SW_SMC_DISABLE": (["GA100 register specification primary/redundant aliases", "runbook 24.5"], "Rows 14/15 bit 11 are literal aliases; MIG sufficiency is unproved."),
-    "OPT_NVDEC_DISABLE": (["GA100 direct register specification", "repeaterdroid e3826fee", "runbook 48.1"], "Chain-1 bits 139..143 are supported by one reported exact append, register delta, PTOP enumeration and functional decoder result; direct OPT_NVDEC_DEFECTIVE remains the planning gate."),
+    "OPT_SW_SMC_DISABLE": (["GA100 register specification", "runbook 24.5"], "Rows 14/15 bit 11 are literal aliases; MIG sufficiency is unproved."),
+    "OPT_NVDEC_DISABLE": (["GA100 direct register descriptor", "repeaterdroid e3826fee", "runbook 48.1"], "Chain-1 bits 139..143 are supported by one reported exact append, register delta, PTOP enumeration and functional decoder result; direct OPT_NVDEC_DEFECTIVE remains the planning gate."),
     "NVJPG_OFA_DISABLE_CANDIDATE_BIT146": (["repeaterdroid e3826fee", "runbook 48.1"], "The inseparable set {Chain-1 bit 146, Chain-1 bit 371} maps bijectively to {NVJPG disable, OFA disable} in one reported functional campaign. Which bit is which remains unknown; XRAY may only propose clearing both together when both direct defect words are zero."),
     "NVJPG_OFA_DISABLE_CANDIDATE_BIT371": (["repeaterdroid e3826fee", "runbook 48.1"], "The inseparable set {Chain-1 bit 146, Chain-1 bit 371} maps bijectively to {NVJPG disable, OFA disable} in one reported functional campaign. Which bit is which remains unknown; XRAY may only propose clearing both together when both direct defect words are zero."),
-    "OPT_NVJPG_DISABLE": (["GA100 direct register specification", "repeaterdroid e3826fee", "runbook 48.1"], "The set {bit146, bit371} maps to {NVJPG,OFA} in one functional campaign, but neither individual attribution is known; direct defect/status words are required."),
+    "OPT_NVJPG_DISABLE": (["GA100 direct register descriptor", "repeaterdroid e3826fee", "runbook 48.1"], "The set {bit146, bit371} maps to {NVJPG,OFA} in one functional campaign, but neither individual attribution is known; direct defect/status words are required."),
     "OPT_NVENC_DISABLE": (["GA100 register specification", "runbook 24.5"], "Two-bit option exists, but no physical FF coordinate is recovered."),
-    "OPT_OFA_DISABLE": (["GA100 direct register specification", "repeaterdroid e3826fee", "runbook 48.1"], "The set {bit146, bit371} maps to {NVJPG,OFA} in one functional campaign, but neither individual attribution is known; direct defect/status words are required."),
-    "FEATURE_OVERRIDE_SM_SPEED_SELECT": (["GA100 FEATURE_OVERRIDE register specification", "portz3r0 aba33dc external recipe", "runbook 48.3"], "The target register identity is strong and one tested campaign reports the exact IFF WRITE_DW pair/value; physical rows 484/485 are recipe-specific placement, not a universal allocation."),
-    "FEATURE_OVERRIDE_SM_SPEED_SELECT_1": (["GA100 FEATURE_OVERRIDE register specification", "portz3r0 aba33dc external recipe", "runbook 48.3"], "The IMLA4 target register identity is strong and one tested campaign reports the exact IFF WRITE_DW pair/value; physical rows 486/487 are recipe-specific placement, not a universal allocation."),
+    "OPT_OFA_DISABLE": (["GA100 direct register descriptor", "repeaterdroid e3826fee", "runbook 48.1"], "The set {bit146, bit371} maps to {NVJPG,OFA} in one functional campaign, but neither individual attribution is known; direct defect/status words are required."),
+    "FEATURE_OVERRIDE_SM_SPEED_SELECT": (["GA100 FEATURE_OVERRIDE descriptor", "portz3r0 aba33dc external recipe", "runbook 48.3"], "The target register identity is strong and one tested campaign reports the exact IFF WRITE_DW pair/value; physical rows 484/485 are recipe-specific placement, not a universal allocation."),
+    "FEATURE_OVERRIDE_SM_SPEED_SELECT_1": (["GA100 FEATURE_OVERRIDE descriptor", "portz3r0 aba33dc external recipe", "runbook 48.3"], "The IMLA4 target register identity is strong and one tested campaign reports the exact IFF WRITE_DW pair/value; physical rows 486/487 are recipe-specific placement, not a universal allocation."),
 }
 for _catalog_gpc in range(8):
     LOGICAL_FIELD_EVIDENCE["OPT_TPC_GPC%d_DISABLE" % _catalog_gpc] = (
@@ -1666,22 +1739,31 @@ for _catalog_item in LOGICAL_FIELD_CATALOG:
     _catalog_item["certainty_reason"] = _catalog_reason
     _catalog_item.setdefault(
         "source_class",
-        "GA100 differential/header evidence; official physical descriptor absent",
+        "GA100 differential/header evidence; official ga100_f.json descriptor absent",
+    )
+    _catalog_item["catalog_planning_authority"] = False
+    _catalog_item["planning_allowed_semantics"] = (
+        "deprecated compatibility alias for catalog authority; not the "
+        "specimen-scoped structural plannable evidence stage"
     )
     _catalog_item["planning_allowed"] = False
 
 
 DIRECT_SOURCE_ANCHORS = {
-    "iff_execution_status": "GA100 bus execution-register evidence",
-    "controller_registers": "GA100 fuse-controller register evidence",
-    "physical_row_read_requires_writes": "GA100 controller-read sequence evidence",
-    "rir_read_requires_writes": "GA100 RIR-read sequence evidence",
-    "ga100_rir_linear_format": "GA100-specific linear RIR record evidence",
-    "ff_format": "GA100 FF record-format evidence",
-    "iff_format": "GA100 IFF record-format evidence",
-    "iff_decode": "GA100 IFF decode and execution evidence",
-    "iff_set_field_spaces": "GA100 IFF SET_FIELD space evidence",
-    "ga100_iff_crc_unsupported": "GA100 IFF CRC-support evidence",
+    "iff_execution_status": "private GA100 reference: IFF execution status",
+    "controller_registers": "private GA100 reference: fuse controller registers",
+    "physical_row_read_requires_writes": (
+        "private GA100 reference: physical-row reads require controller writes"
+    ),
+    "rir_read_requires_writes": (
+        "private GA100 reference: RIR reads require temporary controller writes"
+    ),
+    "ga100_rir_linear_format": "private GA100 reference: linear RIR encoding",
+    "ff_format": "private GA100 reference: FF record encoding",
+    "iff_format": "private GA100 reference: IFF record encoding",
+    "iff_decode": "private GA100 reference: IFF decode and operand rules",
+    "iff_set_field_spaces": "private GA100 reference: IFF field address spaces",
+    "ga100_iff_crc_unsupported": "private GA100 reference: GA100 IFF CRC behavior",
 }
 
 NVML_QUERY_SYMBOLS = (
@@ -4184,12 +4266,25 @@ def base_document(command):
             "platform": platform.platform(),
         },
         "safety": {
+            "field_scope": (
+                "this command/document path only; these zero/false counters do not "
+                "describe separately gated companion backends shipped in the repository"
+            ),
             "access_ladder": list(ACCESS_LEVELS),
             "access_aliases": dict(ACCESS_ALIASES),
             "direct_user_mmio_writes": 0,
             "has_live_write_primitive": False,
             "otp_execution_supported": False,
             "volatile_write_execution_supported": False,
+            "this_command_performed_live_write": False,
+            "this_command_performed_otp_execution": False,
+            "bundled_experimental_backend_capabilities": {
+                "sealed_manifest_v3_blank_ff_append": (
+                    "separate opt-in userspace backend; experimental, narrow, "
+                    "electrically unqualified and not invoked by this document"
+                ),
+                "kernel_sealed_executor": "contract-only; EOPNOTSUPP",
+            },
             "controller_read_commands": 0,
             "optional_driver_query_side_effects": "not provable from userspace; reported separately",
             "forbidden_programming_actions": [
@@ -5301,8 +5396,7 @@ def curated_registry_schema():
 
 
 def default_header_path():
-    # The shareable edition never probes a workspace-specific source tree.
-    # A caller may still supply an independently obtained compatible header.
+    """The sanitized edition has no bundled private descriptor search path."""
     return None
 
 
@@ -5464,7 +5558,7 @@ def command_schema(args):
         "entry_bits": 16,
         "geometry_certainty_percent": 99,
         "geometry_source": (
-            "GA100 RIR implementation hard-codes the row count at 8; retained captures corroborate"
+            "GA100 RIR implementation fixes the row count at 8; retained captures corroborate"
         ),
         "address": "bits 15:2 absolute main-array bit address",
         "forced_data": "bit 1",
@@ -6049,6 +6143,83 @@ def _reject_ambiguous_rir_containers(parsed):
         )
 
 
+def _parse_ga100dmp(data):
+    try:
+        return GA100_ARTIFACTS.parse_ga100dmp(data)
+    except GA100_ARTIFACTS.ArtifactError as exc:
+        raise AuditError("invalid GA100DMP artifact: %s" % exc) from exc
+
+
+def _select_ga100dmp_card(artifact, selector):
+    cards = artifact.get("cards")
+    if not isinstance(cards, list) or not cards:
+        raise AuditError("GA100DMP contains no card captures")
+    if selector is None:
+        if len(cards) != 1:
+            choices = [
+                "%d/%s/%s" % (
+                    card.get("index"), card.get("bdf"), card.get("idv2")
+                )
+                for card in cards
+            ]
+            raise AuditError(
+                "GA100DMP contains %d card captures; select one with --card (%s)"
+                % (len(cards), ", ".join(choices))
+            )
+        return cards[0]
+    matches = []
+    for card in cards:
+        identities = {
+            str(card.get("index")),
+            card.get("bdf"),
+            card.get("idv2"),
+        }
+        if selector in identities:
+            matches.append(card)
+    if len(matches) != 1:
+        raise AuditError(
+            "--card %r matched %d GA100DMP cards; use exact index, BDF or IDV2"
+            % (selector, len(matches))
+        )
+    return matches[0]
+
+
+def _ga100dmp_selection_metadata(artifact, card):
+    return {
+        "card": card.get("index"),
+        "bdf": card.get("bdf"),
+        "idv2": card.get("idv2"),
+        "root_capture": {
+            "artifact": "GA100DMP",
+            "version": artifact.get("version"),
+            "sha256": artifact.get("sha256"),
+            "metadata": artifact.get("metadata"),
+            "declared_total": artifact.get("declared_total"),
+            "declared_complete": artifact.get("declared_complete"),
+        },
+    }
+
+
+def _ga100dmp_format_claims(artifact, card):
+    return {
+        "source_schema": "GA100DMP-v%d" % artifact["version"],
+        "container_integrity_verified": artifact.get(
+            "container_integrity_verified"
+        ) is True,
+        "declared_total": artifact.get("declared_total"),
+        "declared_complete": artifact.get("declared_complete"),
+        "selected_idv2": card.get("idv2"),
+        "idv2_matches_passes": card.get("idv2_matches_passes"),
+        "main_passes_match": card.get("main_passes_match"),
+        "rir_passes_available": len(card.get("rir_passes", [])),
+        "rir_passes_match": card.get("rir_passes_match"),
+        "unknown_sections": card.get("unknown_sections", []),
+        "cryptographic_authentication": "not provided by GA100DMP",
+        "planning_authority": False,
+        "execution_authority": False,
+    }
+
+
 def load_row_passes(path, card_selector=None, input_format="auto"):
     if input_format not in DUMP_INPUT_FORMATS:
         raise AuditError("unsupported dump input format: %s" % input_format)
@@ -6058,6 +6229,24 @@ def load_row_passes(path, card_selector=None, input_format="auto"):
     else:
         data = Path(path).read_bytes()
         source = path
+    if input_format == "ga100dmp" or (
+        input_format == "auto" and data.startswith(b"GA100DMP")
+    ):
+        artifact = _parse_ga100dmp(data)
+        card = _select_ga100dmp_card(artifact, card_selector)
+        passes = [
+            {index: value for index, value in enumerate(row_pass)}
+            for row_pass in card["main_passes"]
+        ]
+        return {
+            "source": source,
+            "sha256": sha256_bytes(data),
+            "passes": passes,
+            "selected_card": _ga100dmp_selection_metadata(artifact, card),
+            "selected_capture": None,
+            "detected_format": "GA100DMP-v%d" % artifact["version"],
+            "format_claims": _ga100dmp_format_claims(artifact, card),
+        }
     if input_format == "raw-u32le":
         return {
             "source": source,
@@ -6071,7 +6260,8 @@ def load_row_passes(path, card_selector=None, input_format="auto"):
         text = data.decode("utf-8", errors="strict")
     except UnicodeError as exc:
         raise AuditError(
-            "row input is not UTF-8; use --input-format raw-u32le for an exact 2048-byte MAIN image"
+            "row input is not UTF-8; select raw-u32le for a 2048-byte MAIN image "
+            "or ga100dmp for a framed GA100DMP artifact"
         ) from exc
     if input_format == "indexed-text":
         return {
@@ -6341,7 +6531,21 @@ def load_rir_words(path, card_selector=None, input_format="auto"):
     selected_card = None
     selected_capture = None
     format_claims = {}
-    if input_format == "raw-u32le":
+    if input_format == "ga100dmp" or (
+        input_format == "auto" and data.startswith(b"GA100DMP")
+    ):
+        artifact = _parse_ga100dmp(data)
+        card = _select_ga100dmp_card(artifact, card_selector)
+        if not card.get("rir_passes"):
+            raise AuditError(
+                "selected GA100DMP card has no embedded RIR passes "
+                "(version-2 IDV2 captures do not necessarily carry RIR)"
+            )
+        containers = card["rir_passes"]
+        selected_card = _ga100dmp_selection_metadata(artifact, card)
+        detected_format = "GA100DMP-v%d-rir" % artifact["version"]
+        format_claims = _ga100dmp_format_claims(artifact, card)
+    elif input_format == "raw-u32le":
         if len(data) != XRAY_RIR_ROWS * 4:
             raise AuditError(
                 "raw-u32le RIR input must be exactly 32 bytes, got %d" % len(data)
@@ -6353,7 +6557,8 @@ def load_rir_words(path, card_selector=None, input_format="auto"):
             text = data.decode("utf-8", errors="strict")
         except UnicodeError as exc:
             raise AuditError(
-                "RIR input is not UTF-8; select --rir-input-format raw-u32le for 32-byte binary"
+                "RIR input is not UTF-8; select raw-u32le for a 32-byte RIR "
+                "image or ga100dmp for a framed GA100DMP artifact"
             ) from exc
         if input_format == "jsonl":
             containers = [_parse_jsonl_rows(text, "RIR JSONL pass 1")]
@@ -6540,12 +6745,16 @@ def dump_format_schema():
     return {
         "inputs": {
             "auto": (
-                "strict UTF-8 JSON/JSONL/indexed-text structure detection; only explicit log prefixes may be skipped; raw binary is never guessed"
+                "strict GA100DMP-magic or UTF-8 JSON/JSONL/indexed-text detection; only the framed GA100DMP binary grammar is guessed"
             ),
             "json": "unambiguous XRAY, ffcalc, xPatrik/kprinssu, ga100-fuse-re, or digest-verified Danylo backup JSON",
             "jsonl": "Danylo row/value JSONL",
             "indexed-text": "strict whole-line [NNN] value, Row N: value, N:value, or sequential bare values",
             "raw-u32le": "exact 2048-byte 512-word little-endian MAIN image",
+            "ga100dmp": (
+                "hash-framed GA100DMP v1/v2 with complete META/CARD/DONE, "
+                "two 512-row MAIN passes, IDV2 verification, and optional v1 RIR passes"
+            ),
         },
         "outputs": {
             "xray-json": {
@@ -6643,6 +6852,7 @@ def dump_format_schema():
             "xray_projection_schema": "170hx-xray-dstoro-projection-v1",
             "xray_projection_is_never_detected_as_backup": True,
         },
+        "typed_compatibility_ir": FORMAT_IR.compatibility_schema(),
     }
 
 
@@ -7294,6 +7504,257 @@ def command_dump_formats(args):
     return 0
 
 
+def command_inspect_ga100_artifact(args):
+    data = sys.stdin.buffer.read() if args.input == "-" else Path(args.input).read_bytes()
+    if len(data) > 128 * 1024 * 1024:
+        raise AuditError("GA100 artifact exceeds the 128 MiB inspection limit")
+    try:
+        result = GA100_ARTIFACTS.parse_artifact(
+            data,
+            artifact_type=args.artifact_type,
+            public_key=args.public_key,
+            require_valid_signature=args.require_valid_signature,
+            openssl=args.openssl,
+        )
+    except GA100_ARTIFACTS.ArtifactError as exc:
+        raise AuditError("GA100 artifact verification failed: %s" % exc) from exc
+    if not args.include_images:
+        for card in result.get("cards", []):
+            if isinstance(card, dict):
+                card.pop("main_passes", None)
+                card.pop("base_rows", None)
+                card.pop("post_rows", None)
+    document = base_document("inspect-ga100-artifact")
+    document["artifact_schema"] = "170hx-xray-ga100-artifact-inspection-v1"
+    document["source"] = {
+        "path": "stdin" if args.input == "-" else str(args.input),
+        "sha256": sha256_bytes(data),
+        "size_bytes": len(data),
+    }
+    document["inspection"] = result
+    document["authority_boundary"] = {
+        "signature_is_not_correctness": True,
+        "signature_is_not_review": True,
+        "signature_is_not_authorization": True,
+        "signature_is_not_execution_eligibility": True,
+        "live_device_access": False,
+        "writes_performed": 0,
+    }
+    emit_json(document, args.output)
+    signature = result.get("signature")
+    if args.public_key is not None and isinstance(signature, dict):
+        return 0 if signature.get("verified") is True else 2
+    return 0
+
+
+def command_reemit_ga100_artifact(args):
+    data = sys.stdin.buffer.read() if args.input == "-" else Path(args.input).read_bytes()
+    if len(data) > 128 * 1024 * 1024:
+        raise AuditError("GA100 artifact exceeds the 128 MiB re-emission limit")
+    try:
+        output, result = GA100_ARTIFACTS.reemit_unmodified_artifact(
+            data,
+            artifact_type=args.artifact_type,
+            public_key=args.public_key,
+            require_valid_signature=args.require_valid_signature,
+            openssl=args.openssl,
+        )
+    except GA100_ARTIFACTS.ArtifactError as exc:
+        raise AuditError("GA100 artifact re-emission refused: %s" % exc) from exc
+    if args.output == "-" and sys.stdout.isatty():
+        raise AuditError("refusing to write a binary GA100 artifact to a terminal")
+    if args.report is not None and args.output != "-" and (
+        Path(args.output).resolve() == Path(args.report).resolve()
+    ):
+        raise AuditError("--output and --report must be different paths")
+    emit_bytes(output, args.output)
+    if args.report:
+        document = base_document("reemit-ga100-artifact")
+        document["artifact_schema"] = "170hx-xray-ga100-b0-roundtrip-v1"
+        document["source"] = {
+            "path": "stdin" if args.input == "-" else str(args.input),
+            "sha256": sha256_bytes(data),
+            "size_bytes": len(data),
+        }
+        document["output"] = {
+            "path": args.output,
+            "sha256": sha256_bytes(output),
+            "size_bytes": len(output),
+        }
+        document["roundtrip"] = result
+        emit_json(document, args.report)
+    return 0
+
+
+def command_bind_ga100_plan(args):
+    dump_data = Path(args.dump).read_bytes()
+    plan_data = Path(args.plan).read_bytes()
+    if max(len(dump_data), len(plan_data)) > 128 * 1024 * 1024:
+        raise AuditError("GA100 binding input exceeds the 128 MiB limit")
+    try:
+        binding = GA100_ARTIFACTS.bind_ga100dmp_to_ga100pln(
+            dump_data,
+            plan_data,
+            dump_card=args.dump_card,
+            plan_card=args.plan_card,
+            public_key=args.public_key,
+            require_valid_signature=args.require_valid_signature,
+            openssl=args.openssl,
+        )
+    except GA100_ARTIFACTS.ArtifactError as exc:
+        raise AuditError("GA100 DMP/plan binding failed: %s" % exc) from exc
+    document = base_document("bind-ga100-plan")
+    document["artifact_schema"] = "170hx-xray-ga100-dmp-plan-binding-v1"
+    document["binding"] = binding
+    document["authority_boundary"] = {
+        "signature_is_not_correctness": True,
+        "signature_is_not_review": True,
+        "signature_is_not_authorization": True,
+        "signature_is_not_execution_eligibility": True,
+        "live_device_access": False,
+        "writes_performed": 0,
+    }
+    emit_json(document, args.output)
+    if args.public_key is not None:
+        return 0 if binding["signature"].get("verified") is True else 2
+    return 0
+
+
+def command_inspect_dstoro_bundle(args):
+    try:
+        result = DSTORO_BUNDLE.inspect_bundle(args.bundle)
+    except DSTORO_BUNDLE.BundleError as exc:
+        raise AuditError("Danylo backup-bundle verification failed: %s" % exc) from exc
+    document = base_document("inspect-dstoro-bundle")
+    document["artifact_schema"] = "170hx-xray-dstoro-bundle-inspection-v1"
+    document["inspection"] = result
+    document["authority_boundary"] = {
+        "producer_container_verified": True,
+        "upstream_semantic_validator_executed": False,
+        "planning_authority": False,
+        "execution_authority": False,
+        "live_device_access": False,
+        "writes_performed": 0,
+    }
+    emit_json(document, args.output)
+    return 0
+
+
+def command_reemit_dstoro_bundle(args):
+    try:
+        result = DSTORO_BUNDLE.reemit_bundle(args.bundle, args.destination)
+    except DSTORO_BUNDLE.BundleError as exc:
+        raise AuditError("Danylo backup-bundle B0 re-emission failed: %s" % exc) from exc
+    document = base_document("reemit-dstoro-bundle")
+    document["artifact_schema"] = "170hx-xray-dstoro-bundle-b0-roundtrip-v1"
+    document["roundtrip"] = result
+    emit_json(document, args.output)
+    return 0
+
+
+def _format_ir_dump_summary(result):
+    return {
+        "producer": result.producer,
+        "variant": result.variant,
+        "roundtrip_levels": list(result.roundtrip_levels),
+        "projection_losses": list(result.projection_losses),
+        "known_rows": len(result.rows),
+        "unknown_rows": list(result.unknown_rows),
+        "complete_main": result.complete_main,
+        "metadata": dict(result.metadata),
+        "authorization": dict(result.authorization),
+    }
+
+
+def _format_ir_plan_summary(result):
+    return {
+        "producer": result.producer,
+        "variant": result.variant,
+        "roundtrip_levels": list(result.roundtrip_levels),
+        "projection_losses": list(result.projection_losses),
+        "record_count": len(result.records),
+        "records": [
+            {
+                "row": record.row,
+                "chain": record.chain,
+                "block": record.block,
+                "before": record.before,
+                "after": record.after,
+                "encoded": hex32(record.encoded),
+                "plane": record.plane,
+            }
+            for record in result.records
+        ],
+        "base_known_rows": len(result.base_rows),
+        "post_known_rows": len(result.post_rows),
+        "validation": dict(result.validation),
+        "authorization": dict(result.authorization),
+    }
+
+
+def command_inspect_public_format(args):
+    source = Path(args.input).read_bytes()
+    if len(source) > 128 * 1024 * 1024:
+        raise AuditError("public-format artifact exceeds the 128 MiB limit")
+    if args.reemit is not None and args.output != "-" and (
+        Path(args.reemit).resolve() == Path(args.output).resolve()
+    ):
+        raise AuditError("--reemit and --output must be different paths")
+    try:
+        if args.kind == "dump":
+            result = FORMAT_IR.parse_dump(source, args.variant)
+            summary = _format_ir_dump_summary(result)
+        else:
+            if args.baseline is None or args.baseline_variant is None:
+                raise AuditError(
+                    "plan inspection requires --baseline and --baseline-variant"
+                )
+            baseline_bytes = Path(args.baseline).read_bytes()
+            if args.variant == "dstoro-plan-v1":
+                baseline = baseline_bytes
+            else:
+                baseline = FORMAT_IR.parse_dump(
+                    baseline_bytes, args.baseline_variant
+                )
+            expected_post = None
+            if args.expected_post is not None:
+                if args.expected_post_variant is None:
+                    raise AuditError(
+                        "--expected-post requires --expected-post-variant"
+                    )
+                expected_post = FORMAT_IR.parse_dump(
+                    Path(args.expected_post).read_bytes(),
+                    args.expected_post_variant,
+                )
+            result = FORMAT_IR.parse_plan(
+                source, args.variant, baseline, expected_post
+            )
+            summary = _format_ir_plan_summary(result)
+    except FORMAT_IR.FormatIRError as exc:
+        raise AuditError("public-format compatibility check failed: %s" % exc) from exc
+    if args.reemit is not None:
+        emit_bytes(result.to_source_bytes(), args.reemit)
+    document = base_document("inspect-public-format")
+    document["artifact_schema"] = "170hx-xray-public-format-inspection-v1"
+    document["source"] = {
+        "path": str(args.input),
+        "sha256": sha256_bytes(source),
+        "size_bytes": len(source),
+    }
+    document["kind"] = args.kind
+    document["inspection"] = summary
+    document["authority_boundary"] = {
+        "compatibility_is_not_correctness": True,
+        "replay_is_not_independent_review": True,
+        "authorization": False,
+        "execution_eligibility": False,
+        "live_device_access": False,
+        "writes_performed": 0,
+    }
+    emit_json(document, args.output)
+    return 0
+
+
 def parse_kernel_read_allowlist_text(text):
     match = re.search(
         r"static\s+const\s+u32\s+xray_read_offsets\s*\[\s*\]\s*=\s*\{(.*?)\n\s*\};",
@@ -7358,6 +7819,14 @@ def registry_provenance_census(header_schema=None):
             item["name"] for item in CURATED_REGISTERS
             if item.get("planning_allowed") is True
         ),
+        "direct_register_planning_enabled_entries": sorted(
+            item["name"] for item in CURATED_REGISTERS
+            if item.get("direct_register_planning_allowed") is True
+        ),
+        "planning_allowed_semantics": (
+            "legacy alias for direct-register/catalog authority; structural "
+            "specimen-scoped plannable is reported by feature evidence stages"
+        ),
         "access_effect_counts": {
             effect: sum(item["access_effect"] == effect for item in CURATED_REGISTERS)
             for effect in ("pure_read", "read_to_advance")
@@ -7375,6 +7844,7 @@ def registry_provenance_census(header_schema=None):
             ),
             "safe_field_decode_complete": all(item["fields"] for item in safe),
             "planning_authority_complete": False,
+            "direct_register_planning_authority_complete": False,
         },
         "boundary": (
             "registry/header agreement establishes mechanical address/field provenance; "
@@ -8563,7 +9033,8 @@ def decode_ga100_rir_words(words):
             "entries": 16,
             "certainty_percent": 99,
             "source": (
-                "GA100 RIR implementation hard-codes the row count at 8; retained captures corroborate"
+                "GA100 RIR implementation fixes the row count at 8; "
+                "retained captures corroborate"
             ),
         },
         "layout_evidence": {
@@ -8783,7 +9254,7 @@ IFF_MACHINE_SPEC = {
         "dump_risk": "base GA100 row reads may be redirected; retain override/window provenance",
         "empty_vector_bug": "E=511 produces unrepresentable start=512 in recovered code",
         "empty_vector_scope": (
-            "direct-accessor edge; normal GA100 fuse call flow skips an empty vector, "
+            "direct-accessor edge; normal NewFuse call flow skips an empty vector, "
             "but the accessor itself remains unsafe for direct use"
         ),
     },
@@ -8806,15 +9277,15 @@ IFF_MACHINE_SPEC = {
         "truncated IFF decode warns and returns a partial prefix as success",
         "Decode clears records but does not reset m_HasIff false when no records remain",
         "JSON sequence is parsed but not used to order IFF records",
-        "ATE/dontCare information is lost when converted into an IFF record object",
-        "the IFF-record collector does not clear its destination vector",
-        "the IFF-record validator sets mismatch false but never sets success true",
+        "ATE/dontCare information is lost when converted into a typed IFF record",
+        "the IFF record decoder does not clear its destination vector",
+        "the IFF record validator sets mismatch false but never sets success true",
         "rework encoding clears IFF rather than transforming or preserving it",
     ],
     "strict_decoder_policy": (
         "XRAY stops on a post-boundary command with type bit clear, malformed operands, "
         "truncation, unknown opcode, or GA100-unsupported POLL_DW. The recovered "
-        "IFF-record constructor merely warns on type-clear, so silicon behavior there is unconfirmed."
+        "IFF record constructor merely warns on type-clear, so silicon behavior there is unconfirmed."
     ),
 }
 
@@ -9408,7 +9879,7 @@ def decode_logical_field_catalog(ff_analysis, rows):
         "entries": results,
         "missing_ff_records_default_to_zero": False,
         "coordinate_authority": (
-            "hypothesis/empirical catalog only; official GA100 physical descriptor is absent"
+            "hypothesis/empirical catalog only; official GA100 ga100_f.json is absent"
         ),
         "bit_assembly_rule": (
             "increasing chain bit contributes increasing value significance; this is "
@@ -9780,7 +10251,7 @@ def command_analyze_rows(args):
                     effective_summary["ff_iff_effect"] = {
                         "state": "unchanged_not_redecoded_through_rir",
                         "reason": (
-                            "recovered RIR-on-fuse setter ignores "
+                            "recovered SplitMacroEncoder::SetUseRirOnFuse ignores "
                             "fuseless fuses; RIR applies to the conventional-fuse plane"
                         ),
                     }
@@ -10723,7 +11194,34 @@ def build_manifest_skeleton(identity, evidence, goal_plans, source_sha256):
     }
 
 
-def summarize_reference_plan(path):
+def _reference_plan_public_keys(paths, specifications):
+    """Resolve repeatable PLAN=PEM bindings without basename guessing."""
+    result = {}
+    known = set(paths)
+    for specification in specifications or ():
+        if not isinstance(specification, str) or "=" not in specification:
+            raise AuditError(
+                "--reference-plan-public-key requires the exact PLAN=PEM spelling"
+            )
+        plan_path, key_path = specification.split("=", 1)
+        if not plan_path or not key_path:
+            raise AuditError(
+                "--reference-plan-public-key requires non-empty PLAN and PEM paths"
+            )
+        if plan_path not in known:
+            raise AuditError(
+                "public-key binding names an unlisted --reference-plan: %s"
+                % plan_path
+            )
+        if plan_path in result:
+            raise AuditError("duplicate public-key binding for %s" % plan_path)
+        result[plan_path] = key_path
+    return result
+
+
+def summarize_reference_plan(path, public_key=None,
+                             require_valid_signature=False,
+                             openssl="openssl"):
     if path == "-":
         raise AuditError("--reference-plan cannot use stdin while the plan source may use it")
     data = Path(path).read_bytes()
@@ -10736,6 +11234,52 @@ def summarize_reference_plan(path):
         "imported_as_authority": False,
         "used_to_construct_operations": False,
     }
+    if data.startswith(b"GA100PLN"):
+        try:
+            parsed = GA100_ARTIFACTS.parse_ga100pln(
+                data,
+                public_key=public_key,
+                require_valid_signature=require_valid_signature,
+                openssl=openssl,
+            )
+        except GA100_ARTIFACTS.ArtifactError as exc:
+            raise AuditError(
+                "signed GA100PLN reference is malformed or internally inconsistent: %s"
+                % exc
+            ) from exc
+        summary.update({
+            "format": "GA100PLN-v%d" % parsed["version"],
+            "schema": "GA100PLN",
+            "declared_executable": None,
+            "declared_operation_count": sum(
+                len(card.get("steps", [])) for card in parsed.get("cards", [])
+            ),
+            "card_count": len(parsed.get("cards", [])),
+            "card_idv2": [
+                card.get("idv2") for card in parsed.get("cards", [])
+            ],
+            "container_and_replay_verified": parsed.get("verification"),
+            "signature_present": True,
+            "signature_verified": parsed.get("signature", {}).get("verified"),
+            "signature_public_key": parsed.get("signature", {}).get("public_key"),
+            "signature_public_key_sha256": parsed.get("signature", {}).get(
+                "public_key_sha256"
+            ),
+            "typed_rchk_complete": all(
+                card.get("typed_rchk_complete") is True
+                for card in parsed.get("cards", [])
+            ),
+            "reason": (
+                "framing, hashes, IDV2, ordered STEP replay, masked COND and "
+                "RCHK were independently parsed; signature status is reported "
+                "separately and never grants semantic or execution authority"
+            ),
+            "interpretation": (
+                "comparison only; even a separately verified signature would not "
+                "establish correctness, review, authorization or execution eligibility"
+            ),
+        })
+        return summary
     try:
         root = _strict_json_loads(
             data.decode("utf-8", errors="strict"),
@@ -10805,7 +11349,22 @@ def command_plan(args):
     )
     validate_plan_source(document)
     selected_goals = args.goal or sorted(GOALS)
-    reference_plans = [summarize_reference_plan(path) for path in args.reference_plan]
+    reference_keys = _reference_plan_public_keys(
+        args.reference_plan,
+        getattr(args, "reference_plan_public_key", ()),
+    )
+    require_reference_signatures = bool(
+        getattr(args, "require_valid_reference_signatures", False)
+    )
+    reference_plans = [
+        summarize_reference_plan(
+            path,
+            public_key=reference_keys.get(path),
+            require_valid_signature=require_reference_signatures,
+            openssl=getattr(args, "openssl", "openssl"),
+        )
+        for path in args.reference_plan
+    ]
     result = base_document("plan")
     result["artifact_schema"] = "170hx-xray-plan-v1"
     result["access"] = {
@@ -10835,6 +11394,15 @@ def command_plan(args):
             build_goal_plan(goal, evidence, args.planning_model)
             for goal in selected_goals
         ]
+        try:
+            feature_evidence = FEATURE_FRONTEND.goal_plan_summary(
+                plans,
+                result["generated_utc"],
+                source_sha256,
+                "specimen-%d-%s" % (index, args.planning_model),
+            )
+        except FEATURE_FRONTEND.FeatureFrontendError as exc:
+            raise AuditError("feature-stage integration failed: %s" % exc) from exc
         result["specimens"].append({
             "index": index,
             "identity": identity,
@@ -10843,6 +11411,7 @@ def command_plan(args):
                 if key != "registers" and key != "analysis"
             },
             "goal_plans": plans,
+            "feature_evidence_stages": feature_evidence,
             "manifest_skeleton": build_manifest_skeleton(
                 identity, evidence, plans, source_sha256
             ),
@@ -10853,6 +11422,14 @@ def command_plan(args):
     result["planner_invariant"] = (
         "missing evidence remains unknown; it is never filled with zero or copied from another die"
     )
+    result["feature_evidence_contract"] = {
+        "schema": FEATURE_FRONTEND.SCHEMA,
+        "feature_count": len(FEATURE_FRONTEND.STAGES.FEATURE_CATALOG),
+        "profile_names_create_evidence": False,
+        "unknown_coordinates_remain_review_only": True,
+        "execution_authority": False,
+        "physical_validation_authority": False,
+    }
     attach_integrity(result)
     emit_json(result, args.output)
     return 0
@@ -11787,11 +12364,22 @@ def _full_dump_bindings(args, index, state, root):
                 required=True, path=raw_path,
             )
 
+    reference_keys = _reference_plan_public_keys(
+        args.reference_plan,
+        getattr(args, "reference_plan_public_key", ()),
+    )
     valid_references = []
     reference_bindings = []
     for raw_path in args.reference_plan:
         try:
-            summary = summarize_reference_plan(raw_path)
+            summary = summarize_reference_plan(
+                raw_path,
+                public_key=reference_keys.get(raw_path),
+                require_valid_signature=bool(
+                    getattr(args, "require_valid_reference_signatures", False)
+                ),
+                openssl=getattr(args, "openssl", "openssl"),
+            )
             reference_bindings.append(summary)
             valid_references.append(raw_path)
         except (AuditError, OSError, UnicodeError) as exc:
@@ -12048,6 +12636,13 @@ def _full_dump_plan_specimen(index, state, root, specimen, source_path,
                 goal=list(args.goal),
                 planning_model=model,
                 reference_plan=list(reference_plans),
+                reference_plan_public_key=list(
+                    getattr(args, "reference_plan_public_key", ())
+                ),
+                require_valid_reference_signatures=bool(
+                    getattr(args, "require_valid_reference_signatures", False)
+                ),
+                openssl=getattr(args, "openssl", "openssl"),
                 output=str(plan_path),
             ))
             plan_artifact = _full_dump_record_artifact(
@@ -12069,13 +12664,22 @@ def _full_dump_plan_specimen(index, state, root, specimen, source_path,
                 {"specimen": specimen["id"], "model": model},
             )
             text_path = model_root / "plan.txt"
+            feature_matrices = [
+                value.get("feature_evidence_stages", {})
+                for value in plan_document.get("specimens", [])
+                if isinstance(value, dict)
+            ]
             emit_text(
                 "model=%s\nexecutable=%s\noperations_total=%s\nsource_sha256=%s\n"
+                "feature_stage_schema=%s\nfeature_matrix_count=%s\n"
+                "execution_authority=false\nphysical_validation_authority=false\n"
                 % (
                     model,
                     plan_document.get("executable"),
                     plan_document.get("operations_total"),
                     plan_document.get("source_artifact", {}).get("sha256"),
+                    plan_document.get("feature_evidence_contract", {}).get("schema"),
+                    len(feature_matrices),
                 ),
                 str(text_path),
             )
@@ -12846,6 +13450,45 @@ def _verify_full_dump_semantics(root, index_document, entries, artifact_by_path,
                 or plan.get("access", {}).get("writes_performed") != 0
             ):
                 errors.append("%s %s plan is not a zero-operation offline plan" % (specimen_id, model))
+            feature_contract = plan.get("feature_evidence_contract")
+            # Layout-v2 is a retained immutable compatibility artifact created
+            # before the feature-stage contract existed.  New layout-v3 plans
+            # must carry and recompute the contract; its absence never gains a
+            # stage, but it does not retroactively invalidate old evidence.
+            if layout_version != 2 or feature_contract is not None:
+                if (
+                    not isinstance(feature_contract, dict)
+                    or feature_contract.get("schema") != FEATURE_FRONTEND.SCHEMA
+                    or feature_contract.get("feature_count")
+                    != len(FEATURE_FRONTEND.STAGES.FEATURE_CATALOG)
+                    or feature_contract.get("profile_names_create_evidence") is not False
+                    or feature_contract.get("unknown_coordinates_remain_review_only") is not True
+                    or feature_contract.get("execution_authority") is not False
+                    or feature_contract.get("physical_validation_authority") is not False
+                ):
+                    errors.append("%s %s feature-evidence contract mismatch" % (specimen_id, model))
+                for plan_specimen in plan.get("specimens", []):
+                    if not isinstance(plan_specimen, dict):
+                        errors.append("%s %s feature specimen is malformed" % (specimen_id, model))
+                        continue
+                    attached = plan_specimen.get("feature_evidence_stages")
+                    try:
+                        recomputed = FEATURE_FRONTEND.goal_plan_summary(
+                            plan_specimen.get("goal_plans", []),
+                            plan.get("generated_utc"),
+                            plan.get("source_artifact", {}).get("sha256"),
+                            attached.get("scope_id") if isinstance(attached, dict) else "missing",
+                        )
+                        if attached != recomputed:
+                            errors.append(
+                                "%s %s feature-stage summary does not recompute"
+                                % (specimen_id, model)
+                            )
+                    except (FEATURE_FRONTEND.FeatureFrontendError, TypeError) as exc:
+                        errors.append(
+                            "%s %s feature-stage summary is invalid: %s"
+                            % (specimen_id, model, exc)
+                        )
             if plan.get("source_artifact", {}).get("sha256") != observation.get("sha256"):
                 errors.append("%s %s plan source binding mismatch" % (specimen_id, model))
             if (
@@ -14707,7 +15350,7 @@ def build_parser():
     analyze.add_argument("--provenance", default=None)
     analyze.add_argument(
         "--header", default=None,
-        help="GA100 register specification for exhaustive conventional alias-piece decode",
+        help="GA100 register specification",
     )
     analyze.add_argument(
         "--rir-input", default=None,
@@ -14727,6 +15370,142 @@ def build_parser():
     )
     dump_formats.add_argument("--output", default="-")
     dump_formats.set_defaults(handler=command_dump_formats)
+
+    ga100_artifact = subparsers.add_parser(
+        "inspect-ga100-artifact",
+        help=(
+            "strictly parse GA100DMP or signed GA100PLN offline; signature "
+            "validity never grants correctness or execution authority"
+        ),
+    )
+    ga100_artifact.add_argument("input", help="GA100DMP/GA100PLN path, or - for stdin")
+    ga100_artifact.add_argument(
+        "--artifact-type", choices=("auto", "ga100dmp", "ga100pln"),
+        default="auto",
+    )
+    ga100_artifact.add_argument(
+        "--public-key", default=None,
+        help="Ed25519 public PEM used to verify a GA100PLN signature",
+    )
+    ga100_artifact.add_argument(
+        "--require-valid-signature", action="store_true",
+        help="fail unless GA100PLN verifies against --public-key",
+    )
+    ga100_artifact.add_argument(
+        "--openssl", default="openssl",
+        help="OpenSSL executable used only for Ed25519 verification",
+    )
+    ga100_artifact.add_argument(
+        "--include-images", action="store_true",
+        help="include complete BASE/POST or ROW0/ROW1 arrays in inspection JSON",
+    )
+    ga100_artifact.add_argument("--output", default="-")
+    ga100_artifact.set_defaults(handler=command_inspect_ga100_artifact)
+
+    ga100_reemit = subparsers.add_parser(
+        "reemit-ga100-artifact",
+        help=(
+            "validate then copy GA100DMP/GA100PLN byte-identically (B0 only; "
+            "no semantic rewrite and no authority is created)"
+        ),
+    )
+    ga100_reemit.add_argument("input", help="GA100DMP/GA100PLN path, or - for stdin")
+    ga100_reemit.add_argument(
+        "--artifact-type", choices=("auto", "ga100dmp", "ga100pln"),
+        default="auto",
+    )
+    ga100_reemit.add_argument("--public-key", default=None)
+    ga100_reemit.add_argument("--require-valid-signature", action="store_true")
+    ga100_reemit.add_argument("--openssl", default="openssl")
+    ga100_reemit.add_argument(
+        "--output", required=True,
+        help="binary destination; existing files follow the normal output policy",
+    )
+    ga100_reemit.add_argument(
+        "--report", default=None,
+        help="optional JSON B0 verification report (must differ from --output)",
+    )
+    ga100_reemit.set_defaults(handler=command_reemit_ga100_artifact)
+
+    ga100_bind = subparsers.add_parser(
+        "bind-ga100-plan",
+        help=(
+            "bind a strict GA100DMP card to one GA100PLN card by verified IDV2 "
+            "and exact complete BASE image"
+        ),
+    )
+    ga100_bind.add_argument("dump", help="GA100DMP v2 artifact")
+    ga100_bind.add_argument("plan", help="signed GA100PLN v2 artifact")
+    ga100_bind.add_argument("--dump-card", default=None, help="DMP index, BDF or IDV2")
+    ga100_bind.add_argument("--plan-card", type=int, default=0)
+    ga100_bind.add_argument("--public-key", default=None)
+    ga100_bind.add_argument("--require-valid-signature", action="store_true")
+    ga100_bind.add_argument("--openssl", default="openssl")
+    ga100_bind.add_argument("--output", default="-")
+    ga100_bind.set_defaults(handler=command_bind_ga100_plan)
+
+    dstoro_inspect = subparsers.add_parser(
+        "inspect-dstoro-bundle",
+        help=(
+            "verify a complete Danylo GA100 backup directory, manifest, two "
+            "MAIN passes, backup MAIN/RIR hashes and unknown-file closure"
+        ),
+    )
+    dstoro_inspect.add_argument("bundle")
+    dstoro_inspect.add_argument("--output", default="-")
+    dstoro_inspect.set_defaults(handler=command_inspect_dstoro_bundle)
+
+    dstoro_reemit = subparsers.add_parser(
+        "reemit-dstoro-bundle",
+        help="validate then copy a complete Danylo backup bundle byte-identically",
+    )
+    dstoro_reemit.add_argument("bundle")
+    dstoro_reemit.add_argument("destination")
+    dstoro_reemit.add_argument("--output", default="-")
+    dstoro_reemit.set_defaults(handler=command_reemit_dstoro_bundle)
+
+    public_format = subparsers.add_parser(
+        "inspect-public-format",
+        help=(
+            "validate an exact public dump/plan codec through the typed B0-B4/P "
+            "compatibility IR; never imports execution authority"
+        ),
+    )
+    public_format.add_argument("input")
+    public_format.add_argument("--kind", choices=("dump", "plan"), required=True)
+    public_format.add_argument(
+        "--variant",
+        choices=tuple(
+            FORMAT_IR.compatibility_schema()["dump_variants"]
+            + FORMAT_IR.compatibility_schema()["plan_variants"]
+        ),
+        required=True,
+    )
+    public_format.add_argument(
+        "--baseline",
+        help="exact producer baseline required for every plan variant",
+    )
+    public_format.add_argument(
+        "--baseline-variant",
+        choices=tuple(
+            FORMAT_IR.compatibility_schema()["dump_variants"]
+            + ["dstoro-backup-v1"]
+        ),
+    )
+    public_format.add_argument(
+        "--expected-post",
+        help="optional complete expected post image; required before B4 is claimed",
+    )
+    public_format.add_argument(
+        "--expected-post-variant",
+        choices=tuple(FORMAT_IR.compatibility_schema()["dump_variants"]),
+    )
+    public_format.add_argument(
+        "--reemit",
+        help="optional B0 original-byte output (or canonical B1 JSON for object input)",
+    )
+    public_format.add_argument("--output", default="-")
+    public_format.set_defaults(handler=command_inspect_public_format)
 
     convert = subparsers.add_parser(
         "convert-dump",
@@ -14799,6 +15578,19 @@ def build_parser():
             "repeatable and never imported as write authority"
         ),
     )
+    plan.add_argument(
+        "--reference-plan-public-key", action="append", default=[],
+        metavar="PLAN=PEM",
+        help=(
+            "verify one GA100PLN reference against an exact Ed25519 public-key "
+            "binding; repeatable and never grants authority"
+        ),
+    )
+    plan.add_argument(
+        "--require-valid-reference-signatures", action="store_true",
+        help="fail unless every GA100PLN reference has a valid bound signature",
+    )
+    plan.add_argument("--openssl", default="openssl")
     plan.add_argument("--output", default="-")
     plan.set_defaults(handler=command_plan)
 
@@ -15005,6 +15797,15 @@ def build_parser():
         help="external comparison plan to hash/inventory; repeatable and untrusted",
     )
     full_dump.add_argument(
+        "--reference-plan-public-key", action="append", default=[],
+        metavar="PLAN=PEM",
+        help="optional exact GA100PLN PLAN=PEM verification binding",
+    )
+    full_dump.add_argument(
+        "--require-valid-reference-signatures", action="store_true",
+    )
+    full_dump.add_argument("--openssl", default="openssl")
+    full_dump.add_argument(
         "--candidate-planner", action="append", default=[],
         help="planner source to bind by path/hash without importing or executing it",
     )
@@ -15049,7 +15850,7 @@ def build_parser():
     registry_audit.set_defaults(handler=command_registry_audit)
 
     schema = subparsers.add_parser("schema", help="emit tool and direct-header field schema")
-    schema.add_argument("--header", default=None, help="GA100 register specification to parse")
+    schema.add_argument("--header", default=None, help="GA100 register specification")
     schema.add_argument("--output", default="-")
     schema.set_defaults(handler=command_schema)
 

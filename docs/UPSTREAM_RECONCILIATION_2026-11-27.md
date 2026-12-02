@@ -1,3 +1,5 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Upstream reconciliation — 2026-11-27 through 2026-11-28
 
 This document records how the 2026-11-27/28 upstream pass affected XRAY's
