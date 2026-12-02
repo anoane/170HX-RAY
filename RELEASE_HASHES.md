@@ -43,7 +43,7 @@ The pinned ArchBench gitlink is the only non-regular indexed object.
 
 | Indexed regular files | Manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 314 | 312 | 1 | `649b683376eceb3eba06801aa64c92670fded9f8fc9c22e3936487b4a64c6d82` |
+| 314 | 312 | 1 | `152906ea987b0d1915e80f0408102b4b064ee924395aad7a4f94f3fccd631df9` |
 
 All 312 entries pass `shasum -a 256 -c SHA256SUMS`. The indexed tree has 315
 paths: 298 mode-`100644` files, 16 mode-`100755` files and one mode-`160000`
@@ -51,7 +51,7 @@ gitlink. No indexed symlink is present.
 
 The public R&D archive contains 157 Markdown documents plus its own checksum
 file. Its 157-entry manifest passes and has SHA-256
-`7ecec0866d30c081fb222a122f9000d457ae99a7d5f135e3dd915e0e82c311d2`.
+`a7a4030619d2c0ddf874709f34478cce5da5e701a00d36e1e32cb8eb3d2ef8a1`.
 The archive contains the consolidated runbook, 32 current project/design
 documents, four core notes and 118 research/evidence documents. A broad text
 scan finds zero occurrence of the prohibited private-source name or its short

@@ -303,7 +303,7 @@ The focused suite exercises positive behavior and adversarial failures:
 
 ```console
 $ python3 -m unittest tests.test_operational_ux -v
-$ ruff check xray_operational_ux.py \
+$ ruff check --no-cache xray_operational_ux.py \
     tools/170hx_xray_console.py tests/test_operational_ux.py
 $ bandit -q -r xray_operational_ux.py \
     tools/170hx_xray_console.py tests/test_operational_ux.py

@@ -44,7 +44,7 @@ The operational set is the frontend, `otp_vfi_append.py`,
 editions.
 
 ```sh
-ruff check --select E9,F 170HX-XRAY.py otp_vfi_append.py diagnostics tools
+ruff check --no-cache --select E9,F 170HX-XRAY.py otp_vfi_append.py diagnostics tools
 pylint --errors-only --jobs=1 170HX-XRAY.py otp_vfi_append.py diagnostics/*.py tools/*.py
 bandit -q -r 170HX-XRAY.py otp_vfi_append.py diagnostics tools -x '*/tests/*'
 semgrep scan --config p/python --config p/c --metrics=off \

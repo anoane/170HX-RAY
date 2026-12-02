@@ -114,10 +114,10 @@ Use pinned tool versions in CI when they are available. A tool being unavailable
 is a recorded waiver, not a silent pass.
 
 ```sh
-ruff check --select E9,F 170HX-XRAY.py otp_vfi_append.py diagnostics tools
+ruff check --no-cache --select E9,F 170HX-XRAY.py otp_vfi_append.py diagnostics tools
 pylint --errors-only --jobs=1 \
   170HX-XRAY.py otp_vfi_append.py diagnostics/*.py tools/*.py
-mypy --check-untyped-defs xray_*.py
+mypy --no-incremental --check-untyped-defs xray_*.py
 bandit -r 170HX-XRAY.py xray_*.py diagnostics tools
 semgrep scan --no-git-ignore --timeout=120 \
   --config p/python --config p/c --metrics=off \
@@ -252,8 +252,12 @@ Before merge/release:
    mode/SHA-256 manifest and repeat the public edition from a recursive clone;
 7. verify the public `.gitmodules`, JSON lock, origin URL, commit/tree and
    mode-`160000` gitlink bind that same reviewed ArchBench content;
-8. tag/commit the exact tested tree; and
-9. publish only after the commit, report and hashes agree.
+8. run the no-write public release checker after all tests and require
+   `git status --ignored` to remain empty; Ruff must use `--no-cache`, Mypy
+   must use `--no-incremental` (or an external cache directory), and all
+   kernel/CUDA build products must be cleaned before this gate;
+9. tag/commit the exact tested tree; and
+10. publish only after the commit, report and hashes agree.
 
 No green software gate proves that a fuse image is electrically safe or that an
 unmarked hardware unit is healthy.
