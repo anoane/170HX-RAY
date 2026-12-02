@@ -14,8 +14,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 PATH = "third_party/archbench_cuda13_5_v0_2_0"
 URL = "https://github.com/anoane/archbench.git"
-COMMIT = "6209b36e3c40a5a964842194c4851bdcdf79bcff"
-TREE = "d7150409058f37c18b9a7fde2677b73ae817fc73"
+COMMIT = "4bf8a70e3885030881c4d6bafaa11d0af416698a"
+TREE = "69f471fdf58f14c52620d773dcb67ebc82d9e051"
 
 
 class ArchBenchSubmoduleTests(unittest.TestCase):

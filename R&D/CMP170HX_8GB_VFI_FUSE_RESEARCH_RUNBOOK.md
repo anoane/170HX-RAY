@@ -6738,9 +6738,12 @@ or convert missing laboratory evidence into a pass.
 The release is now built from the public Git tree rather than from the copied
 sanitized directory described in Section 59. The parent repository retains
 `.gitmodules` and the mode-`160000` ArchBench entry. The dependency is restored
-only at the pinned public commit `6209b36e3c40a5a964842194c4851bdcdf79bcff`
-and tree `d7150409058f37c18b9a7fde2677b73ae817fc73`, then checked independently
-against the parent-owned 104-file path/mode/content manifest.
+only at the pinned public commit `4bf8a70e3885030881c4d6bafaa11d0af416698a`
+and tree `69f471fdf58f14c52620d773dcb67ebc82d9e051`, then checked independently
+against the parent-owned 104-file path/mode/content manifest. That ArchBench
+commit also disables Python bytecode before local imports, and its 134-test
+self-test now leaves the initialized submodule release-clean without relying
+on an external environment variable or post-test cleanup.
 
 `xray_public_release.py` provides a fail-closed release gate. It requires the
 canonical parent and submodule origins, exact parent gitlink, initialized and
@@ -6757,6 +6760,15 @@ submodule, reruns the runtime/static/kernel/ArchBench matrix, and promotes that
 same commit without rewriting it. This closes the "future public release must
 be rebuilt" action from Section 59 while preserving its warning that a package
 seal proves bytes and tested software behavior, not hardware safety.
+
+The controlling standalone-clone discovery is 649 tests: CPython 3.15.2 and
+3.14.8 each pass 576 and explicitly skip 73 unavailable-fixture/platform
+integrations; a read-only clean CPython 3.9.25 Linux container passes 577 and
+skips 72 because it can run the applicable Linux C/memfd probes. The
+fixture-enriched audit workspace passes 644 with five skips on each newer
+runtime, but that supplementary result is not mislabeled as reproducible from
+the public tree alone. Missing retained evidence and sibling producer
+checkouts remain explicit skips rather than synthetic passes.
 
 ### 60.2 Kernel live boundary corrected
 

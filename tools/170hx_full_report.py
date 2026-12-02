@@ -42,11 +42,11 @@ ARCHBENCH_TRACKED_MANIFEST = (
 ARCHBENCH_REVIEWED_IDENTITY = {
     "version": "0.2.0",
     "url": "https://github.com/anoane/archbench.git",
-    "commit": "6209b36e3c40a5a964842194c4851bdcdf79bcff",
-    "tree": "d7150409058f37c18b9a7fde2677b73ae817fc73",
+    "commit": "4bf8a70e3885030881c4d6bafaa11d0af416698a",
+    "tree": "69f471fdf58f14c52620d773dcb67ebc82d9e051",
     "tracked_files": 104,
     "tracked_manifest_sha256": (
-        "f018760a12b15c6b97d7abd6198b453f98f930bed076b4b610c2b8da1c41b129"
+        "9e87fe521e2561b80f202bcd852058be84da4c0ce31a0e25353a4b5152d68aeb"
     ),
 }
 BENCHMARK_ONLY_OPTIONS = frozenset((

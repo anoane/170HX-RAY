@@ -37,13 +37,13 @@ The pinned ArchBench gitlink is the only non-regular indexed object.
 | SW-IFF sandbox | 0.1.0 / request, transcript and replay schemas v1 |
 | Physical-evidence intake | manifest/report/catalog schemas v1 |
 | Operational artifact admission | admission schema v1; list-only API |
-| ArchBench submodule | 0.2.0 at `6209b36e3c40a5a964842194c4851bdcdf79bcff` |
+| ArchBench submodule | 0.2.0 at `4bf8a70e3885030881c4d6bafaa11d0af416698a` |
 
 ## Package seal
 
 | Indexed regular files | Manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 314 | 312 | 1 | `79a59d1b817df9a99a57bf3b3cef2a91776c9c07a9f5cbfa10f05520ab57155c` |
+| 314 | 312 | 1 | `649b683376eceb3eba06801aa64c92670fded9f8fc9c22e3936487b4a64c6d82` |
 
 All 312 entries pass `shasum -a 256 -c SHA256SUMS`. The indexed tree has 315
 paths: 298 mode-`100644` files, 16 mode-`100755` files and one mode-`160000`
@@ -51,7 +51,7 @@ gitlink. No indexed symlink is present.
 
 The public R&D archive contains 157 Markdown documents plus its own checksum
 file. Its 157-entry manifest passes and has SHA-256
-`357c038bd42abdd4384f7060353408a4ca34286254caf922cad572d6dbf60439`.
+`7ecec0866d30c081fb222a122f9000d457ae99a7d5f135e3dd915e0e82c311d2`.
 The archive contains the consolidated runbook, 32 current project/design
 documents, four core notes and 118 research/evidence documents. A broad text
 scan finds zero occurrence of the prohibited private-source name or its short
@@ -61,19 +61,25 @@ historical links to them are explicitly archival provenance citations.
 
 ## Runtime and contract validation
 
-Every complete discovery run found the same 649 tests:
+Every complete discovery run found the same 649 tests. The fresh recursive
+public clone is the controlling source-release result; the fixture-enriched
+workspace result is supplementary and is not substituted for it:
 
-| Runtime | Result |
+| Context and runtime | Result |
 |---|---:|
-| CPython 3.15.2 | 644 pass, 5 platform/fixture skips |
-| CPython 3.14.8 | 644 pass, 5 platform/fixture skips |
-| CPython 3.9.25, clean source-mounted `python:3.9-slim` container | 577 pass, 72 explicit fixture/environment skips |
+| Fresh recursive public clone, CPython 3.15.2 | 576 pass, 73 explicit fixture/platform skips |
+| Fresh recursive public clone, CPython 3.14.8 | 576 pass, 73 explicit fixture/platform skips |
+| Fresh public clone, CPython 3.9.25 in clean read-only `python:3.9-slim` container | 577 pass, 72 explicit fixture/environment skips |
+| Fixture-enriched release-audit workspace, CPython 3.15.2 | 644 pass, 5 platform/fixture skips |
+| Fixture-enriched release-audit workspace, CPython 3.14.8 | 644 pass, 5 platform/fixture skips |
 
 The Linux image was `python@sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b`
-with Git and pinned `cryptography==50.0.2`. The clean container had no sibling
-research tree, raw card fixtures, compiler or retained irreversible manifests;
-those absences remain explicit skips rather than passes. Public decoder tests
-use self-contained synthetic FF/IFF/RIR/topology images.
+with Git and pinned `cryptography==50.0.2`. The fresh public clones have no
+sibling research tree, raw card fixtures, third-party producer checkouts or
+retained irreversible manifests; those absences remain explicit skips rather
+than passes. The Linux container runs applicable C/memfd probes that macOS
+skips. Public decoder tests use self-contained synthetic FF/IFF/RIR/topology
+images.
 
 The following also pass:
 
@@ -119,11 +125,11 @@ remaining boundary are in `docs/KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md`.
 ArchBench remains a separately published AGPL submodule at:
 
 - URL: `https://github.com/anoane/archbench.git`
-- commit: `6209b36e3c40a5a964842194c4851bdcdf79bcff`
-- tree: `d7150409058f37c18b9a7fde2677b73ae817fc73`
+- commit: `4bf8a70e3885030881c4d6bafaa11d0af416698a`
+- tree: `69f471fdf58f14c52620d773dcb67ebc82d9e051`
 - tracked files: 104
 - tracked-content manifest SHA-256:
-  `f018760a12b15c6b97d7abd6198b453f98f930bed076b4b610c2b8da1c41b129`
+  `9e87fe521e2561b80f202bcd852058be84da4c0ce31a0e25353a4b5152d68aeb`
 
 Its bytes are outside the parent manifest and are verified separately by URL,
 commit, tree, mode and per-file content hash.

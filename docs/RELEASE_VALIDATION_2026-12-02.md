@@ -39,19 +39,26 @@ Every run used `PYTHONDONTWRITEBYTECODE=1`. The Linux 3.9 run used the official
 `sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b`,
 with Git and pinned `cryptography==50.0.2` installed in the container.
 
-| Public source checkout | CPython 3.15.2 | CPython 3.14.8 | CPython 3.9.25 clean container |
+| Validation context | CPython 3.15.2 | CPython 3.14.8 | CPython 3.9.25 clean container |
 |---|---:|---:|---:|
-| Complete discovery | 644 pass, 5 platform/fixture skips | 644 pass, 5 platform/fixture skips | 577 pass, 72 explicit fixture/environment skips |
+| Fresh recursive public clone | 576 pass, 73 explicit fixture/platform skips | 576 pass, 73 explicit fixture/platform skips | 577 pass, 72 explicit fixture/environment skips |
+| Fixture-enriched release-audit workspace | 644 pass, 5 platform/fixture skips | 644 pass, 5 platform/fixture skips | not used |
 
-All three runs discovered the same 649 tests. The macOS runs skip only the
-explicitly unavailable raw public-source fixture, Linux C/memfd probes and
-paired local-edition comparison. The clean Linux 3.9 container mounts this
-public repository read-only: its additional skips are
-explicit tests whose raw hardware bundles, sibling edition, third-party source
-checkouts, C compiler, or retained irreversible-manifest fixtures are
-deliberately absent. No missing fixture is converted to a pass. The public
-decoder tests use self-contained synthetic FF/IFF/RIR/topology images and do
-not reach into a parent workspace. The provenance boundary passes 3/3.
+Every complete discovery found the same 649 tests. The **fresh recursive public
+clone** is the controlling release result. Its explicit skips are tests whose
+raw hardware bundles, sibling edition, third-party producer checkouts or
+retained irreversible-manifest fixtures are deliberately outside the public
+tree; the macOS runs additionally skip Linux-only C/memfd probes. The clean
+Linux 3.9 container mounts that public clone read-only and runs the applicable
+Linux probes, producing one more pass and one fewer skip. The enriched
+workspace result is supplementary evidence only: the indexed source is the
+same, but tests discover separately retained evidence and sibling public-tool
+checkouts outside the repository. It must not be described as a standalone
+public-clone result.
+
+No missing fixture is converted to a pass. Public decoder tests use
+self-contained synthetic FF/IFF/RIR/topology images and do not require a
+parent workspace. The provenance boundary passes 3/3.
 
 The public edition passes:
 
@@ -107,7 +114,12 @@ file is covered after cache cleanup and freeze.
 This public candidate retains the pinned `anoane/archbench` mode-`160000`
 gitlink and `.gitmodules`; ArchBench bytes are outside the parent package
 manifest and are bound separately by URL, commit, tree, modes and the 104-file
-tracked-content manifest. The repository omits raw card reports and raw
+tracked-content manifest. The final pin is
+`4bf8a70e3885030881c4d6bafaa11d0af416698a` (tree
+`69f471fdf58f14c52620d773dcb67ebc82d9e051`); its launcher disables bytecode
+before importing local modules, and plain `./bench selftest` passes 134/134
+without leaving ignored cache files in the initialized submodule. The
+repository omits raw card reports and raw
 third-party plan fixtures, retains the hash-only source-lineage fallback, and
 publishes only the separately sanitized Markdown archive under `R&D/`.
 
