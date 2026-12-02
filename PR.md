@@ -117,7 +117,7 @@ is a recorded waiver, not a silent pass.
 ruff check --no-cache --select E9,F 170HX-XRAY.py otp_vfi_append.py diagnostics tools
 pylint --errors-only --jobs=1 \
   170HX-XRAY.py otp_vfi_append.py diagnostics/*.py tools/*.py
-mypy --no-incremental --check-untyped-defs xray_*.py
+mypy --cache-dir=/dev/null --check-untyped-defs xray_*.py
 bandit -r 170HX-XRAY.py xray_*.py diagnostics tools
 semgrep scan --no-git-ignore --timeout=120 \
   --config p/python --config p/c --metrics=off \
@@ -254,7 +254,7 @@ Before merge/release:
    mode-`160000` gitlink bind that same reviewed ArchBench content;
 8. run the no-write public release checker after all tests and require
    `git status --ignored` to remain empty; Ruff must use `--no-cache`, Mypy
-   must use `--no-incremental` (or an external cache directory), and all
+   must use `--cache-dir=/dev/null` (or an external cache directory), and all
    kernel/CUDA build products must be cleaned before this gate;
 9. tag/commit the exact tested tree; and
 10. publish only after the commit, report and hashes agree.

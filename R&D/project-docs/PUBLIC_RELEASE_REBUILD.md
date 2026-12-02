@@ -91,7 +91,7 @@ Use this ordering so the evidence is about the bytes actually published:
 4. Regenerate and verify `R&D/SHA256SUMS`.
 5. Remove caches, generated reports, build products and temporary evidence.
    Prefer non-polluting validation in the first place: use Ruff `--no-cache`,
-   Mypy `--no-incremental` or an external cache directory, and ArchBench's
+   Mypy `--cache-dir=/dev/null` or an external cache directory, and ArchBench's
    cache-free `bench` launcher. Require `git status --ignored` to be empty
    before and after the no-write release check.
 6. Regenerate root `SHA256SUMS` from indexed regular files, excluding only
