@@ -18,9 +18,11 @@ UAPI_TEST := .170hx_xray_uapi_abi_test
 OTP_UAPI_TEST := .170hx_xray_otp_uapi_abi_test
 OTP_CAPSULE_ABI_TEST := .170hx_xray_otp_capsule_abi_probe
 OTP_MODEL_TEST := .170hx_xray_otp_model_host_test
+OTP_LIVE_IOCTL_TEST := .170hx_xray_otp_live_ioctl_test
 
 .PHONY: all abi-test otp-abi-test otp-contract otp-kunit \
-	otp-kunit-objects otp-kunit-module otp-model-test clean
+	otp-kunit-objects otp-kunit-module otp-model-test \
+	otp-live-ioctl-probe otp-live-ioctl-test clean
 
 all:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) modules
@@ -47,6 +49,24 @@ otp-model-test:
 	./$(OTP_MODEL_TEST)
 	$(RM) $(OTP_MODEL_TEST)
 
+# Builds the userspace side of the live, hardware-inert misc-device probe.
+otp-live-ioctl-probe:
+	$(HOSTCC) $(HOSTCFLAGS) -std=c11 -Wall -Wextra -Werror -I$(CURDIR) \
+		170hx_xray_otp_live_ioctl_test.c -o $(OTP_LIVE_IOCTL_TEST)
+
+# Running this requires a separately loaded otp-contract module plus an
+# already compiled valid capsule and opaque signature bundle.  It cannot
+# access PCI or advance beyond CAPSULE_LOADED.
+otp-live-ioctl-test: otp-live-ioctl-probe
+	test -n "$(OTP_LIVE_DEVICE)" -a -n "$(OTP_LIVE_CAPSULE)" \
+		-a -n "$(OTP_LIVE_CAPSULE_SHA256)" \
+		-a -n "$(OTP_LIVE_SIGNATURES)" \
+		-a -n "$(OTP_LIVE_SIGNATURES_SHA256)"
+	./$(OTP_LIVE_IOCTL_TEST) "$(OTP_LIVE_DEVICE)" "$(OTP_LIVE_CAPSULE)" \
+		"$(OTP_LIVE_CAPSULE_SHA256)" "$(OTP_LIVE_SIGNATURES)" \
+		"$(OTP_LIVE_SIGNATURES_SHA256)"
+	$(RM) $(OTP_LIVE_IOCTL_TEST)
+
 # Optional, hardware-inert builds.  These targets contain no PCI ID table,
 # BAR mapping, MMIO address or programming callback.  The contract module
 # can admit and retain a structurally valid capsule plus opaque signature
@@ -69,4 +89,4 @@ otp-kunit-module:
 clean:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) clean
 	$(RM) $(UAPI_TEST) $(OTP_UAPI_TEST) $(OTP_CAPSULE_ABI_TEST) \
-		$(OTP_MODEL_TEST)
+		$(OTP_MODEL_TEST) $(OTP_LIVE_IOCTL_TEST)

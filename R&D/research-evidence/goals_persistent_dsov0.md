@@ -294,3 +294,33 @@ persistence. No held owner-card `2080` specimen was acquired during the final
 release pass, so the reset-domain experiment matrix and stop rules above remain
 the required next physical evidence.
 
+## 2026-12-02 software-only qualification update
+
+The public tree now implements a hardware-inert DSOV qualification ladder in
+`xray_glitch_bench.py`, exposed by `dsov-simulate` and `dsov-evaluate`. The
+typed artifact binds the exact campaign, target BDF, baseline MAIN IDV2,
+transcript, 2–16 hold samples, double-pass MAIN/RIR/register digests, and an
+offline SW-IFF baseline/candidate/restore triple. Every hold sample must bind a
+distinct capture artifact, and the two double-pass capture hashes must be
+distinct members of that held-sample set; repeated or detached captures are
+rejected.
+
+The result separates simulated phenotype, retained-artifact glitch claim,
+DSOV-held claim, double-pass read qualification, offline SW-IFF sandbox
+eligibility, SW-IFF execution eligibility, and burn eligibility. The last two
+remain unconditionally false. Retained artifacts remain unauthenticated claims;
+the result explicitly says physical evidence is not authenticated.
+
+Eight deterministic negative fixtures cover link loss, controller uncertainty,
+DSOV reassertion, CRC drift, device-ID drift, held-state drift, readback split,
+and restore mismatch. They validate fail-closed ordering with zero pulses and
+zero writes. This closes an offline format/test gap only. It does not advance
+P1, obtain a held `2080`, qualify a waveform, or establish persistence across
+any reset/power class.
+
+The controlling public contracts are
+[`docs/DSOV_QUALIFICATION.md`](../../docs/DSOV_QUALIFICATION.md) and
+[`docs/GLITCH_BENCH.md`](../../docs/GLITCH_BENCH.md). The next physical step
+remains the predeclared P1 acquisition and preservation sequence above, after
+the bench and independent reviewers are ready.
+

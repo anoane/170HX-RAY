@@ -281,6 +281,14 @@ avoiding an `E+1` interval overflow. The sandbox does not share the permanent
 IFF allocator, does not claim reset safety, and never turns volatile success
 into persistence evidence.
 
+The separate `xray_sw_iff_sandbox.py` wrapper binds this state machine to
+complete physical MAIN/RIR save and restore images, exact card/capture/tool
+digests, a domain-separated event hash chain, deterministic lifecycle faults
+and byte-for-byte transcript replay. Any applied-state mismatch stops before a
+restore claim; any interval or complete-image restore mismatch becomes
+`restore-uncertain`. It remains entirely offline. See
+[Offline SW-IFF sandbox](SW_IFF_SANDBOX.md).
+
 ## 5. RIR
 
 Grammar: `xray-rir-review-only-v1`

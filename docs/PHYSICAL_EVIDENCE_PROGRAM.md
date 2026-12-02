@@ -63,7 +63,10 @@ unknown. Preserve each failing raw specimen; do not average it away.
 Qualify FF append, conventional/FPF columns, IFF and SW-IFF independently.
 RIR remains non-executable until its polarity, precedence, exhaustion and cold
 recovery are isolated. Each plane needs blank/no-op/partial/complete controls
-and repeated cold boots.
+and repeated cold boots. The intake schema's permanent
+`plane-cold-recovery` class covers `FF`, `FPF`, or `IFF`; volatile SW-IFF
+save/apply/readback/restore evidence uses the separate SW-IFF sandbox contract
+and must not be relabeled as permanent cold persistence.
 
 ### Feature A/B isolation
 
@@ -100,3 +103,102 @@ feature becomes physically validated only when its isolated functional tests,
 cold persistence and independent reproduction pass. Until those artifacts
 exist, XRAY must report the missing stage and continue to refuse irreversible
 execution.
+
+## Offline intake gate
+
+`xray_physical_evidence.py` and
+`tools/170hx_physical_evidence.py` turn this protocol into a strict,
+content-addressed intake format. The implementation is deliberately narrower
+than a laboratory controller: it has no GPU, PCI, MMIO, ioctl, power, glitch,
+SW-IFF or fuse transport. It reads regular files below one evidence directory
+and emits a report.
+
+The manifest types are:
+
+| Campaign type | What its required roles cover |
+|---|---|
+| `held-2080` | Two complete held-state MAIN/RIR/register passes, ordinary/partial/link-loss controls, waveform and controller log |
+| `converted-20b5` | Same-die pre, immediate-post and post-cold state, exact identity/VBIOS, durable journal, cold-power attestation and full-range HBM result |
+| `electrical-programming` | Raw voltage/current/reset/rail waveforms, calibration, probe placement, timing envelope and independent source-low evidence |
+| `power-loss` | Complete boundary catalog, fault index, raw events, journals, poison persistence and cold recovery |
+| `plane-cold-recovery` | Separately selected `FF`, `FPF` or `IFF` plane with blank/no-op/partial/complete controls and repeated cold boots |
+| `feature-ab` | Isolated coordinate difference, explicit workloads, A/B results and post-cold result |
+| `nvlink-routing` | Global/per-link map, board and bridge/power routing, training, bidirectional traffic and counters |
+| `independent-reproduction` | Published inputs, independently generated run/raw results, negative/partial results and independent review |
+
+Every package binds three distinct identities and teams: operator, witness and
+reviewer. It also binds the exact BDF, PCI identity, GPU UUID, serial, die and
+board identity digests, board revision, boot/tool/helper/kernel/driver/
+firmware/VBIOS/SPI/profile digests, and a UTC experiment interval. Every
+artifact has one canonical relative path, one role, exact SHA-256 and size,
+producer identity, media type and capture time inside that interval.
+These are declarations bound into the package, not authenticated civil or
+organizational identities. The verification report therefore keeps
+`actor_identities_authenticated=false` even when the three identifiers and
+teams are structurally distinct.
+
+Verification is fail-closed:
+
+- only ASCII, integer-only, duplicate-free canonical JSON is admitted;
+- all-zero placeholder digests are rejected;
+- absolute paths, `..`, symlinks and non-regular files are rejected;
+- missing, unmanifested, mutated or concurrently changing files fail closure;
+- declared sizes are checked before content is read, and blocking special
+  files cannot stall an expected artifact read;
+- every campaign type has a fixed minimum role set;
+- every campaign includes a reviewer-produced `independent-review` artifact in
+  addition to the campaign-specific raw roles;
+- execution mode must be `evidence-only`, validator hardware access must be
+  false, and execution authority must be false.
+
+An experiment with a negative or partial result is still worth retaining. Its
+package can have valid byte closure while the typed claim conditions remain
+`INCOMPLETE`. This prevents a failure from being discarded or relabeled as a
+success.
+
+### Commands
+
+Show the exact campaign catalog:
+
+```bash
+python3 tools/170hx_physical_evidence.py schema
+```
+
+Catalog output uses `170hx-xray-physical-evidence-catalog-v1` and names the
+separate manifest schema. It is not itself a manifest.
+
+Emit a non-executable role checklist for one campaign:
+
+```bash
+python3 tools/170hx_physical_evidence.py template \
+  --campaign-type held-2080 \
+  --output held-2080-template.json
+```
+
+Inspect declarations without reading evidence files:
+
+```bash
+python3 tools/170hx_physical_evidence.py inspect manifest.json \
+  --output inspection.json
+```
+
+Verify canonical manifest bytes, full directory closure and every artifact:
+
+```bash
+python3 tools/170hx_physical_evidence.py verify manifest.json \
+  --evidence-root evidence-files \
+  --output verification.json
+```
+
+The `verify` command returns success only for `REVIEW_READY`. This means the
+retained bytes close and every typed condition is *declared* satisfied. It does
+not mean the declarations are true. Its highest automatic evidence stage is
+`observed`; `plannable`, `execution_eligible`, `physically_validated` and
+`execution_authorized` remain false. Promotion needs human review of the raw
+measurements and a genuinely independent reproduction, outside this parser.
+
+Manifest file inputs are bounded regular files opened without following the
+leaf symlink and are checked for mutation during the read; standard input is
+bounded to the same limit. Named outputs are mode `0600`, published atomically,
+and never replace an existing path. Use a new output name for every retained
+inspection or verification.

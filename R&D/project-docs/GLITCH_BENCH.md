@@ -101,6 +101,67 @@ qualification, two-person native-plan approvals, exact-current kernel device
 ownership, durable poison state, typed OTP policy, or the physical programming
 source.
 
+## DSOV qualification ladder
+
+The complete contract and evidence boundaries are in
+[`DSOV_QUALIFICATION.md`](DSOV_QUALIFICATION.md).
+
+The DSOV section models the handoff between a future successful glitch and a
+future SW-IFF experiment without pretending that an offline simulation touched
+a card. The `170hx-xray-dsov-qualification-v1` artifact binds:
+
+- the exact campaign digest, target BDF, and baseline MAIN IDV2;
+- a simulation or retained-observation source and transcript digest;
+- two to sixteen strictly ordered, timestamped hold samples;
+- link, controller certainty/idle state, DSOV, CRC, device ID, state digest,
+  and capture digest for every sample;
+- two complete MAIN, RIR, and register readback-pass digests, bound to two
+  distinct hold-sample capture digests; and
+- an offline-only SW-IFF baseline/candidate/restore triple.
+
+The evaluator reports separate stages instead of one overloaded success bit:
+
+```text
+simulated Goldilocks phenotype
+claimed glitch observed (retained artifact only)
+simulated DSOV hold
+claimed DSOV held (retained artifact only)
+double-pass read-qualified (retained artifact only)
+offline SW-IFF sandbox eligible
+SW-IFF hardware execution eligible = false
+burn eligible = false
+```
+
+For a held-state structure, every sample must retain a present link, certain
+and idle controller, DSOV=0, CRC `0x55`, device ID `0x2080`, and the same state
+digest. Read qualification additionally requires 512 MAIN rows, a declared
+complete double pass, and equal MAIN, RIR, and register pass pairs. The SW-IFF
+sandbox stage requires exact baseline restoration and a candidate distinct from
+the baseline. It qualifies only an offline save/apply/readback/restore model.
+
+`source.kind=retained-observation` does not authenticate the producer or prove
+the electrical event. It changes the vocabulary from `simulated_*` to the
+structural retained-evidence stages, while `physical_evidence_authenticated`
+and every execution verdict remain false. Independent waveform evidence,
+live ownership, a sealed transport, and an independently reproduced specimen
+remain outside this module.
+
+The deterministic simulator supports these injected negative cases:
+
+```text
+link-loss
+controller-uncertain
+dsov-reasserted
+crc-drift
+device-drift
+state-drift
+readback-split
+restore-mismatch
+```
+
+Each closes the earliest affected stage and still records zero pulses and zero
+writes. This makes failure policy testable before physical experimentation.
+
 ## Telemetry
 
 Every sample and emitted event contains:
@@ -114,7 +175,10 @@ Every sample and emitted event contains:
 - previous-event digest and current event digest.
 
 The verifier rejects missing/reordered events, campaign changes, parameter
-changes, and any hash-chain mutation.
+changes, timestamps before campaign creation, non-increasing timestamps, and
+any hash-chain mutation. CLI inputs are bounded regular files opened without
+following the final symlink; generated files are atomic mode-`0600`,
+no-overwrite outputs.
 
 ## Adapter frames and replay transcripts
 
@@ -179,6 +243,12 @@ python3 tools/170hx_glitch_campaign.py simulate campaign.json \
   --samples observations.jsonl \
   --telemetry telemetry.jsonl \
   --output result.json
+
+python3 tools/170hx_glitch_campaign.py dsov-simulate campaign.json \
+  --fault none --output dsov-simulation.json
+jq '.artifact' dsov-simulation.json > dsov-artifact.json
+python3 tools/170hx_glitch_campaign.py dsov-evaluate \
+  campaign.json dsov-artifact.json --output dsov-evaluation.json
 
 python3 tools/170hx_glitch_campaign.py adapter-schema \
   --output adapter-schema.json

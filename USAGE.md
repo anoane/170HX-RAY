@@ -65,6 +65,11 @@ python3 "$XRAY" schema --output "$XRAY_OUT/schema.json"
 python3 "$XRAY" self-test --output "$XRAY_OUT/self-test.json"
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 
+# Fresh public-clone release admission. The first command restores only the
+# exact locked ArchBench gitlink; the second is no-network and no-write.
+python3 tools/170hx_public_release.py restore-and-check
+python3 tools/170hx_public_release.py check
+
 make -C kernel abi-test
 make -C kernel -f Makefile.therm abi-test
 make -C kernel -f Makefile.otp-spec test
@@ -1194,6 +1199,15 @@ python3 tools/170hx_glitch_campaign.py simulate campaign.json \
   --telemetry "$XRAY_OUT/glitch-telemetry.jsonl" \
   --output "$XRAY_OUT/glitch-result.json"
 
+# Hardware-inert DSOV qualification fixtures and retained-artifact evaluation.
+python3 tools/170hx_glitch_campaign.py dsov-simulate campaign.json \
+  --fault none --output "$XRAY_OUT/dsov-simulation.json"
+jq '.artifact' "$XRAY_OUT/dsov-simulation.json" \
+  > "$XRAY_OUT/dsov-artifact.json"
+python3 tools/170hx_glitch_campaign.py dsov-evaluate \
+  campaign.json "$XRAY_OUT/dsov-artifact.json" \
+  --output "$XRAY_OUT/dsov-evaluation.json"
+
 python3 tools/170hx_glitch_campaign.py adapter-schema \
   --output "$XRAY_OUT/glitch-adapter-schema.json"
 python3 tools/170hx_glitch_campaign.py adapter-inspect \
@@ -1390,6 +1404,52 @@ Save, readback, and restore require three distinct observation IDs. Any
 mismatch poisons the transcript. See `docs/TYPED_STORAGE_PLANES.md` for exact
 digest scope, field policies and all deliberate refusals.
 
+For a canonical artifact that additionally binds complete MAIN/RIR save and
+restore images, exact card/capture/tool hashes, deterministic fault boundaries
+and full replay, use the dedicated offline wrapper:
+
+```sh
+python3 tools/170hx_sw_iff_sandbox.py compile \
+  --request swiff-request.json \
+  --output swiff-transcript.json
+
+python3 tools/170hx_sw_iff_sandbox.py compile \
+  --request swiff-request.json \
+  --fault-at during-restore \
+  --output swiff-during-restore.json
+
+python3 tools/170hx_sw_iff_sandbox.py replay \
+  --transcript swiff-transcript.json \
+  --output swiff-replay.json
+```
+
+These commands are software-only. `apply-model` compiles an expectation; it
+does not write a register, stage SW-IFF on a card, alter a driver, glitch, or
+burn a fuse. See `docs/SW_IFF_SANDBOX.md` for the exact canonical request
+shape, all fault dispositions, and physical non-claims.
+
+Validate the structure and byte closure of future physical evidence without
+accessing hardware:
+
+```sh
+python3 tools/170hx_physical_evidence.py schema \
+  --output "$XRAY_OUT/physical-evidence-schema.json"
+python3 tools/170hx_physical_evidence.py template \
+  --campaign-type held-2080 \
+  --output "$XRAY_OUT/held-2080-template.json"
+python3 tools/170hx_physical_evidence.py inspect manifest.json \
+  --output "$XRAY_OUT/physical-evidence-inspection.json"
+python3 tools/170hx_physical_evidence.py verify manifest.json \
+  --evidence-root evidence-files \
+  --output "$XRAY_OUT/physical-evidence-verification.json"
+```
+
+`REVIEW_READY` means only that canonical declarations and exact retained bytes
+close. The verifier never authenticates the actors, establishes laboratory
+truth, promotes a plan, or grants execution/physical-validation authority. See
+`docs/PHYSICAL_EVIDENCE_PROGRAM.md` and the ordered
+`docs/PRE_GLITCH_RESEARCH_SEQUENCE.md`.
+
 ## Offline operational console and headless API
 
 Initialize a private, hardware-inert state root and inspect its exact
@@ -1400,6 +1460,17 @@ python3 tools/170hx_xray_console.py init \
   --state-root "$XRAY_OUT/offline-console"
 python3 tools/170hx_xray_console.py capabilities
 python3 tools/170hx_xray_console.py status \
+  --state-root "$XRAY_OUT/offline-console"
+
+python3 tools/170hx_xray_console.py artifact-admit \
+  --state-root "$XRAY_OUT/offline-console" \
+  --admission-id plan-review-001 --kind candidate-plan \
+  --source "$XRAY_OUT/candidate-plan.json"
+python3 tools/170hx_xray_console.py artifact-admit \
+  --state-root "$XRAY_OUT/offline-console" \
+  --admission-id report-review-001 --kind full-report \
+  --source "$XRAY_OUT/170HX-XRAY_REPORT_OUTPUT"
+python3 tools/170hx_xray_console.py artifact-list \
   --state-root "$XRAY_OUT/offline-console"
 ```
 
@@ -1413,8 +1484,11 @@ python3 tools/170hx_xray_console.py serve \
 ```
 
 The API can record immutable-through-the-API history, inventory operator-
-supplied `.rom` backups, emit stop-first recovery guidance, and create a
-manifest-closed support ZIP. It cannot run the planner or full report, bind a
+supplied `.rom` backups, emit stop-first recovery guidance, expose a read-only
+admission index, and create a manifest-closed support ZIP. The local CLI can
+admit already-generated candidate plans and content-closed full reports; this
+does not validate their semantics, authorize them, or prove physical truth.
+It cannot run the planner or full report, bind a
 driver, control rails, flash firmware/VBIOS, pulse a glitch adapter, write
 MMIO, or execute OTP. All hardware workflows are `manual-only` or
 `not-supported`, never silently completed. Complete CLI/API examples and the

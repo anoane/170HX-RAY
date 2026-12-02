@@ -49,14 +49,27 @@ Both repositories are public. A recursive clone requires no GitHub credential;
 the parent repository still verifies the ArchBench URL, commit, tree, modes and
 tracked bytes against its checked-in lock.
 
+A release or independently reviewed build must start from a fresh public clone,
+not a copied private worktree. Restore and admit the exact source with:
+
+```sh
+python3 tools/170hx_public_release.py restore-and-check
+python3 tools/170hx_public_release.py check
+```
+
+The second command is a no-network, no-write gate over the parent Git identity,
+root/R&D manifests, public provenance boundary, and the locked ArchBench
+origin, commit, tree, mode, and 104-file content manifest. See
+[Public-tree rebuild](docs/PUBLIC_RELEASE_REBUILD.md).
+
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to
 answer *what this exact card contains* before anyone proposes an irreversible
-change. It is not a turnkey unlock recipe. Version 4.4.0 retains one deliberately
+change. It is not a turnkey unlock recipe. Version 4.5.0 retains one deliberately
 narrow experimental fuse backend: it can append only a reviewed, hash-sealed
 record to a verified blank GA100 FF row. It is not a generic fuse/MMIO writer.
 
-The current tool is version 4.4.0. Its Python entry point is
+The current tool is version 4.5.0. Its Python entry point is
 [`170HX-XRAY.py`](./170HX-XRAY.py), and its integrated Linux observation helper is
 version 4.2.0 with native LP64 ABI 6 in [`kernel/`](./kernel/). Helper 4.2.0
 adds sixteen raw pure-read runtime observations, expands only the fixed READ32
@@ -973,6 +986,12 @@ Goldilocks phenotype sets `successful_glitch=true` while
 loopback, replay, and retained-output parsing are documented in
 [Glitch bench](docs/GLITCH_BENCH.md).
 
+The separate DSOV ladder binds a candidate held state to repeated phenotype
+samples, distinct double-pass capture artifacts, complete MAIN/RIR/register
+claims, and an offline SW-IFF handoff. Simulation and retained-observation
+stages remain distinct; SW-IFF execution and burn eligibility are always false.
+See [DSOV qualification](docs/DSOV_QUALIFICATION.md).
+
 ### Typed storage-plane contracts
 
 `xray_storage_planes.py` keeps FF append, conventional/FPF columns, permanent
@@ -991,14 +1010,33 @@ factory command or consume an existing FF row. SW-IFF save/readback/restore
 bind exact observed words and three distinct observations. RIR remains
 representable review material with no allocator or execution surface.
 
-See [Typed storage planes](docs/TYPED_STORAGE_PLANES.md) for the API, evidence
-stages and deliberate limitations.
+`xray_sw_iff_sandbox.py` adds a deterministic offline artifact around that
+volatile transcript. It binds complete 512-word MAIN and eight-word RIR
+baseline/restore images, card/board/capture and toolchain hashes, hash-chained
+steps, exact replay, and fail-closed restore uncertainty at every modeled fault
+boundary. Its CLI has only `compile` and `replay`; neither command accesses a
+GPU or applies a volatile state.
+
+See [Typed storage planes](docs/TYPED_STORAGE_PLANES.md) for the base API and
+[Offline SW-IFF sandbox](docs/SW_IFF_SANDBOX.md) for the complete request,
+replay, fault and physical-limit contract.
 
 Claims that require real specimens, measured waveforms, power-cut injection,
 cold persistence or independent reproduction follow the explicit
 [physical evidence qualification program](docs/PHYSICAL_EVIDENCE_PROGRAM.md).
 Missing physical evidence remains a reported blocker; software does not turn
 it into a synthetic pass.
+
+`tools/170hx_physical_evidence.py` makes that boundary machine-checkable for
+held-`2080`, converted-`20b5`, electrical, power-loss, FF/FPF/IFF cold-recovery,
+feature A/B, NVLink-routing, and independent-reproduction packages. It checks
+canonical manifests, exact file closure, identities, roles, hashes, sizes, and
+typed declarations. Even a `REVIEW_READY` package stops at structural
+`observed`; it never becomes physical truth or execution authority
+automatically. The ordered continuation—public freeze, upstream reconciliation,
+DSOV-only glitch, read-only held-state capture, SW-IFF, isolated A/B promotion,
+and only then permanent programming if still needed—is in
+[Pre-glitch research sequence](docs/PRE_GLITCH_RESEARCH_SEQUENCE.md).
 
 Every unlock feature is also classified independently through
 `observed → representable → plannable → execution-eligible → physically
@@ -1040,14 +1078,17 @@ See [Post-epoch functional validation](docs/FUNCTIONAL_VALIDATION.md).
 
 ### Offline operational console and headless API
 
-`tools/170hx_xray_console.py` provides a private, loopback-only Phase-9
-foundation: a web console and JSON API, typed preflight/recovery guidance,
-no-overwrite campaign history, a read-only VBIOS-backup inventory, and closed
-support bundles. The state root is `0700`, the bearer token is `0600`, API
-writes require CSRF, and archive/path handling is fail-closed.
+`tools/170hx_xray_console.py` provides a private, loopback-only Phase-9 offline
+integration: a web console and JSON API, typed preflight/recovery guidance,
+no-overwrite campaign history, a read-only VBIOS-backup inventory, closed
+support bundles, and immutable structural/hash admission records for
+pre-generated candidate plans and full-report directories. The state root is
+`0700`, the bearer token is `0600`, API writes require CSRF, and archive/path
+handling is fail-closed.
 
-This service is deliberately hardware-inert. It has no shell runner, planner
-or report promotion endpoint, driver/rail control, adapter transport, VBIOS
+This service is deliberately hardware-inert. Admission never certifies plan
+semantics or physical truth and has no promotion endpoint. It has no shell
+runner, plan/report generator, driver/rail control, adapter transport, VBIOS
 flash path, MMIO writer, or OTP executor. Every result keeps
 `execution_authorized=false`; an offline workflow shown as complete does not
 mean the corresponding hardware action happened or is safe. See
@@ -2323,7 +2364,7 @@ derived artifact or evidence report and preserve the source hash.
 
 The immutable RAY 3.4.0/3.7.0 capture and predecessor-release hashes remain in
 the legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is the
-current XRAY 4.4.0 local identity ledger. Recoverable pre-migration archives
+current XRAY 4.5.0 public identity ledger. Recoverable pre-migration archives
 and their checksums are under
 [`release-backups/pre-xray-3.7.0-2026-11-23`](docs/PROVENANCE.md#workspace-only-evidence).
 The legacy manifest separately identifies
@@ -2429,6 +2470,12 @@ For operational decisions, read these together:
 - [Danylo raw before/after and controller-plane audit](./R&D/research-evidence/dstoro-dump-audit-2026-11-23.md)
 - [priority Discord timestamp audit](./R&D/research-evidence/discord-priority-audit-2026-11-23.md)
 - [persistent-DSOV goal](./R&D/research-evidence/goals_persistent_dsov0.md)
+- [DSOV/pre-SW-IFF qualification contract](./docs/DSOV_QUALIFICATION.md)
+- [offline SW-IFF save/apply/readback/restore sandbox](./docs/SW_IFF_SANDBOX.md)
+- [pre-glitch research sequence](./docs/PRE_GLITCH_RESEARCH_SEQUENCE.md)
+- [physical-evidence intake program](./docs/PHYSICAL_EVIDENCE_PROGRAM.md)
+- [public-tree rebuild and release gate](./docs/PUBLIC_RELEASE_REBUILD.md)
+- [GPU-free loaded-kernel ioctl validation](./docs/KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md)
 - [legacy 3.4.0 exact-current four-card Level-1/2 validation](./R&D/research-evidence/170hx-ray-3.4.0-validation-2026-11-23.md)
 - [legacy 3.4.0 exact-current four-card Level-3 validation](./R&D/research-evidence/170hx-ray-ai-ws-level3-3.4.0-2026-11-23/README.md)
 - [legacy final release/full-dump/planner/OTP-spec audit](./R&D/research-evidence/170hx-ray-final-release-audit-2026-11-23.md)

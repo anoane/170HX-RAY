@@ -107,13 +107,25 @@ static long xray_otp_get_caps(void __user *argument)
 	return copy_to_user(argument, &caps, sizeof(caps)) ? -EFAULT : 0;
 }
 
+static int xray_otp_copy_abi_header(void __user *argument, u32 expected_size);
+
 static long xray_otp_query(struct xray_otp_contract_session *session,
 			   void __user *argument)
 {
+	struct xray_otp_query request;
 	struct xray_otp_query query = {
 		.abi_version = XRAY_OTP_ABI_VERSION,
 		.struct_size = sizeof(query),
 	};
+	int ret;
+
+	ret = xray_otp_copy_abi_header(argument, sizeof(request));
+	if (ret)
+		return ret;
+	if (copy_from_user(&request, argument, sizeof(request)))
+		return -EFAULT;
+	if (request.reserved0)
+		return -EINVAL;
 
 	mutex_lock(&session->lock);
 	query.state = session->policy.state;
@@ -380,7 +392,7 @@ static long xray_otp_refuse_preflight(struct xray_otp_contract_session *session,
 		return ret;
 	if (copy_from_user(&preflight, argument, sizeof(preflight)))
 		return -EFAULT;
-	ret = -EOPNOTSUPP;
+	ret = preflight.reserved0 ? -EINVAL : -EOPNOTSUPP;
 	mutex_lock(&session->lock);
 	session->last_status = ret;
 	preflight.verdict_bits = session->policy.verdict_bits;
@@ -403,13 +415,36 @@ static long xray_otp_refuse_exec(struct xray_otp_contract_session *session,
 		return ret;
 	if (copy_from_user(&group, argument, sizeof(group)))
 		return -EFAULT;
-	ret = -EOPNOTSUPP;
+	ret = group.reserved0 ? -EINVAL : -EOPNOTSUPP;
 	mutex_lock(&session->lock);
 	session->last_status = ret;
 	group.status = ret;
 	group.state = session->policy.state;
 	mutex_unlock(&session->lock);
 	if (copy_to_user(argument, &group, sizeof(group)))
+		return -EFAULT;
+	return ret;
+}
+
+static long
+xray_otp_refuse_attestation(struct xray_otp_contract_session *session,
+			    void __user *argument)
+{
+	struct xray_otp_attestation attestation;
+	int ret;
+
+	ret = xray_otp_copy_abi_header(argument, sizeof(attestation));
+	if (ret)
+		return ret;
+	if (copy_from_user(&attestation, argument, sizeof(attestation)))
+		return -EFAULT;
+	ret = attestation.reserved0 ? -EINVAL : -EOPNOTSUPP;
+	mutex_lock(&session->lock);
+	session->last_status = ret;
+	attestation.status = ret;
+	attestation.state = session->policy.state;
+	mutex_unlock(&session->lock);
+	if (copy_to_user(argument, &attestation, sizeof(attestation)))
 		return -EFAULT;
 	return ret;
 }
@@ -436,7 +471,7 @@ static long xray_otp_contract_ioctl(struct file *file, unsigned int command,
 	case XRAY_OTP_IOC_QUERY:
 		return xray_otp_query(session, user);
 	case XRAY_OTP_IOC_EXPORT_ATTESTATION:
-		return -EOPNOTSUPP;
+		return xray_otp_refuse_attestation(session, user);
 	default:
 		return -ENOTTY;
 	}

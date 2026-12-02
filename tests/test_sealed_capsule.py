@@ -489,6 +489,32 @@ class SealedCapsuleTests(unittest.TestCase):
         finally:
             os.close(fd)
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux live-ioctl probe")
+    def test_hardware_inert_live_ioctl_probe_compiles_without_device_access(self):
+        compiler = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
+        if compiler is None:
+            self.skipTest("no C compiler")
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "otp-live-ioctl-probe"
+            command = [
+                compiler,
+                "-std=c11",
+                "-Wall",
+                "-Wextra",
+                "-Werror",
+                "-I",
+                str(ROOT / "kernel"),
+                str(ROOT / "kernel" / "170hx_xray_otp_live_ioctl_test.c"),
+                "-o",
+                str(output),
+            ]
+            subprocess.run(command, check=True, capture_output=True)  # nosec B603
+            result = subprocess.run(  # nosec B603
+                [str(output)], check=False, capture_output=True, text=True
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("DEVICE CAPSULE CAPSULE_SHA256", result.stderr)
+
 
 class JournalFaultModelTests(unittest.TestCase):
     def test_every_durable_power_loss_boundary_has_a_closed_disposition(self):

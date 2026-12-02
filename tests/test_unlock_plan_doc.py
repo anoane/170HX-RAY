@@ -168,10 +168,13 @@ class UnlockPlanDocumentationTests(unittest.TestCase):
         self.assertNotIn("OPT_NVLINK_DISABLE", contract["runtime_field_policy"])
 
     def test_sanitized_and_full_operational_contracts_are_equal(self):
-        sibling_name = (
-            "170HX-XRAY-SANITIZED"
-            if ROOT.name == "170HX-XRAY" else "170HX-XRAY"
-        )
+        sibling_names = {
+            "170HX-XRAY": "170HX-XRAY-SANITIZED",
+            "170HX-XRAY-SANITIZED": "170HX-XRAY",
+        }
+        sibling_name = sibling_names.get(ROOT.name)
+        if sibling_name is None:
+            self.skipTest("this checkout is not a paired local edition")
         sibling_test = ROOT.parent / sibling_name / "tests" / Path(__file__).name
         if not sibling_test.is_file():
             self.skipTest("sibling edition is not present")

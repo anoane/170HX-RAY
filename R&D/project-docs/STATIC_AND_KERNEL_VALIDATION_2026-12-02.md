@@ -3,7 +3,7 @@
 
 # Static and kernel validation — 2026-12-02
 
-This is the controlling static/kernel record for the post-roadmap 4.4.0
+This is the controlling static/kernel record for the pre-glitch 4.5.0
 source candidate. It supersedes the tool-result claims in the 2026-11-28
 ledger where files or test counts changed. A compiler, linter, parser or
 hardware-inert state-machine pass is not electrical qualification and does not
@@ -31,7 +31,7 @@ authorize a voltage glitch, MMIO mutation, VBIOS flash or OTP pulse.
   Python corpus.
 - Pylint `--errors-only` passes the operational and test corpus.
 - Bandit reports no high-severity finding.
-- Mypy `--check-untyped-defs` passes all 17 first-party `xray_*.py` modules.
+- Mypy `--check-untyped-defs` passes all 20 first-party `xray_*.py` modules.
   The hardening removed 30 type-boundary errors with annotations, casts and
   explicit Optional narrowing, without ignores or behavioral changes.
 - `pip-audit -r requirements-crypto.txt` reports no known vulnerability for
@@ -74,9 +74,15 @@ validates the capsule section/policy/hash/time structure, and binds the capsule,
 opaque signature digest, policy digest, nonce and validation time once. Success
 stops at `CAPSULE_LOADED` with every verdict bit clear. It does not parse or
 verify the signature grammar. Preflight, recovery, attestation and execution
-remain `EOPNOTSUPP`. The ABI/layout, host-model, KUnit-object and Kbuild tests do
-not constitute a module-loaded ioctl/memfd test; that hardware-inert live-ioctl
-gate remains open and is recorded in `KERNEL_SEALED_EXECUTOR.md`.
+remain `EOPNOTSUPP`. The ABI/layout, host-model, KUnit-object and Kbuild tests
+were supplemented by an isolated QEMU boot with no GPU or PCI passthrough. In
+that guest, the module was loaded and a real process exercised `GET_CAPS`,
+`QUERY`, sealed-memfd `LOAD_CAPSULE`, wrong-digest refusal, rebind refusal and
+every unavailable progress ioctl. The session stopped at `CAPSULE_LOADED`;
+every authority bit remained clear; preflight, execution, recovery and
+attestation returned `EOPNOTSUPP`. This closes only the hardware-inert
+live-ioctl integration gate. See
+`KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md`.
 
 ## Explicitly non-green or qualified tools
 
@@ -85,21 +91,22 @@ gate remains open and is recorded in `KERNEL_SEALED_EXECUTOR.md`.
   documented first-party module command, not a suppressed strict result.
 - Repository-wide Black formatting is not claimed. It would be a broad,
   unrelated rewrite and must be handled as a separate review if adopted.
-- Semgrep OSS ran 153 community Python/C rules over 57 first-party targets
-  with Git-ignore disabled and a 120-second rule timeout. It reported 12
+- Semgrep OSS ran 153 community Python/C rules over 64 first-party targets
+  with Git-ignore disabled. It reported 12
   findings from a generic rule that incorrectly
   labels owner-only mode `0700` as more permissive than `0644`; the sites are
   intentionally private state/output directories. It also emitted three
   partial-parsing warnings on Linux-kernel annotations and
   `module_param`/macro syntax in the controller, thermal and sealed-contract
-  modules; all three pass GCC and Clang Kbuild. These are recorded as triaged
-  false positives/parser limitations, not presented as a zero-finding pass.
+  modules, plus two rule timeouts in the large frontend. The kernel sources
+  pass GCC and Clang Kbuild. These are recorded as triaged false positives and
+  parser/timeout limitations, not presented as a zero-finding pass.
 - Linux checkpatch remains advisory and was not promoted to a clean gate by
   this pass.
 
 ## Physical boundary
 
-No validation recorded here loaded a GPU module, opened a GPU BAR, ran a
+No validation recorded here loaded an XRAY module on a GPU host, opened a GPU BAR, ran a
 glitch adapter, toggled a rail, changed a power limit, flashed a VBIOS or
 issued an OTP command. The following remain external: real held-`2080` and
 converted-`20b5` specimens, measured waveforms, power-loss injection, physical

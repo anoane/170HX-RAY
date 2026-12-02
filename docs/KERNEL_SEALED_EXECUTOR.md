@@ -9,7 +9,9 @@
 > absent. `LOAD_CAPSULE` can now copy and structurally admit immutable bytes as
 > far as `CAPSULE_LOADED`. Preflight, execution, recovery and attestation still
 > return `-EOPNOTSUPP`; malformed, unreadable or ABI-invalid load arguments
-> fail with a typed error.
+> fail with a typed error. Every input/output ioctl validates its ABI header;
+> `QUERY`, preflight, execution and attestation also reject nonzero reserved
+> data before a valid request reaches the unsupported-operation boundary.
 
 The contract exists so the irreversible path can be reviewed and fault-tested before anyone connects it to hardware. It is intentionally separate from the observational `170hx_xray` helper.
 
@@ -261,16 +263,24 @@ decoded-BAR/mapping generation, resource claim, lifecycle, runtime-PM, D0 and
 memory-decode invariant both before the command and after the ambiguous
 boundary. It also covers lock order, every modeled
 lifecycle event, pre-setup refusal, post-setup poison and no retry after an
-ambiguous boundary. No module was loaded and no PCI or GPU access occurred.
-Consequently `otp-abi-test` establishes userspace layout, constants and binary
-parser agreement only. It does not exercise a real misc-device `GET_CAPS` or
-sealed-memfd ioctl against a loaded module. A module-loaded, hardware-inert
-ioctl test remains required on a compatible dedicated kernel; until then no
-real-ioctl validation claim is made. An undefined-symbol and string audit of
-the optional module contains no PCI registration, resource claim, BAR mapping,
-MMIO write or `CMD_PROGRAM` primitive; its external surface is limited to the
-misc device, sealed-file copy, mutex/random/allocation/time and SHA-256 crypto
-helpers.
+ambiguous boundary. Those host/KUnit tests did not load a module or access PCI
+or a GPU and, by themselves, establish only userspace layout, constants,
+binary-parser and state-model agreement.
+
+The separate hardware-inert live gate has now also passed in an isolated
+AArch64 QEMU guest running Debian kernel `6.12.118+deb13-arm64`, with no GPU or
+PCI passthrough. The module was loaded, and the userspace probe exercised real
+`GET_CAPS`, `QUERY` and sealed-memfd `LOAD_CAPSULE` ioctls. A bad digest was
+rejected without a state change; the valid load stopped at `CAPSULE_LOADED`;
+rebinding was rejected; and preflight, execution, recovery load and
+attestation all returned `EOPNOTSUPP`. See
+`KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md` for the exact assertions and
+boundary. This closes the loaded-misc-device integration gate only; it is not
+GPU, PCI, execution or electrical evidence. An undefined-symbol and string
+audit of the optional module contains no PCI registration, resource claim, BAR
+mapping, MMIO write or `CMD_PROGRAM` primitive; its external surface is limited
+to the misc device, sealed-file copy, mutex/random/allocation/time and SHA-256
+crypto helpers.
 
 ## Licensing boundary
 

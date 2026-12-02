@@ -35,7 +35,7 @@ h1{color:#76d7ff}.warn{border:2px solid #ffbf69;background:#2b1d08;padding:1rem}
 <h1>170HX-XRAY offline operational console</h1>
 <div class="warn"><strong>Hardware-inert:</strong> this console cannot bind drivers, power-cycle a card, flash Pico/VBIOS, write MMIO, or program OTP. A completed UI workflow is never execution authorization.</div>
 <div class="card"><h2>Session</h2><label>API token <input id="token" type="password" size="55"></label><button onclick="connect()">Connect</button><span id="state"></span></div>
-<div class="card"><h2>Status</h2><button onclick="get('/api/v1/status')">Refresh</button><button onclick="get('/api/v1/capabilities')">Capabilities</button><button onclick="get('/api/v1/history')">History</button><button onclick="get('/api/v1/vbios/backups')">VBIOS backups</button><button onclick="get('/api/v1/support-bundles')">Support bundles</button></div>
+<div class="card"><h2>Status</h2><button onclick="get('/api/v1/status')">Refresh</button><button onclick="get('/api/v1/capabilities')">Capabilities</button><button onclick="get('/api/v1/history')">History</button><button onclick="get('/api/v1/artifact-admissions')">Artifact admissions</button><button onclick="get('/api/v1/vbios/backups')">VBIOS backups</button><button onclick="get('/api/v1/support-bundles')">Support bundles</button></div>
 <div class="card"><h2>Guided workflow</h2><select id="kind"><option>driver-management</option><option>cold-power-cycle</option><option>pico-firmware-flash</option><option>vbios-backup</option><option>vbios-restore</option><option>vbios-flash</option><option>irreversible-otp</option></select><input id="campaign" value="review-001"><button onclick="workflow()">Review</button></div>
 <div class="card"><h2>Recovery guidance</h2><select id="scenario"><option>controller-uncertain</option><option>link-loss</option><option>failed-vbios</option><option>ambiguous-pulse</option><option>post-cold-mismatch</option></select><button onclick="recovery()">Review stop-first guidance</button></div>
 <div class="card"><h2>Campaign history</h2><input id="summary" value="Offline review recorded" size="45"><button onclick="historyAdd()">Append immutable observation</button></div>
@@ -192,7 +192,7 @@ def handler_factory(store, token):
                 return None
             if parsed.hostname not in ("127.0.0.1", "localhost"):
                 return None
-            if port != self.server.server_address[1]:
+            if port != getattr(self.server, "server_port", None):
                 return None
             return parsed.hostname, port
 
@@ -230,6 +230,13 @@ def handler_factory(store, token):
                     value = {
                         "schema": "170hx-xray-history-index-v1",
                         "events": store.history(),
+                        "execution_authorized": False,
+                        "hardware_access_performed": False,
+                    }
+                elif path == "/api/v1/artifact-admissions":
+                    value = {
+                        "schema": "170hx-xray-artifact-admission-index-v1",
+                        "admissions": store.artifact_admissions(),
                         "execution_authorized": False,
                         "hardware_access_performed": False,
                     }
@@ -345,6 +352,7 @@ def parser():
     for name in (
         "status",
         "history-list",
+        "artifact-list",
         "vbios-list",
         "support-list",
     ):
@@ -353,6 +361,13 @@ def parser():
     add = commands.add_parser("history-add")
     add.add_argument("--state-root", required=True)
     add.add_argument("--event", required=True)
+    admit = commands.add_parser(
+        "artifact-admit", help="admit one pre-generated offline artifact"
+    )
+    admit.add_argument("--state-root", required=True)
+    admit.add_argument("--admission-id", required=True)
+    admit.add_argument("--kind", choices=UX.ADMISSION_KINDS, required=True)
+    admit.add_argument("--source", required=True)
     workflow = commands.add_parser("workflow")
     workflow.add_argument("--kind", choices=UX.WORKFLOW_KINDS, required=True)
     workflow.add_argument("--context", required=True)
@@ -406,6 +421,13 @@ def main(argv=None):
                     "execution_authorized": False,
                     "hardware_access_performed": False,
                 }
+            elif args.command == "artifact-list":
+                value = {
+                    "schema": "170hx-xray-artifact-admission-index-v1",
+                    "admissions": store.artifact_admissions(),
+                    "execution_authorized": False,
+                    "hardware_access_performed": False,
+                }
             elif args.command == "vbios-list":
                 value = {
                     "schema": "170hx-xray-vbios-backup-index-v1",
@@ -423,6 +445,10 @@ def main(argv=None):
                 }
             elif args.command == "history-add":
                 value = store.add_history(read_json(args.event))
+            elif args.command == "artifact-admit":
+                value = store.admit_artifact(
+                    args.admission_id, args.kind, args.source
+                )
             elif args.command == "support-create":
                 value = store.create_support_bundle(args.bundle_id)
             elif args.command == "support-inspect":

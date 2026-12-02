@@ -23,6 +23,7 @@
 - [ ] Normal full suite and self-test
 - [ ] Sanitized full suite, parity and binary-safe boundary scan
 - [ ] CPython 3.9 and 3.15; 3.14 when available
+- [ ] Fresh public clone restored and passed `170hx_public_release.py check`
 - [ ] Strict JSON/format/mutation/property tests
 - [ ] Kernel builds, ABI tests and OTP-spec tests
 - [ ] Lint/type/security tools run or individually waived

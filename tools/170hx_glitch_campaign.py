@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Compile/replay sealed XRAY glitch artifacts without hardware access."""
+"""Compile/replay XRAY glitch and DSOV qualification artifacts offline."""
 
 import argparse
 import importlib.util
 import json
+import os
+import stat
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,14 +28,86 @@ def load_module(name, filename):
 
 BENCH = load_module("xray_glitch_bench", "xray_glitch_bench.py")
 ADAPTERS = load_module("xray_glitch_adapters", "xray_glitch_adapters.py")
+MAX_INPUT_BYTES = 64 * 1024 * 1024
+
+
+def read_input(path):
+    descriptor = os.open(
+        os.fspath(path),
+        os.O_RDONLY
+        | getattr(os, "O_CLOEXEC", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0),
+    )
+    try:
+        before = os.fstat(descriptor)
+        if not stat.S_ISREG(before.st_mode) or before.st_size > MAX_INPUT_BYTES:
+            raise BENCH.GlitchBenchError("input must be a bounded regular file")
+        chunks = []
+        total = 0
+        while True:
+            chunk = os.read(
+                descriptor, min(1024 * 1024, MAX_INPUT_BYTES - total + 1)
+            )
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+            if total > MAX_INPUT_BYTES:
+                raise BENCH.GlitchBenchError("input grew past the size limit")
+        after = os.fstat(descriptor)
+        before_identity = (
+            before.st_dev, before.st_ino, before.st_mode, before.st_size,
+            before.st_mtime_ns, before.st_ctime_ns,
+        )
+        after_identity = (
+            after.st_dev, after.st_ino, after.st_mode, after.st_size,
+            after.st_mtime_ns, after.st_ctime_ns,
+        )
+        if before_identity != after_identity:
+            raise BENCH.GlitchBenchError("input changed while read")
+        return b"".join(chunks)
+    finally:
+        os.close(descriptor)
+
+
+def write_output(path, data):
+    if path == "-":
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+        return
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(
+        prefix=destination.name + ".", suffix=".tmp", dir=str(destination.parent)
+    )
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temporary, 0o600)
+        os.link(temporary, destination, follow_symlinks=False)
+        os.unlink(temporary)
+        directory_fd = os.open(
+            destination.parent,
+            os.O_RDONLY | getattr(os, "O_DIRECTORY", 0),
+        )
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
 
 
 def emit_json(value, path):
     text = json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n"
-    if path == "-":
-        sys.stdout.write(text)
-    else:
-        Path(path).write_text(text, encoding="utf-8")
+    write_output(path, text.encode("utf-8"))
 
 
 def campaign_summary(campaign):
@@ -65,7 +140,7 @@ def command_schema(args):
 
 
 def command_inspect(args):
-    campaign = BENCH.parse_campaign(Path(args.campaign).read_bytes())
+    campaign = BENCH.parse_campaign(read_input(args.campaign))
     result = campaign_summary(campaign)
     result["compiled_point_count"] = len(BENCH.compile_points(campaign))
     emit_json(result, args.output)
@@ -73,7 +148,7 @@ def command_inspect(args):
 
 
 def command_plan(args):
-    campaign = BENCH.parse_campaign(Path(args.campaign).read_bytes())
+    campaign = BENCH.parse_campaign(read_input(args.campaign))
     points = BENCH.compile_points(campaign)
     result = campaign_summary(campaign)
     result.update(
@@ -91,8 +166,8 @@ def command_plan(args):
 
 
 def command_simulate(args):
-    campaign = BENCH.parse_campaign(Path(args.campaign).read_bytes())
-    samples = BENCH.parse_jsonl_samples(Path(args.samples).read_bytes())
+    campaign = BENCH.parse_campaign(read_input(args.campaign))
+    samples = BENCH.parse_jsonl_samples(read_input(args.samples))
     result = BENCH.simulate_campaign(campaign, samples)
     emit_json(result, args.output)
     if args.telemetry is not None:
@@ -101,13 +176,26 @@ def command_simulate(args):
             + "\n"
             for event in result["telemetry"]
         )
-        Path(args.telemetry).write_text(lines, encoding="utf-8")
+        write_output(args.telemetry, lines.encode("utf-8"))
+    return 0
+
+
+def command_dsov_simulate(args):
+    campaign = BENCH.parse_campaign(read_input(args.campaign))
+    emit_json(BENCH.build_dsov_simulation(campaign, args.fault), args.output)
+    return 0
+
+
+def command_dsov_evaluate(args):
+    campaign = BENCH.parse_campaign(read_input(args.campaign))
+    artifact = read_input(args.qualification)
+    emit_json(BENCH.evaluate_dsov_qualification(artifact, campaign), args.output)
     return 0
 
 
 def load_adapter_pair(campaign_path, profile_path):
-    campaign = BENCH.parse_campaign(Path(campaign_path).read_bytes())
-    profile = ADAPTERS.parse_profile(Path(profile_path).read_bytes(), campaign)
+    campaign = BENCH.parse_campaign(read_input(campaign_path))
+    profile = ADAPTERS.parse_profile(read_input(profile_path), campaign)
     return campaign, profile
 
 
@@ -130,7 +218,7 @@ def command_adapter_compile(args):
 
 def command_adapter_replay(args):
     campaign, profile = load_adapter_pair(args.campaign, args.profile)
-    transcript = Path(args.transcript).read_bytes()
+    transcript = read_input(args.transcript)
     emit_json(
         ADAPTERS.verify_transcript(transcript, campaign, profile),
         args.output,
@@ -149,7 +237,7 @@ def command_adapter_loopback(args):
 
 
 def command_parse_native(args):
-    raw = Path(args.input).read_bytes()
+    raw = read_input(args.input)
     parsers = {
         "portz3r0": ADAPTERS.parse_portz3r0_observation,
         "rp2040-wire3": ADAPTERS.parse_rp2040_wire3_reply,
@@ -163,7 +251,8 @@ def build_parser():
     parser = argparse.ArgumentParser(
         description=(
             "Hardware-inert XRAY glitch compiler/replay verifier. This program "
-            "has no execute, pulse, firmware, or hardware transport command."
+            "also evaluates DSOV/pre-SW-IFF evidence and has no execute, pulse, "
+            "firmware, or hardware transport command."
         )
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -184,6 +273,24 @@ def build_parser():
     simulate.add_argument("--telemetry", default=None)
     simulate.add_argument("--output", default="-")
     simulate.set_defaults(handler=command_simulate)
+    dsov_simulate = subparsers.add_parser(
+        "dsov-simulate",
+        help="build deterministic offline DSOV/SW-IFF qualification evidence",
+    )
+    dsov_simulate.add_argument("campaign")
+    dsov_simulate.add_argument(
+        "--fault", choices=BENCH.DSOV_SIMULATION_FAULTS, default="none"
+    )
+    dsov_simulate.add_argument("--output", default="-")
+    dsov_simulate.set_defaults(handler=command_dsov_simulate)
+    dsov_evaluate = subparsers.add_parser(
+        "dsov-evaluate",
+        help="validate a retained DSOV qualification artifact without hardware access",
+    )
+    dsov_evaluate.add_argument("campaign")
+    dsov_evaluate.add_argument("qualification")
+    dsov_evaluate.add_argument("--output", default="-")
+    dsov_evaluate.set_defaults(handler=command_dsov_evaluate)
     adapter_schema = subparsers.add_parser("adapter-schema")
     adapter_schema.add_argument("--output", default="-")
     adapter_schema.set_defaults(handler=command_adapter_schema)

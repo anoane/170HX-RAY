@@ -3,7 +3,7 @@
 
 # Offline operational UX and API
 
-> **Phase 9 foundation only — hardware-inert.** This service does not run shell
+> **Phase 9 offline integration — hardware-inert.** This service does not run shell
 > commands, open GPU or controller devices, bind drivers, change power state,
 > flash a Pico, read or write SPI/VBIOS, write MMIO, or program fuses. Every
 > response carries `execution_authorized: false`. A successful preflight means
@@ -13,9 +13,10 @@
 The operational UX is a Python-standard-library service over a private local
 artifact store. It supplies a loopback web console, a headless JSON API, an
 append-only-through-the-API campaign history, typed preflight and recovery
-guidance, an inventory of pre-existing VBIOS backup files, and closed support
-bundles. It is intentionally separated from XRAY's planner, report generator,
-kernel helper, and every hardware transport.
+guidance, an inventory of pre-existing VBIOS backup files, closed support
+bundles, and immutable offline admission records for already-generated
+candidate plans and full-report directories. It never generates or promotes a
+plan, runs a report, or connects either artifact to an executor.
 
 ## Capability boundary
 
@@ -30,7 +31,8 @@ kernel helper, and every hardware transport.
 | Cold power-cycle coordination | `manual-only` | Records the manual boundary; cannot control any rail |
 | Pico firmware flashing | `not-supported` | No USB, serial, UF2, or adapter transport |
 | VBIOS backup execution, restore, or flash | `not-supported` | No SPI access and no `nvflash` invocation |
-| Planner/report integration | `not-supported` | No plan promotion, report ingestion, or automatic campaign advancement |
+| Candidate-plan admission | `implemented-offline-admission` | Strict schema/safety/self-digest checks and an immutable hash summary; no semantic approval or promotion |
+| Full-report admission | `implemented-offline-admission` | Manifest closure, report-index/safety/status/skip checks and immutable hash inventory; no workload execution or physical-truth claim |
 | OTP or other irreversible execution | `not-supported` | No generic MMIO writer and no sealed executor connection |
 
 `implemented` always means “implemented within the narrow offline scope shown
@@ -52,7 +54,7 @@ token.
 offline-state/
 ├── api-token             # bearer secret; never bundled
 ├── store.json            # immutable authority=false marker
-├── artifacts/            # operator-selected offline evidence
+├── artifacts/            # operator evidence and immutable admission records
 ├── history/              # canonical, no-overwrite JSON events
 ├── support/              # validated, no-overwrite ZIP bundles
 └── vbios/                # pre-existing .rom files; read-only inventory
@@ -81,9 +83,26 @@ needed; the tool deliberately has no arbitrary `--output` write path.
 # Static capability declaration; no state root is required.
 $ python3 tools/170hx_xray_console.py capabilities
 
-# Store status. The response explicitly says foundation-only and reports that
-# planner/report integration is not supported.
+# Store status. The response explicitly says hardware-inert and reports that
+# planner/report integration is offline admission only.
 $ python3 tools/170hx_xray_console.py status \
+    --state-root /srv/xray/offline-state
+
+# Admit a pre-generated non-executable candidate plan. The source is read,
+# checked and hash-bound; it is not generated, promoted, or executed.
+$ python3 tools/170hx_xray_console.py artifact-admit \
+    --state-root /srv/xray/offline-state \
+    --admission-id plan-review-001 \
+    --kind candidate-plan \
+    --source ./candidate-plan.json
+
+# Admit one already-generated, content-closed full-report directory.
+$ python3 tools/170hx_xray_console.py artifact-admit \
+    --state-root /srv/xray/offline-state \
+    --admission-id report-review-001 \
+    --kind full-report \
+    --source ./170HX-XRAY_REPORT_OUTPUT
+$ python3 tools/170hx_xray_console.py artifact-list \
     --state-root /srv/xray/offline-state
 
 # Inventory ROMs already supplied by an operator. No ROM is captured.
@@ -163,9 +182,10 @@ deliberately.
 |---|---|---|
 | `GET` | `/api/v1/session` | CSRF token and `execution_authorized: false` |
 | `GET` | `/api/v1/capabilities` | Exact capability states and vocabulary |
-| `GET` | `/api/v1/status` | Counts plus explicit foundation-only integration status |
+| `GET` | `/api/v1/status` | Counts plus explicit offline-admission integration status |
 | `GET` | `/api/v1/history` | Hashed campaign event index |
 | `POST` | `/api/v1/history` | No-overwrite event append |
+| `GET` | `/api/v1/artifact-admissions` | Read-only plan/report admission index; admission is CLI-only |
 | `GET` | `/api/v1/vbios/backups` | Read-only ROM names, sizes, mtimes, and SHA-256 |
 | `POST` | `/api/v1/workflows/preflight` | Typed prerequisites and unavailable/manual gate |
 | `POST` | `/api/v1/recovery` | Stop-first manual recovery guidance |
@@ -205,12 +225,63 @@ service can enforce structural closure; it cannot infer whether arbitrary
 artifact contents are suitable for disclosure. Inspect the bundle before
 sharing it.
 
+## Offline plan and report admission
+
+Admission is deliberately narrower than plan/report execution. The only
+mutating interface is the local CLI; the authenticated HTTP API exposes a
+read-only index and has no path-based admission endpoint.
+
+For `candidate-plan`, the source has a separate 64-MiB bound (large enough for
+the multi-card native planner output) and must be strict JSON with schema
+`170hx-xray-candidate-plan-v1`. The admission pass independently checks the
+non-executable safety boundary, rejects positive execution/authority flags,
+requires unique selected profiles and unique valid card BDFs, and recomputes
+`report_content_sha256_excluding_self`. The stored record contains hashes and a
+strictly **envelope-only** summary, not the possibly path-bearing plan body.
+`envelope_verified=true` means only that those admission fields and the native
+self-digest closed. It does not mean every route, card profile, row image or
+planner semantic was validated.
+
+For `full-report`, the source must be a real non-symlink directory. Two complete
+descriptor-relative passes bind file and directory inode, size, mode, mtime,
+ctime and bytes, rejecting mixed-epoch mutation as well as symlinks, special
+files and excessive depth/count/size. XRAY's portable generated names,
+including BDF colons, plus signs and `.run.lock`, are accepted; traversal,
+backslashes, control characters and overlong components are not. `SHA256SUMS`
+must be canonical, sorted, content-closed and
+match every regular file. `report-index.json` must use the full-report schema,
+declare zero OTP/VBIOS/reset actions and no generic user shell, have valid BDFs
+and mode/status, and carry component counts that exactly recompute—including
+explicit skips and unsupported work. Component IDs and selected BDFs must be
+unique, and the overall status must agree with the ledger (`failed` if any
+component failed, `complete-with-explicit-skips` for any skip/not-requested/
+unsupported entry, otherwise `complete`). Exactly one root report Markdown is
+required. Older sealed reports without `report_mode` are retained explicitly as
+`legacy-unspecified`; no benchmark/non-benchmark mode is inferred for them.
+
+The immutable admission record retains the complete relative path/hash/size
+inventory, report/index/Markdown hashes and explicit status counts. It always
+sets semantic correctness and physical truth to false. It does not retain the
+full report bytes; preserve the separately sealed source if later byte access
+is required. A structurally admitted artifact can still be wrong, stale,
+unauthorized, unsafe, or physically untrue.
+
+The final pre-glitch regression admitted the retained 9,026,400-byte candidate
+as an envelope only: four cards, 24 profiles, source SHA-256
+`45ff130f48747f240b4cbfa7d05b31a2de0435d31ca89ae55b1b849f15c12c8e`,
+with semantic and physical truth both false. It separately admitted the
+retained 2,575-entry report as `legacy-unspecified` and
+`complete-with-explicit-skips`; its manifest SHA-256 is
+`e5bdb1dd9c8675c79e60cdc7a20de31d67cf58fa1d02baf298379c59a24b247e`.
+Those hashes identify the tested private artifacts but do not redistribute or
+promote them.
+
 ## Deliberate parity gaps
 
-This foundation does **not** provide:
+This offline integration does **not** provide:
 
-- planner or full-report ingestion, route promotion, or automatic epoch
-  advancement;
+- plan generation, plan promotion, report generation, route promotion, or
+  automatic epoch advancement (only structural/hash admission exists);
 - a multi-user identity system, TLS, remote bind, upload service, database, or
   cryptographically signed history ledger;
 - workload stop, driver bind/unbind, module management, or device ownership;
@@ -242,13 +313,18 @@ Coverage includes no-overwrite history and support bundles, store/token
 permissions, symlink/traversal rejection, stalled atomic writes, strict JSON,
 ZIP closure and hidden metadata, bearer/CSRF enforcement, Host/Origin policy,
 duplicate length and transfer-encoding rejection, loopback-only binding,
-shutdown policy, typed unavailable/manual gates, and the absence of a command
-runner or hardware execution command.
+shutdown policy, candidate-plan self-digest/authority checks, full-report
+manifest closure/status/skip/safety checks, immutable admission listing, typed
+unavailable/manual gates, and the absence of a command runner or hardware
+execution command.
 
-On 2026-12-02, a real loopback instance was also queried with Postman CLI
+Before artifact admission was added on 2026-12-02, a real loopback instance was
+also queried with Postman CLI
 1.75.0 using `--no-report-events`. The authenticated status request returned
 HTTP 200 and passed two contract assertions covering the inert authority flags,
-foundation-only scope, and absent planner/report integration (exit 0). The
+then-foundation-only scope and then-absent planner/report integration (exit 0).
+That dated HTTP result is not relabeled as validation of the later admission
+routes; the local adversarial API tests cover the new read-only index. The
 unauthenticated request returned the intended HTTP 401 with both authority
 flags false. This proves the local HTTP boundary exercised in that run; it does
 not prove any external service or hardware behavior.

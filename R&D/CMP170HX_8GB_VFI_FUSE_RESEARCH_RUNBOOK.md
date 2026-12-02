@@ -6,7 +6,7 @@
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-**Research snapshot:** 2026-11-28 (Europe/Rome; sections 1–54 retain their dated evidence context, and Section 55 is the controlling 4.4.0 hardening and release reconciliation)
+**Research snapshot:** 2026-12-02 (Europe/Rome; sections 1–59 retain their dated evidence context, and Section 60 is the controlling pre-glitch software/publication boundary)
 
 **Scope:** CMP 170HX 8 GB (`10de:20c2`), Pico 2 implementation of the GA100 voltage-fault-injection technique, post-glitch state preservation, GA100 fuse reconstruction, and permanent-feature planning
 
@@ -71,6 +71,11 @@ The existing public tools frequently collapse two or more of these states into o
 53. [Post-4.2 planner and toolchain correction](#53-2026-11-26-post-42-planner-nvlinknvenc-report-and-toolchain-correction)
 54. [2026-11-28 upstream and executor reconciliation](#54-2026-11-28-controlling-upstream-and-executor-hardening-reconciliation)
 55. [2026-11-28 final 4.4.0 hardening and release closure](#55-2026-11-28-final-440-hardening-and-release-closure)
+56. [2026-12-02 upstream reconciliation and signed-plan compatibility](#56-2026-12-02-upstream-reconciliation-and-signed-plan-compatibility)
+57. [2026-12-02 compatibility levels and authenticated-roadmap implementation](#57-2026-12-02-compatibility-levels-and-authenticated-roadmap-implementation-historical-checkpoint-superseded-by-58)
+58. [2026-12-02 controlling roadmap implementation status](#58-2026-12-02-controlling-roadmap-implementation-status)
+59. [2026-12-02 historical software freeze and local seals](#59-2026-12-02-final-software-freeze-validation-and-local-seals-historical-superseded-by-60)
+60. [2026-12-02 public rebuild and pre-glitch closure](#60-2026-12-02-public-rebuild-and-pre-glitch-closure)
 
 ---
 
@@ -6643,7 +6648,7 @@ works and survives cold boot. RIR mutation and every irreversible path remain
 non-executable in the new sealed kernel contract until their exact physical
 evidence gates close.
 
-## 59. 2026-12-02 final software freeze, validation and local seals
+## 59. 2026-12-02 final software freeze, validation and local seals (historical; superseded by §60)
 
 The normal and minimally sanitized post-roadmap 4.4.0 trees reached a local
 software freeze after the §58 implementation. This section records software
@@ -6721,3 +6726,132 @@ Detailed current records are
 `170HX-XRAY/docs/RELEASE_VALIDATION_2026-12-02.md`,
 `170HX-XRAY/docs/STATIC_AND_KERNEL_VALIDATION_2026-12-02.md` and
 `170HX-XRAY/docs/UPSTREAM_RECONCILIATION_2026-12-02.md`.
+
+## 60. 2026-12-02 public rebuild and pre-glitch closure
+
+This section supersedes only the software-build, module-load, publication and
+next-step statements in Section 59. It does not supersede any physical blocker
+or convert missing laboratory evidence into a pass.
+
+### 60.1 Public-tree reconstruction
+
+The release is now built from the public Git tree rather than from the copied
+sanitized directory described in Section 59. The parent repository retains
+`.gitmodules` and the mode-`160000` ArchBench entry. The dependency is restored
+only at the pinned public commit `6209b36e3c40a5a964842194c4851bdcdf79bcff`
+and tree `d7150409058f37c18b9a7fde2677b73ae817fc73`, then checked independently
+against the parent-owned 104-file path/mode/content manifest.
+
+`xray_public_release.py` provides a fail-closed release gate. It requires the
+canonical parent and submodule origins, exact parent gitlink, initialized and
+clean submodule, clean parent index/worktree, exact root and R&D manifests, no
+ignored cache/report/build payload, and a public-provenance/absolute-path/secret
+scan over both repositories. Every admitted file is opened descriptor-relative
+without following path-component symlinks, and an identity or metadata change
+during verification is refused. The gate is source/package validation only; its
+machine result always denies hardware, glitch, volatile-write and OTP authority.
+
+The release procedure freezes a review commit, pushes it to a review branch,
+clones that exact public commit into a new directory, restores the locked
+submodule, reruns the runtime/static/kernel/ArchBench matrix, and promotes that
+same commit without rewriting it. This closes the "future public release must
+be rebuilt" action from Section 59 while preserving its warning that a package
+seal proves bytes and tested software behavior, not hardware safety.
+
+### 60.2 Kernel live boundary corrected
+
+Section 59 recorded only compile/model evidence. The optional sealed-contract
+module has since been built against Debian arm64 `6.12.118+deb13-arm64`, loaded
+in an isolated QEMU `virt` guest with no GPU or PCI passthrough, and exercised
+through the real misc-device ABI. A static userspace probe checked capabilities,
+initial state, wrong-digest refusal, immutable sealed-memfd capsule/signature
+admission, bound digest query, rebind refusal, and typed refusal of every
+unimplemented progress operation. The session stopped at `CAPSULE_LOADED` with
+all authority bits clear and unloaded cleanly.
+
+This is a live ioctl/parser integration result, not a GPU result. The module
+still has no PCI registration, BAR mapping, MMIO path, command backend,
+programming source, persistent journal, signature/trust verifier or executable
+transition. The exact guest evidence and artifact hashes are recorded in
+`project-docs/KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md`.
+
+### 60.3 DSOV-only qualification before any storage experiment
+
+The first future physical objective is a reliably held DSOV-open state, not a
+fuse burn. The hardware-inert glitch model now has a separate DSOV qualification
+schema/evaluator. It binds the exact board, adapter firmware/profile, waveform,
+campaign and two distinct full held-state captures. It requires chronological,
+hash-chained telemetry, controller idle, inactive write/program controls, the
+complete DSOV/CRC/device phenotype and an explicit stop condition. Ordinary,
+partial, timeout, link-loss and controller-uncertain outcomes cannot be promoted
+to Goldilocks, and Goldilocks is still not burn eligibility.
+
+No live serial/GPIO/I2C/PMBus transport or pulse is claimed by this release.
+Those are deliberately postponed until a physical session can supply measured
+waveforms and an authentic held specimen.
+
+### 60.4 SW-IFF theory sandbox
+
+The next stage after an authentic held-state read is reversible SW-IFF testing.
+The new offline sandbox represents complete save, apply, readback and restore
+images; binds exact device/boot/helper/profile identities; chains every event;
+and models deterministic interruption, stale-state and recovery faults. It
+cannot address a device and exposes no live write surface. Its purpose is to
+make future experiments reviewable and to prevent a digest-only "backup" or a
+successful apply from being confused with a proven restore.
+
+The intended physical sequence is therefore:
+
+```text
+ordinary exact-current capture
+  -> DSOV-only glitch and held-state qualification
+  -> additional read-only observation
+  -> reversible SW-IFF save/apply/readback/restore experiments
+  -> isolated functional A/B validation of uncertain fields
+  -> irreversible fuse work only if still necessary
+```
+
+Any reset, restore mismatch, state ambiguity or controller poison stops the
+sequence. SW-IFF results may raise or lower a field's behavioral confidence;
+they do not establish OTP polarity, electrical programming safety or cold
+persistence.
+
+### 60.5 Offline operational admission and physical-evidence intake
+
+The loopback operational service now admits already-generated candidate plans
+and reports without generating, promoting or executing them. Candidate
+admission verifies a bounded strict JSON envelope, exact native self-digest,
+identity/profile structure and a negative authority boundary; it is not a plan
+correctness verdict. Full-report admission performs two independent
+descriptor-relative tree captures, verifies manifest closure and all bytes,
+recomputes component/status/skip invariants and stores an immutable summary.
+The API can list admitted records only.
+
+A separate machine-checkable physical-evidence tool covers eight campaigns:
+held `2080`, same-die converted `20b5`, electrical programming waveforms,
+fault-injected power loss, FF/FPF/IFF cold recovery, isolated feature A/B,
+per-link NVLink mapping/routing and independent reproduction. It validates
+declared structure, content closure, digests and chronology. It explicitly
+does not authenticate an operator, calibrate an instrument, prove causality or
+turn an artifact into execution authority.
+
+### 60.6 Controlling decision boundary
+
+- **GO:** fresh-public-tree reconstruction, locked ArchBench restoration,
+  public release admission, complete offline runtime/static checks, the
+  GPU-free loaded-ioctl test, DSOV qualification logic, transcript-only SW-IFF
+  sandbox, offline plan/report admission and physical-evidence intake.
+- **GO only for retained state:** the dated four-card `20c2` captures and full
+  report remain useful with their original acquisition limitations. Admission
+  proves their byte closure, not present hardware state.
+- **Not yet performed:** an XRAY glitch, a held-state capture, a live SW-IFF
+  apply/restore, a VBIOS migration or any OTP command.
+- **Still physically open:** real held `2080` and same-die converted `20b5`
+  specimens, calibrated electrical measurements, controlled power loss at
+  every transaction boundary, cold recovery after each storage plane,
+  isolated feature A/B evidence, per-link NVLink board routing, post-change
+  functional/stability validation and independent reproduction.
+
+The roadmap is therefore software-complete only to the pre-glitch boundary.
+Its physical half remains an experimental program, not documentation debt that
+can be closed without the required hardware states and measurements.

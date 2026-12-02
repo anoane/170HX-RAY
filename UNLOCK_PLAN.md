@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: 3d1200357ddacb8fd372b2d7ca0d0b93ed2eae93f2347e7e935c91a086ea98ad -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: a260468992f1d8887b8a8c53559b8883260eca4b68f45405257c9ac804c18a22 -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -3041,7 +3041,7 @@ release/PR gate.
     "backend_id": "ga100-vfi-ff-append-v1",
     "candidate": "0.6.0",
     "compiler": "0.6.0",
-    "frontend": "4.4.0"
+    "frontend": "4.5.0"
   }
 }
 ```

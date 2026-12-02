@@ -3,8 +3,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Hardware-inert glitch campaign and fail-stop telemetry tests."""
 
+import ast
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -150,6 +152,23 @@ def sample(parsed, attempt, outcome="ordinary", parameters=None):
 
 
 class CampaignTests(unittest.TestCase):
+    def test_bench_imports_no_live_transport_modules(self):
+        tree = ast.parse((ROOT / "xray_glitch_bench.py").read_text(encoding="utf-8"))
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name.split(".", 1)[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported.add(node.module.split(".", 1)[0])
+        self.assertTrue(
+            imported.isdisjoint(
+                {
+                    "ctypes", "fcntl", "mmap", "os", "serial", "smbus",
+                    "socket", "subprocess", "usb",
+                }
+            )
+        )
+
     def test_all_typed_adapters_are_bound(self):
         for adapter in BENCH.ADAPTER_TYPES:
             with self.subTest(adapter=adapter):
@@ -236,6 +255,19 @@ class OutcomeTests(unittest.TestCase):
         with self.assertRaises(BENCH.GlitchBenchError):
             BENCH.verify_telemetry(result["telemetry"], parsed)
 
+    def test_telemetry_timestamps_cannot_predate_or_reverse(self):
+        parsed = BENCH.parse_campaign(campaign(kind="adaptive-3d"))
+        predates = sample(parsed, 1)
+        predates["observed_utc"] = "2026-12-02T11:59:59+00:00"
+        with self.assertRaisesRegex(BENCH.GlitchBenchError, "predates"):
+            BENCH.simulate_campaign(parsed, [predates])
+
+        first = sample(parsed, 1)
+        second = sample(parsed, 2)
+        second["observed_utc"] = first["observed_utc"]
+        with self.assertRaisesRegex(BENCH.GlitchBenchError, "strictly increase"):
+            BENCH.simulate_campaign(parsed, [first, second])
+
     def test_rehashed_invalid_telemetry_is_rejected_semantically(self):
         parsed = BENCH.parse_campaign(campaign(kind="adaptive-3d"))
         result = BENCH.simulate_campaign(parsed, [sample(parsed, 1), sample(parsed, 2)])
@@ -280,6 +312,112 @@ class OutcomeTests(unittest.TestCase):
             BENCH.verify_telemetry([event1, event2], parsed)
 
 
+class DsovQualificationTests(unittest.TestCase):
+    def test_simulation_distinguishes_every_authority_stage(self):
+        parsed = BENCH.parse_campaign(campaign())
+        result = BENCH.build_dsov_simulation(parsed)
+        stages = result["evaluation"]["stages"]
+        self.assertTrue(stages["simulated_goldilocks_phenotype"])
+        self.assertFalse(stages["glitch_observed"])
+        self.assertTrue(stages["simulated_dsov_hold"])
+        self.assertFalse(stages["dsov_held"])
+        self.assertFalse(stages["read_qualified"])
+        self.assertTrue(stages["sw_iff_sandbox_eligible"])
+        self.assertFalse(stages["sw_iff_execution_eligible"])
+        self.assertFalse(stages["burn_eligible"])
+        self.assertEqual(
+            result["evaluation"]["first_unclosed_execution_boundary"],
+            "simulation-is-not-physical-evidence",
+        )
+        self.assertEqual(result["evaluation"]["authority"]["pulses_issued"], 0)
+        self.assertEqual(result["evaluation"]["authority"]["writes_performed"], 0)
+
+    def test_retained_artifact_is_structurally_staged_but_never_authorized(self):
+        parsed = BENCH.parse_campaign(campaign())
+        artifact = BENCH.build_dsov_simulation(parsed)["artifact"]
+        artifact["source"]["kind"] = "retained-observation"
+        evaluation = BENCH.evaluate_dsov_qualification(artifact, parsed)
+        stages = evaluation["stages"]
+        self.assertTrue(stages["glitch_observed"])
+        self.assertTrue(stages["dsov_held"])
+        self.assertTrue(stages["read_qualified"])
+        self.assertTrue(stages["sw_iff_sandbox_eligible"])
+        self.assertFalse(stages["sw_iff_execution_eligible"])
+        self.assertFalse(stages["burn_eligible"])
+        self.assertFalse(evaluation["authority"]["physical_evidence_authenticated"])
+        self.assertFalse(evaluation["authority"]["execution_authorized"])
+        self.assertEqual(
+            evaluation["first_unclosed_execution_boundary"],
+            "independent-physical-verification-absent",
+        )
+
+    def test_deterministic_faults_close_the_expected_stage(self):
+        parsed = BENCH.parse_campaign(campaign())
+        cases = {
+            "link-loss": "goldilocks-phenotype-absent",
+            "controller-uncertain": "goldilocks-phenotype-absent",
+            "dsov-reasserted": "goldilocks-phenotype-absent",
+            "crc-drift": "goldilocks-phenotype-absent",
+            "device-drift": "goldilocks-phenotype-absent",
+            "state-drift": "dsov-held-state-drift",
+            "readback-split": "double-pass-readback-not-coherent",
+            "restore-mismatch": "sw-iff-restore-contract-not-closed",
+        }
+        for fault, blocker in cases.items():
+            with self.subTest(fault=fault):
+                result = BENCH.build_dsov_simulation(parsed, fault)
+                self.assertEqual(
+                    result["evaluation"]["first_unclosed_execution_boundary"],
+                    blocker,
+                )
+                self.assertFalse(
+                    result["evaluation"]["stages"]["sw_iff_execution_eligible"]
+                )
+                self.assertFalse(result["evaluation"]["stages"]["burn_eligible"])
+
+    def test_binding_order_time_and_hardware_authority_fail_closed(self):
+        parsed = BENCH.parse_campaign(campaign())
+        base = BENCH.build_dsov_simulation(parsed)["artifact"]
+        mutations = []
+        wrong_campaign = json.loads(json.dumps(base))
+        wrong_campaign["campaign_sha256"] = ONE
+        mutations.append(wrong_campaign)
+        wrong_target = json.loads(json.dumps(base))
+        wrong_target["target"]["bdf"] = "0000:02:00.0"
+        mutations.append(wrong_target)
+        wrong_order = json.loads(json.dumps(base))
+        wrong_order["hold_samples"][1]["sequence"] = 7
+        mutations.append(wrong_order)
+        wrong_time = json.loads(json.dumps(base))
+        wrong_time["hold_samples"][1]["observed_utc"] = wrong_time[
+            "hold_samples"
+        ][0]["observed_utc"]
+        mutations.append(wrong_time)
+        placeholder = json.loads(json.dumps(base))
+        placeholder["source"]["transcript_sha256"] = ZERO
+        mutations.append(placeholder)
+        hardware = json.loads(json.dumps(base))
+        hardware["authority"]["writes_performed"] = 1
+        mutations.append(hardware)
+        reused_hold_capture = json.loads(json.dumps(base))
+        reused_hold_capture["hold_samples"][1]["capture_sha256"] = (
+            reused_hold_capture["hold_samples"][0]["capture_sha256"]
+        )
+        mutations.append(reused_hold_capture)
+        reused_readback_capture = json.loads(json.dumps(base))
+        reused_readback_capture["readback"]["pass_capture_sha256"][1] = (
+            reused_readback_capture["readback"]["pass_capture_sha256"][0]
+        )
+        mutations.append(reused_readback_capture)
+        detached_readback_capture = json.loads(json.dumps(base))
+        detached_readback_capture["readback"]["pass_capture_sha256"][1] = ONE
+        mutations.append(detached_readback_capture)
+        for value in mutations:
+            with self.subTest(value=value):
+                with self.assertRaises(BENCH.GlitchBenchError):
+                    BENCH.evaluate_dsov_qualification(value, parsed)
+
+
 class CliTests(unittest.TestCase):
     def test_cli_exposes_offline_commands_but_no_live_execute_subcommand(self):
         script = ROOT / "tools" / "170hx_glitch_campaign.py"
@@ -294,6 +432,8 @@ class CliTests(unittest.TestCase):
         for command in (
             "inspect",
             "simulate",
+            "dsov-simulate",
+            "dsov-evaluate",
             "adapter-inspect",
             "adapter-compile",
             "adapter-replay",
@@ -343,6 +483,79 @@ class CliTests(unittest.TestCase):
                 for line in telemetry_path.read_text(encoding="utf-8").splitlines()
             ]
             self.assertTrue(BENCH.verify_telemetry(events, parsed)["verified"])
+
+    def test_cli_dsov_simulation_and_evaluation_are_hardware_inert(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            campaign_path = root / "campaign.json"
+            result_path = root / "dsov-simulation.json"
+            artifact_path = root / "dsov-artifact.json"
+            evaluation_path = root / "dsov-evaluation.json"
+            campaign_path.write_text(json.dumps(campaign()), encoding="utf-8")
+            script = ROOT / "tools" / "170hx_glitch_campaign.py"
+            simulated = subprocess.run(
+                [
+                    "python3", str(script), "dsov-simulate", str(campaign_path),
+                    "--output", str(result_path),
+                ],
+                check=False,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            self.assertEqual(simulated.returncode, 0, simulated.stderr)
+            result = json.loads(result_path.read_text(encoding="utf-8"))
+            artifact_path.write_text(
+                json.dumps(result["artifact"]), encoding="utf-8"
+            )
+            evaluated = subprocess.run(
+                [
+                    "python3", str(script), "dsov-evaluate", str(campaign_path),
+                    str(artifact_path), "--output", str(evaluation_path),
+                ],
+                check=False,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            self.assertEqual(evaluated.returncode, 0, evaluated.stderr)
+            evaluation = json.loads(evaluation_path.read_text(encoding="utf-8"))
+            self.assertTrue(evaluation["stages"]["sw_iff_sandbox_eligible"])
+            self.assertFalse(evaluation["stages"]["sw_iff_execution_eligible"])
+            self.assertFalse(evaluation["stages"]["burn_eligible"])
+            self.assertEqual(evaluation["authority"]["pulses_issued"], 0)
+            self.assertEqual(evaluation["authority"]["writes_performed"], 0)
+
+    def test_cli_refuses_output_overwrite_and_fifo_input_without_blocking(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            campaign_path = root / "campaign.json"
+            output_path = root / "existing.json"
+            campaign_path.write_text(json.dumps(campaign()), encoding="utf-8")
+            output_path.write_bytes(b"preserve")
+            script = ROOT / "tools" / "170hx_glitch_campaign.py"
+            completed = subprocess.run(
+                [
+                    "python3", str(script), "inspect", str(campaign_path),
+                    "--output", str(output_path),
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(completed.returncode, 2)
+            self.assertEqual(output_path.read_bytes(), b"preserve")
+            if hasattr(os, "mkfifo"):
+                fifo = root / "input.fifo"
+                os.mkfifo(fifo)
+                completed = subprocess.run(
+                    ["python3", str(script), "inspect", str(fifo)],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                )
+                self.assertEqual(completed.returncode, 2)
 
 
 if __name__ == "__main__":

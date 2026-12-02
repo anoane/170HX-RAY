@@ -50,6 +50,20 @@ evidence outrank prose or screenshots.
 
 ## Python compatibility and tests
 
+Every release candidate must also be rebuilt from a fresh public checkout with
+the pinned ArchBench submodule restored. Follow
+[`docs/PUBLIC_RELEASE_REBUILD.md`](docs/PUBLIC_RELEASE_REBUILD.md), then retain
+the JSON output of:
+
+```sh
+python3 tools/170hx_public_release.py restore-and-check
+python3 tools/170hx_public_release.py check
+```
+
+The first command is the explicit networked restoration step. The second is
+the no-network, no-write reviewer/CI gate; both must identify the same locked
+submodule and package bytes.
+
 Run the complete suite in both normal and sanitized editions on every supported
 runtime available to CI/release engineering. The minimum matrix is CPython 3.9
 and the current 3.15; include 3.14 when available.

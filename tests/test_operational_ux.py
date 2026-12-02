@@ -57,6 +57,77 @@ def context():
     }
 
 
+def write_candidate_plan(path):
+    value = {
+        "schema": UX.CANDIDATE_PLAN_SCHEMA,
+        "execution_authorized": False,
+        "executable": False,
+        "safety_boundary": {
+            "offline_only": True,
+            "contains_mmio_backend": False,
+            "contains_controller_write_primitive": False,
+            "contains_otp_apply_mode": False,
+            "separate_future_authorization_required": True,
+        },
+        "selected_profiles": ["specimen-80gb-hbm", "specimen-more-sm"],
+        "cards": [{"bdf": "0000:01:00.0", "profiles": []}],
+        "finite_measurement": 8.0,
+    }
+    value["report_content_sha256_excluding_self"] = UX.sha256_hex(
+        UX._admission_canonical_json(value)
+    )
+    path.write_bytes(UX._admission_canonical_json(value))
+    return value
+
+
+def refresh_full_report_manifest(root):
+    lines = []
+    for target in sorted(root.rglob("*")):
+        if target.is_file() and target.name != "SHA256SUMS":
+            relative = target.relative_to(root).as_posix()
+            lines.append(f"{UX.sha256_hex(target.read_bytes())}  {relative}\n")
+    (root / "SHA256SUMS").write_text("".join(lines), encoding="ascii")
+
+
+def write_full_report(root):
+    root.mkdir()
+    components = [
+        {"id": "inventory", "status": "completed"},
+        {"id": "physical-work", "status": "not-yet-supported"},
+    ]
+    counts = {name: 0 for name in sorted(UX.COMPONENT_STATUSES)}
+    for component in components:
+        counts[component["status"]] += 1
+    index = {
+        "schema": UX.FULL_REPORT_SCHEMA,
+        "report_mode": "report",
+        "status": "complete-with-explicit-skips",
+        "selected_bdfs": ["0000:01:00.0"],
+        "components": components,
+        "component_status_counts": counts,
+        "safety": {
+            "otp_commands": 0,
+            "vbios_writes": 0,
+            "gpu_resets": 0,
+            "generic_user_shell": False,
+        },
+        "commands": {"inventory": {"executable": "/usr/bin/nvidia-smi"}},
+    }
+    (root / "report-index.json").write_bytes(UX.canonical_json(index))
+    (root / "170HX-XRAY_REPORT_20261202T120000Z.md").write_text(
+        "# inert fixture\n", encoding="ascii"
+    )
+    nested = root / "system"
+    nested.mkdir()
+    (nested / "inventory.txt").write_text("fixture\n", encoding="ascii")
+    (nested / "0000:01:00.0+capture.txt").write_text(
+        "portable fixture\n", encoding="ascii"
+    )
+    (root / ".run.lock").write_text("sealed\n", encoding="ascii")
+    refresh_full_report_manifest(root)
+    return index
+
+
 class StoreTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -189,6 +260,190 @@ class StoreTests(unittest.TestCase):
         self.assertFalse((self.root / "history" / "stalled.json").exists())
         self.assertEqual(list((self.root / "history").iterdir()), [])
 
+    def test_candidate_plan_admission_is_immutable_and_non_authorizing(self):
+        source = Path(self.temporary.name) / "candidate.json"
+        write_candidate_plan(source)
+        with UX.OperationalStore(self.root) as store:
+            result = store.admit_artifact("plan-001", "candidate-plan", source)
+            admissions = store.artifact_admissions()
+            with self.assertRaisesRegex(UX.OperationalUXError, "already exists"):
+                store.admit_artifact("plan-001", "candidate-plan", source)
+        self.assertEqual(result["kind"], "candidate-plan")
+        self.assertTrue(result["artifact"]["self_digest_verified"])
+        self.assertTrue(result["artifact"]["envelope_verified"])
+        self.assertFalse(result["artifact"]["semantic_correctness_verified"])
+        self.assertFalse(result["execution_authorized"])
+        self.assertEqual(len(admissions), 1)
+        serialized = UX.canonical_json(admissions[0]["value"])
+        self.assertNotIn(str(source.parent).encode("utf-8"), serialized)
+
+    def test_candidate_plan_authority_and_self_digest_fail_closed(self):
+        source = Path(self.temporary.name) / "candidate.json"
+        value = write_candidate_plan(source)
+        value["execution_authorized"] = True
+        source.write_bytes(UX._admission_canonical_json(value))
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "must remain false"),
+        ):
+            store.admit_artifact("bad-authority", "candidate-plan", source)
+        value["execution_authorized"] = False
+        value["selected_profiles"].append("tampered-profile")
+        source.write_bytes(UX._admission_canonical_json(value))
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "self digest mismatch"),
+        ):
+            store.admit_artifact("bad-digest", "candidate-plan", source)
+
+    def test_candidate_envelope_rejects_positive_authority_and_duplicate_cards(self):
+        source = Path(self.temporary.name) / "candidate.json"
+        value = write_candidate_plan(source)
+        value["burn_eligible"] = True
+        value["report_content_sha256_excluding_self"] = UX.sha256_hex(
+            UX._admission_canonical_json(
+                {
+                    key: item
+                    for key, item in value.items()
+                    if key != "report_content_sha256_excluding_self"
+                }
+            )
+        )
+        source.write_bytes(UX._admission_canonical_json(value))
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "must remain false"),
+        ):
+            store.admit_artifact("positive-authority", "candidate-plan", source)
+
+        value = write_candidate_plan(source)
+        value["cards"].append(dict(value["cards"][0]))
+        unsigned = dict(value)
+        unsigned.pop("report_content_sha256_excluding_self")
+        value["report_content_sha256_excluding_self"] = UX.sha256_hex(
+            UX._admission_canonical_json(unsigned)
+        )
+        source.write_bytes(UX._admission_canonical_json(value))
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "repeats a card BDF"),
+        ):
+            store.admit_artifact("duplicate-card", "candidate-plan", source)
+
+    def test_candidate_plan_admission_has_a_distinct_bounded_large_limit(self):
+        source = Path(self.temporary.name) / "oversized.json"
+        with source.open("wb") as handle:
+            handle.truncate(UX.MAX_ADMISSION_PLAN_BYTES + 1)
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "exceeds the size limit"),
+        ):
+            store.admit_artifact("oversized", "candidate-plan", source)
+
+    def test_full_report_admission_verifies_closure_and_explicit_skips(self):
+        source = Path(self.temporary.name) / "report"
+        write_full_report(source)
+        with UX.OperationalStore(self.root) as store:
+            result = store.admit_artifact("report-001", "full-report", source)
+            status = store.status()
+        artifact = result["artifact"]
+        self.assertTrue(artifact["content_closure_verified"])
+        self.assertEqual(artifact["report_mode"], "report")
+        self.assertEqual(artifact["component_status_counts"]["not-yet-supported"], 1)
+        self.assertFalse(artifact["physical_truth_verified"])
+        self.assertEqual(status["artifact_admissions"], 1)
+        self.assertEqual(status["planner_integration"], "implemented-offline-admission")
+
+    def test_full_report_extra_symlink_digest_and_status_count_fail_closed(self):
+        source = Path(self.temporary.name) / "report"
+        index = write_full_report(source)
+        (source / "undeclared.txt").write_text("extra\n", encoding="ascii")
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "closure mismatch"),
+        ):
+            store.admit_artifact("extra", "full-report", source)
+        (source / "undeclared.txt").unlink()
+        (source / "alias").symlink_to(source / "report-index.json")
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "symlink"),
+        ):
+            store.admit_artifact("link", "full-report", source)
+        (source / "alias").unlink()
+        index["component_status_counts"]["completed"] = 9
+        (source / "report-index.json").write_bytes(UX.canonical_json(index))
+        lines = (source / "SHA256SUMS").read_text(encoding="ascii").splitlines()
+        lines = [
+            f"{UX.sha256_hex((source / 'report-index.json').read_bytes())}  report-index.json"
+            if line.endswith("  report-index.json")
+            else line
+            for line in lines
+        ]
+        (source / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="ascii")
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "counts mismatch"),
+        ):
+            store.admit_artifact("counts", "full-report", source)
+
+    def test_full_report_two_pass_capture_rejects_mixed_epoch(self):
+        source = Path(self.temporary.name) / "report"
+        write_full_report(source)
+        original = UX._open_directory
+        root_opens = 0
+
+        def mutate_before_second_pass(path):
+            nonlocal root_opens
+            if Path(path) == source:
+                root_opens += 1
+                if root_opens == 2:
+                    (source / "system" / "inventory.txt").write_text(
+                        "changed epoch\n", encoding="ascii"
+                    )
+            return original(path)
+
+        with (
+            mock.patch.object(UX, "_open_directory", side_effect=mutate_before_second_pass),
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "independent admission passes"),
+        ):
+            store.admit_artifact("mixed-epoch", "full-report", source)
+
+    def test_full_report_status_and_identity_invariants_fail_closed(self):
+        source = Path(self.temporary.name) / "report"
+        index = write_full_report(source)
+        index["status"] = "complete"
+        (source / "report-index.json").write_bytes(UX.canonical_json(index))
+        refresh_full_report_manifest(source)
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "status disagrees"),
+        ):
+            store.admit_artifact("wrong-status", "full-report", source)
+
+        index["status"] = "complete-with-explicit-skips"
+        index["components"].append(dict(index["components"][0]))
+        index["component_status_counts"]["completed"] += 1
+        (source / "report-index.json").write_bytes(UX.canonical_json(index))
+        refresh_full_report_manifest(source)
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "IDs are not unique"),
+        ):
+            store.admit_artifact("duplicate-component", "full-report", source)
+
+        index["components"].pop()
+        index["component_status_counts"]["completed"] -= 1
+        index["selected_bdfs"].append(index["selected_bdfs"][0])
+        (source / "report-index.json").write_bytes(UX.canonical_json(index))
+        refresh_full_report_manifest(source)
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "contain duplicates"),
+        ):
+            store.admit_artifact("duplicate-bdf", "full-report", source)
+
 
 class WorkflowTests(unittest.TestCase):
     def test_all_hardware_workflows_are_manual_or_not_supported(self):
@@ -217,6 +472,10 @@ class WorkflowTests(unittest.TestCase):
         )
         self.assertEqual(value["operations"]["pico-firmware-flashing"], "not-supported")
         self.assertEqual(value["operations"]["cold-power-cycle"], "manual-only")
+        self.assertEqual(
+            value["operations"]["planner-integration"],
+            "implemented-offline-admission",
+        )
         self.assertEqual(value["hardware_transport"], "absent")
 
 
@@ -327,6 +586,22 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(value["closure_verified"])
         self.assertFalse(value["execution_authorized"])
 
+    def test_artifact_admission_index_endpoint_is_read_only(self):
+        source = Path(self.temporary.name) / "candidate.json"
+        write_candidate_plan(source)
+        self.store.admit_artifact("api-plan-001", "candidate-plan", source)
+        status, payload = self.request("GET", "/api/v1/artifact-admissions")
+        self.assertEqual(status, 200, payload)
+        value = json.loads(payload)
+        self.assertEqual(len(value["admissions"]), 1)
+        self.assertFalse(value["execution_authorized"])
+        _, session = self.request("GET", "/api/v1/session")
+        csrf = json.loads(session)["csrf_token"]
+        status, _ = self.request(
+            "POST", "/api/v1/artifact-admissions", {}, csrf=csrf
+        )
+        self.assertEqual(status, 404)
+
     def test_unknown_and_traversal_endpoints_fail_closed(self):
         status, _ = self.request("GET", "/api/v1/not-present")
         self.assertEqual(status, 404)
@@ -405,7 +680,10 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result, 0)
         value = json.loads(output.getvalue())
         self.assertFalse(value["execution_authorized"])
-        self.assertEqual(value["completion_claim"], "operational-ux-foundation-only")
+        self.assertEqual(
+            value["completion_claim"],
+            "operational-ux-offline-artifact-integration",
+        )
 
     def test_json_input_symlink_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -445,6 +723,38 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(result, 0, arguments)
                 value = json.loads(output.getvalue())
                 self.assertFalse(value["execution_authorized"])
+
+    def test_artifact_admission_cli_round_trip(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state = str(Path(temporary) / "state")
+            source = Path(temporary) / "candidate.json"
+            write_candidate_plan(source)
+            with redirect_stdout(StringIO()):
+                self.assertEqual(CONSOLE.main(["init", "--state-root", state]), 0)
+            output = StringIO()
+            with redirect_stdout(output):
+                result = CONSOLE.main(
+                    [
+                        "artifact-admit",
+                        "--state-root",
+                        state,
+                        "--admission-id",
+                        "cli-plan-001",
+                        "--kind",
+                        "candidate-plan",
+                        "--source",
+                        str(source),
+                    ]
+                )
+            self.assertEqual(result, 0)
+            value = json.loads(output.getvalue())
+            self.assertFalse(value["execution_authorized"])
+            output = StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(
+                    CONSOLE.main(["artifact-list", "--state-root", state]), 0
+                )
+            self.assertEqual(len(json.loads(output.getvalue())["admissions"]), 1)
 
     def test_serve_keyboard_interrupt_is_a_clean_shutdown(self):
         class InterruptedServer:

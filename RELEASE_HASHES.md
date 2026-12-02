@@ -1,14 +1,16 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.4.0 post-roadmap public-source identity
+# 170HX-XRAY 4.5.0 pre-glitch public-source identity
 
 Release date: 2026-12-02 (Europe/Rome)
 
-This ledger identifies the clean public-source update. It adds the post-roadmap
-offline contracts, tests, hardware-inert sealed-capsule admission boundary and
-the public-safe Markdown R&D archive. It contains no generated card report,
-raw/private evidence, cache, bytecode, build product or macOS metadata.
+This ledger identifies the clean pre-glitch public-source update. It adds the
+public rebuild gate, DSOV qualification, transcript-only SW-IFF sandbox,
+physical-evidence intake, offline plan/report admission, expanded tests, the
+hardware-inert sealed-capsule boundary and the synchronized public-safe
+Markdown R&D archive. It contains no generated card report, raw/private
+evidence, cache, bytecode, build product or macOS metadata.
 
 This file and root `SHA256SUMS` are excluded from that manifest to avoid
 self-reference. Every other regular indexed parent-repository file is covered.
@@ -18,7 +20,7 @@ The pinned ArchBench gitlink is the only non-regular indexed object.
 
 | Component | Version / contract |
 |---|---|
-| XRAY frontend | 4.4.0 |
+| XRAY frontend | 4.5.0 |
 | Full-report orchestrator | 0.8.0 |
 | Diagnostics orchestrator | 2.0.0 |
 | Temperature probe | 1.7.0 |
@@ -30,22 +32,27 @@ The pinned ArchBench gitlink is the only non-regular indexed object.
 | Experimental userspace append backend | 1.1.0 / sealed manifest v3 only |
 | Hardware-inert OTP oracle | 0.2.0 |
 | Kernel sealed-capsule contract | UAPI ABI 1; admission only |
+| Public-source rebuild gate | check schema v1 |
+| Glitch/DSOV qualification | campaign, telemetry and qualification schemas v1 |
+| SW-IFF sandbox | 0.1.0 / request, transcript and replay schemas v1 |
+| Physical-evidence intake | manifest/report/catalog schemas v1 |
+| Operational artifact admission | admission schema v1; list-only API |
 | ArchBench submodule | 0.2.0 at `6209b36e3c40a5a964842194c4851bdcdf79bcff` |
 
 ## Package seal
 
 | Indexed regular files | Manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 293 | 291 | 1 | `c0c20c765c30790614ffe6fa7052a376f60f14126e7c74ed7f105ddb5ae3d4da` |
+| 314 | 312 | 1 | `79a59d1b817df9a99a57bf3b3cef2a91776c9c07a9f5cbfa10f05520ab57155c` |
 
-All 291 entries pass `shasum -a 256 -c SHA256SUMS`. The indexed tree has 294
-paths: 281 mode-`100644` files, 12 mode-`100755` files and one mode-`160000`
+All 312 entries pass `shasum -a 256 -c SHA256SUMS`. The indexed tree has 315
+paths: 298 mode-`100644` files, 16 mode-`100755` files and one mode-`160000`
 gitlink. No indexed symlink is present.
 
-The public R&D archive contains 152 Markdown documents plus its own checksum
-file. Its 152-entry manifest passes and has SHA-256
-`2c4889c56f7644f1f5af80cf4aa3f56b3df0648859c0a74b81b1da03837e6269`.
-The archive contains the consolidated runbook, 27 current project/design
+The public R&D archive contains 157 Markdown documents plus its own checksum
+file. Its 157-entry manifest passes and has SHA-256
+`357c038bd42abdd4384f7060353408a4ca34286254caf922cad572d6dbf60439`.
+The archive contains the consolidated runbook, 32 current project/design
 documents, four core notes and 118 research/evidence documents. A broad text
 scan finds zero occurrence of the prohibited private-source name or its short
 form, private source file/class tokens, absolute user paths or common secret
@@ -54,13 +61,13 @@ historical links to them are explicitly archival provenance citations.
 
 ## Runtime and contract validation
 
-Every complete discovery run found the same 580 tests:
+Every complete discovery run found the same 649 tests:
 
 | Runtime | Result |
 |---|---:|
-| CPython 3.15.2 | 577 pass, 3 platform/fixture skips |
-| CPython 3.14.8 | 577 pass, 3 platform/fixture skips |
-| CPython 3.9.25, clean read-only `python:3.9-slim` container | 509 pass, 71 explicit fixture/environment skips |
+| CPython 3.15.2 | 644 pass, 5 platform/fixture skips |
+| CPython 3.14.8 | 644 pass, 5 platform/fixture skips |
+| CPython 3.9.25, clean source-mounted `python:3.9-slim` container | 577 pass, 72 explicit fixture/environment skips |
 
 The Linux image was `python@sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b`
 with Git and pinned `cryptography==50.0.2`. The clean container had no sibling
@@ -75,15 +82,17 @@ The following also pass:
 - the hash-only public-plan provenance boundary;
 - Ruff critical parse/name rules, Pylint errors-only and Bandit high-severity
   gates;
-- Mypy `--check-untyped-defs` over all 17 first-party `xray_*.py` modules;
+- Mypy `--check-untyped-defs` over all 20 first-party `xray_*.py` modules;
 - `pip-audit` for pinned `cryptography==50.0.2`; and
 - `git diff --check` and the Python/kernel register-set audit.
 
-Semgrep OSS ran 153 rules over 57 first-party targets. Its 12 findings are a
+ArchBench's independently pinned host suite also passes all 134 tests.
+
+Semgrep OSS ran 153 rules over 64 first-party targets. Its 12 findings are a
 triaged generic-rule error that labels owner-only mode `0700` as less safe than
 `0644`. It also emitted three partial-parsing warnings for Linux-kernel syntax
-in the controller, thermal and sealed-contract modules. This is a qualified
-result, not a zero-finding claim.
+in the controller, thermal and sealed-contract modules, plus two rule timeouts
+in the large frontend. This is a qualified result, not a zero-finding claim.
 
 ## Kernel boundary
 
@@ -98,8 +107,12 @@ section, policy, time and nonce validation. Success stops at `CAPSULE_LOADED`
 with every verdict bit clear. Signature bytes remain opaque. The kernel does
 not establish signature validity, trust, review, authorization, exact-current
 eligibility or physical safety. Preflight, recovery, attestation and execution
-remain `EOPNOTSUPP`; no PCI/BAR/MMIO/programming surface was added. A
-module-loaded live ioctl/memfd test was not available and is not claimed.
+remain `EOPNOTSUPP`; no PCI/BAR/MMIO/programming surface was added. The module
+was loaded in a GPU-free Debian `6.12.118+deb13-arm64` QEMU guest and its real
+misc-device path passed sealed-memfd admission, malformed ABI/reserved-field
+refusal, wrong-digest refusal, rebind refusal and every unsupported transition
+check. That closes only live parser/ioctl integration; exact hashes and the
+remaining boundary are in `docs/KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md`.
 
 ## ArchBench dependency
 

@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import io
 import json
+import math
 import os
 import re
 import secrets
@@ -27,7 +28,12 @@ WORKFLOW_SCHEMA = "170hx-xray-guided-workflow-v1"
 RECOVERY_SCHEMA = "170hx-xray-recovery-guidance-v1"
 SUPPORT_SCHEMA = "170hx-xray-support-bundle-v1"
 CAPABILITIES_SCHEMA = "170hx-xray-operational-capabilities-v1"
+ADMISSION_SCHEMA = "170hx-xray-operational-artifact-admission-v1"
+CANDIDATE_PLAN_SCHEMA = "170hx-xray-candidate-plan-v1"
+FULL_REPORT_SCHEMA = "170hx-xray-full-report-v1"
 MAX_JSON_BYTES = 1024 * 1024
+MAX_ADMISSION_PLAN_BYTES = 64 * 1024 * 1024
+MAX_ADMISSION_JSON_NODES = 2_000_000
 MAX_FILE_BYTES = 64 * 1024 * 1024
 MAX_SUPPORT_BYTES = 256 * 1024 * 1024
 MAX_SUPPORT_FILES = 4096
@@ -35,6 +41,7 @@ ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 SAFE_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,191}$")
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
+BDF_RE = re.compile(r"^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$")
 DIRECTORIES = ("history", "artifacts", "vbios", "support")
 EVENT_STATUSES = (
     "planned",
@@ -59,6 +66,10 @@ RECOVERY_SCENARIOS = (
     "failed-vbios",
     "ambiguous-pulse",
     "post-cold-mismatch",
+)
+ADMISSION_KINDS = ("candidate-plan", "full-report")
+COMPONENT_STATUSES = frozenset(
+    ("completed", "failed", "skipped", "not-requested", "not-yet-supported")
 )
 
 
@@ -99,13 +110,13 @@ def strict_json_loads(data, maximum=MAX_JSON_BYTES):
         raise OperationalUXError(f"invalid UTF-8 JSON: {exc}") from exc
 
 
-def _validate_json_tree(value):
+def _validate_json_tree(value, maximum_nodes=100_000):
     stack = [(value, "$", 0)]
     nodes = 0
     while stack:
         item, path, depth = stack.pop()
         nodes += 1
-        if nodes > 100_000 or depth > 64:
+        if nodes > maximum_nodes or depth > 64:
             raise OperationalUXError("JSON structure exceeds safety limits")
         if item is None or isinstance(item, (str, bool, int)):
             continue
@@ -126,8 +137,8 @@ def _validate_json_tree(value):
         raise OperationalUXError(f"{path} contains a non-JSON value")
 
 
-def canonical_json(value):
-    _validate_json_tree(value)
+def canonical_json(value, maximum_nodes=100_000):
+    _validate_json_tree(value, maximum_nodes)
     try:
         return json.dumps(
             value,
@@ -138,6 +149,64 @@ def canonical_json(value):
         ).encode("ascii")
     except (RecursionError, TypeError, ValueError) as exc:
         raise OperationalUXError(f"value is not canonical JSON: {exc}") from exc
+
+
+def _admission_json_loads(data, maximum):
+    """Strict duplicate/nonfinite parser for native XRAY artifacts.
+
+    Candidate plans and reports intentionally contain finite measurements, so
+    this admission-only parser preserves finite JSON numbers while the
+    operational control schemas continue to forbid all floats.
+    """
+    if not isinstance(data, (bytes, str)):
+        raise OperationalUXError("admission JSON input must be bytes or text")
+    raw = data.encode("utf-8") if isinstance(data, str) else data
+    if len(raw) > maximum:
+        raise OperationalUXError("admission JSON exceeds the size limit")
+    try:
+        value = json.loads(
+            raw.decode("utf-8", errors="strict"),
+            object_pairs_hook=_duplicates,
+            parse_constant=_reject_number,
+        )
+    except OperationalUXError:
+        raise
+    except (RecursionError, UnicodeError, ValueError) as exc:
+        raise OperationalUXError(f"invalid admission JSON: {exc}") from exc
+    stack = [(value, 0)]
+    nodes = 0
+    while stack:
+        item, depth = stack.pop()
+        nodes += 1
+        if nodes > MAX_ADMISSION_JSON_NODES or depth > 64:
+            raise OperationalUXError("admission JSON structure exceeds safety limits")
+        if item is None or isinstance(item, (str, bool, int)):
+            continue
+        if isinstance(item, float):
+            if not math.isfinite(item):
+                raise OperationalUXError("admission JSON contains a nonfinite number")
+            continue
+        if isinstance(item, list):
+            stack.extend((child, depth + 1) for child in item)
+            continue
+        if isinstance(item, Mapping):
+            stack.extend((child, depth + 1) for child in item.values())
+            continue
+        raise OperationalUXError("admission JSON contains an unsupported value")
+    return value
+
+
+def _admission_canonical_json(value):
+    try:
+        return json.dumps(
+            value,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+            allow_nan=False,
+        ).encode("ascii")
+    except (RecursionError, TypeError, ValueError) as exc:
+        raise OperationalUXError(f"admission value is not canonical JSON: {exc}") from exc
 
 
 def sha256_hex(data):
@@ -265,8 +334,15 @@ def _open_directory(path):
     return descriptor
 
 
-def _read_regular_at(directory_fd, name, maximum=MAX_FILE_BYTES):
-    _safe_leaf(name)
+def _read_regular_at(
+    directory_fd, name, maximum=MAX_FILE_BYTES, portable_name=False
+):
+    if portable_name:
+        validated = _manifest_relative(name, "portable file name")
+        if "/" in validated:
+            raise OperationalUXError("portable file name must be one component")
+    else:
+        _safe_leaf(name)
     descriptor = os.open(
         name,
         os.O_RDONLY | _no_follow_flag() | getattr(os, "O_NONBLOCK", 0),
@@ -294,8 +370,15 @@ def _read_regular_at(directory_fd, name, maximum=MAX_FILE_BYTES):
             before.st_ino,
             before.st_size,
             before.st_mtime_ns,
+            before.st_ctime_ns,
         )
-        identity_after = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+        identity_after = (
+            after.st_dev,
+            after.st_ino,
+            after.st_size,
+            after.st_mtime_ns,
+            after.st_ctime_ns,
+        )
         if identity_before != identity_after:
             raise OperationalUXError(f"{name} changed while it was read")
         return b"".join(chunks), before
@@ -358,6 +441,538 @@ def _atomic_write_at(directory_fd, name, data, mode=0o600):
         except OSError:
             pass
         raise
+
+
+def _read_external_regular(path, maximum=MAX_FILE_BYTES):
+    """Read one explicitly selected regular file without following symlinks."""
+    source = _reject_symlink_components(path)
+    _safe_leaf(source.name, "artifact source")
+    directory_fd = _open_directory(source.parent)
+    try:
+        return _read_regular_at(directory_fd, source.name, maximum)[0]
+    finally:
+        os.close(directory_fd)
+
+
+def _manifest_relative(value, label):
+    if (
+        not isinstance(value, str)
+        or not value
+        or "\\" in value
+        or "\x00" in value
+        or "\n" in value
+        or "\r" in value
+    ):
+        raise OperationalUXError(f"{label} is not a portable relative path")
+    path = PurePosixPath(value)
+    if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+        raise OperationalUXError(f"{label} contains traversal")
+    if any(len(part.encode("utf-8")) > 255 for part in path.parts):
+        raise OperationalUXError(f"{label} contains an overlong component")
+    return value
+
+
+def _report_files(path):
+    """Read a bounded report tree through directory descriptors.
+
+    The returned mapping includes every regular file and rejects symlinks,
+    sockets, FIFOs, devices, excessive depth/count/size, or a changing file.
+    """
+    root = _reject_symlink_components(path)
+    if root.is_symlink() or not root.is_dir():
+        raise OperationalUXError("full report source must be a real directory")
+    def capture_once():
+        root_fd = _open_directory(root)
+        files: dict[str, bytes] = {}
+        identities = {}
+        total = 0
+
+        def directory_identity(info):
+            return (
+                info.st_dev,
+                info.st_ino,
+                info.st_mode,
+                info.st_mtime_ns,
+                info.st_ctime_ns,
+            )
+
+        def file_identity(info):
+            return (
+                info.st_dev,
+                info.st_ino,
+                info.st_mode,
+                info.st_size,
+                info.st_mtime_ns,
+                info.st_ctime_ns,
+            )
+
+        def walk(directory_fd, prefix, depth):
+            nonlocal total
+            if depth > 32:
+                raise OperationalUXError("full report directory nesting is excessive")
+            before = os.fstat(directory_fd)
+            identities[f"directory:{prefix}"] = directory_identity(before)
+            entries = sorted(os.scandir(directory_fd), key=lambda entry: entry.name)
+            for entry in entries:
+                _manifest_relative(entry.name, "full report entry")
+                relative = entry.name if not prefix else f"{prefix}/{entry.name}"
+                _manifest_relative(relative, "full report entry")
+                if entry.is_symlink():
+                    raise OperationalUXError(
+                        f"full report contains a symlink: {relative}"
+                    )
+                if entry.is_dir(follow_symlinks=False):
+                    child_fd = os.open(
+                        entry.name,
+                        os.O_RDONLY
+                        | getattr(os, "O_DIRECTORY", 0)
+                        | _no_follow_flag(),
+                        dir_fd=directory_fd,
+                    )
+                    try:
+                        walk(child_fd, relative, depth + 1)
+                    finally:
+                        os.close(child_fd)
+                    continue
+                if not entry.is_file(follow_symlinks=False):
+                    raise OperationalUXError(
+                        f"full report contains a special object: {relative}"
+                    )
+                if len(files) >= MAX_SUPPORT_FILES:
+                    raise OperationalUXError("full report has too many files")
+                data, info = _read_regular_at(
+                    directory_fd,
+                    entry.name,
+                    MAX_FILE_BYTES,
+                    portable_name=True,
+                )
+                total += len(data)
+                if total > MAX_SUPPORT_BYTES:
+                    raise OperationalUXError(
+                        "full report exceeds the total size limit"
+                    )
+                files[relative] = data
+                identities[f"file:{relative}"] = file_identity(info)
+            after = os.fstat(directory_fd)
+            if directory_identity(before) != directory_identity(after):
+                raise OperationalUXError(
+                    "full report directory changed during admission"
+                )
+
+        try:
+            walk(root_fd, "", 0)
+        finally:
+            os.close(root_fd)
+        return files, identities
+
+    files, identities = capture_once()
+    repeated_files, repeated_identities = capture_once()
+    if files != repeated_files or identities != repeated_identities:
+        raise OperationalUXError(
+            "full report changed between independent admission passes"
+        )
+    if not files:
+        raise OperationalUXError("full report directory is empty")
+    return root.name, files
+
+
+def _parse_report_manifest(data):
+    try:
+        text = data.decode("ascii", errors="strict")
+    except UnicodeError as exc:
+        raise OperationalUXError("full report SHA256SUMS is not ASCII") from exc
+    lines = text.splitlines()
+    if not lines or text != "\n".join(lines) + "\n":
+        raise OperationalUXError("full report SHA256SUMS is not canonical")
+    entries = []
+    seen = set()
+    expression = re.compile(r"^([0-9a-f]{64})  (.+)$")
+    for ordinal, line in enumerate(lines, 1):
+        match = expression.fullmatch(line)
+        if match is None:
+            raise OperationalUXError(
+                f"full report SHA256SUMS line {ordinal} is malformed"
+            )
+        digest, relative = match.groups()
+        relative = _manifest_relative(relative, "full report manifest path")
+        if relative == "SHA256SUMS" or relative in seen:
+            raise OperationalUXError("full report manifest path is duplicate/reserved")
+        seen.add(relative)
+        entries.append((relative, digest))
+    if [relative for relative, _digest_value in entries] != sorted(seen):
+        raise OperationalUXError("full report manifest paths are not sorted")
+    return entries
+
+
+def _authority_flags_are_false(value, path="$"):
+    """Reject positive authority claims in admitted planner/report metadata."""
+    authority_keys = {
+        "burn_eligible",
+        "eligible_to_burn",
+        "execution_authorized",
+        "execution_eligible",
+        "hardware_backend_invoked",
+        "may_execute",
+        "physically_validated",
+        "physical_truth_verified",
+    }
+    if isinstance(value, Mapping):
+        for key, child in value.items():
+            child_path = f"{path}.{key}"
+            if key in authority_keys and child is not False:
+                raise OperationalUXError(
+                    f"{child_path} must remain false for offline admission"
+                )
+            _authority_flags_are_false(child, child_path)
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            _authority_flags_are_false(child, f"{path}[{index}]")
+
+
+def _candidate_plan_admission(source):
+    data = _read_external_regular(source, MAX_ADMISSION_PLAN_BYTES)
+    value = _admission_json_loads(data, MAX_ADMISSION_PLAN_BYTES)
+    if not isinstance(value, dict) or value.get("schema") != CANDIDATE_PLAN_SCHEMA:
+        raise OperationalUXError("candidate plan schema mismatch")
+    _authority_flags_are_false(value)
+    if value.get("execution_authorized") is not False or value.get("executable") is not False:
+        raise OperationalUXError("candidate plan is not explicitly non-executable")
+    boundary = value.get("safety_boundary")
+    if not isinstance(boundary, dict) or (
+        boundary.get("offline_only") is not True
+        or boundary.get("contains_mmio_backend") is not False
+        or boundary.get("contains_controller_write_primitive") is not False
+        or boundary.get("contains_otp_apply_mode") is not False
+        or boundary.get("separate_future_authorization_required") is not True
+    ):
+        raise OperationalUXError("candidate plan safety boundary is incomplete")
+    profiles = value.get("selected_profiles")
+    cards = value.get("cards")
+    if not isinstance(profiles, list) or not profiles or not all(
+        isinstance(item, str) and ID_RE.fullmatch(item) is not None
+        for item in profiles
+    ):
+        raise OperationalUXError("candidate plan selected_profiles are invalid")
+    if len(profiles) != len(set(profiles)):
+        raise OperationalUXError("candidate plan repeats a selected profile")
+    if not isinstance(cards, list) or not cards:
+        raise OperationalUXError("candidate plan contains no card records")
+    for index, card in enumerate(cards):
+        if not isinstance(card, dict) or BDF_RE.fullmatch(str(card.get("bdf", ""))) is None:
+            raise OperationalUXError(f"candidate plan card {index} has an invalid BDF")
+    card_bdfs = [card["bdf"] for card in cards]
+    if len(card_bdfs) != len(set(card_bdfs)):
+        raise OperationalUXError("candidate plan repeats a card BDF")
+    claimed = value.get("report_content_sha256_excluding_self")
+    _digest(claimed, "candidate plan self digest")
+    content = dict(value)
+    del content["report_content_sha256_excluding_self"]
+    actual = sha256_hex(_admission_canonical_json(content))
+    if actual != claimed:
+        raise OperationalUXError("candidate plan self digest mismatch")
+    return {
+        "artifact_schema": CANDIDATE_PLAN_SCHEMA,
+        "source_size_bytes": len(data),
+        "source_sha256": sha256_hex(data),
+        "canonical_sha256": sha256_hex(_admission_canonical_json(value)),
+        "self_digest_verified": True,
+        "selected_profiles": list(profiles),
+        "card_bdfs": card_bdfs,
+        # Admission intentionally checks only the non-executable envelope and
+        # native self digest.  It does not validate every planner route or
+        # promote the candidate to a semantic plan.
+        "envelope_verified": True,
+        "semantic_correctness_verified": False,
+        "physical_truth_verified": False,
+    }
+
+
+def _full_report_admission(source):
+    source_leaf, files = _report_files(source)
+    manifest_data = files.get("SHA256SUMS")
+    index_data = files.get("report-index.json")
+    if manifest_data is None or index_data is None:
+        raise OperationalUXError("full report lacks SHA256SUMS or report-index.json")
+    manifest_entries = _parse_report_manifest(manifest_data)
+    declared = {relative: digest for relative, digest in manifest_entries}
+    actual_paths = set(files) - {"SHA256SUMS"}
+    if set(declared) != actual_paths:
+        raise OperationalUXError("full report manifest closure mismatch")
+    entry_records = []
+    for relative, expected in manifest_entries:
+        payload = files[relative]
+        actual = sha256_hex(payload)
+        if actual != expected:
+            raise OperationalUXError(f"full report digest mismatch: {relative}")
+        entry_records.append(
+            {"path": relative, "size_bytes": len(payload), "sha256": actual}
+        )
+    markdown = [
+        path
+        for path in actual_paths
+        if "/" not in path
+        and path.startswith("170HX-XRAY_REPORT_")
+        and path.endswith(".md")
+    ]
+    if len(markdown) != 1:
+        raise OperationalUXError("full report must contain one root report Markdown")
+    index = _admission_json_loads(index_data, MAX_JSON_BYTES)
+    if not isinstance(index, dict) or index.get("schema") != FULL_REPORT_SCHEMA:
+        raise OperationalUXError("full report index schema mismatch")
+    _authority_flags_are_false(index)
+    declared_report_mode = index.get("report_mode")
+    report_mode = (
+        "legacy-unspecified"
+        if declared_report_mode is None
+        else declared_report_mode
+    )
+    status_value = index.get("status")
+    if report_mode not in ("report", "report+bench", "legacy-unspecified"):
+        raise OperationalUXError("full report mode is unsupported")
+    if status_value not in ("complete", "complete-with-explicit-skips", "failed"):
+        raise OperationalUXError("full report status is unsupported")
+    selected_bdfs = index.get("selected_bdfs")
+    if not isinstance(selected_bdfs, list) or not selected_bdfs or not all(
+        isinstance(item, str) and BDF_RE.fullmatch(item) is not None
+        for item in selected_bdfs
+    ):
+        raise OperationalUXError("full report selected_bdfs are invalid")
+    components = index.get("components")
+    counts = index.get("component_status_counts")
+    if not isinstance(components, list) or not isinstance(counts, dict):
+        raise OperationalUXError("full report component ledger is absent")
+    if not components:
+        raise OperationalUXError("full report component ledger is empty")
+    recomputed = {name: 0 for name in sorted(COMPONENT_STATUSES)}
+    component_ids = []
+    for ordinal, component in enumerate(components):
+        if not isinstance(component, dict) or component.get("status") not in COMPONENT_STATUSES:
+            raise OperationalUXError(
+                f"full report component {ordinal} has an invalid status"
+            )
+        component_ids.append(
+            _identifier(component.get("id"), f"full report component {ordinal} id")
+        )
+        recomputed[component["status"]] += 1
+    if len(component_ids) != len(set(component_ids)):
+        raise OperationalUXError("full report component IDs are not unique")
+    if counts != recomputed:
+        raise OperationalUXError("full report component status counts mismatch")
+    if recomputed["failed"]:
+        expected_status = "failed"
+    elif any(
+        recomputed[name]
+        for name in ("skipped", "not-requested", "not-yet-supported")
+    ):
+        expected_status = "complete-with-explicit-skips"
+    else:
+        expected_status = "complete"
+    if status_value != expected_status:
+        raise OperationalUXError(
+            "full report status disagrees with its component ledger"
+        )
+    if len(selected_bdfs) != len(set(selected_bdfs)):
+        raise OperationalUXError("full report selected_bdfs contain duplicates")
+    safety = index.get("safety")
+    if not isinstance(safety, dict) or (
+        safety.get("otp_commands") != 0
+        or safety.get("vbios_writes") != 0
+        or safety.get("gpu_resets") != 0
+        or safety.get("generic_user_shell") is not False
+    ):
+        raise OperationalUXError("full report safety declaration is unsafe")
+    artifact = {
+        "artifact_schema": FULL_REPORT_SCHEMA,
+        "source_leaf": source_leaf,
+        "manifest_sha256": sha256_hex(manifest_data),
+        "report_index_sha256": sha256_hex(index_data),
+        "report_markdown_sha256": declared[markdown[0]],
+        "report_mode": report_mode,
+        "report_mode_declared": declared_report_mode is not None,
+        "status": status_value,
+        "selected_bdfs": list(selected_bdfs),
+        "component_status_counts": recomputed,
+        "entries": entry_records,
+        "content_closure_verified": True,
+        "semantic_correctness_verified": False,
+        "physical_truth_verified": False,
+    }
+    if len(canonical_json(artifact)) > MAX_JSON_BYTES // 2:
+        raise OperationalUXError("full report admission record is too large")
+    return artifact
+
+
+def validate_artifact_admission(value):
+    _exact(
+        value,
+        (
+            "schema",
+            "admission_id",
+            "admitted_utc",
+            "kind",
+            "artifact",
+            "admission_scope",
+            "execution_authorized",
+            "hardware_access_performed",
+        ),
+        "artifact admission",
+    )
+    if value["schema"] != ADMISSION_SCHEMA:
+        raise OperationalUXError("artifact admission schema mismatch")
+    _identifier(value["admission_id"], "admission_id")
+    _timestamp(value["admitted_utc"], "admitted_utc")
+    if value["kind"] not in ADMISSION_KINDS:
+        raise OperationalUXError("artifact admission kind is unsupported")
+    if not isinstance(value["artifact"], dict):
+        raise OperationalUXError("artifact admission payload is invalid")
+    artifact = value["artifact"]
+    canonical_json(artifact)
+    common_false = ("semantic_correctness_verified", "physical_truth_verified")
+    if any(artifact.get(key) is not False for key in common_false):
+        raise OperationalUXError("artifact admission must not claim semantic/physical proof")
+    if value["kind"] == "candidate-plan":
+        _exact(
+            artifact,
+            (
+                "artifact_schema",
+                "source_size_bytes",
+                "source_sha256",
+                "canonical_sha256",
+                "self_digest_verified",
+                "selected_profiles",
+                "card_bdfs",
+                "envelope_verified",
+                "semantic_correctness_verified",
+                "physical_truth_verified",
+            ),
+            "candidate-plan admission payload",
+        )
+        if artifact["artifact_schema"] != CANDIDATE_PLAN_SCHEMA:
+            raise OperationalUXError("candidate-plan admission schema mismatch")
+        if (
+            isinstance(artifact["source_size_bytes"], bool)
+            or not isinstance(artifact["source_size_bytes"], int)
+            or not 0 < artifact["source_size_bytes"] <= MAX_ADMISSION_PLAN_BYTES
+        ):
+            raise OperationalUXError("candidate-plan admission size is invalid")
+        _digest(artifact["source_sha256"], "candidate-plan source digest")
+        _digest(artifact["canonical_sha256"], "candidate-plan canonical digest")
+        if (
+            artifact["self_digest_verified"] is not True
+            or artifact["envelope_verified"] is not True
+        ):
+            raise OperationalUXError("candidate-plan admission verification flags are invalid")
+        if (
+            not isinstance(artifact["selected_profiles"], list)
+            or not artifact["selected_profiles"]
+            or len(artifact["selected_profiles"])
+            != len(set(artifact["selected_profiles"]))
+            or not all(
+                isinstance(item, str) and ID_RE.fullmatch(item) is not None
+                for item in artifact["selected_profiles"]
+            )
+        ):
+            raise OperationalUXError("candidate-plan admitted profiles are invalid")
+        if not isinstance(artifact["card_bdfs"], list) or not artifact["card_bdfs"] or not all(
+            isinstance(item, str) and BDF_RE.fullmatch(item) is not None
+            for item in artifact["card_bdfs"]
+        ):
+            raise OperationalUXError("candidate-plan admitted BDFs are invalid")
+        if len(artifact["card_bdfs"]) != len(set(artifact["card_bdfs"])):
+            raise OperationalUXError("candidate-plan admitted BDFs are repeated")
+    else:
+        _exact(
+            artifact,
+            (
+                "artifact_schema",
+                "source_leaf",
+                "manifest_sha256",
+                "report_index_sha256",
+                "report_markdown_sha256",
+                "report_mode",
+                "report_mode_declared",
+                "status",
+                "selected_bdfs",
+                "component_status_counts",
+                "entries",
+                "content_closure_verified",
+                "semantic_correctness_verified",
+                "physical_truth_verified",
+            ),
+            "full-report admission payload",
+        )
+        if artifact["artifact_schema"] != FULL_REPORT_SCHEMA:
+            raise OperationalUXError("full-report admission schema mismatch")
+        source_leaf = _manifest_relative(
+            artifact["source_leaf"], "full-report source leaf"
+        )
+        if "/" in source_leaf:
+            raise OperationalUXError("full-report source leaf must be one component")
+        for key in (
+            "manifest_sha256",
+            "report_index_sha256",
+            "report_markdown_sha256",
+        ):
+            _digest(artifact[key], f"full-report {key}")
+        if artifact["report_mode"] not in (
+            "report",
+            "report+bench",
+            "legacy-unspecified",
+        ) or artifact[
+            "status"
+        ] not in ("complete", "complete-with-explicit-skips", "failed"):
+            raise OperationalUXError("full-report admitted mode/status is invalid")
+        if artifact["report_mode_declared"] != (
+            artifact["report_mode"] != "legacy-unspecified"
+        ):
+            raise OperationalUXError("full-report mode declaration flag is invalid")
+        if artifact["content_closure_verified"] is not True:
+            raise OperationalUXError("full-report closure flag is invalid")
+        if not isinstance(artifact["selected_bdfs"], list) or not artifact[
+            "selected_bdfs"
+        ] or not all(
+            isinstance(item, str) and BDF_RE.fullmatch(item) is not None
+            for item in artifact["selected_bdfs"]
+        ):
+            raise OperationalUXError("full-report admitted BDFs are invalid")
+        if len(artifact["selected_bdfs"]) != len(set(artifact["selected_bdfs"])):
+            raise OperationalUXError("full-report admitted BDFs are repeated")
+        counts = artifact["component_status_counts"]
+        if not isinstance(counts, dict) or set(counts) != COMPONENT_STATUSES or any(
+            isinstance(count, bool) or not isinstance(count, int) or count < 0
+            for count in counts.values()
+        ):
+            raise OperationalUXError("full-report admitted component counts are invalid")
+        entries = artifact["entries"]
+        if not isinstance(entries, list) or not entries or len(entries) > MAX_SUPPORT_FILES:
+            raise OperationalUXError("full-report admitted entries are invalid")
+        seen = set()
+        for ordinal, entry in enumerate(entries):
+            _exact(entry, ("path", "size_bytes", "sha256"), f"full-report entry {ordinal}")
+            relative = _manifest_relative(entry["path"], "full-report admitted path")
+            if relative in seen:
+                raise OperationalUXError("full-report admitted path is repeated")
+            seen.add(relative)
+            if (
+                isinstance(entry["size_bytes"], bool)
+                or not isinstance(entry["size_bytes"], int)
+                or not 0 <= entry["size_bytes"] <= MAX_FILE_BYTES
+            ):
+                raise OperationalUXError("full-report admitted size is invalid")
+            _digest(entry["sha256"], "full-report admitted digest")
+        if [entry["path"] for entry in entries] != sorted(seen):
+            raise OperationalUXError("full-report admitted entries are not sorted")
+    if value["admission_scope"] != (
+        "offline structural/hash admission only; not semantic correctness, "
+        "authorization, execution eligibility, or physical truth"
+    ):
+        raise OperationalUXError("artifact admission scope mismatch")
+    if (
+        value["execution_authorized"] is not False
+        or value["hardware_access_performed"] is not False
+    ):
+        raise OperationalUXError("artifact admission authority flags must remain false")
+    return value
 
 
 def initialize_state_root(path):
@@ -510,6 +1125,68 @@ class OperationalStore:
 
     def history(self):
         return self._indexed_json("history", EVENT_SCHEMA, validate_history_event)
+
+    def admit_artifact(self, admission_id, kind, source):
+        admission_id = _identifier(admission_id, "admission_id")
+        if kind == "candidate-plan":
+            artifact = _candidate_plan_admission(source)
+        elif kind == "full-report":
+            artifact = _full_report_admission(source)
+        else:
+            raise OperationalUXError("artifact admission kind is unsupported")
+        value = {
+            "schema": ADMISSION_SCHEMA,
+            "admission_id": admission_id,
+            "admitted_utc": utc_now_text(),
+            "kind": kind,
+            "artifact": artifact,
+            "admission_scope": (
+                "offline structural/hash admission only; not semantic correctness, "
+                "authorization, execution eligibility, or physical truth"
+            ),
+            "execution_authorized": False,
+            "hardware_access_performed": False,
+        }
+        validate_artifact_admission(value)
+        data = canonical_json(value)
+        if len(data) > MAX_JSON_BYTES:
+            raise OperationalUXError("artifact admission exceeds the size limit")
+        name = f"{admission_id}.admission.json"
+        directory_fd = self._dirfd("artifacts")
+        try:
+            try:
+                os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+            except FileNotFoundError:
+                pass
+            else:
+                raise OperationalUXError("artifact admission already exists")
+            _atomic_write_at(directory_fd, name, data)
+        finally:
+            os.close(directory_fd)
+        return dict(value, sha256=sha256_hex(data))
+
+    def artifact_admissions(self):
+        directory_fd = self._dirfd("artifacts")
+        try:
+            result = []
+            for entry in sorted(os.scandir(directory_fd), key=lambda item: item.name):
+                if not entry.name.endswith(".admission.json"):
+                    continue
+                if entry.is_symlink() or not entry.is_file(follow_symlinks=False):
+                    raise OperationalUXError("artifact admission is not a regular file")
+                _safe_leaf(entry.name, "artifact admission")
+                data, _ = _read_regular_at(directory_fd, entry.name, MAX_JSON_BYTES)
+                value = strict_json_loads(data)
+                validate_artifact_admission(value)
+                expected_name = f"{value['admission_id']}.admission.json"
+                if entry.name != expected_name:
+                    raise OperationalUXError("artifact admission filename mismatch")
+                result.append(
+                    {"name": entry.name, "sha256": sha256_hex(data), "value": value}
+                )
+            return result
+        finally:
+            os.close(directory_fd)
 
     def _indexed_json(self, directory, schema, validator):
         directory_fd = self._dirfd(directory)
@@ -762,10 +1439,11 @@ class OperationalStore:
     def status(self):
         return {
             "schema": "170hx-xray-operational-status-v1",
-            "scope": "phase-9-operational-ux-foundation-only",
-            "planner_integration": "not-supported",
-            "report_integration": "not-supported",
+            "scope": "phase-9-offline-artifact-admission",
+            "planner_integration": "implemented-offline-admission",
+            "report_integration": "implemented-offline-admission",
             "history_events": len(self.history()),
+            "artifact_admissions": len(self.artifact_admissions()),
             "vbios_backups": len(self.vbios_backups()),
             "support_bundles": len(self.support_bundles()),
             "execution_authorized": False,
@@ -880,8 +1558,8 @@ def capabilities():
         "campaign-history": "implemented",
         "support-bundles": "implemented",
         "vbios-backup-browser": "implemented-read-only",
-        "planner-integration": "not-supported",
-        "report-integration": "not-supported",
+        "planner-integration": "implemented-offline-admission",
+        "report-integration": "implemented-offline-admission",
         "driver-management": "manual-only",
         "cold-power-cycle": "manual-only",
         "pico-firmware-flashing": "not-supported",
@@ -897,10 +1575,14 @@ def capabilities():
             "implemented": "available only within the stated offline scope",
             "implemented-offline": "guidance/data handling; no hardware action",
             "implemented-read-only": "inventory only; no capture or write",
+            "implemented-offline-admission": (
+                "structural/hash admission of pre-generated artifacts only; "
+                "no generation, promotion, execution, or physical truth claim"
+            ),
             "manual-only": "operator coordination outside this service",
             "not-supported": "no implementation or execution surface",
         },
-        "completion_claim": "operational-ux-foundation-only",
+        "completion_claim": "operational-ux-offline-artifact-integration",
         "api_bind_policy": "loopback-only",
         "api_origin_policy": "same-loopback-origin-or-non-browser-client",
         "hardware_transport": "absent",

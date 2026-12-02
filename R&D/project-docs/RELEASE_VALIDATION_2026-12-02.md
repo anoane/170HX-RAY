@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.4.0 post-roadmap public-source validation — 2026-12-02
+# 170HX-XRAY 4.5.0 pre-glitch public-source validation — 2026-12-02
 
 This is the controlling validation ledger for the sanitized public-source
 post-roadmap candidate. It supersedes the 2026-11-28 software-count and
@@ -41,12 +41,12 @@ with Git and pinned `cryptography==50.0.2` installed in the container.
 
 | Public source checkout | CPython 3.15.2 | CPython 3.14.8 | CPython 3.9.25 clean container |
 |---|---:|---:|---:|
-| Complete discovery | 577 pass, 3 platform skips | 577 pass, 3 platform skips | 509 pass, 71 explicit fixture/environment skips |
+| Complete discovery | 644 pass, 5 platform/fixture skips | 644 pass, 5 platform/fixture skips | 577 pass, 72 explicit fixture/environment skips |
 
-All three runs discovered the same 580 tests. The macOS runs execute against
-the larger local evidence workspace and skip only the Linux ABI/memfd cases and
-the intentionally unredistributed raw public-plan fixture. The read-only Linux
-3.9 container mounts only this public repository: its additional skips are
+All three runs discovered the same 649 tests. The macOS runs skip only the
+explicitly unavailable raw public-source fixture, Linux C/memfd probes and
+paired local-edition comparison. The clean Linux 3.9 container mounts this
+public repository read-only: its additional skips are
 explicit tests whose raw hardware bundles, sibling edition, third-party source
 checkouts, C compiler, or retained irreversible-manifest fixtures are
 deliberately absent. No missing fixture is converted to a pass. The public
@@ -72,14 +72,14 @@ and specimen-scoped structural plannability in machine-readable form.
 |---:|---|---|
 | 1. Format/plan compatibility | Strict GA100DMP/GA100PLN verification, signed-plan byte authentication, typed RCHK adjacency, console codecs, Danylo bundle closure and B0–B4/P compatibility/replay for the available corpus | Promised correction-author native DMP/PLN/key artifacts and every cross-producer physical target fixture |
 | 2. Authenticated native plans | Detached two-role Ed25519 approvals, revocation/expiry/rollback policy, exact identity/tool/waveform/image binding, typed v2 planes and v1/v2 capsule bridges | Kernel trust-policy/v2 semantic consumption, persistent highest-seen epoch and HSM deployment |
-| 3. Kernel boundary | Sealed UAPI, parser/model primitives, identity/generation/D0/BAR fault model, no generic coordinate writer, and hardware-inert admission of fully sealed capsule/signature memfds through strict byte/hash/parser checks to `CAPSULE_LOADED` only | Kernel signature/trust-policy verification, PCI ownership, BAR mapping, persistent journal, command backend, electrical interlocks, and any mutating ioctl execution |
-| 4. Glitch bench | Hardware-inert Pico 2/Pico/ESP32/PMBus profiles, fixed/adaptive/reset-overlap compilation, telemetry/transcript integrity and stop replay | Live serial/GPIO/I2C/PMBus transport, firmware flashing and measured pulse qualification |
-| 5. Typed planes | Separate complete-image-bound FF, FPF, IFF, SW-IFF and RIR-review grammars with independent replay and reserves | Qualified physical executors; RIR polarity/precedence/recovery evidence |
+| 3. Kernel boundary | Sealed UAPI, parser/model primitives, identity/generation/D0/BAR fault model, no generic coordinate writer, and hardware-inert admission of fully sealed capsule/signature memfds through strict byte/hash/parser checks to `CAPSULE_LOADED` only; the module-loaded misc-device path passed in a GPU-free QEMU guest | Kernel signature/trust-policy verification, PCI ownership, BAR mapping, persistent journal, command backend, electrical interlocks, and any mutating ioctl execution |
+| 4. Glitch bench | Hardware-inert Pico 2/Pico/ESP32/PMBus profiles, fixed/adaptive/reset-overlap compilation, telemetry/transcript integrity and stop replay; a separate DSOV qualification schema and evaluator require a bound held-state double capture and keep `successful_glitch` distinct from `eligible_to_burn` | Live serial/GPIO/I2C/PMBus transport, firmware flashing, an authentic held state and measured pulse qualification |
+| 5. Typed planes | Separate complete-image-bound FF, FPF, IFF, SW-IFF and RIR-review grammars with independent replay and reserves; the SW-IFF sandbox models save/apply/readback/restore, chained transcripts and deterministic recovery faults without exposing a live mutation surface | Qualified physical executors; live SW-IFF transport and reset behavior; RIR polarity/precedence/recovery evidence |
 | 6. Planner coverage | One non-skippable five-stage model for all 22 requested feature families | Unknown coordinates and unproved recipes remain review-only |
 | 7. Multi-epoch routes | Signed retain-20c2/convert-20b5 state machines, exact cold rebases, validation gates, VBIOS/SPI bindings | Physical epoch execution, power removal, flash and EFI/driver continuation |
 | 8. Functional validation | Content-closed validator for HBM, SM operation classes, PCIe/P2P/GDS/NVLink, MIG/media/ECC, power/clock/thermal, stability and cold boots | The workloads and measurements themselves |
-| 9. Operational UX | Authenticated loopback-only API/web foundation, private history, preflight/recovery guidance, VBIOS inventory and closed support bundles | Hardware controls, planner/report orchestration, adapter/driver/power/flash execution |
-| 10. Physical evidence | Exact evidence program and acceptance envelopes | Held `2080`, converted `20b5`, measured waveforms, fault-injected power loss, cold recovery, isolated feature A/B tests, board routing and independent reproduction |
+| 9. Operational UX | Authenticated loopback-only API/web foundation, private history, preflight/recovery guidance, VBIOS inventory and closed support bundles; immutable offline admission independently checks candidate-plan envelopes and complete full-report trees, while the API remains list-only and grants no authority | Hardware controls, plan/report generation or promotion, adapter/driver/power/flash execution |
+| 10. Physical evidence | Machine-checkable, content-closed intake for eight campaigns: held-2080, converted-20b5, electrical, power-loss, FF/FPF/IFF cold recovery, feature A/B, NVLink routing and independent reproduction | Every real specimen, measurement, recovery run and independent reproduction named by those campaigns |
 
 The phrase “implemented” in phases 1–9 means the stated offline contract or
 foundation exists and is tested. It does not mean that the open right-hand
@@ -93,7 +93,9 @@ modules, sealed contract and KUnit objects; all host ABI/model probes passed.
 The exact Linux v6.12 clang-format policy passes every first-party kernel C and
 header file. See `STATIC_AND_KERNEL_VALIDATION_2026-12-02.md` for exact tools,
 qualified Semgrep results, type-checking boundary, dependency audit and
-module-symbol audit.
+module-symbol audit. A separate boot of the same kernel in an isolated QEMU
+guest loaded the optional contract module and passed its hardware-inert live
+ioctl/memfd probe; see `KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md`.
 
 ## Package and publication boundary
 
