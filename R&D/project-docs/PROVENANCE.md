@@ -23,6 +23,22 @@ sanitized documents, and its checksum manifest proves byte identity only. It
 does not publish the omitted raw captures, firmware, source corpora or reports.
 Public upstream sources remain linked directly from the README and credits.
 
+The same boundary applies to NVIDIA/HPE firmware. The reviewed A100 PCIe
+80-GiB full-SPI image is named and hash-bound as
+`A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom` (1,048,576 bytes; SHA-256
+`4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c`),
+but its proprietary bytes are not republished. The repository carries only a
+sidecar digest and verification instructions. Operators must obtain the image
+through an authorized channel; a matching digest grants no redistribution or
+flash authority.
+
+The known extracted filename is
+`A100_80GB_PCIe_P1001_SKU230_92.00.A0.00.03_full_spi.rom`; the shorter name is
+XRAY's canonical local alias. Its reviewed provenance is HPE package
+`NVIDIA-A100_80GB_PCIe_NonCEC-92.00.A0.00.05-1-0.x86_64.rpm`, SHA-256
+`f26f0015b6ea2f2ce551714cd4d75b51e577cb616069d4966c89042a9dd03eaa`,
+for P1001/SKU230 device `10de:20b5`, subsystem `10de:1533`.
+
 Named workspace artifacts must not be treated as independently downloadable
 proof merely because they appear in documentation. A claim depending on one of
 them remains bounded by its stated date, digest, specimen and certainty. Ask a

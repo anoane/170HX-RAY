@@ -30,7 +30,7 @@ import sys
 
 
 SCHEMA = "170hx-xray-candidate-plan-v1"
-SCRIPT_VERSION = "0.6.0"
+SCRIPT_VERSION = "0.6.1"
 LEGACY_CAPTURE_SCHEMA = "170hx-ray-v1"
 LEGACY_PUBLIC_AUDIT_SCHEMA = "170hx-ray-public-plan-audit-v1"
 LEGACY_PUBLIC_AUDIT_TOOL_SHA256 = (
@@ -51,6 +51,47 @@ PLAN_EXPORT_FILENAMES = {
 }
 PLAN_TEXT_BEGIN = "----- BEGIN CANONICAL CANDIDATE PLAN JSON -----"
 PLAN_TEXT_END = "----- END CANONICAL CANDIDATE PLAN JSON -----"
+A100_80GB_VBIOS_IDENTITY = {
+    "canonical_filename": "A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom",
+    "known_source_filename": (
+        "A100_80GB_PCIe_P1001_SKU230_92.00.A0.00.03_full_spi.rom"
+    ),
+    "sha256": "4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c",
+    "size_bytes": 1048576,
+    "vbios_version": "92.00.A0.00.03",
+    "target_device_id": "10de:20b5",
+    "target_subsystem_id": "10de:1533",
+    "board_sku": "P1001/SKU230",
+    "target_hbm_gib": 80,
+    "redistributed_by_xray": False,
+    "hash_proves_bytes_not_compatibility_or_authorization": True,
+}
+
+
+def a100_vbios_capacity_binding(target_hbm_gib):
+    """Return the self-contained planner's reviewed A100 ROM capacity gate."""
+    if (isinstance(target_hbm_gib, bool) or
+            not isinstance(target_hbm_gib, int) or
+            target_hbm_gib not in (64, 80, 96)):
+        raise PlanFailure("A100 VBIOS route target must be 64, 80 or 96 GiB")
+    selected = target_hbm_gib == 80
+    return {
+        "calculated_target_hbm_gib": target_hbm_gib,
+        "reviewed_80gb_reference": copy.deepcopy(A100_80GB_VBIOS_IDENTITY),
+        "reviewed_reference_selected": selected,
+        "known_public_reference_class": "A100 PCIe 80-GB",
+        "route_status": (
+            "byte-identity-bound-compatibility-still-unproven" if selected else
+            "stopped-capacity-mismatch-requires-independently-matched-signed-image"
+        ),
+        "rule": (
+            "never substitute the reviewed 80-GiB image for a calculated 64- "
+            "or 96-GiB topology"
+        ),
+        "compatibility_proven_here": False,
+        "match_proven_here": False,
+        "execution_authorized": False,
+    }
 
 
 class PlanFailure(RuntimeError):
@@ -3129,16 +3170,9 @@ def dual_path_plan_models(projection, profiles):
                 "two matching original SPI backups", "tested external programmer",
                 "host Above-4G/UEFI and target BAR aperture capability",
             ],
-            "capacity_compatibility_gate": {
-                "calculated_target_hbm_gib": common_target["hbm_gib"],
-                "known_public_reference_class": "A100 PCIe 80-GB",
-                "rule": (
-                    "never substitute an 80-GiB image for a calculated 64- or "
-                    "96-GiB topology; stop unless the signed image's memory "
-                    "descriptor is independently shown to match the exact target"
-                ),
-                "match_proven_here": False,
-            },
+            "capacity_compatibility_gate": a100_vbios_capacity_binding(
+                common_target["hbm_gib"]
+            ),
             "required_checks": [
                 "byte hash and NVIDIA signature", "read-after-write compare",
                 "exact HBM density/topology/capacity descriptor match",

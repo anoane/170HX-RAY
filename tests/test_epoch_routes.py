@@ -66,8 +66,18 @@ def target(route):
         "serial": "SERIAL-1",
         "initial_device": "0x20c2",
         "expected_final_device": "0x20b5" if route == "convert-a100-20b5" else "0x20c2",
+        "target_hbm_gib": 80,
+        "capacity_projection_sha256": "0" * 64,
         "source_vbios_sha256": "1" * 64,
-        "target_vbios_sha256": "2" * 64 if route == "convert-a100-20b5" else None,
+        "target_vbios_filename": (
+            routes.A100_VBIOS_FILENAME if route == "convert-a100-20b5" else None
+        ),
+        "target_vbios_sha256": (
+            routes.A100_VBIOS_SHA256 if route == "convert-a100-20b5" else None
+        ),
+        "target_vbios_size_bytes": (
+            routes.A100_VBIOS_SIZE_BYTES if route == "convert-a100-20b5" else None
+        ),
     }
 
 
@@ -159,7 +169,8 @@ class EpochRouteTests(unittest.TestCase):
         )
 
     def make_epoch(self, state, post_main=None, post_device=None,
-                   post_vbios=None, same_signer=False):
+                   post_vbios=None, same_signer=False,
+                   binding_overrides=None):
         stage = state["stages"][state["current_stage_index"]]
         baseline = state["baseline"]
         before_main = [int(value, 16) for value in baseline["main_words"]]
@@ -176,7 +187,13 @@ class EpochRouteTests(unittest.TestCase):
             bindings = {
                 "board_id": state["target"]["board_id"],
                 "source_vbios_sha256": baseline["vbios_sha256"],
+                "target_hbm_gib": state["target"]["target_hbm_gib"],
+                "capacity_projection_sha256": state["target"][
+                    "capacity_projection_sha256"
+                ],
+                "target_vbios_filename": state["target"]["target_vbios_filename"],
                 "target_vbios_sha256": state["target"]["target_vbios_sha256"],
+                "target_vbios_size_bytes": state["target"]["target_vbios_size_bytes"],
                 "spi_backup_sha256": state["recovery"]["spi_backup_sha256"],
                 "external_programmer_profile_sha256": state["recovery"]["external_programmer_profile_sha256"],
                 "recovery_procedure_sha256": state["recovery"]["recovery_procedure_sha256"],
@@ -196,6 +213,8 @@ class EpochRouteTests(unittest.TestCase):
                 "waveform_profile_sha256": "e" * 64,
                 "electrical_qualification_sha256": "f" * 64,
             }
+        if binding_overrides:
+            bindings.update(binding_overrides)
         receipt = {
             "schema": routes.RECEIPT_SCHEMA,
             "campaign_id": state["campaign_id"],
@@ -311,15 +330,93 @@ class EpochRouteTests(unittest.TestCase):
         self.assertFalse(request["execution_authorized"])
         self.assertFalse(state["next_epoch_execution_eligible"])
 
+    def test_a100_route_rejects_any_other_target_vbios(self):
+        cases = (
+            ("target_vbios_sha256", "2" * 64, "canonical 92.00.A0.00.03"),
+            ("target_vbios_filename", "other.rom", "canonical 92.00.A0.00.03"),
+            ("target_vbios_filename", "../target.rom", "basename"),
+            ("target_vbios_size_bytes", 1048575, "canonical 92.00.A0.00.03"),
+        )
+        for key, value, message in cases:
+            with self.subTest(key=key, value=value):
+                wrong = target("convert-a100-20b5")
+                wrong[key] = value
+                with self.assertRaisesRegex(routes.EpochRouteError, message):
+                    routes.validate_target(wrong, "convert-a100-20b5")
+
+    def test_retain_route_rejects_a100_vbios_identity(self):
+        wrong = target("retain-cmp-20c2")
+        wrong["target_vbios_filename"] = routes.A100_VBIOS_FILENAME
+        with self.assertRaisesRegex(routes.EpochRouteError, "must not declare"):
+            routes.validate_target(wrong, "retain-cmp-20c2")
+
+    def test_old_v1_target_and_route_state_are_explicitly_rejected(self):
+        wrong_target = target("convert-a100-20b5")
+        wrong_target["schema"] = "170hx-xray-epoch-target-v1"
+        with self.assertRaisesRegex(routes.EpochRouteError, "schema mismatch"):
+            routes.validate_target(wrong_target, "convert-a100-20b5")
+        wrong_state = self.initialize()
+        wrong_state["schema"] = "170hx-xray-epoch-route-state-v1"
+        with self.assertRaisesRegex(routes.EpochRouteError, "schema/type mismatch"):
+            routes.validate_state(wrong_state)
+        state = self.initialize()
+        wrong_request = routes.next_plan_request(state)
+        wrong_request["schema"] = "170hx-xray-epoch-plan-request-v1"
+        with self.assertRaisesRegex(routes.EpochRouteError, "schema must be"):
+            routes.load_canonical(
+                routes.canonical_bytes(wrong_request), routes.PLAN_REQUEST_SCHEMA
+            )
+        _state_bytes, signed_receipt, _capture = self.make_epoch(state)
+        envelope = routes.load_canonical(signed_receipt, routes.SIGNED_SCHEMA)
+        wrong_receipt = copy.deepcopy(envelope["statement"]["payload"])
+        wrong_receipt["schema"] = "170hx-xray-epoch-receipt-v1"
+        with self.assertRaisesRegex(routes.EpochRouteError, "schema mismatch"):
+            routes.validate_receipt(wrong_receipt)
+
+    def test_reviewed_80gb_vbios_is_rejected_for_64_or_96gb_target(self):
+        for capacity in (64, 96):
+            wrong = target("convert-a100-20b5")
+            wrong["target_hbm_gib"] = capacity
+            with self.assertRaisesRegex(
+                    routes.EpochRouteError, "cannot be used for a 64/96-GiB"):
+                routes.validate_target(wrong, "convert-a100-20b5")
+
+    def test_64_or_96gb_target_requires_a_distinct_bound_image(self):
+        for capacity in (64, 96):
+            candidate = target("convert-a100-20b5")
+            candidate["target_hbm_gib"] = capacity
+            candidate["target_vbios_filename"] = "reviewed-%dgb.rom" % capacity
+            candidate["target_vbios_sha256"] = "3" * 64
+            candidate["target_vbios_size_bytes"] = 2097152
+            self.assertIs(
+                routes.validate_target(candidate, "convert-a100-20b5"),
+                candidate,
+            )
+
     def test_full_a100_route_advances_only_through_fresh_rebases(self):
         state = self.initialize()
         for index in range(5):
             stage = state["stages"][state["current_stage_index"]]
+            request = routes.next_plan_request(state)
+            if stage["kind"] == "signed-vbios-migration":
+                binding = request["vbios_migration_binding"]
+                self.assertEqual(
+                    binding["target_vbios_filename"], routes.A100_VBIOS_FILENAME
+                )
+                self.assertEqual(
+                    binding["target_vbios_sha256"], routes.A100_VBIOS_SHA256
+                )
+                self.assertEqual(
+                    binding["target_vbios_size_bytes"],
+                    routes.A100_VBIOS_SIZE_BYTES,
+                )
             main = [int(value, 16) for value in state["baseline"]["main_words"]]
             if stage["kind"].startswith("otp-"):
                 main[222 + index] = 1 << index
             device = "0x20b5" if stage["index"] >= 2 else "0x20c2"
-            vbios = "2" * 64 if stage["index"] >= 3 else "1" * 64
+            vbios = (
+                routes.A100_VBIOS_SHA256 if stage["index"] >= 3 else "1" * 64
+            )
             state_bytes, receipt, capture = self.make_epoch(
                 state, post_main=main, post_device=device, post_vbios=vbios
             )
@@ -333,7 +430,9 @@ class EpochRouteTests(unittest.TestCase):
             state = self.accept_validation(state, receipt, capture)
         self.assertTrue(state["route_complete"])
         self.assertEqual(state["baseline"]["device"], "0x20b5")
-        self.assertEqual(state["baseline"]["vbios_sha256"], "2" * 64)
+        self.assertEqual(
+            state["baseline"]["vbios_sha256"], routes.A100_VBIOS_SHA256
+        )
         self.assertEqual(len(state["completed_epochs"]), 5)
         self.assertFalse(state["execution_authorized"])
         with self.assertRaises(routes.EpochRouteError):
@@ -417,13 +516,46 @@ class EpochRouteTests(unittest.TestCase):
     def test_vbios_change_is_rejected_outside_migration_epoch(self):
         state = self.initialize()
         state_bytes, receipt, capture = self.make_epoch(
-            state, post_vbios="2" * 64
+            state, post_vbios=routes.A100_VBIOS_SHA256
         )
         with self.assertRaisesRegex(routes.EpochRouteError, "VBIOS changed"):
             routes.advance_route(
                 state_bytes, receipt, capture, self.trust_bytes,
                 self.trust_pin, NOW,
             )
+
+    def test_vbios_receipt_filename_size_and_projection_binding_cannot_drift(self):
+        for _index in range(3):
+            if _index == 0:
+                state = self.initialize()
+            state_bytes, receipt, capture = self.make_epoch(state)
+            state = routes.advance_route(
+                state_bytes, receipt, capture, self.trust_bytes,
+                self.trust_pin, NOW,
+            )
+            state = self.accept_validation(state, receipt, capture)
+        self.assertEqual(
+            state["stages"][state["current_stage_index"]]["kind"],
+            "signed-vbios-migration",
+        )
+        cases = (
+            {"target_vbios_filename": "other.rom"},
+            {"target_vbios_size_bytes": routes.A100_VBIOS_SIZE_BYTES - 1},
+            {"capacity_projection_sha256": "f" * 64},
+            {"target_hbm_gib": 64},
+        )
+        for overrides in cases:
+            with self.subTest(overrides=overrides):
+                state_bytes, receipt, capture = self.make_epoch(
+                    state, post_vbios=routes.A100_VBIOS_SHA256,
+                    binding_overrides=overrides,
+                )
+                with self.assertRaisesRegex(
+                        routes.EpochRouteError, "VBIOS migration bindings"):
+                    routes.advance_route(
+                        state_bytes, receipt, capture, self.trust_bytes,
+                        self.trust_pin, NOW,
+                    )
 
     def test_tampered_capture_signature_fails(self):
         state = self.initialize()

@@ -69,6 +69,11 @@ def planning_contract():
         "candidate_physical_input_formats": candidate.PHYSICAL_INPUT_FORMATS,
         "candidate_live_input_formats": candidate.LIVE_INPUT_FORMATS,
         "candidate_output_formats": candidate.PLAN_OUTPUT_FORMATS,
+        "a100_vbios_identity": candidate.A100_80GB_VBIOS_IDENTITY,
+        "a100_vbios_capacity_bindings": {
+            str(capacity): candidate.a100_vbios_capacity_binding(capacity)
+            for capacity in (64, 80, 96)
+        },
         "research_profiles": candidate.PROFILE_SPECS,
         "profile_aliases": candidate.PROFILE_ALIASES,
         "candidate_field_specs": candidate.FIELD_SPECS,
@@ -118,6 +123,8 @@ class UnlockPlanDocumentationTests(unittest.TestCase):
         required_tokens.update(contract["candidate_physical_input_formats"])
         required_tokens.update(contract["candidate_live_input_formats"])
         required_tokens.update(contract["candidate_output_formats"])
+        required_tokens.add(contract["a100_vbios_identity"]["canonical_filename"])
+        required_tokens.add(contract["a100_vbios_identity"]["sha256"])
         required_tokens.update(contract["candidate_field_specs"])
         required_tokens.update(contract["candidate_pcie_bit_specs"])
         required_tokens.update(contract["compiler_profiles"])

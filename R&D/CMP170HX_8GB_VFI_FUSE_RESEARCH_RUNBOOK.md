@@ -870,6 +870,16 @@ NVIDIA's normal A100 documentation is useful only as a validation reference: it 
 
 The archive reports changing chain 2 blocks 37/38 and flashing a signed A100 ROM. It also reports that native A100 firmware floorswept to 124 SM, while 128 SM and full FP32 behavior still needed volatile/driver overrides. This proves that identity, VBIOS, unit enablement and throughput policy are separate.
 
+The reviewed 80-GiB PCIe reference is byte-identified as
+`A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom`, exactly 1,048,576 bytes, SHA-256
+`4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c`.
+This is a byte identity, not a universal compatibility claim. The current XRAY
+planner selects it only when the defect-preserving projection is exactly
+80 GiB; 64- and 96-GiB projections stop for a separately matched signed image.
+The proprietary bytes are not redistributed. A matching digest does not prove
+signature validity, board compatibility, flash authorization, recovery or
+safe operation.
+
 Identity conversion also changes driver binding, recovery assumptions and BAR/platform requirements. It may leave the card unusable with the CMP ROM between stages. Do not include DEVID records in an 80 GB/SM plan. Treat conversion as a separately reviewed project after recovery hardware and a compatible ROM path are established.
 
 The internal ID tables distinguish, among others, `20B5` A100 PCIe 80 GB, `20B2` A100 SXM4, `20F1` A100 PCIe variants, `20B0` A100 variants and `20B7` A30; `2080`–`2083` remain generic GA100/GA100GL labels in this snapshot. None of those IDs alone proves HBM capacity, NVLink hardware or enabled topology. Software DEVID override is itself fuse-gated, so identity observations must retain the override gate and effective versus physical ID separately.

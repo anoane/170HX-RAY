@@ -133,6 +133,12 @@ python3 tools/170hx_native_plan_v2.py verify \
   verify its vendor signature merely because a `signature_bundle_sha256` is
   present. A verified signed-image policy, board-qualified flash engine and
   external SPI recovery exercise remain open.
+  The typed transaction intentionally treats digest and size—not a mutable
+  pathname—as authoritative. The surrounding epoch-route v2 audit schema also
+  binds the reviewed local basename. For the 80-GiB route that basename is
+  `A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom`, with SHA-256
+  `4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c`
+  and size 1,048,576 bytes.
 - SW-IFF validates a supplied transcript. It does not perform or prove the
   device operations that generated the observations.
 - No feature becomes execution-eligible or physically validated without the

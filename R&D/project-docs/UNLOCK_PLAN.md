@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: a260468992f1d8887b8a8c53559b8883260eca4b68f45405257c9ac804c18a22 -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: 7776536b9f99561ba20feb40848b1edd668d64aaaa3a131dff7542facd6f70dd -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -37,8 +37,8 @@ any of those objects must update this document and digest together.
 
 Current inventory: 11 observation goals, 24 candidate profiles, twelve of them
 zero-operation review-only profiles, and seven compiler/runtime-eligible
-profiles. The frontend is version `4.4.0`; the candidate planner and compiler
-are version `0.6.0`; and the backend is version `1.1.0`. Its allowlist
+profiles. The frontend is version `4.4.0`; the candidate planner is version
+`0.6.1`, the compiler is version `0.6.0`, and the backend is version `1.1.0`. Its allowlist
 reduction is a safety policy and changes its source hash even though the backend
 ID remains `ga100-vfi-ff-append-v1`. The current sealed schema is
 `170hx-xray-otp-sealed-manifest-v3`; v2 is retired rather than silently
@@ -638,6 +638,14 @@ Two post-topology branches remain intentionally distinct:
 - Migrate to A100 identity/VBIOS: PCIe policy may improve, but SM enumeration
   can still need EFI/driver floorsweep within the defect ceiling.
 
+For the 80-GiB branch, the reviewed external artifact is
+`A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom`, 1,048,576 bytes, SHA-256
+`4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c`.
+The planner and route exporters bind all three values, but do not redistribute
+the ROM. This artifact is not selectable for a calculated 64- or 96-GiB target;
+those routes stop until a separately matched signed image is evidenced. Hash
+equality proves bytes, not VBIOS compatibility, authorization or flash safety.
+
 The combined public/best-evidence profiles exist to compare those intentions,
 not to bypass the segmented cold-validation sequence. SS0, SS1, DP, ECC,
 per-link NVLink, NVENC and a complete MIG/media solution are not silently
@@ -678,6 +686,90 @@ release/PR gate.
 
 ```json
 {
+  "a100_vbios_capacity_bindings": {
+    "64": {
+      "calculated_target_hbm_gib": 64,
+      "compatibility_proven_here": false,
+      "execution_authorized": false,
+      "known_public_reference_class": "A100 PCIe 80-GB",
+      "match_proven_here": false,
+      "reviewed_80gb_reference": {
+        "board_sku": "P1001/SKU230",
+        "canonical_filename": "A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom",
+        "hash_proves_bytes_not_compatibility_or_authorization": true,
+        "known_source_filename": "A100_80GB_PCIe_P1001_SKU230_92.00.A0.00.03_full_spi.rom",
+        "redistributed_by_xray": false,
+        "sha256": "4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c",
+        "size_bytes": 1048576,
+        "target_device_id": "10de:20b5",
+        "target_hbm_gib": 80,
+        "target_subsystem_id": "10de:1533",
+        "vbios_version": "92.00.A0.00.03"
+      },
+      "reviewed_reference_selected": false,
+      "route_status": "stopped-capacity-mismatch-requires-independently-matched-signed-image",
+      "rule": "never substitute the reviewed 80-GiB image for a calculated 64- or 96-GiB topology"
+    },
+    "80": {
+      "calculated_target_hbm_gib": 80,
+      "compatibility_proven_here": false,
+      "execution_authorized": false,
+      "known_public_reference_class": "A100 PCIe 80-GB",
+      "match_proven_here": false,
+      "reviewed_80gb_reference": {
+        "board_sku": "P1001/SKU230",
+        "canonical_filename": "A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom",
+        "hash_proves_bytes_not_compatibility_or_authorization": true,
+        "known_source_filename": "A100_80GB_PCIe_P1001_SKU230_92.00.A0.00.03_full_spi.rom",
+        "redistributed_by_xray": false,
+        "sha256": "4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c",
+        "size_bytes": 1048576,
+        "target_device_id": "10de:20b5",
+        "target_hbm_gib": 80,
+        "target_subsystem_id": "10de:1533",
+        "vbios_version": "92.00.A0.00.03"
+      },
+      "reviewed_reference_selected": true,
+      "route_status": "byte-identity-bound-compatibility-still-unproven",
+      "rule": "never substitute the reviewed 80-GiB image for a calculated 64- or 96-GiB topology"
+    },
+    "96": {
+      "calculated_target_hbm_gib": 96,
+      "compatibility_proven_here": false,
+      "execution_authorized": false,
+      "known_public_reference_class": "A100 PCIe 80-GB",
+      "match_proven_here": false,
+      "reviewed_80gb_reference": {
+        "board_sku": "P1001/SKU230",
+        "canonical_filename": "A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom",
+        "hash_proves_bytes_not_compatibility_or_authorization": true,
+        "known_source_filename": "A100_80GB_PCIe_P1001_SKU230_92.00.A0.00.03_full_spi.rom",
+        "redistributed_by_xray": false,
+        "sha256": "4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c",
+        "size_bytes": 1048576,
+        "target_device_id": "10de:20b5",
+        "target_hbm_gib": 80,
+        "target_subsystem_id": "10de:1533",
+        "vbios_version": "92.00.A0.00.03"
+      },
+      "reviewed_reference_selected": false,
+      "route_status": "stopped-capacity-mismatch-requires-independently-matched-signed-image",
+      "rule": "never substitute the reviewed 80-GiB image for a calculated 64- or 96-GiB topology"
+    }
+  },
+  "a100_vbios_identity": {
+    "board_sku": "P1001/SKU230",
+    "canonical_filename": "A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom",
+    "hash_proves_bytes_not_compatibility_or_authorization": true,
+    "known_source_filename": "A100_80GB_PCIe_P1001_SKU230_92.00.A0.00.03_full_spi.rom",
+    "redistributed_by_xray": false,
+    "sha256": "4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c",
+    "size_bytes": 1048576,
+    "target_device_id": "10de:20b5",
+    "target_hbm_gib": 80,
+    "target_subsystem_id": "10de:1533",
+    "vbios_version": "92.00.A0.00.03"
+  },
   "candidate_field_specs": {
     "NVJPG_OFA_DISABLE_CANDIDATE_BIT146": {
       "bit": 146,
@@ -3039,7 +3131,7 @@ release/PR gate.
   "versions": {
     "backend": "1.1.0",
     "backend_id": "ga100-vfi-ff-append-v1",
-    "candidate": "0.6.0",
+    "candidate": "0.6.1",
     "compiler": "0.6.0",
     "frontend": "4.5.0"
   }

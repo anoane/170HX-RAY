@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
 
 import xray_epoch_routes as routes
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 
 def read_bytes(path):

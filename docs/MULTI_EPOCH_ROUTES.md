@@ -38,7 +38,7 @@ caller-provided list.
 4. cold rebase and functional validation;
 5. A100-identity OTP epoch and post-cold `20b5` capture;
 6. closed functional validation of the converted identity;
-7. board- and digest-bound signed VBIOS migration;
+7. board-, filename-, size- and digest-bound signed VBIOS migration;
 8. cold capture proving the exact target VBIOS on the same board, followed by
    functional validation;
 9. A100 EFI/driver continuation, cold capture and final functional validation,
@@ -91,8 +91,39 @@ verified restore-test artifact. It explicitly says `otp_recovery_claimed=false`:
 an external programmer can recover a VBIOS failure, not undo an OTP bit.
 
 The A100 VBIOS epoch additionally binds the source and target VBIOS digests,
-board ID and every recovery digest in the signed receipt. Any VBIOS change in a
-different epoch is rejected.
+canonical target filename and byte size, board ID and every recovery digest in
+the signed receipt. Any VBIOS change in a different epoch is rejected.
+
+### Reviewed 80-GiB artifact identity
+
+When the calculated target is 80 GiB, the v2 target schema requires exactly:
+
+| Property | Required value |
+|---|---|
+| Filename | `A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom` |
+| Size | 1,048,576 bytes |
+| SHA-256 | `4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c` |
+
+The identity is repeated in the next-plan request and signed executor receipt.
+For a 64- or 96-GiB target, the tracker rejects this 80-GiB identity and accepts
+only a different basename/hash/size supplied for separate review. XRAY does not
+redistribute the proprietary ROM; `firmware/` contains only verification
+guidance plus a SHA-256 sidecar. Hash equality establishes byte identity, not
+signature validity, board compatibility, authorization or safety.
+
+The target and VBIOS receipt also bind `target_hbm_gib` and the exact SHA-256
+of the reviewed candidate capacity projection. The epoch tracker does not
+recompute FBP/FBIO/FBPA/ROP-L2 closure; it proves consistency with that bound
+external artifact, not that an operator's capacity declaration is physically
+correct. Candidate/full-report generation remains responsible for calculating
+and validating the 64/80/96-GiB projection.
+
+Target, route-state, plan-request, receipt and inspection schemas are v2 for
+this binding. Old v1 signed artifacts are rejected; they are not migrated or
+silently reinterpreted. The typed native-plan v2 VBIOS transaction continues to
+bind authoritative pre/post image SHA-256 and size. Its internal execution
+grammar intentionally does not trust a filename; the epoch route supplies the
+human/audit basename binding around that byte-addressed transaction.
 
 ## Offline/HSM signing flow
 

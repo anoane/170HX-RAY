@@ -531,7 +531,8 @@ class FullReportTests(unittest.TestCase):
             },
         }]}
 
-    def route_layout_fixture(self, root, exact_current=True, bdfs=None):
+    def route_layout_fixture(self, root, exact_current=True, bdfs=None,
+                             target_hbm_gib=80):
         root = Path(root)
         report = root / "report"
         report.mkdir()
@@ -539,6 +540,9 @@ class FullReportTests(unittest.TestCase):
         words, rir = [0] * 512, [0] * 8
         digest = TOOL._candidate_packed_sha256(words)
         candidate = self.candidate_document()
+        candidate["cards"][0]["specimen_ceiling_projection"]["memory"][
+            "defect_preserving_target_hbm_gib"
+        ] = target_hbm_gib
         candidate.update({
             "schema": "170hx-xray-candidate-plan-v1",
             "selected_profiles": list(TOOL.CANDIDATE_PROFILES),
@@ -681,6 +685,53 @@ class FullReportTests(unittest.TestCase):
                 report / "routes" / "convert-a100-20b5" / "cards" /
                 "0000-01-00-0" / "route-status.json"
             ).read_text())
+            binding = a100_status["target_vbios_binding"]
+            identity = binding["reviewed_80gb_reference"]
+            self.assertEqual(
+                identity["canonical_filename"],
+                "A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom",
+            )
+            self.assertEqual(
+                identity["sha256"],
+                "4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c",
+            )
+            self.assertEqual(identity["size_bytes"], 1048576)
+            self.assertTrue(binding["reviewed_reference_selected"])
+            a100_route = json.loads((
+                report / "routes" / "convert-a100-20b5" / "route.json"
+            ).read_text())
+            self.assertEqual(a100_route["reviewed_80gb_vbios"], identity)
+            a100_index = next(
+                value for value in route_index["routes"]
+                if value["route_id"] == "convert-a100-20b5"
+            )
+            self.assertEqual(a100_index["reviewed_80gb_vbios"], identity)
+            self.assertEqual(a100_index["card_vbios_bindings"], [{
+                "bdf": "0000:01:00.0",
+                "target_vbios_binding": binding,
+            }])
+            terminal = json.loads((
+                report / "routes" / "convert-a100-20b5" / "cards" /
+                "0000-01-00-0" / "terminal-expectation.json"
+            ).read_text())
+            self.assertEqual(terminal["target_vbios_binding"], binding)
+            vbios_segment = json.loads((
+                report / "routes" / "convert-a100-20b5" / "cards" /
+                "0000-01-00-0" / "segments" /
+                "040-signed-a100-vbios" / "segment-status.json"
+            ).read_text())
+            self.assertEqual(vbios_segment["target_vbios_binding"], binding)
+            comparison = json.loads((
+                report / "routes" / "comparison" / "route-comparison.json"
+            ).read_text())
+            self.assertEqual(comparison["reviewed_80gb_vbios"], identity)
+            for output_format, filename in TOOL.ROUTE_EXPORT_FILENAMES.items():
+                replay = TOOL.structured_transport_document(
+                    report / "routes" / "convert-a100-20b5" / filename,
+                    output_format, TOOL.ROUTE_TEXT_BEGIN, TOOL.ROUTE_TEXT_END,
+                    "route",
+                )
+                self.assertEqual(replay, a100_route)
             identity = next(
                 value for value in a100_status["segments"]
                 if value["segment_id"] == "030-identity-20b5-last"
@@ -691,6 +742,39 @@ class FullReportTests(unittest.TestCase):
                              "route-comparison.json").is_file())
             self.assertTrue((report / "overlays" / "nvlink-rejected" /
                              "overlay.json").is_file())
+
+    def test_a100_route_stops_reviewed_80gb_rom_for_64_and_96gb(self):
+        for capacity in (64, 96):
+            with self.subTest(capacity=capacity), tempfile.TemporaryDirectory() as directory:
+                report, _result = self.route_layout_fixture(
+                    directory, target_hbm_gib=capacity,
+                )
+                status = json.loads((
+                    report / "routes" / "convert-a100-20b5" / "cards" /
+                    "0000-01-00-0" / "route-status.json"
+                ).read_text())
+                binding = status["target_vbios_binding"]
+                self.assertFalse(binding["reviewed_reference_selected"])
+                self.assertIn("stopped-capacity-mismatch", binding["route_status"])
+                route_index = json.loads((
+                    report / "routes" / "route-index.json"
+                ).read_text())
+                index_entry = next(
+                    value for value in route_index["routes"]
+                    if value["route_id"] == "convert-a100-20b5"
+                )
+                self.assertEqual(
+                    index_entry["card_vbios_bindings"][0][
+                        "target_vbios_binding"
+                    ],
+                    binding,
+                )
+                segment = json.loads((
+                    report / "routes" / "convert-a100-20b5" / "cards" /
+                    "0000-01-00-0" / "segments" /
+                    "040-signed-a100-vbios" / "segment-status.json"
+                ).read_text())
+                self.assertEqual(segment["target_vbios_binding"], binding)
 
     def test_route_layout_four_card_counts_and_historical_withholding(self):
         bdfs = [
@@ -1897,6 +1981,13 @@ class FullReportTests(unittest.TestCase):
         self.assertIn("structurally plannable under the offline replay contract", markdown)
         self.assertIn("| `0000:01:00.0` | 22 |", markdown)
         self.assertIn("| `false` |", markdown)
+        self.assertIn(
+            "A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom", markdown
+        )
+        self.assertIn(
+            "4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c",
+            markdown,
+        )
 
     def test_verified_full_dump_import_requires_explicit_historical_opt_in(self):
         with tempfile.TemporaryDirectory() as directory:

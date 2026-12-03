@@ -28,10 +28,15 @@ import subprocess
 import sys
 
 
-VERSION = "0.8.0"
+VERSION = "0.8.1"
 SCHEMA = "170hx-xray-full-report-v1"
 REPORT_MODES = ("report", "report+bench")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+import xray_vbios_catalog as vbios_catalog
+
 ARCHBENCH_SUBMODULE_ROOT = (
     PROJECT_ROOT / "third_party" / "archbench_cuda13_5_v0_2_0"
 )
@@ -183,6 +188,7 @@ ROUTE_DEFINITIONS = (
             "matching signed A100 VBIOS is an external action after terminal identity"
         ),
         "identity_profile": "specimen-a100-20b5-identity",
+        "reviewed_80gb_vbios": vbios_catalog.a100_80gb_pcie_identity(),
         "segments": (
             ("010-common-topology", CURRENT_ROUTE_PROFILE, "current"),
             ("020-isolated-pcie", "specimen-pcie-gen4-isolated", "withheld"),
@@ -3704,6 +3710,21 @@ def build_route_aware_outputs(output, candidate_path, candidate_document,
         route_cards_root = create_dir(route_root / "cards")
         route_cards = []
         for bdf in bdfs:
+            vbios_binding = None
+            if "reviewed_80gb_vbios" in definition:
+                projection = card_by_bdf[bdf].get("specimen_ceiling_projection")
+                memory = projection.get("memory") if isinstance(projection, dict) else None
+                target_hbm_gib = (
+                    memory.get("defect_preserving_target_hbm_gib")
+                    if isinstance(memory, dict) else None
+                )
+                if (isinstance(target_hbm_gib, bool) or
+                        target_hbm_gib not in (64, 80, 96)):
+                    raise ReportError(
+                        "A100 route requires a 64/80/96-GiB specimen projection: %s"
+                        % bdf
+                    )
+                vbios_binding = vbios_catalog.capacity_binding(target_hbm_gib)
             safe_bdf = _safe_bdf_name(bdf)
             card_root = create_dir(route_cards_root / safe_bdf)
             epochs_root = create_dir(card_root / "epochs")
@@ -3736,6 +3757,8 @@ def build_route_aware_outputs(output, candidate_path, candidate_document,
                     "bdf": bdf,
                     "epoch_binding": epoch_binding,
                 })
+                if segment_name == "040-signed-a100-vbios":
+                    status["target_vbios_binding"] = vbios_binding
                 if disposition == "current":
                     option_binding = option_profile_bindings[(bdf, profile_id)]
                     option_binding_path = _bound_artifact_path(
@@ -3814,6 +3837,7 @@ def build_route_aware_outputs(output, candidate_path, candidate_document,
                 terminal_expectation.update({
                     "identity_profile": definition["identity_profile"],
                     "identity_must_be_final_otp_segment": True,
+                    "target_vbios_binding": vbios_binding,
                 })
             terminal_path = _write_json_document(
                 card_root / "terminal-expectation.json", terminal_expectation,
@@ -3849,12 +3873,14 @@ def build_route_aware_outputs(output, candidate_path, candidate_document,
             if "identity_profile" in definition:
                 route_status["identity_profile"] = definition["identity_profile"]
                 route_status["identity_is_final_otp_segment"] = True
+                route_status["target_vbios_binding"] = vbios_binding
             status_path = _write_json_document(
                 card_root / "route-status.json", route_status,
             )
             route_cards.append({
                 "bdf": bdf,
                 "status": artifact(status_path, output),
+                "target_vbios_binding": vbios_binding,
                 "current_epoch": "000-baseline",
                 "current_next_segment": (
                     "010-common-topology" if exact_current else None
@@ -3893,18 +3919,33 @@ def build_route_aware_outputs(output, candidate_path, candidate_document,
         if "identity_profile" in definition:
             route_document["identity_profile"] = definition["identity_profile"]
             route_document["identity_is_final_otp_segment"] = True
+            route_document["reviewed_80gb_vbios"] = definition[
+                "reviewed_80gb_vbios"
+            ]
         route_transports = write_structured_transports(
             route_document, route_root, ROUTE_EXPORT_FILENAMES,
             ROUTE_TEXT_BEGIN, ROUTE_TEXT_END, "route", output,
         )
-        route_index_entries.append({
+        route_index_entry = {
             "route_id": route_id,
             "final_device_id": definition["final_device_id"],
             "final_vbios_policy": definition["final_vbios_policy"],
             "transports": route_transports,
             "card_statuses": [value["status"] for value in route_cards],
             "execution_authorized": False,
-        })
+        }
+        if "reviewed_80gb_vbios" in definition:
+            route_index_entry["reviewed_80gb_vbios"] = definition[
+                "reviewed_80gb_vbios"
+            ]
+            route_index_entry["card_vbios_bindings"] = [
+                {
+                    "bdf": value["bdf"],
+                    "target_vbios_binding": value["target_vbios_binding"],
+                }
+                for value in route_cards
+            ]
+        route_index_entries.append(route_index_entry)
     comparison_root = create_dir(routes_root / "comparison")
     comparison_path = _write_json_document(
         comparison_root / "route-comparison.json", {
@@ -3928,6 +3969,11 @@ def build_route_aware_outputs(output, candidate_path, candidate_document,
                     "20b5 identity is final OTP, then signed VBIOS and software are external"
                 ),
             },
+            "reviewed_80gb_vbios": vbios_catalog.a100_80gb_pcie_identity(),
+            "reviewed_80gb_vbios_capacity_policy": (
+                "selected only for an exact 80-GiB projection; 64/96-GiB "
+                "routes stop for a separately matched signed image"
+            ),
             "option_matrix_is_not_route_order": True,
             "execution_authorized": False,
             "hardware_backend_invoked": False,
@@ -4918,6 +4964,7 @@ def render(document, output, commands):
         "", "## Permanent route models", "",
         "1. **Retain CMP identity/VBIOS:** review the common-topology segment from epoch 000, then withhold isolated PCIe until a cold recapture and rebase. Keep device ID `20c2`; VBIOS and CMP driver/EFI memory/PCIe policy remain external. NVLink, SYS_PIPE and media are separate non-route overlays.",
         "2. **Convert to A100 identity/VBIOS:** perform and cold-verify the common topology stages first, prepare a recoverable A100 VBIOS migration, and place the `20b5` identity records last as their own commit domain. After the A100 VBIOS is proven, apply the required software SM/topology policy; A100 identity alone does not manufacture healthy SMs, HBM, media engines, NVLink routing, ECC, or MIG sufficiency.",
+        "   For an exact 80-GiB projection the reviewed external image is `A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom`, 1,048,576 bytes, SHA-256 `4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c`. The ROM is not bundled; 64/96-GiB projections stop for a separately matched image, and a hash match does not prove compatibility or authorize flashing.",
         "",
         "Both routes are non-authorizing models. The seven current-baseline sealed-v3 manifests per card are sibling, non-cumulative alternatives; only common topology is referenced as the initial current segment. Every later OTP segment is withheld for cold recapture and rebase.",
         "", route_summary,

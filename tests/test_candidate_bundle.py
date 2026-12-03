@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Offline integrity tests for standalone planner evidence."""
 
+import copy
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -328,6 +329,55 @@ class CandidateBundleTests(unittest.TestCase):
             self.assertIn("no fuse coordinate", ladder["authority"])
             self.assertIn("reverse encoded", ladder["encoding"])
             self.assertEqual(len(ladder["sequence"]), 5)
+
+    def test_a100_route_binds_reviewed_rom_only_for_80gb_projection(self):
+        projection = {
+            "memory": {
+                "defect_preserving_target_hbm_gib": 80,
+                "current_effective_hbm_gib": 64,
+                "density": {"gib_per_subpartition": 5},
+            },
+            "compute": {
+                "defect_preserving_target_sm": 124,
+                "post_target_reconfig_active_no_override_sm": 120,
+                "current_effective_sm": 104,
+            },
+        }
+        path = next(
+            value for value in TOOL.dual_path_plan_models(projection, [])
+            if value["id"] == "path-a-a100-identity-vbios-software-sm"
+        )
+        flash = next(
+            value for value in path["steps"]
+            if value["name"] == "flash-matching-signed-a100-vbios"
+        )
+        gate = flash["capacity_compatibility_gate"]
+        identity = gate["reviewed_80gb_reference"]
+        self.assertEqual(
+            identity["canonical_filename"],
+            "A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom",
+        )
+        self.assertEqual(
+            identity["sha256"],
+            "4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c",
+        )
+        self.assertEqual(identity["size_bytes"], 1048576)
+        self.assertTrue(gate["reviewed_reference_selected"])
+        self.assertEqual(gate["known_public_reference_class"], "A100 PCIe 80-GB")
+        self.assertFalse(gate["match_proven_here"])
+        for capacity in (64, 96):
+            other = copy.deepcopy(projection)
+            other["memory"]["defect_preserving_target_hbm_gib"] = capacity
+            other_path = next(
+                value for value in TOOL.dual_path_plan_models(other, [])
+                if value["id"] == "path-a-a100-identity-vbios-software-sm"
+            )
+            other_gate = next(
+                value for value in other_path["steps"]
+                if value["name"] == "flash-matching-signed-a100-vbios"
+            )["capacity_compatibility_gate"]
+            self.assertFalse(other_gate["reviewed_reference_selected"])
+            self.assertIn("stopped-capacity-mismatch", other_gate["route_status"])
 
     def test_bundled_public_sources_and_audit_are_hash_bound(self):
         bundled = [ROOT / relative for relative in

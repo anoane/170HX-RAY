@@ -40,6 +40,9 @@ reports/
 evidence/private/
 evidence/raw/
 
+# Proprietary firmware is supplied by the operator and is never redistributed.
+firmware/*.rom
+
 # Local configuration and credentials are never release inputs.
 .env
 .env.*

@@ -359,6 +359,22 @@ record list:
 Each stage has its own prefix and recovery analysis. Device-ID migration is scheduled only when
 the post-conversion `20b5` observation and recovery path is already available.
 
+For an exactly 80-GiB projection, stage 6 binds the reviewed external artifact
+`A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom`, size 1,048,576 bytes, SHA-256
+`4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c`.
+The repository does not redistribute those proprietary bytes. A 64- or 96-GiB
+projection marks that reference unselected and stops for a separately matched
+signed image. Filename, size and digest are audit identity; none proves
+compatibility, grants authorization or makes a flash safe.
+
+Candidate schema v1 already carried `capacity_compatibility_gate`; planner
+0.6.1 preserves its earlier `known_public_reference_class` and
+`match_proven_here` members and adds the structured artifact identity,
+selection verdict and non-authorization fields. These are an additive audit
+extension, not a new executable grammar. Full-report 0.8.1 likewise adds the
+same non-authorizing binding to its v1 route/status/index documents while
+retaining all prior members.
+
 ## Current execution boundary
 
 Core observation and plan development remain non-mutating. Plan development may

@@ -1,9 +1,9 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.5.0 pre-glitch public-source identity
+# 170HX-XRAY 4.5.0 A100 VBIOS-binding public-source identity
 
-Release date: 2026-12-02 (Europe/Rome)
+Release date: 2026-12-03 (Europe/Rome)
 
 This ledger identifies the clean pre-glitch public-source update. It adds the
 public rebuild gate, DSOV qualification, transcript-only SW-IFF sandbox,
@@ -11,6 +11,12 @@ physical-evidence intake, offline plan/report admission, expanded tests, the
 hardware-inert sealed-capsule boundary and the synchronized public-safe
 Markdown R&D archive. It contains no generated card report, raw/private
 evidence, cache, bytecode, build product or macOS metadata.
+
+This update also binds the 80-GiB A100 conversion route to the reviewed
+external `92.00.A0.00.03` full-SPI filename, size and SHA-256, preserves a
+capacity stop for 64/96-GiB projections, and carries that identity through the
+candidate planner, report route/index exports and signed epoch v2 artifacts.
+The proprietary ROM itself is deliberately not redistributed.
 
 This file and root `SHA256SUMS` are excluded from that manifest to avoid
 self-reference. Every other regular indexed parent-repository file is covered.
@@ -21,12 +27,12 @@ The pinned ArchBench gitlink is the only non-regular indexed object.
 | Component | Version / contract |
 |---|---|
 | XRAY frontend | 4.5.0 |
-| Full-report orchestrator | 0.8.0 |
+| Full-report orchestrator | 0.8.1 |
 | Diagnostics orchestrator | 2.0.0 |
 | Temperature probe | 1.7.0 |
 | Controller helper | 4.2.0 / native LP64 UAPI ABI 6 |
 | Thermal helper | 1.5.1 / native LP64 UAPI ABI 5 |
-| Candidate planner | 0.6.0 |
+| Candidate planner | 0.6.1 |
 | VFI manifest compiler | 0.6.0 / sealed manifest v3 |
 | Full-release bundler | 0.6.0 / bundle schema v2 |
 | Experimental userspace append backend | 1.1.0 / sealed manifest v3 only |
@@ -37,21 +43,22 @@ The pinned ArchBench gitlink is the only non-regular indexed object.
 | SW-IFF sandbox | 0.1.0 / request, transcript and replay schemas v1 |
 | Physical-evidence intake | manifest/report/catalog schemas v1 |
 | Operational artifact admission | admission schema v1; list-only API |
+| Signed epoch route tracker | 0.2.0 / target, state, request, receipt and inspection schemas v2 |
 | ArchBench submodule | 0.2.0 at `4bf8a70e3885030881c4d6bafaa11d0af416698a` |
 
 ## Package seal
 
 | Indexed regular files | Manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 314 | 312 | 1 | `b53db5059456242aea327bc5e50f05e3fc4b9b88b4c448fa798b64f7acd19ecf` |
+| 318 | 316 | 1 | `2627048b6a32148a78a0429430fa8bb3aa0741fd71419a162c9d264412e617f6` |
 
-All 312 entries pass `shasum -a 256 -c SHA256SUMS`. The indexed tree has 315
-paths: 298 mode-`100644` files, 16 mode-`100755` files and one mode-`160000`
+All 316 entries pass `shasum -a 256 -c SHA256SUMS`. The indexed tree has 319
+paths: 302 mode-`100644` files, 16 mode-`100755` files and one mode-`160000`
 gitlink. No indexed symlink is present.
 
 The public R&D archive contains 157 Markdown documents plus its own checksum
 file. Its 157-entry manifest passes and has SHA-256
-`1c382a5815f664d9eed2b6c172e3a219cc7561e1bd1c0fcf0ef01d5ab3fde5b1`.
+`14297d823c1c79f57d811487dae7005adc7f0c0dc1b8c4d94bd48063d672937c`.
 The archive contains the consolidated runbook, 32 current project/design
 documents, four core notes and 118 research/evidence documents. A broad text
 scan finds zero occurrence of the prohibited private-source name or its short
@@ -61,25 +68,23 @@ historical links to them are explicitly archival provenance citations.
 
 ## Runtime and contract validation
 
-Every complete discovery run found the same 649 tests. The fresh recursive
-public clone is the controlling source-release result; the fixture-enriched
-workspace result is supplementary and is not substituted for it:
+Every complete current discovery run found the same 660 tests. The fresh
+recursive public clone is the controlling source-release result; the
+fixture-enriched workspace result is supplementary and is not substituted for
+it:
 
 | Context and runtime | Result |
 |---|---:|
-| Fresh recursive public clone, CPython 3.15.2 | 576 pass, 73 explicit fixture/platform skips |
-| Fresh recursive public clone, CPython 3.14.8 | 576 pass, 73 explicit fixture/platform skips |
-| Fresh public clone, CPython 3.9.25 in clean read-only `python:3.9-slim` container | 577 pass, 72 explicit fixture/environment skips |
-| Fixture-enriched release-audit workspace, CPython 3.15.2 | 644 pass, 5 platform/fixture skips |
-| Fixture-enriched release-audit workspace, CPython 3.14.8 | 644 pass, 5 platform/fixture skips |
+| Fresh recursive public clone, CPython 3.15.2 | 587 pass, 73 explicit fixture/platform skips |
+| Fixture-enriched release-audit workspace, CPython 3.15.2 | 655 pass, 5 platform/fixture skips |
 
-The Linux image was `python@sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b`
-with Git and pinned `cryptography==50.0.2`. The fresh public clones have no
-sibling research tree, raw card fixtures, third-party producer checkouts or
-retained irreversible manifests; those absences remain explicit skips rather
-than passes. The Linux container runs applicable C/memfd probes that macOS
-skips. Public decoder tests use self-contained synthetic FF/IFF/RIR/topology
-images.
+The fresh public clone has no sibling research tree, raw card fixtures,
+third-party producer checkouts or retained irreversible manifests; those
+absences remain explicit skips rather than passes. Public decoder and route
+tests use self-contained synthetic FF/IFF/RIR/topology images. Broader Python
+3.9/3.14 and Linux-container results for the unchanged base are retained in the
+dated validation documents; this binding update does not relabel those older
+runs as current.
 
 The following also pass:
 

@@ -19,19 +19,23 @@ from typing import Sequence, Tuple
 
 import xray_crypto as crypto
 import xray_epoch_validation as epoch_validation
+import xray_vbios_catalog as vbios_catalog
 
-ROUTE_STATE_SCHEMA = "170hx-xray-epoch-route-state-v1"
-PLAN_REQUEST_SCHEMA = "170hx-xray-epoch-plan-request-v1"
+ROUTE_STATE_SCHEMA = "170hx-xray-epoch-route-state-v2"
+PLAN_REQUEST_SCHEMA = "170hx-xray-epoch-plan-request-v2"
 TRUST_SCHEMA = "170hx-xray-epoch-artifact-trust-v1"
 SIGNED_SCHEMA = "170hx-xray-signed-epoch-artifact-v1"
 STATEMENT_SCHEMA = "170hx-xray-epoch-artifact-statement-v1"
-RECEIPT_SCHEMA = "170hx-xray-epoch-receipt-v1"
+RECEIPT_SCHEMA = "170hx-xray-epoch-receipt-v2"
 CAPTURE_SCHEMA = "170hx-xray-epoch-capture-v1"
 RECOVERY_SCHEMA = "170hx-xray-external-spi-recovery-v1"
-TARGET_SCHEMA = "170hx-xray-epoch-target-v1"
+TARGET_SCHEMA = "170hx-xray-epoch-target-v2"
 SIGNING_DOMAIN = b"170HX-XRAY\0EPOCH-ARTIFACT\0V1\0"
 MAX_CAPTURE_AGE_SECONDS = 900
 ROUTES = ("retain-cmp-20c2", "convert-a100-20b5")
+A100_VBIOS_FILENAME = vbios_catalog.A100_80GB_PCIE_FILENAME
+A100_VBIOS_SHA256 = vbios_catalog.A100_80GB_PCIE_SHA256
+A100_VBIOS_SIZE_BYTES = vbios_catalog.A100_80GB_PCIE_SIZE_BYTES
 ARTIFACT_ROLES = {
     "receipt": "executor-receipt",
     "capture": "capture-attestor",
@@ -173,7 +177,9 @@ def validate_target(target, route_type):
     _object(target, "$.target", (
         "schema", "domain_bdf", "physical_path", "board_id", "board_revision",
         "serial", "initial_device", "expected_final_device",
-        "source_vbios_sha256", "target_vbios_sha256",
+        "target_hbm_gib", "capacity_projection_sha256",
+        "source_vbios_sha256", "target_vbios_filename", "target_vbios_sha256",
+        "target_vbios_size_bytes",
     ))
     if target["schema"] != TARGET_SCHEMA:
         _fail("target schema mismatch")
@@ -188,12 +194,39 @@ def validate_target(target, route_type):
     expected = "0x20b5" if route_type == "convert-a100-20b5" else "0x20c2"
     if target["expected_final_device"] != expected:
         _fail("target final device does not match route")
+    target_hbm_gib = _integer(target["target_hbm_gib"], "$.target.target_hbm_gib")
+    if target_hbm_gib not in (64, 80, 96):
+        _fail("target_hbm_gib must be one of 64, 80 or 96")
+    _digest(
+        target["capacity_projection_sha256"],
+        "$.target.capacity_projection_sha256",
+    )
     _digest(target["source_vbios_sha256"], "$.target.source_vbios_sha256")
     if route_type == "convert-a100-20b5":
+        filename = _string(
+            target["target_vbios_filename"], "$.target.target_vbios_filename"
+        )
+        if filename in (".", "..") or "/" in filename or "\\" in filename:
+            _fail("target VBIOS filename must be a basename")
         _digest(target["target_vbios_sha256"], "$.target.target_vbios_sha256")
+        _integer(
+            target["target_vbios_size_bytes"],
+            "$.target.target_vbios_size_bytes", 1,
+        )
+        if target_hbm_gib == 80 and (
+                filename != A100_VBIOS_FILENAME or
+                target["target_vbios_sha256"] != A100_VBIOS_SHA256 or
+                target["target_vbios_size_bytes"] != A100_VBIOS_SIZE_BYTES):
+            _fail("80-GiB A100 route requires the canonical 92.00.A0.00.03 full-SPI VBIOS identity")
+        if target_hbm_gib != 80 and (
+                filename == A100_VBIOS_FILENAME or
+                target["target_vbios_sha256"] == A100_VBIOS_SHA256):
+            _fail("reviewed 80-GiB A100 VBIOS cannot be used for a 64/96-GiB target")
         if target["target_vbios_sha256"] == target["source_vbios_sha256"]:
             _fail("A100 route target VBIOS must differ from source VBIOS")
-    elif target["target_vbios_sha256"] is not None:
+    elif any(target[key] is not None for key in (
+            "target_vbios_filename", "target_vbios_sha256",
+            "target_vbios_size_bytes")):
         _fail("retain route must not declare an A100 target VBIOS")
     return target
 
@@ -719,7 +752,13 @@ def next_plan_request(state):
         request["vbios_migration_binding"] = {
             "board_id": state["target"]["board_id"],
             "source_vbios_sha256": baseline["vbios_sha256"],
+            "target_hbm_gib": state["target"]["target_hbm_gib"],
+            "capacity_projection_sha256": state["target"][
+                "capacity_projection_sha256"
+            ],
+            "target_vbios_filename": state["target"]["target_vbios_filename"],
             "target_vbios_sha256": state["target"]["target_vbios_sha256"],
+            "target_vbios_size_bytes": state["target"]["target_vbios_size_bytes"],
             "spi_backup_sha256": state["recovery"]["spi_backup_sha256"],
             "recovery_procedure_sha256": state["recovery"]["recovery_procedure_sha256"],
         }
@@ -742,7 +781,9 @@ def _validate_stage_bindings(stage, receipt, state):
     bindings = receipt["operation_bindings"]
     if stage["kind"] == "signed-vbios-migration":
         required = (
-            "board_id", "source_vbios_sha256", "target_vbios_sha256",
+            "board_id", "source_vbios_sha256", "target_hbm_gib",
+            "capacity_projection_sha256", "target_vbios_filename",
+            "target_vbios_sha256", "target_vbios_size_bytes",
             "spi_backup_sha256", "external_programmer_profile_sha256",
             "recovery_procedure_sha256", "restore_test_artifact_sha256",
         )
@@ -750,7 +791,13 @@ def _validate_stage_bindings(stage, receipt, state):
         expected = {
             "board_id": state["target"]["board_id"],
             "source_vbios_sha256": state["baseline"]["vbios_sha256"],
+            "target_hbm_gib": state["target"]["target_hbm_gib"],
+            "capacity_projection_sha256": state["target"][
+                "capacity_projection_sha256"
+            ],
+            "target_vbios_filename": state["target"]["target_vbios_filename"],
             "target_vbios_sha256": state["target"]["target_vbios_sha256"],
+            "target_vbios_size_bytes": state["target"]["target_vbios_size_bytes"],
             "spi_backup_sha256": state["recovery"]["spi_backup_sha256"],
             "external_programmer_profile_sha256": state["recovery"]["external_programmer_profile_sha256"],
             "recovery_procedure_sha256": state["recovery"]["recovery_procedure_sha256"],
@@ -981,7 +1028,7 @@ def inspect_state(state_bytes):
     validate_state(state)
     next_stage = None if state["route_complete"] else state["stages"][state["current_stage_index"]]
     return {
-        "schema": "170hx-xray-epoch-route-inspection-v1",
+        "schema": "170hx-xray-epoch-route-inspection-v2",
         "state_sha256": sha256_hex(state_bytes),
         "campaign_id": state["campaign_id"],
         "route_id": state["route_id"],

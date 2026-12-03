@@ -1067,6 +1067,18 @@ receipt, state and previous validation. Every next-plan request remains
 planning-only and non-executable. See
 [Signed multi-epoch routes](docs/MULTI_EPOCH_ROUTES.md).
 
+For a calculated **80 GiB** A100-conversion route, every candidate-path and
+full-report route export binds the external VBIOS step to
+`A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom`, exactly 1,048,576 bytes, SHA-256
+`4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c`.
+The signed epoch tracker carries the filename, size and digest through the
+target, request and receipt. A 64- or 96-GiB projection stops at this gate until
+an independently matched signed image is supplied; the 80-GiB image must not be
+substituted. The proprietary ROM is not redistributed. See
+[A100 VBIOS identity](firmware/README.md) for the hash sidecar and local
+verification command. A matching hash proves byte identity only—not board
+compatibility, flash authorization or safety.
+
 After each epoch, `tools/170hx_validate_epoch.py` verifies a canonical,
 content-addressed evidence bundle spanning HBM, per-SM operation classes,
 endpoint/root PCIe and P2P, GDS/NVMe, NVLink, MIG, NVDEC/NVJPG/OFA, ECC,

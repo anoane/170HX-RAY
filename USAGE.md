@@ -469,6 +469,14 @@ route models remain distinct:
    migrate only to a matching recoverable signed A100 VBIOS, then perform any
    required external software SM continuation.
 
+For a calculated 80-GiB target, the A100 route binds the external ROM to the
+canonical filename `A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom`, size 1,048,576
+bytes, and SHA-256
+`4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c`.
+For a 64- or 96-GiB projection it marks that reference as not selectable and
+stops until a separately matched signed image is reviewed. The ROM is not
+bundled; verify authorized local bytes with the sidecar in `firmware/`.
+
 These are staged route models, not two precompiled whole-card manifests. The
 initial exact-current evidence may compile only the common-topology segment.
 
@@ -910,6 +918,13 @@ so the route represents no OTP work after conversion. The signed matching A100
 VBIOS migration and any required software SM continuation are external-action
 records, never OTP manifests.
 
+The per-card `040-signed-a100-vbios/segment-status.json`, route status,
+terminal expectation, route transports and route index all carry the reviewed
+80-GiB filename/hash/size plus a capacity-selection verdict. This is deliberate
+duplication across independently consumed report surfaces. The four route
+transports (`route.json`, JSONL, text and canonical JSON binary) decode to the
+same document.
+
 Media/MIG and SYS_PIPE are experimental overlays; they are not silently added
 to either route. NVLink remains a rejected/research-only overlay because the
 known global mask does not provide a complete physical per-link enable plan.
@@ -1278,6 +1293,37 @@ promote a feature.
 
 Track an authorized external campaign across cold rebase boundaries without
 ever overwriting an old state file:
+
+For an 80-GiB conversion, `target.json` must use the v2 target schema and bind
+the exact external artifact identity:
+
+```json
+{
+  "schema": "170hx-xray-epoch-target-v2",
+  "domain_bdf": "0000:01:00.0",
+  "physical_path": "<stable-physical-path>",
+  "board_id": "<board-id>",
+  "board_revision": "<board-revision>",
+  "serial": "<serial>",
+  "initial_device": "0x20c2",
+  "expected_final_device": "0x20b5",
+  "target_hbm_gib": 80,
+  "capacity_projection_sha256": "<reviewed-candidate-projection-sha256>",
+  "source_vbios_sha256": "<64-lowercase-hex>",
+  "target_vbios_filename": "A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom",
+  "target_vbios_sha256": "4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c",
+  "target_vbios_size_bytes": 1048576
+}
+```
+
+The tracker rejects this reviewed 80-GiB identity when `target_hbm_gib` is 64
+or 96. A different capacity requires a different basename, digest and size
+whose compatibility is established independently. Signature and hash validity
+still do not authorize a flash. This v2 binding deliberately invalidates old
+v1 route-state, plan-request and receipt artifacts rather than silently
+reinterpreting their signed contents. The tracker binds the externally reviewed
+capacity-projection digest but does not recompute topology; `target_hbm_gib`
+must match that independently verified candidate artifact.
 
 ```sh
 python3 tools/170hx_epoch_route.py init \
