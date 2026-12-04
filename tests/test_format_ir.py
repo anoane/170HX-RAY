@@ -104,6 +104,19 @@ class DumpIRTests(unittest.TestCase):
         with self.assertRaises(IR.FormatIRError):
             IR.parse_ffcalc_snapshot(malformed)
 
+    def test_ffcalc_padded_decimal_rows_are_accepted_and_aliases_rejected(self):
+        padded = ffcalc_dump()
+        padded["ff_rows"] = {
+            "%03d" % int(index): value
+            for index, value in padded["ff_rows"].items()
+        }
+        parsed = IR.parse_ffcalc_snapshot(padded)
+        self.assertTrue(parsed.complete_main)
+        self.assertEqual(parsed.rows[26], main_rows()[26])
+        padded["ff_rows"]["26"] = padded["ff_rows"]["026"]
+        with self.assertRaisesRegex(IR.FormatIRError, "repeats logical row 26"):
+            IR.parse_ffcalc_snapshot(padded)
+
     def test_cmpglitch_timeout_remains_unknown_and_container_is_lossless(self):
         source = cmp_dump(timeout=300)
         parsed = IR.parse_cmpglitch_dump(source)

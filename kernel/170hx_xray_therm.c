@@ -316,7 +316,11 @@ static int xray_therm_validate_live_device(struct xray_therm_card *card,
 	if (pm_runtime_enabled(dev)) {
 		if (READ_ONCE(dev->power.runtime_status) != RPM_ACTIVE)
 			return -EHOSTDOWN;
+#ifdef XRAY_PM_ACTIVE_HAS_IGNORE
+		ret = pm_runtime_get_if_active(dev, true);
+#else
 		ret = pm_runtime_get_if_active(dev);
+#endif
 		if (ret <= 0)
 			return ret < 0 ? ret : -EHOSTDOWN;
 		*pm_ref = ret;

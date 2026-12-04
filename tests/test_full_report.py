@@ -1099,6 +1099,35 @@ class FullReportTests(unittest.TestCase):
                 "222",
             )
 
+    def test_multi_card_semantic_report_passes_all_targets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "multi"
+            output.mkdir()
+            args = self.arguments(output / "unused")
+            args.no_live_capture = False
+            args.read_bundle = None
+            args.read_level = ["semantic-read"]
+            args.requested_read_levels = ["semantic-read"]
+            args.skipped_read_levels = {}
+            runner = FailingRunner()
+            TOOL.run_full_dump(
+                args, ROOT, output, runner,
+                ["0000:01:00.0", "0000:03:00.0"], [],
+            )
+            command = next(call for call in runner.calls if "full-dump" in call)
+            self.assertIn("--all-targets", command)
+
+            single = Path(directory) / "single"
+            single.mkdir()
+            single_runner = FailingRunner()
+            TOOL.run_full_dump(
+                args, ROOT, single, single_runner, ["0000:01:00.0"], [],
+            )
+            single_command = next(
+                call for call in single_runner.calls if "full-dump" in call
+            )
+            self.assertNotIn("--all-targets", single_command)
+
     def test_live_semantic_full_dump_auto_promotes_candidate_input(self):
         class BundleRunner(FakeRunner):
             def run(self, argv, cwd=None, timeout=None):

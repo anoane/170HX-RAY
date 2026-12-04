@@ -13,6 +13,11 @@ else
 obj-m := 170hx_xray.o 170hx_xray_therm.o
 endif
 KDIR ?= /lib/modules/$(shell uname -r)/build
+# The runtime-PM API signature is backported by distributions; inspect the
+# headers used for this build instead of guessing from the kernel version.
+ccflags-y += $(if $(shell grep -s -A 1 'pm_runtime_get_if_active' \
+	$(srctree)/include/linux/pm_runtime.h | grep 'bool'), \
+	-DXRAY_PM_ACTIVE_HAS_IGNORE)
 HOSTCC ?= cc
 UAPI_TEST := .170hx_xray_uapi_abi_test
 OTP_UAPI_TEST := .170hx_xray_otp_uapi_abi_test

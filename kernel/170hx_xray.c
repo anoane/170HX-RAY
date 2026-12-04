@@ -526,7 +526,11 @@ static int xray_validate_live_device(struct xray_card *card, int *pm_ref)
 	if (ret)
 		return ret;
 	if (pm_runtime_enabled(&pdev->dev)) {
+#ifdef XRAY_PM_ACTIVE_HAS_IGNORE
+		ret = pm_runtime_get_if_active(&pdev->dev, true);
+#else
 		ret = pm_runtime_get_if_active(&pdev->dev);
+#endif
 		if (ret <= 0)
 			return ret < 0 ? ret : -EHOSTDOWN;
 		*pm_ref = ret;

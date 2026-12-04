@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple
@@ -111,6 +112,9 @@ def _mapping(value, label):
 
 
 def _row_index(value, label):
+    # ffcalc serializes row coordinates as three-digit decimal labels.
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value.strip()):
+        value = int(value.strip(), 10)
     parsed = _bounded(value, MAIN_ROWS - 1, label)
     return parsed
 

@@ -102,6 +102,15 @@ class FormatHardeningTests(unittest.TestCase):
     def test_numeric_alias_duplicates_fail_closed(self):
         with self.assertRaises(XRAY.AuditError):
             XRAY._parse_row_container({"1": 0x11, "0x1": 0x22}, "test")
+        with self.assertRaises(XRAY.AuditError):
+            XRAY._parse_row_container({"001": 0x11, "1": 0x22}, "test")
+
+    def test_ffcalc_zero_padded_decimal_row_keys_are_accepted(self):
+        rows = XRAY._parse_row_container(
+            {"000": "0x00000000", "001": "0x00000011", "511": "0x00000022"},
+            "ffcalc rows",
+        )
+        self.assertEqual(rows, {0: 0, 1: 0x11, 511: 0x22})
 
     def test_literal_duplicate_json_keys_fail_closed(self):
         with tempfile.TemporaryDirectory() as directory:

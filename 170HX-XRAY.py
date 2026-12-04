@@ -416,6 +416,15 @@ def parse_int(value, label="integer"):
     return result
 
 
+def parse_row_index(value, label="row index"):
+    """Accept ffcalc's zero-padded decimal row labels without changing values."""
+    if isinstance(value, str):
+        token = value.strip()
+        if re.fullmatch(r"[0-9]+", token):
+            return int(token, 10)
+    return parse_int(value, label)
+
+
 def sha256_bytes(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -583,7 +592,9 @@ CURATED_REGISTERS = [
         {"name": "RECORD_SHIFT_DONE", "msb": 31, "lsb": 31},
     ], source="GA100 register specification"),
     _reg("FUSEADDR", 0x00820004, "controller", source="GA100 register specification"),
-    _reg("FUSERDATA_LATCHED", 0x00820008, "controller", source="GA100 register specification"),
+    # A row scan may legitimately leave an all-ones value in the data latch.
+    _reg("FUSERDATA_LATCHED", 0x00820008, "controller",
+         source="GA100 register specification", all_ones="valid"),
     _reg("EN_SW_OVERRIDE", 0x00820040, "controller", source="GA100 register specification"),
     _reg("IFF_RECORD", 0x00820050, "controller", fields=[
         {"name": "START", "msb": 8, "lsb": 0},
@@ -5612,7 +5623,7 @@ def _parse_row_container(container, label):
                     raise AuditError(
                         "%s entry %d lacks an explicit row" % (label, sequential_index)
                     )
-                index = parse_int(value["row"], "%s row index" % label)
+                index = parse_row_index(value["row"], "%s row index" % label)
                 raw = value.get("raw", value.get("value"))
                 if raw is None:
                     # Preserve a failed/unknown public-tool row as missing. The
@@ -5630,7 +5641,7 @@ def _parse_row_container(container, label):
         for key, value in container.items():
             if value is None:
                 continue
-            index = parse_int(key, "%s row index" % label)
+            index = parse_row_index(key, "%s row index" % label)
             if isinstance(value, str) and value.strip().upper() in (
                 "TIMEOUT", "ERROR", "UNKNOWN", "UNREAD", "MISSING"
             ):

@@ -2713,6 +2713,8 @@ def run_full_dump(args, project, output, runner, bdfs, ledger):
     for level in args.read_level:
         argv.extend(("--level", level))
     append_bdfs(argv, bdfs)
+    if "semantic-read" in args.read_level and len(bdfs) > 1:
+        argv.append("--all-targets")
     if args.owner_busy:
         argv.append("--owner-busy")
     if args.allow_bound_controller:

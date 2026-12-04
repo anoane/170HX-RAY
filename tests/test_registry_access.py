@@ -179,6 +179,11 @@ class RegistryAccessTests(unittest.TestCase):
         self.assertIn("CTRL_OPT_NVENC", media)
 
     def test_registry_addresses_and_access_effects_are_bounded(self):
+        latched = self.xray.REGISTER_BY_NAME["FUSERDATA_LATCHED"]
+        self.assertEqual(latched["all_ones"], "valid")
+        self.assertEqual(
+            self.xray.classify_mmio_value(0xFFFFFFFF, latched), "ok"
+        )
         for register in self.xray.CURATED_REGISTERS:
             self.assertEqual(register["address"] & 3, 0, register["name"])
             self.assertLess(register["address"], self.xray.XRAY_BAR0_MIN_LENGTH)
