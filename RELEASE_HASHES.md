@@ -1,11 +1,11 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.5.0 A100 VBIOS-binding public-source identity
+# 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-Release date: 2026-12-03 (Europe/Rome)
+Candidate date: 2026-12-04 (Europe/Rome)
 
-This ledger identifies the clean pre-glitch public-source update. It adds the
+This ledger identifies a clean public-source candidate. The preceding release adds the
 public rebuild gate, DSOV qualification, transcript-only SW-IFF sandbox,
 physical-evidence intake, offline plan/report admission, expanded tests, the
 hardware-inert sealed-capsule boundary and the synchronized public-safe
@@ -17,6 +17,13 @@ external `92.00.A0.00.03` full-SPI filename, size and SHA-256, preserves a
 capacity stop for 64/96-GiB projections, and carries that identity through the
 candidate planner, report route/index exports and signed epoch v2 artifacts.
 The proprietary ROM itself is deliberately not redistributed.
+
+This candidate also incorporates four-card capture fixes: the FF data latch
+may validly retain `0xffffffff`; a semantic full report names all selected
+cards explicitly; and ffcalc's zero-padded decimal row labels import without
+accepting duplicate logical rows. The controller and thermal helpers select
+the installed kernel's runtime-PM API signature from its headers. The capture
+artifacts remain outside the public source tree.
 
 This file and root `SHA256SUMS` are excluded from that manifest to avoid
 self-reference. Every other regular indexed parent-repository file is covered.
@@ -50,7 +57,7 @@ The pinned ArchBench gitlink is the only non-regular indexed object.
 
 | Indexed regular files | Manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 318 | 316 | 1 | `2627048b6a32148a78a0429430fa8bb3aa0741fd71419a162c9d264412e617f6` |
+| 318 | 316 | 1 | `7ed7596ce10d97e3b0456bbb51feb3848d4c9ed6066411016c7cda7e74912c9d` |
 
 All 316 entries pass `shasum -a 256 -c SHA256SUMS`. The indexed tree has 319
 paths: 302 mode-`100644` files, 16 mode-`100755` files and one mode-`160000`
@@ -68,25 +75,28 @@ historical links to them are explicitly archival provenance citations.
 
 ## Runtime and contract validation
 
-Every complete current discovery run found the same 660 tests. The fresh
-recursive public clone is the controlling source-release result; the
-fixture-enriched workspace result is supplementary and is not substituted for
-it:
+The current isolated candidate has the following results. A fresh recursive
+clone of the final candidate commit is the controlling release-gate result;
+the private fixture-enriched workspace is not substituted for it:
 
 | Context and runtime | Result |
 |---|---:|
-| Fresh recursive public clone, CPython 3.15.2 | 587 pass, 73 explicit fixture/platform skips |
-| Fixture-enriched release-audit workspace, CPython 3.15.2 | 655 pass, 5 platform/fixture skips |
+| Isolated macOS arm64 checkout, complete CPython 3.15.2 suite | 590 pass, 73 explicit fixture/platform skips |
+| Isolated macOS arm64 checkout, focused CPython 3.15.2 suite | 108 pass, 2 explicit fixture skips |
+| Linux arm64 container, focused CPython 3.9 suite | 108 pass, 2 explicit fixture skips |
 
-The fresh public clone has no sibling research tree, raw card fixtures,
+Skip counts depend on platform, installed helpers and fixture placement. They
+are observations of these exact runs, not a universal count for every clone.
+
+The isolated public-source checkout has no sibling research tree, raw card fixtures,
 third-party producer checkouts or retained irreversible manifests; those
 absences remain explicit skips rather than passes. Public decoder and route
-tests use self-contained synthetic FF/IFF/RIR/topology images. Broader Python
-3.9/3.14 and Linux-container results for the unchanged base are retained in the
-dated validation documents; this binding update does not relabel those older
-runs as current.
+tests use self-contained synthetic FF/IFF/RIR/topology images. Older complete
+Python 3.9/3.14 and Linux-container results remain in the dated validation
+documents; they are not relabeled as current patch results.
 
-The following also pass:
+The preceding source release also recorded these checks. They have not all
+been repeated for this capture-compatibility candidate:
 
 - the generated `UNLOCK_PLAN.md` contract check;
 - the 28-check frontend self-test;
@@ -107,10 +117,13 @@ in the large frontend. This is a qualified result, not a zero-finding claim.
 
 ## Kernel boundary
 
-Debian arm64 `6.12.118+deb13-arm64` headers passed GCC 14.2.0 and Clang/LLVM
-19.1.7 `W=1 KCFLAGS=-Werror` builds for the controller, thermal, sealed-contract
-and KUnit objects. Host ABI/model probes passed under both compilers, and every
-first-party kernel C/header file passes Linux v6.12 clang-format policy.
+Both modified modules rebuilt with GCC against Debian arm64
+`6.12.118+deb13-arm64` headers. The guarded runtime-PM call also exists in the
+previously built HiveOS capture snapshot; an exact-current HiveOS rebuild is
+pending because that host is offline. The preceding release passed GCC and
+Clang/LLVM `W=1 KCFLAGS=-Werror` builds for the controller, thermal,
+sealed-contract and KUnit objects, plus host ABI/model probes and Linux v6.12
+clang-format policy. Those broader checks have not been repeated for this patch.
 
 `LOAD_CAPSULE` admits two distinct immutable sealed shmem/memfd objects only
 after exact-size, seal, private-copy, caller SHA-256, capsule-structure,
@@ -147,8 +160,10 @@ typed feature stages, multi-epoch routes, glitch campaign compilation and
 storage-plane models remain evidence-gated. A valid signature or software test
 never implies a correct, authorized or physically safe plan.
 
-No validation in this release glitched a GPU, loaded an XRAY module on a GPU
-host, opened a GPU BAR, issued MMIO, changed a power limit, flashed a VBIOS,
-asserted a programming source or issued an OTP command. The package seal proves
-byte identity and tested software behavior only. Git records the final commit
+This isolated candidate validation did not access a GPU. Separate private
+four-card captures on HiveOS loaded the read helpers and opened GPU BARs; those
+captures exposed the compatibility defects above. Neither this candidate
+validation nor those captures glitched a GPU, flashed a VBIOS, asserted a
+programming source or issued an OTP command. The package seal proves byte
+identity and tested software behavior only. Git records the final commit
 identity after this non-self-referential ledger is frozen.
