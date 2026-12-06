@@ -66,6 +66,17 @@ campaign under the same fail-stop policy a future adapter must implement.
 All units are explicit integer nanoseconds or millivolts. Floating-point values
 are forbidden.
 
+The [November 27 lab-results report](https://cmp.wiki/w/index.php?title=Voltage-glitch_unlock:_lab_results_and_fuse_findings&oldid=2685)
+describes one card that opened with a measured restore write crossing reset
+release. It also reports substantial differences between commanded voltage and
+the measured NVVDD trough, a distinct first shot after boot, and a zero
+option-shadow sentinel before SENSE in a genuine held candidate. These are
+card-specific observations: an eventual live reset-overlap adapter needs a
+qualified rail-sense lead, exact board/VRM/firmware and first-shot binding, and
+same-frame DSOV/CRC/PLM/FUSECTRL/controller classification. A zero sentinel
+alone is not poison proof. The current strategy remains hardware-inert and
+still stops at the first partial state. See the [dated tuning recheck](../R&D/research-evidence/goals_glitch_tuning.md).
+
 ## Mandatory stop semantics
 
 The exact stop list is:

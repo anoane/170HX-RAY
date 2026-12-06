@@ -1,5 +1,31 @@
 # Goal: evidence-driven, per-card voltage-glitch tuning
 
+## 2026-12-06 live wiki recheck
+
+The [lab-results page at revision 2685](https://cmp.wiki/w/index.php?title=Voltage-glitch_unlock:_lab_results_and_fuse_findings&oldid=2685)
+was last edited on 2026-11-27. It is newer than the local 2026-11-21 wiki
+mirror but older than the December CiMP/ffcalc work. Its seven-card fleet
+status and “proven” tags are dated lab reports, not independently retained
+same-die MAIN/RIR, journal or workload proof.
+
+The page adds four campaign observations worth preserving as **card-specific**:
+card C's winning commanded voltage differed from its measured NVVDD trough by
+about 60 mV; the first shot after boot had a different VRM ownership state;
+card H's later CRC `0x57`/`0x75` partials mapped block reads while DSOV stayed
+1; and card G's option-shadow sentinel at `0x820410` read zero before SENSE in
+a reported genuine DSOV=0, CRC=`0x55` hold. A zero sentinel alone is therefore
+not a sufficient poison classifier. Check the same-frame DSOV, CRC, PLM,
+FUSECTRL, controller, link and capture state before interpreting it.
+
+Card E's reported push3 hit used a restore write in flight across PEX_RST
+release. This supersedes the blanket exclusion of all such overlaps in the
+older timing pipeline below. It does **not** make an overlap waveform portable
+or safe: any future hardware adapter needs an exact board/VRM/firmware profile,
+measured release and rail rise, qualified NVVDD sense lead, first-shot state,
+and a separate owner-reviewed reset-overlap experiment. XRAY still stops and
+preserves the first partial frame; the lab's later-shot continuation is not
+imported into its automatic campaign policy.
+
 ## Controlling 2026-11-28 upstream addendum
 
 The current fetched public pins relevant to this goal are pico console
@@ -145,8 +171,10 @@ specific.
 2. **Start shallow.** Establish a healthy under region and the first disturbed edge
    without crossing known controller-off/poison conditions. Treat voltage as PMBus
    codes, not arbitrary millivolts.
-3. **Calibrate timing.** Reject timelines with a PMBus write spanning PEX release.
-   Measure the effective release and write duration on this firmware/board.
+3. **Calibrate timing.** Reject *unprofiled* PMBus writes spanning PEX release.
+   An explicit reset-overlap experiment must bind the exact firmware/board,
+   measure effective release, write duration and actual NVVDD rise, and retain
+   its own stop policy. A commanded voltage is not the measured trough.
 4. **Explore 3-D.** Use space-filling delay/width arms plus local CRC-guided refinement;
    keep a nonzero probability of broad exploration to escape decoy/lost islands.
 5. **Temperature/fixture control.** Gate the shot to a recorded temperature band and

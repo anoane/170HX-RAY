@@ -6992,3 +6992,28 @@ review. The historical paired-ID profile remains structurally representable;
 its execution is not physically qualified. Host fault tests now cover journal
 failure and ambiguous retry policy, while the independent CiMP burner still
 fails those gates.
+
+## 63. 2026-12-06 CMP Wiki glitch-lab results recheck
+
+The [live wiki lab-results revision 2685](https://cmp.wiki/w/index.php?title=Voltage-glitch_unlock:_lab_results_and_fuse_findings&oldid=2685)
+was edited on 2026-11-27: newer than the local 2026-11-21 mirror, but older
+than the December CiMP/ffcalc work. Its seven-card fleet status is historical.
+It adds no independently retained same-die MAIN/RIR, journal or workload proof
+that changes the fuse-write authority conclusion. The isolated chain-2 block-39
+bit-9 PCIe experiment, defect-preserving HBM layouts and distinction between
+fuse ceiling, cold SM count, software RECONFIG gain and trained PCIe are already
+represented in XRAY.
+
+Its useful new operational details are card-specific: actual NVVDD troughs
+may differ materially from commanded voltage; first-shot VRM ownership can
+change the waveform; later CRC `0x57`/`0x75` partials localized block reads
+without changing DSOV in one card; and a zero `0x820410` option-shadow sentinel
+before SENSE was reported in a genuine held candidate, so zero alone must not
+mean poison. A reported card E success used a restore write in flight across
+PEX_RST release. That supersedes the older blanket rejection of all overlaps
+in [`goals_glitch_tuning.md`](research-evidence/goals_glitch_tuning.md): only
+*unprofiled* overlap is categorically rejected. The offline reset-overlap
+strategy remains hardware-inert; any live adapter needs exact profile binding,
+qualified rail measurement and independent state validation. The lab's choice
+to continue after partial frames is not imported into XRAY's stop-and-preserve
+campaign policy.

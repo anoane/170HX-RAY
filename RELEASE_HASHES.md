@@ -17,10 +17,10 @@ cards and 28 sealed-v3 manifests. None is physical execution authority.
 
 | Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 325 | 323 | 1 | `1f50b14aa7e32aec329569ef48437d16b7abac853a8972b811955b269af9e215` |
+| 325 | 323 | 1 | `ae80bed4bdcd6bc53492089a240273d151b600d8fb90dc4ddf8862577f943896` |
 
 The public R&D archive has 159 Markdown documents. Its 159-entry manifest
-SHA-256 is `53e762ab448b418eb34c12c300ad582f568ca48e01fd601c4a9e10f1cee47618`.
+SHA-256 is `b12569bd99bbea4dc88cf2fdf59be5da3fc2912fae08af46f51ff98cc73ab213`.
 The 2026-12-06 offline Python suite passed 682 tests with five explicit
 fixture/platform skips; the retained v1 bundle passed 824-file semantic
 verification. Targeted Ruff E/F checks on touched legacy files and E/F/I on
@@ -28,6 +28,12 @@ new files, Pylint error checks, Python compilation, the generated plan-contract
 check, R&D checksum checks, and `git diff --check` passed. No GPU was accessed
 for this source audit. Electrical fuse-write qualification and the author's
 untracked eight-card conversion claims remain outside this source seal.
+
+A same-day documentation update rechecked CMP Wiki revision 2685 (last edited
+2026-11-27). It records card-specific rail, first-shot, CRC and sentinel
+observations and corrects the older blanket rejection of a measured PMBus
+restore overlap at reset release. The campaign implementation remains
+hardware-inert and keeps its first-partial stop rule. No source count changed.
 
 Candidate date: 2026-12-04 (Europe/Rome)
 
