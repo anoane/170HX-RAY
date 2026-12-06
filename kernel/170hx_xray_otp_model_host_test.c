@@ -148,6 +148,39 @@ static void test_command_and_post_boundary_change(void)
 	assert(xray_otp_model_fake_command_begin(&model) != 0);
 }
 
+static void test_failed_journal_flush_and_ambiguous_command(void)
+{
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	/* A failed attempt-record flush must never be treated as ATTEMPT_FLUSHED. */
+	prepare_pre_command(&policy, &model);
+	policy.state = XRAY_OTP_STATE_GROUP_ACTIVE;
+	policy.setup_started = true;
+	assert(!policy.journal_durable && !policy.attempt_consumed);
+	assert(xray_otp_model_fake_command_begin(&model) == -EPROTO);
+	assert(model.fake_command_count == 0);
+	assert(xray_otp_policy_transition(&policy, XRAY_OTP_EVENT_FAULT) ==
+	       -EUCLEAN);
+	assert(policy.poisoned && policy.terminal);
+	assert(xray_otp_model_fake_command_begin(&model) != 0);
+	assert(model.fake_command_count == 0);
+
+	/* Once a command is ambiguous, neither another token nor a retry is legal. */
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command_begin(&model) == 0);
+	assert(policy.state == XRAY_OTP_STATE_COMMAND_UNCERTAIN);
+	assert(xray_otp_policy_transition(&policy,
+					 XRAY_OTP_EVENT_ATTEMPT_FLUSHED) ==
+	       -EPROTO);
+	assert(model.fake_command_count == 1);
+	assert(policy.attempts_consumed == 1);
+	assert(xray_otp_model_power_loss(&model) == -EUCLEAN);
+	assert(policy.poisoned && policy.terminal);
+	assert(xray_otp_model_fake_command_begin(&model) != 0);
+	assert(model.fake_command_count == 1);
+}
+
 struct invariant_mutator {
 	const char *name;
 	void (*mutate)(struct xray_otp_device_model *device);
@@ -362,6 +395,7 @@ int main(void)
 {
 	test_lock_order();
 	test_command_and_post_boundary_change();
+	test_failed_journal_flush_and_ambiguous_command();
 	test_exact_revalidation();
 	test_lifecycle_and_power_loss();
 	test_initialization_refusals();

@@ -6877,3 +6877,118 @@ turn an artifact into execution authority.
 The roadmap is therefore software-complete only to the pre-glitch boundary.
 Its physical half remains an experimental program, not documentation debt that
 can be closed without the required hardware states and measurements.
+
+## 61. 2026-12-05 upstream SW-IFF and fuse-plan corrections
+
+The dated repository inventory, source comparisons and revised test/plan
+grammar are in
+[`research-evidence/GA100_UPSTREAM_SW_IFF_FUSE_RECONCILIATION_2026-12-05.md`](research-evidence/GA100_UPSTREAM_SW_IFF_FUSE_RECONCILIATION_2026-12-05.md).
+The retained research source inventory contains 25 Git checkouts representing
+21 distinct external sources; its 2026-11-26 index is a historical pin, not
+an assertion of current upstream HEAD. New material revisions include ffcalc
+`06d1431` (Dec 4), portz3r0 console `9dd9ef0` (Dec 3), darkmaniac7 CiMP
+`6cd5807` (Dec 4), Zagitta beta `9c121fc` (Dec 2) and scrameta fused
+`d3dad99` (Dec 5). Portz3r0 and the RIR tool have diverged histories, so
+the new trees require snapshot comparison.
+
+ffcalc's Dec 4 *measured* `swiff` rehearsal did not change IFF window-row
+readback, `IFF_SW_FUSING` or `STATUS_OPT_*`. That path writes ordinary FF words into a
+single-row software IFF window without the complete factory command stream.
+It is not a validated burn preview. The separate scrameta method uses typed
+IFF `WRITE_DW` command/value pairs plus the complete stock stream and an FLR;
+a first-person `2082` result exists, but native paired captures are absent and
+transfer to a transiently glitched `20c2` is unproven. XRAY's sandbox remains
+offline and does not yet compose a complete bootable stock-plus-payload
+stream. The proposed next experiment is a no-feature equivalence control,
+reset-domain measurement, then one typed target with exact save/readback/cold
+restore; no OTP command belongs to it.
+
+The same ffcalc update reports a destructive one-card FBP experiment: a
+programmed row and good CRC coexisted with GSP boot failure and repeated
+SENSE stalls after the plan cleared defect-backed disable bits. Therefore a
+hard effective-defect floor is required for every memory and compute target;
+storage readback does not establish a successful unlock. Its new per-GPC
+RECONFIG derivation improves representational coverage but has missing-field
+fallbacks and partially extrapolated coordinates. It cannot be imported as
+execution authority. Full defect/PES/RECONFIG/latch closure and measured
+post-reset SM IDs are required.
+
+ffcalc also reports one card on which rows 335/336 were burned and
+cold-persisted, with eight `ss_*` readouts changing from 5 to 0 while DP
+remained 1. This supersedes the older blanket “0% permanent FF coordinates”
+entry in §24.6 for this specific row/readout experiment. It does not prove
+performance parity, tensor behavior or portability to another die; keep those
+as separate validation gates. See the [dated source report](https://github.com/sayhellotojungle/cmp170hx-ffcalc/blob/06d143113983d1fc6ca2faa474a7bc630da81b54/docs/BURNING_en.md#L150-L161).
+
+The canonical XRAY identity candidate is now a **known model conflict**:
+`UNLOCK_PLAN.md` and `tools/170hx_candidate_plan.py` target both DEVID halves
+at `0x20b5` and equate equality with consistency. JRex's comparative native-A100
+BAR0 table reports DEVIDA=`0x20b5`, DEVIDB=`0x20f5`; its underlying
+raw capture is not retained here; current ffcalc
+and CiMP model that native pair. A reported converted `20b5/20b5` card could
+enumerate/NVFlash, but that is not native-pair equivalence or route proof.
+A-only, paired-`20b5` and native-pair-`20f5` must be separate, same-die
+review branches; the current XRAY emitted identity target must not be used as
+an authoritative OTP plan. Code and canonical-plan correction remain open.
+
+The latest portz3r0 console now reads live IFF bounds and detects a shifted
+bit-5 boundary, correcting an older comparison criticism. Its remaining
+reserve and fixed-start assumptions still need individual audit. The
+darkmaniac7 current code implements opt-in Red column actions and synthetic
+tests, while its same-HEAD fuse guide says the columns are contested and not
+burned by its lab. Its README's eight-card full-conversion/ECC claims lack
+tracked same-die raw pre/post/cold, journals and ECC injection artifacts.
+Keep ECC/DP/remapper columns and uncertain media/NVLink identity targets
+review-only until their physical evidence gates close. Do not retry an
+ambiguous OTP pulse on the basis of a plausible journal alone.
+
+## 62. 2026-12-06 CiMP full source reconciliation
+
+The current CiMP `main` pin is
+[`6cd58076c8e44c5baa9253470d5d86ab6814ac7d`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/tree/6cd58076c8e44c5baa9253470d5d86ab6814ac7d),
+authored December 4. A detailed, public-safe code/claim/test matrix is in
+[`../docs/CIMP_RECONCILIATION_2026-12-06.md`](../docs/CIMP_RECONCILIATION_2026-12-06.md).
+The source contains useful read-only A100 identity alternatives, rate-selector
+and RECONFIG comparisons, cross-field hard-defect checks, and operator
+workflow ideas. Its burner remains a stock-layout, userspace `resource0`
+implementation with no physical RIR capture. It can continue programming
+after a journal write/`fsync` failure and can retry a partial row after an
+ambiguous pulse on the strength of a small journal fragment. The latter two
+behaviors violate the required durable journal-before-command and
+poison-on-uncertainty transaction policy; neither is imported into XRAY.
+
+CiMP's JS planner displays other HBM capacity possibilities, while its Python
+burn verifier accepts memory-changing plans only for the exact ten-FBP
+pair-expanded 80-GiB layout. Its SM arithmetic does not close PES,
+RECONFIG/runtime latch and measured functional-SM dependencies. It sets all
+eight RECONFIG bytes to zero in its Red plan, although only GPC3/4/5/7 have
+specimen-supported coordinates in the newest ffcalc work. Its original
+stock-window-only scope must not be generalized to shifted IFF specimens.
+
+The December 4 README claims eight complete A100 conversions with ECC, MIG
+and media; tracked source lacks same-die native before/after/cold MAIN/RIR,
+journals and ECC injection/media workload artifacts. The older fuse guide
+says no lab column burn was done and CiMP does not offer one, while current
+code does; the later CiMP guide itself calls media proven and unproven in
+adjacent paragraphs. These are provenance/claim conflicts, not evidence
+that the author's hardware results did not occur. CiMP's InfoROM EEN/ECC
+edit is an enable request, not proof of correction. The A100 ROM hash pin
+matches our known image bytes, but does not prove card compatibility.
+
+The updated XRAY review path retains A-only, paired-B=`20b5`, and
+native-table-B=`20f5` as separate hypotheses, with no identity row words
+promoted by the new comparative source alone. A full-stream SW-IFF control
+and same-die cold validation remain prerequisites for behavioral claims;
+the one-row FF-word preview claim is not supported by the newer negative
+ffcalc bench observation. Offline CiMP tests passed 86/86 burner simulations
+and 25 Red tests with four real-artifact skips, but those fixtures cannot
+qualify irreversible operations.
+
+This section supersedes the open code-correction item in §61: the public XRAY
+planner now exposes the A-only and reported native-pair alternatives as
+zero-operation reviews, labels the legacy paired-`20b5` candidate as an
+artifact-compatibility model, and adds a hardware-inert rate/RECONFIG field
+review. The historical paired-ID profile remains structurally representable;
+its execution is not physically qualified. Host fault tests now cover journal
+failure and ambiguous retry policy, while the independent CiMP burner still
+fails those gates.

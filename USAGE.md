@@ -440,7 +440,7 @@ python3 "$XRAY" apply "$XRAY_OUT/plan-evidence-only.json" \
   --output "$XRAY_OUT/volatile-apply-validation.json"
 ```
 
-Generate a specimen-bound 24-profile candidate from one native Level-3 file.
+Generate a specimen-bound 26-profile candidate from one native Level-3 file.
 The offline planner checks same-capture consistency but cannot prove temporal
 currentness; this output is historical review material, not an authoritative
 current report route:
@@ -452,6 +452,26 @@ python3 tools/170hx_candidate_plan.py \
   --physical-card "$XRAY_BDF" \
   --same-capture-context --xray ./170HX-XRAY.py \
   --output "$XRAY_OUT/candidate.json"
+```
+
+Each card has a `cards[*].rate_reconfig_review` object alongside its profiles.
+It decodes C2/O78–79 into eight unassigned three-bit rate slots (preserving
+O79's upper byte), reports DP separately, and reviews the eight per-GPC
+RECONFIG bytes across C1/O24–28. GPC3/4/5/7 have specimen-supported
+coordinates; GPC0/1/2/6 remain stride-inferred. Missing FF or live values stay
+unknown. The object contains no physical row words or write targets and has
+`execution_eligible=false`. Inspect it without installing another tool:
+
+```sh
+python3 - "$XRAY_OUT/candidate.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    report = json.load(source)
+for card in report["cards"]:
+    print(card["bdf"], json.dumps(card["rate_reconfig_review"], indent=2))
+PY
 ```
 
 The candidate computes memory from direct FBP defects plus paired
@@ -535,8 +555,10 @@ The seven admitted profiles are `specimen-80gb-hbm` (dynamic 64/80/96 target),
 `specimen-pcie-gen4-isolated`, `specimen-a100-20b5-identity`,
 `specimen-sys-pipe-to-defect-experimental`, and
 `specimen-media-mig-to-defect-experimental`. Four cards produce 28 manifests.
-The candidate planner exports 24 profiles in total, including twelve
-zero-operation review-only profiles. `specimen-nvlink-global` is candidate-only
+The candidate planner exports 26 profiles in total, including fourteen
+zero-operation review-only profiles. Two review the A-only and comparative
+native-table A100 device-ID alternatives without generating physical rows.
+`specimen-nvlink-global` is candidate-only
 and is rejected by both compiler and runtime: Chain-1 bits 368--370 are global
 IOCTRL group disables, not the twelve-link physical map. The historical 4.2
 validation retained 32 manifests; that count is not the current admission
@@ -773,7 +795,7 @@ numbered view and does not turn independent profile results into a sequence:
    `cross-checked-theory`, and `compare`. Each model has JSON, JSONL, text, and
    canonical-JSON binary transports, plus an inert apply dry-run and OTP
    readiness record.
-2. The exact-current option matrix emits all 24 profiles per card. The whole
+2. The exact-current option matrix emits all 26 profiles per card. The whole
    candidate is replay-checked as JSON, JSONL, text, and canonical-JSON binary;
    every profile's proposed complete 512-row MAIN image is also independently
    replay-checked as JSON, JSONL, indexed text, and raw u32le. Each profile is

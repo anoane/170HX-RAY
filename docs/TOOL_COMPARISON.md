@@ -13,6 +13,10 @@ equivalent or stricter way to represent and verify the useful behavior. It does
 not mean that every proposed fuse semantic is proven, or that an XRAY candidate
 plan is permission to program OTP.
 
+## CiMP revision audit (2026-12-06)
+
+The current CiMP revision is [`6cd58076c8e44c5baa9253470d5d86ab6814ac7d`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/tree/6cd58076c8e44c5baa9253470d5d86ab6814ac7d). The full [CiMP reconciliation](CIMP_RECONCILIATION_2026-12-06.md) supersedes the older CiMP rows below where the implementation changed. Its useful additions are read-only identity alternatives, bounded speed-selector and RECONFIG comparisons, cross-field defect checks, and independent Python/JS plan comparison. Its writer is not imported: journal failures can precede continued PROGRAM, a partial-row retry can follow an ambiguous pulse, and userspace `resource0` lacks exclusive kernel ownership. Its eight-card ECC/media conversion claims lack tracked same-die physical and functional evidence in the repository.
+
 ## Controlling current reconciliation (2026-12-02)
 
 The detailed current audit is

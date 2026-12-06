@@ -1163,7 +1163,7 @@ and four cards × seven then-admitted policies in the
 Those 28 historical manifests are offline-verified and explicitly unauthorized. They were
 regenerated from the immutable RAY ABI-5 capture through input-only
 normalization; the retained source bytes and digests were not rewritten. Current
-code emits 24 candidate profiles: twelve candidate-plan profiles and twelve
+code emits 26 candidate profiles: twelve candidate-plan profiles and fourteen
 zero-operation review-only profiles. It admits seven compiler/runtime profile
 classes, so a fresh complete four-card matrix has 28 manifests and must be
 generated and verified from exact-current evidence rather than relabeling the
@@ -1172,6 +1172,13 @@ for offline candidate review only: Chain-1 bits 368--370 are global IOCTRL
 group disables, not the twelve-link physical map, so the compiler and backend
 reject it. See [`UNLOCK_PLAN.md`](UNLOCK_PLAN.md) for the code-locked admission
 and evidence contract.
+
+Each candidate card also has `cards[*].rate_reconfig_review`: it decodes eight
+packed rate-select FF slots and per-GPC RECONFIG bytes, compares available live
+readouts, preserves missing values as unknown, and labels inferred GPC
+coordinates. It does not assign an unproven rate slot to an operation or emit
+row words, targets, or execution authority for either feature. The DP selector
+is reported separately.
 
 `xray-common-permanent-topology` is the preferred common foundation for either
 dual-path end state: it seals FBIO/FBPA/shared ROP-L2, then TPC0..7/PES, then
@@ -1516,12 +1523,12 @@ bound by hash, but `full-dump` never imports or executes their code.
 To package the complete already-generated planning surface without weakening
 that acquisition boundary, use the separate hardware-inert
 `tools/170hx_full_release_bundle.py`. It verifies an existing full-dump, a
-current four-card × 24-profile candidate, and the complete four-card ×
-seven-profile sealed-v3 matrix. It then exports all 96 proposed 512-row images as
+current four-card × 26-profile candidate, and the complete four-card ×
+seven-profile sealed-v3 matrix. It then exports all 104 proposed 512-row images as
 JSON, JSONL, indexed text and raw u32le, copies all 28 manifests, preserves all
-read transports, embeds the exact frontend/planner/compiler/validator/backend
+read transports, embeds the exact frontend/planner/rate-reviewer/compiler/validator/backend
 dependencies needed for semantic verification, and emits one strict index plus
-`SHA256SUMS`. Packager 0.6.0 verifies from those bundled dependencies after the
+`SHA256SUMS`. Packager 0.6.1 verifies from those bundled dependencies after the
 directory is relocated; it never executes the planner or OTP backend.
 
 Every input manifest filename is part of the binding and must be exactly
@@ -1937,7 +1944,7 @@ The report retains full `nvidia-smi`, `-q`, XML, topology, NVLink and MIG
 output; CPU, DIMM, motherboard, BIOS, kernel, driver/module, CUDA/library, PCIe
 and NVMe evidence; every covered dump format; specimen-specific 64/80/96-GiB
 and up-to-128-SM defect ceilings; both CMP-retained and A100-identity/VBIOS route
-models; the 24-profile candidate and seven-profile manifest matrix; and
+models; the 26-profile candidate and seven-profile manifest matrix; and
 explicit feature boundaries for ECC, MIG, NVENC, NVDEC, NVJPEG and OFA.
 
 Every executed benchmark scope must prove the exact requested and enforced limit
@@ -2433,7 +2440,7 @@ audit is [`docs/UPSTREAM_RECONCILIATION_2026-12-02.md`](docs/UPSTREAM_RECONCILIA
 | [kate-land/ga100vfi](https://github.com/kate-land/ga100vfi) | current `39b7bfe5a148731d90a052b13cad6d69188c59bf`; historical tree preserved locally at `b71e3990cc652a07cdbb5c6d1192e3e8116692d2` | Current upstream withdraws the obsolete PCB/firmware and redirects to community implementations. Technical analysis of Kate's original hardware, firmware and captures uses the separately pinned historical tree; it contains no complete FF writer. |
 | [dalzyu/pico-ga100vfi](https://github.com/dalzyu/pico-ga100vfi) | `f342d996c02b63a09430febb7a725c271ef13591` (2026-12-01) | Current 3-D adaptive Pico search/telemetry implementation. The latest delta is documentation/funding only; its classifier still writes EN_SW, and a favorable result is not fuse-write authorization. |
 | [portz3r0/pico-ga100vfi-console](https://github.com/portz3r0/pico-ga100vfi-console) | `2a07acca721723a2a29f0f014e54d250db41a9ee` (2026-12-02) | Current console/typed-planner/waveform reference. Its web and Python planners materially drift; timeout-as-absence, generic direct writes, fixed fallback bounds, cleanup after uncertainty and userspace ownership remain rejected. Public HEAD deleted the tests/evidence still cited by current claims. |
-| [darkmaniac7/cmp170hx-8gb-vfi-tools](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools) | `f422f80a716fff2c1dc112abcf2e9d43a04b6614` (2026-11-27) | Current difficult-card, topology and fuse-plan synthesis, including review hypotheses for RECONFIG, speed-select and conventional fields. Fixed-row/reserve contradictions and specimen-specific claims remain non-universal and non-executable. |
+| [darkmaniac7/cmp170hx-8gb-vfi-tools](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools) | `6cd58076c8e44c5baa9253470d5d86ab6814ac7d` (2026-12-04); [current audit](docs/CIMP_RECONCILIATION_2026-12-06.md) | Useful read-only identity alternatives, rate/RECONFIG comparisons and defect checks. Its fixed stock FF/IFF scope, missing RIR capture, journal-before-command failure, ambiguous-pulse retry and untracked full-conversion evidence prevent importing its live burner. |
 | [repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock](https://github.com/repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock) | `e3826fee39583f1e8f03ef97c1914f3631f1c005` (2026-11-22) | One-card SYS_PIPE/NVDEC/NVJPG/OFA burn-and-function report. It raises coordinate confidence but does not separate the two NVJPG/OFA bits or supply an independently sealed campaign bundle. |
 | [sayhellotojungle/cmp170hx-ffcalc](https://github.com/sayhellotojungle/cmp170hx-ffcalc) | `2a438ba1a09ea310453a2f92233aabcc57a1c7e8` (2026-12-01) | Current public FF calculator with hard-row/RIR/rate/media additions. Missing blocks can still become zero, boundaries remain fixed, media is an unsafe default, and whole-word identity/PCIe hypotheses remain; it is not burner authority. |
 | [scrameta/cmpunlocker_fused](https://github.com/scrameta/cmpunlocker_fused) | `8d28f2f88abd8a8c1f8a83958a314b709c5e05ad` (2026-12-02) | Volatile SW-IFF/driver continuation and useful geometry/P2P/PRAMIN test ideas. It has no signed permanent plan or OTP executor; SM arithmetic omits PES closure and master ECC support is reporting spoof rather than correction proof. |

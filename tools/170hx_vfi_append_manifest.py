@@ -275,7 +275,9 @@ REJECTED_PROFILE_ALIASES = {
 }
 
 IDENTITY_PREFIX_RISK = (
-    "DEVIDA/DEVIDB are temporarily inconsistent; boot/firmware behavior is not qualified"
+    "DEVIDA/DEVIDB differ; the comparative native A100 table reports "
+    "0x20b5/0x20f5, but this card's route and boot behavior are not "
+    "qualified by equality or difference alone"
 )
 PAIRED_MEDIA_PREFIX_RISK = (
     "NVJPG/OFA candidate pair is temporarily asymmetric; individual feature "

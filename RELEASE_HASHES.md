@@ -3,6 +3,32 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
+## 2026-12-06 CiMP reconciliation source update (current)
+
+This addendum supersedes the version, inventory, and seal counts in the
+December 4 candidate record below; that record remains a dated historical
+validation. The frontend remains 4.5.0. The candidate planner is 0.6.2 and
+the complete-release bundler is 0.6.1 with implementation-dependency schema
+v2. The new source includes the pinned CiMP audit, 26 candidate profiles per
+specimen (14 zero-operation reviews), a hardware-inert rate/RECONFIG reviewer,
+and byte-pinned read compatibility for the retained v1/v0.6.0 24-profile
+bundle. The current bundle has 104 proposed row-image exports across four
+cards and 28 sealed-v3 manifests. None is physical execution authority.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 325 | 323 | 1 | `1f50b14aa7e32aec329569ef48437d16b7abac853a8972b811955b269af9e215` |
+
+The public R&D archive has 159 Markdown documents. Its 159-entry manifest
+SHA-256 is `53e762ab448b418eb34c12c300ad582f568ca48e01fd601c4a9e10f1cee47618`.
+The 2026-12-06 offline Python suite passed 682 tests with five explicit
+fixture/platform skips; the retained v1 bundle passed 824-file semantic
+verification. Targeted Ruff E/F checks on touched legacy files and E/F/I on
+new files, Pylint error checks, Python compilation, the generated plan-contract
+check, R&D checksum checks, and `git diff --check` passed. No GPU was accessed
+for this source audit. Electrical fuse-write qualification and the author's
+untracked eight-card conversion claims remain outside this source seal.
+
 Candidate date: 2026-12-04 (Europe/Rome)
 
 This ledger identifies a clean public-source candidate. The preceding release adds the

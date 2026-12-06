@@ -12,9 +12,10 @@ A100-class device.
 
 - `CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md` — current consolidated runbook.
 - `core/` — the runbook plus current correction, fuse-map, BAR1, and synthesis notes.
-- `project-docs/` — 32 current design, safety, compatibility, validation, and
-  generated unlock-contract documents.
-- `research-evidence/` — 118 authored Markdown evidence and audit notes,
+- `project-docs/` — 33 current design, safety, compatibility, validation, and
+  generated unlock-contract documents. The CiMP code/claim/test reconciliation
+  and the current identity/RECONFIG caveats are included.
+- `research-evidence/` — 119 authored Markdown evidence and audit notes,
   with their useful source-relative hierarchy retained.
 
 Generated full hardware reports, raw dumps, binaries, third-party source mirrors, and

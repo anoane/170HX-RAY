@@ -17,6 +17,7 @@ private provenance labels or an absolute local path were replaced.
 | `core/allspark.md` | `allspark.md` | `no` |
 | `project-docs/AUTHENTICATED_NATIVE_PLANS.md` | `public-tree/docs/AUTHENTICATED_NATIVE_PLANS.md` | `no` |
 | `project-docs/AUTHENTICATED_NATIVE_PLANS_V2.md` | `public-tree/docs/AUTHENTICATED_NATIVE_PLANS_V2.md` | `no` |
+| `project-docs/CIMP_RECONCILIATION_2026-12-06.md` | `public-tree/docs/CIMP_RECONCILIATION_2026-12-06.md` | `no` |
 | `project-docs/CREDITS.md` | `public-tree/docs/CREDITS.md` | `no` |
 | `project-docs/DSOV_QUALIFICATION.md` | `public-tree/docs/DSOV_QUALIFICATION.md` | `no` |
 | `project-docs/FEATURE_EVIDENCE_STAGES.md` | `public-tree/docs/FEATURE_EVIDENCE_STAGES.md` | `no` |
@@ -150,6 +151,7 @@ private provenance labels or an absolute local path were replaced.
 | `research-evidence/ga100-fuse-re-audit-2026-11-17.md` | `research-evidence/ga100-fuse-re-audit-2026-11-17.md` | `yes` |
 | `research-evidence/ga100-latest-lab-burn-sequence-audit-2026-11-23.md` | `research-evidence/ga100-latest-lab-burn-sequence-audit-2026-11-23.md` | `no` |
 | `research-evidence/ga100-otp-burn-sequence-adversarial-2026-11-23.md` | `research-evidence/ga100-otp-burn-sequence-adversarial-2026-11-23.md` | `yes` |
+| `research-evidence/GA100_UPSTREAM_SW_IFF_FUSE_RECONCILIATION_2026-12-05.md` | `research-evidence/GA100_UPSTREAM_SW_IFF_FUSE_RECONCILIATION_2026-12-05.md` | `no` |
 | `research-evidence/ga100-public-rnd-contradictions-iff-live-audit-2026-11-17.md` | `research-evidence/ga100-public-rnd-contradictions-iff-live-audit-2026-11-17.md` | `yes` |
 | `research-evidence/ga100-topology-capacity-formula-audit-2026-11-23.md` | `research-evidence/ga100-topology-capacity-formula-audit-2026-11-23.md` | `yes` |
 | `research-evidence/goals_a100_conversion_sm_unlock.md` | `research-evidence/goals_a100_conversion_sm_unlock.md` | `no` |

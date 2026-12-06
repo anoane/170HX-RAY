@@ -30,11 +30,39 @@ import struct
 import sys
 
 
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 SCHEMA = "170hx-xray-complete-release-bundle-v2"
 CANDIDATE_SCHEMA = "170hx-xray-candidate-plan-v1"
 READ_LEVELS = ("passive", "bar-read", "semantic-read", "glitch-read")
 CANDIDATE_PROFILES = (
+    "specimen-80gb-hbm",
+    "specimen-more-sm",
+    "xray-common-permanent-topology",
+    "specimen-nvlink-global",
+    "specimen-pcie-gen4-isolated",
+    "specimen-pcie-gen4-a100-exact",
+    "specimen-a100-20b5-identity",
+    "review-a100-identity-a-only",
+    "review-a100-identity-native-table-pair",
+    "specimen-sys-pipe-to-defect-experimental",
+    "specimen-media-mig-to-defect-experimental",
+    "public-corrected-cmpglitch-intent",
+    "public-corrected-dstoro-intent",
+    "xray-best-evidence-a100-conversion",
+    "review-ss0-iff",
+    "review-ss1-iff",
+    "review-dp-conventional",
+    "review-ecc-conventional",
+    "review-nvenc-unsupported",
+    "review-nvlink-per-link-unsupported",
+    "review-reconfig-last-sm-ff",
+    "review-speed-select-ff",
+    "review-row-remapper-conventional",
+    "review-vgx-conventional",
+    "review-opengl-conventional",
+    "review-ttu-conventional",
+)
+LEGACY_CANDIDATE_PROFILES = (
     "specimen-80gb-hbm",
     "specimen-more-sm",
     "xray-common-permanent-topology",
@@ -82,14 +110,40 @@ HISTORICAL_4_2_REPORT_MANIFEST_PROFILES = (
 # Compatibility name used throughout this module means the current policy.
 MANIFEST_PROFILES = CURRENT_MANIFEST_PROFILES
 IMPLEMENTATION_DEPENDENCY_SCHEMA = (
-    "170hx-xray-complete-release-implementation-dependencies-v1"
+    "170hx-xray-complete-release-implementation-dependencies-v2"
 )
 IMPLEMENTATION_DEPENDENCY_PATHS = {
     "frontend": "implementation/170HX-XRAY.py",
     "backend": "implementation/otp_vfi_append.py",
     "candidate-planner": "implementation/tools/170hx_candidate_plan.py",
+    "rate-reconfig-reviewer": "implementation/xray_rate_reconfig_review.py",
     "manifest-compiler": "implementation/tools/170hx_vfi_append_manifest.py",
     "candidate-validator": "implementation/tools/170hx_otp_executor_spec.py",
+}
+LEGACY_IMPLEMENTATION_DEPENDENCY_SCHEMA = (
+    "170hx-xray-complete-release-implementation-dependencies-v1"
+)
+LEGACY_IMPLEMENTATION_DEPENDENCY_PATHS = {
+    role: path for role, path in IMPLEMENTATION_DEPENDENCY_PATHS.items()
+    if role != "rate-reconfig-reviewer"
+}
+# Only these previously verified, retained v1 implementation bytes may be imported.
+# A matching signature or self-declared bundle digest alone is insufficient.
+LEGACY_PACKAGER_HASHES = {
+    "0.6.0": "4027d246fb4e82518f4161c5a1a5b1575bce37f91d0f55db1faff50052ca9446",
+}
+LEGACY_DEPENDENCY_HASHES = {
+    "backend": "1b04dc692b08a93e2a00d1039a934a5fe5661f5c2e9748d1df61c4e3baf30e6d",
+    "candidate-planner": (
+        "f42353ae3aa8422f72f405410b7c546e6c6461d6b61728cf2d6258a2780d9406"
+    ),
+    "candidate-validator": (
+        "2f85c25a3ca8e1f559c7718686fec00687189821c4de73f5b6b0fde4663e60c3"
+    ),
+    "frontend": "63c18ea8ca6b3c9a577961b9cf28aeba9940d94b273ff2fa9a38092d0e779add",
+    "manifest-compiler": (
+        "5a7c5ce404843f63b6e6116fef4b5d5fd1f80c74bdbdba92f08143e966a960db"
+    ),
 }
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 BDF_RE = re.compile(r"^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$")
@@ -173,6 +227,7 @@ def _implementation_source_paths(root, frontend_path):
         "frontend": frontend_path,
         "backend": frontend_path.parent / "otp_vfi_append.py",
         "candidate-planner": root / "tools" / "170hx_candidate_plan.py",
+        "rate-reconfig-reviewer": frontend_path.parent / "xray_rate_reconfig_review.py",
         "manifest-compiler": root / "tools" / "170hx_vfi_append_manifest.py",
         "candidate-validator": root / "tools" / "170hx_otp_executor_spec.py",
     }
@@ -374,7 +429,8 @@ def validate_full_dump(path, frontend):
     return source, report, strict_json(source / "index.json")
 
 
-def validate_candidate(path, root, frontend_path):
+def validate_candidate(path, root, frontend_path,
+                       candidate_profiles=CANDIDATE_PROFILES):
     path = Path(path).resolve()
     document = strict_json(path)
     if document.get("schema") != CANDIDATE_SCHEMA:
@@ -399,7 +455,7 @@ def validate_candidate(path, root, frontend_path):
             frontend_path, "TOOL_VERSION") or
             decoder.get("sha256") != sha256_file(frontend_path)):
         raise BundleError("candidate binds a stale decoder source")
-    if document.get("selected_profiles") != list(CANDIDATE_PROFILES):
+    if document.get("selected_profiles") != list(candidate_profiles):
         raise BundleError("candidate profile inventory/order mismatch")
     cards = document.get("cards")
     if not isinstance(cards, list) or len(cards) != 4:
@@ -421,7 +477,7 @@ def validate_candidate(path, root, frontend_path):
         profiles = card.get("profiles")
         if not isinstance(profiles, list) or [
                 value.get("model_id") for value in profiles
-        ] != list(CANDIDATE_PROFILES):
+        ] != list(candidate_profiles):
             raise BundleError("%s candidate profile inventory mismatch" % bdf)
         for profile in profiles:
             profile_id = profile["model_id"]
@@ -878,13 +934,40 @@ def _parse_manifest(path):
     return entries
 
 
-def _validate_implementation_dependencies(bundle, index):
+def _select_verify_policy(index):
+    """Select only current or byte-pinned historical, read-only bundle policy."""
+    tool = index.get("tool")
+    binding = index.get("implementation_dependencies")
+    if not isinstance(tool, dict) or not isinstance(binding, dict):
+        raise BundleError("packager or dependency binding is absent")
+    version = tool.get("version")
+    digest = tool.get("sha256")
+    schema = binding.get("schema")
+    if (not isinstance(version, str) or not isinstance(digest, str) or
+            not isinstance(schema, str)):
+        raise BundleError("packager/dependency compatibility fields are malformed")
+    if version == VERSION and schema == IMPLEMENTATION_DEPENDENCY_SCHEMA:
+        if digest != sha256_file(Path(__file__).resolve()):
+            raise BundleError("packager implementation binding mismatch")
+        return CANDIDATE_PROFILES, IMPLEMENTATION_DEPENDENCY_PATHS, None
+    if (schema == LEGACY_IMPLEMENTATION_DEPENDENCY_SCHEMA and
+            LEGACY_PACKAGER_HASHES.get(version) == digest):
+        return (LEGACY_CANDIDATE_PROFILES,
+                LEGACY_IMPLEMENTATION_DEPENDENCY_PATHS,
+                LEGACY_DEPENDENCY_HASHES)
+    raise BundleError("unsupported packager/dependency compatibility pair")
+
+
+def _validate_implementation_dependencies(bundle, index, dependency_paths,
+                                          pinned_hashes=None):
     """Validate all executable support bytes before importing any of them."""
     binding = index.get("implementation_dependencies")
     if (not isinstance(binding, dict) or set(binding) != {
             "schema", "root", "self_contained_verify", "files",
             "capture_relocations",
-    } or binding.get("schema") != IMPLEMENTATION_DEPENDENCY_SCHEMA or
+    } or binding.get("schema") != (
+            LEGACY_IMPLEMENTATION_DEPENDENCY_SCHEMA if pinned_hashes is not None
+            else IMPLEMENTATION_DEPENDENCY_SCHEMA) or
             binding.get("root") != "implementation" or
             binding.get("self_contained_verify") is not True):
         raise BundleError("implementation dependency binding is malformed")
@@ -908,6 +991,9 @@ def _validate_implementation_dependencies(bundle, index):
         "frontend": decoder.get("sha256"),
         "candidate-planner": candidate_tool.get("sha256"),
     }
+    if pinned_hashes is None:
+        expected_hashes["rate-reconfig-reviewer"] = candidate.get(
+            "sources", {}).get("rate_reconfig_reviewer", {}).get("sha256")
 
     manifest_items = index.get("sealed_v3_manifests")
     expected_manifest_count = 4 * len(MANIFEST_PROFILES)
@@ -946,18 +1032,21 @@ def _validate_implementation_dependencies(bundle, index):
            for value in expected_hashes.values()):
         raise BundleError("embedded dependency digest binding is malformed")
 
+    if pinned_hashes is not None and expected_hashes != pinned_hashes:
+        raise BundleError("historical dependency bytes are not trusted")
+
     files = binding.get("files")
     if not isinstance(files, list) or len(files) != len(
-            IMPLEMENTATION_DEPENDENCY_PATHS):
+            dependency_paths):
         raise BundleError("implementation dependency inventory is incomplete")
-    dependency_paths = {}
+    verified_paths = {}
     for ordinal, item in enumerate(files):
         if not isinstance(item, dict) or set(item) != {"role", "path", "sha256"}:
             raise BundleError("implementation dependency %d is malformed" % ordinal)
         role = item.get("role")
-        if role not in IMPLEMENTATION_DEPENDENCY_PATHS or role in dependency_paths:
+        if role not in dependency_paths or role in verified_paths:
             raise BundleError("duplicate/unexpected implementation dependency role")
-        if item.get("path") != IMPLEMENTATION_DEPENDENCY_PATHS[role]:
+        if item.get("path") != dependency_paths[role]:
             raise BundleError("implementation dependency path mismatch: %s" % role)
         path = _safe_bundle_path(
             bundle, item["path"], "implementation dependency %s" % role, "file"
@@ -965,8 +1054,8 @@ def _validate_implementation_dependencies(bundle, index):
         actual = sha256_file(path)
         if item.get("sha256") != actual or actual != expected_hashes[role]:
             raise BundleError("implementation dependency binding mismatch: %s" % role)
-        dependency_paths[role] = path
-    if set(dependency_paths) != set(IMPLEMENTATION_DEPENDENCY_PATHS):
+        verified_paths[role] = path
+    if set(verified_paths) != set(dependency_paths):
         raise BundleError("implementation dependency role set is incomplete")
 
     relocations = binding.get("capture_relocations")
@@ -1013,7 +1102,7 @@ def _validate_implementation_dependencies(bundle, index):
             candidate_capture_map[name] != capture_map[name][1]
             for name in candidate_capture_map):
         raise BundleError("capture relocation set does not exactly bind candidate")
-    return dependency_root, dependency_paths, capture_map
+    return dependency_root, verified_paths, capture_map
 
 
 def _relocated_source_file(bundle, source_binding, original, digest, label):
@@ -1113,15 +1202,16 @@ def _verify_semantic_bundle(bundle, root):
     implementation = _safe_bundle_path(
         bundle, tool.get("copied_path"), "packager copied_path", "file"
     )
-    current_tool_sha = sha256_file(Path(__file__).resolve())
+    candidate_profiles, dependency_roles, pinned_hashes = (
+        _select_verify_policy(index)
+    )
     if (tool.get("name") != Path(__file__).name or
-            tool.get("version") != VERSION or
-            tool.get("sha256") != current_tool_sha or
-            sha256_file(implementation) != current_tool_sha):
+            sha256_file(implementation) != tool.get("sha256")):
         raise BundleError("packager implementation binding mismatch")
 
     (dependency_root, dependency_paths,
-     capture_map) = _validate_implementation_dependencies(bundle, index)
+     capture_map) = _validate_implementation_dependencies(
+         bundle, index, dependency_roles, pinned_hashes)
     frontend_path, frontend, backend = _modules(dependency_root)
     if (frontend_path != dependency_paths["frontend"] or
             Path(backend.__file__).resolve() != dependency_paths["backend"]):
@@ -1169,7 +1259,7 @@ def _verify_semantic_bundle(bundle, root):
         "candidate copied_path", "file",
     )
     candidate_path, candidate, profile_map = validate_candidate(
-        candidate_path, dependency_root, frontend_path
+        candidate_path, dependency_root, frontend_path, candidate_profiles
     )
     candidate_sha = sha256_file(candidate_path)
     if (candidate_binding.get("source_sha256") != candidate_sha or
@@ -1177,16 +1267,16 @@ def _verify_semantic_bundle(bundle, root):
             candidate.get("report_content_sha256_excluding_self") or
             candidate_binding.get("cards") != 4 or
             candidate_binding.get("profiles_per_card") !=
-            len(CANDIDATE_PROFILES) or
+            len(candidate_profiles) or
             candidate_binding.get("execution_authorized") is not False):
         raise BundleError("copied candidate index binding mismatch")
 
     expected_plan_keys = set(profile_map)
     plan_entries = index.get("plan_exports")
-    expected_plan_count = 4 * len(CANDIDATE_PROFILES)
+    expected_plan_count = 4 * len(candidate_profiles)
     if not isinstance(plan_entries, list) or len(plan_entries) != expected_plan_count:
         raise BundleError(
-            "plan export inventory is not 4x%d" % len(CANDIDATE_PROFILES)
+            "plan export inventory is not 4x%d" % len(candidate_profiles)
         )
     observed_plan_keys = set()
     for ordinal, item in enumerate(plan_entries):
@@ -1338,7 +1428,7 @@ def _verify_semantic_bundle(bundle, root):
             counts.get("cards"), counts.get("candidate_profiles"),
             counts.get("sealed_v3_manifests")) != (
                 4,
-                4 * len(CANDIDATE_PROFILES),
+                4 * len(candidate_profiles),
                 4 * len(MANIFEST_PROFILES),
             ):
         raise BundleError("index count summary mismatch")

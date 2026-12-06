@@ -30,13 +30,13 @@ artifact with a different model identifier and source lineage.
 ## Current companion output
 
 The current planner source uses schema `170hx-xray-candidate-plan-v1` and emits
-24 profiles per specimen. Twelve are operational/offline candidate models:
+26 profiles per specimen. Twelve are operational/offline candidate models:
 isolated HBM, SM, the combined common permanent topology foundation, an
 explicit global-IOCTRL-group comparison, two PCIe policies, identity,
 experimental SYS_PIPE, the defect-gated MIG/NVDEC/NVJPG/OFA profile, two
-corrected-public intents, and a staged XRAY-best A100-conversion intent. Twelve
-more are zero-operation review-only profiles for SS0 IFF, SS1 IFF, DP and ECC
-conventional bits, unsupported NVENC, unknown-map per-link NVLink, reported
+corrected-public intents, and a staged XRAY-best A100-conversion intent. Fourteen
+more are zero-operation review-only profiles for A-only and comparative
+native-table A100 identity, SS0 IFF, SS1 IFF, DP and ECC conventional bits, unsupported NVENC, unknown-map per-link NVLink, reported
 per-specimen RECONFIG and speed-select FF records, and proposed conventional
 row-remapper, VGX, OpenGL and TTU coordinates. It binds complete
 old/proposed MAIN and RIR images, every `n+1` prefix, active-IFF preservation,
@@ -49,11 +49,11 @@ four specimens, eleven profiles per specimen, and candidate SHA-256
 `21716beb9b9b9cb85e55a8f3078ee9c66dc5a843b995e0c26abe6ce92388ed9a`.
 It was regenerated from the immutable legacy ABI-5 capture through explicit
 read-only normalization and emits XRAY schemas and profile names. It must not be
-relabeled as current 24-profile output. The RAY 3.7.0 and earlier v3.6.1
+relabeled as current 26-profile output. The RAY 3.7.0 and earlier v3.6.1
 artifacts remain historical evidence. A current execution candidate is always
 regenerated from a new exact-current same-session Level-3 capture.
 
-The 24 research profiles are not 24 execution profiles. The v3 compiler and
+The 26 research profiles are not 26 execution profiles. The v3 compiler and
 runtime independently admit only seven field/stage sets: `specimen-80gb-hbm`
 (historical model ID; `specimen-hbm-to-defect-ceiling` is the accurate CLI alias),
 `specimen-more-sm`, `xray-common-permanent-topology`, `specimen-pcie-gen4-isolated`,
@@ -61,7 +61,10 @@ runtime independently admit only seven field/stage sets: `specimen-80gb-hbm`
 `specimen-media-mig-to-defect-experimental`. Every compiled manifest remains
 `execution_authorized=false`. The identity profile forbids a test-row-only run
 and an optional first-row pause and requires a minimum two-operation commit
-group. The media profile preserves direct defect bits, orders SYS_PIPE before
+group. Its paired `0x20b5/0x20b5` target is a legacy conversion hypothesis,
+not the reported native A100 PCIe 80-GB `0x20b5/0x20f5` pair. A-only and
+reported native-table pairs remain zero-operation review profiles. The media
+profile preserves direct defect bits, orders SYS_PIPE before
 NVDEC, and treats candidate bits 146 and 371 as one inseparable logical intent
 because their individual NVJPG/OFA attribution is unresolved. Hardware still
 receives two sequential row appends: the first creates an unavoidable

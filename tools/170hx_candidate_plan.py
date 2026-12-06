@@ -30,7 +30,7 @@ import sys
 
 
 SCHEMA = "170hx-xray-candidate-plan-v1"
-SCRIPT_VERSION = "0.6.1"
+SCRIPT_VERSION = "0.6.2"
 LEGACY_CAPTURE_SCHEMA = "170hx-ray-v1"
 LEGACY_PUBLIC_AUDIT_SCHEMA = "170hx-ray-public-plan-audit-v1"
 LEGACY_PUBLIC_AUDIT_TOOL_SHA256 = (
@@ -718,9 +718,52 @@ PROFILE_SPECS = [
     {
         "id": "specimen-a100-20b5-identity",
         "model_type": "specimen-derived",
-        "intent": "Change both redundant logical device-ID fields to 0x20b5, identity last.",
-        "stages": [stage("identity-last", IDENTITY_FIELDS)],
+        "intent": (
+            "Retain the historical paired-0x20b5 conversion hypothesis for "
+            "artifact compatibility; numeric equality is not native A100 "
+            "identity equivalence. Identity remains the last candidate stage."
+        ),
+        "stages": [
+            stage(
+                "identity-last",
+                IDENTITY_FIELDS,
+                purpose=(
+                    "Model the legacy A=0x20b5/B=0x20b5 pair only; the comparative "
+                    "native A100 table reports A=0x20b5/B=0x20f5."
+                ),
+            )
+        ],
     },
+    review_only_profile(
+        "review-a100-identity-a-only",
+        "Compare an A-only 0x20b5 identity route while preserving this card's DEVIDB; no physical row operation is generated.",
+        [
+            {
+                "feature": "A100 PCI identity, A-only hypothesis",
+                "plane": "FF-logical-review-only",
+                "target_devida": "0x20b5",
+                "target_devidb": "preserve-exact-current-value",
+                "source_revision": "sayhellotojungle/cmp170hx-ffcalc@2a438ba:--skip pcie_devidb",
+                "evidence_limit": "a source option shows the route is representable, not that it cold-boots or works with the selected ROM/InfoROM",
+                "blocker": "no same-die cold-persisted A-only conversion package, VBIOS/InfoROM compatibility proof or electrically qualified OTP transaction",
+            }
+        ],
+    ),
+    review_only_profile(
+        "review-a100-identity-native-table-pair",
+        "Compare the reported native A100 PCIe 80-GB A=0x20b5/B=0x20f5 pair; no physical row operation is generated.",
+        [
+            {
+                "feature": "A100 PCI identity, comparative native-table pair",
+                "plane": "FF-logical-review-only",
+                "target_devida": "0x20b5",
+                "target_devidb": "0x20f5",
+                "source_revision": "JRex286 comparative GA100 BAR0 table; ffcalc@2a438ba and CiMP@6cd5807 target this pair",
+                "evidence_limit": "the comparative table is retained, but its underlying native-card raw capture and a same-die conversion transcript are not",
+                "blocker": "native-pair attribution and route sufficiency need same-die pre/post/cold captures, selected ROM/InfoROM validation and electrically qualified OTP execution",
+            }
+        ],
+    ),
     {
         "id": "specimen-sys-pipe-to-defect-experimental",
         "model_type": "specimen-derived",
@@ -2331,47 +2374,57 @@ def build_prefixes(xray, baseline_rows, baseline_state, operations,
         for name, target in sorted(target_bits.items()):
             spec = PCIE_BIT_SPECS[name]
             value = (
-                state.get((spec["chain"], spec["block"]), 0)
-                >> spec["bit_in_block"]
+                state.get((spec["chain"], spec["block"]), 0) >> spec["bit_in_block"]
             ) & 1
-            bit_values[name] = {"value": value, "target": target, "at_target": value == target}
+            bit_values[name] = {
+                "value": value,
+                "target": target,
+                "at_target": value == target,
+            }
         identity_values = {
-            name: field_value_document(state, name)["value"]
-            for name in IDENTITY_FIELDS
+            name: field_value_document(state, name)["value"] for name in IDENTITY_FIELDS
         }
-        identity_consistent = identity_values[IDENTITY_FIELDS[0]] == identity_values[IDENTITY_FIELDS[1]]
+        identity_consistent = (
+            identity_values[IDENTITY_FIELDS[0]] == identity_values[IDENTITY_FIELDS[1]]
+        )
         semantic_risks = dependency_risks(state, target_fields, operation is None)
         if not identity_consistent:
             semantic_risks.append(
-                "DEVIDA/DEVIDB are temporarily inconsistent; boot/firmware behavior is not qualified"
+                "DEVIDA/DEVIDB differ; the comparative native A100 table reports 0x20b5/0x20f5, but this card's route and boot behavior are not qualified by equality or difference alone"
             )
-        prefixes.append({
-            "prefix_operation_count": prefix_count,
-            "last_operation": None if operation is None else {
-                "index": operation["index"], "row": operation["row"],
-                "stage": operation["stage"],
-            },
-            "complete_image_u32le_sha256": packed_u32_sha256(rows),
-            "ff_structurally_complete": ff.get("structurally_complete"),
-            "ga100_semantically_valid": ff.get("ga100_semantically_valid"),
-            "decoder_errors": errors,
-            "boundary": ff.get("boundary"),
-            "capacity": ff.get("capacity_snapshot"),
-            "active_iff_signature": current_iff,
-            "active_iff_unchanged": current_iff == baseline_iff,
-            "selected_field_values": field_values,
-            "selected_pcie_bit_values": bit_values,
-            "targets_reached": targets_reached,
-            "identity_pair": {
-                "devida": "0x%04x" % identity_values[IDENTITY_FIELDS[0]],
-                "devidb": "0x%04x" % identity_values[IDENTITY_FIELDS[1]],
-                "consistent": identity_consistent,
-            },
-            "semantic_risks": semantic_risks,
-            "catalog_decoder": catalog_status_for_fields(xray, ff, rows, selected),
-            "bootability": "not-established-by-offline-prefix-analysis",
-            "structural_pass": not errors,
-        })
+        prefixes.append(
+            {
+                "prefix_operation_count": prefix_count,
+                "last_operation": None
+                if operation is None
+                else {
+                    "index": operation["index"],
+                    "row": operation["row"],
+                    "stage": operation["stage"],
+                },
+                "complete_image_u32le_sha256": packed_u32_sha256(rows),
+                "ff_structurally_complete": ff.get("structurally_complete"),
+                "ga100_semantically_valid": ff.get("ga100_semantically_valid"),
+                "decoder_errors": errors,
+                "boundary": ff.get("boundary"),
+                "capacity": ff.get("capacity_snapshot"),
+                "active_iff_signature": current_iff,
+                "active_iff_unchanged": current_iff == baseline_iff,
+                "selected_field_values": field_values,
+                "selected_pcie_bit_values": bit_values,
+                "targets_reached": targets_reached,
+                "identity_pair": {
+                    "devida": "0x%04x" % identity_values[IDENTITY_FIELDS[0]],
+                    "devidb": "0x%04x" % identity_values[IDENTITY_FIELDS[1]],
+                    "consistent": identity_consistent,
+                    "consistency_scope": "numeric-equality-only; not native-A100-route validation",
+                },
+                "semantic_risks": semantic_risks,
+                "catalog_decoder": catalog_status_for_fields(xray, ff, rows, selected),
+                "bootability": "not-established-by-offline-prefix-analysis",
+                "structural_pass": not errors,
+            }
+        )
 
     snapshot(0, None)
     for operation in operations:
@@ -2471,11 +2524,14 @@ def profile_blockers(profile, stage_errors, operations, prefixes, recovery,
             "A100-exact MAGIC_D whole-word mapping was empirical on another card; perform a volatile per-card differential first"
         )
     if any(name in selected_fields(profile) for name in IDENTITY_FIELDS):
-        blockers.extend([
-            "identity changes create an unavoidable one-record DEVIDA/DEVIDB mismatch prefix",
-            "signed VBIOS compatibility, flash sequencing and hardware recovery are separate prerequisites",
-            "post-conversion 0x20b5 read support is statically implemented but not live-validated on a converted specimen",
-        ])
+        blockers.extend(
+            [
+                "this legacy paired-0x20b5 model has an unavoidable one-record A/B mismatch prefix; numeric equality does not prove a native A100 pair",
+                "JRex's comparative native A100 PCIe 80-GB table reports A=0x20b5/B=0x20f5, but its underlying raw capture is not retained here; A-only and native-table-pair alternatives remain review-only",
+                "signed VBIOS compatibility, flash sequencing and hardware recovery are separate prerequisites",
+                "post-conversion 0x20b5 read support is statically implemented but not live-validated on a converted specimen",
+            ]
+        )
     if "OPT_NVLINK_DISABLE" in selected_fields(profile):
         blockers.append(
             "global NVLink disable is necessary at most; per-link, board, ROM and firmware prerequisites remain unresolved"
@@ -2525,11 +2581,13 @@ def validation_lifecycle(profile):
             "validate negotiated width/speed, AER/Xid counters and sustained bidirectional transfers",
         ])
     if fields.intersection(set(IDENTITY_FIELDS)):
-        feature_checks.extend([
-            "verify both fused identity shadows agree before any in-band VBIOS action",
-            "retain an external SPI recovery path and a byte-verified original ROM",
-            "re-audit driver recipe selection and software floorsweep under 0x20b5",
-        ])
+        feature_checks.extend(
+            [
+                "verify both fused identity shadows match the explicitly chosen route; equality alone is not native A100 equivalence",
+                "retain an external SPI recovery path and a byte-verified original ROM",
+                "re-audit driver recipe selection and software floorsweep under 0x20b5",
+            ]
+        )
     if "OPT_SYS_PIPE_DISABLE" in fields:
         feature_checks.append(
             "inventory every engine/topology/status delta; no feature is inferred from SYS_PIPE alone"
@@ -3133,7 +3191,8 @@ def dual_path_plan_models(projection, profiles):
             ),
             "why_here": "identity and VBIOS remain unchanged, minimizing failure variables",
             "required_checks": [
-                "recapture all topology layers", "memory training and full-range integrity",
+                "recapture all topology layers",
+                "memory training and full-range integrity",
                 "SM count, per-unit workloads, clocks, power, thermals and repeated cold boots",
             ],
             "advance_only_if": "topology is stable and exact-current evidence is resealed",
@@ -3142,14 +3201,15 @@ def dual_path_plan_models(projection, profiles):
         {
             "index": 4,
             "name": "fuse-a100-device-identity-last",
-            "purpose": "Set both redundant logical device-ID fields to 0x20b5.",
+            "purpose": "Review the historical paired-0x20b5 identity hypothesis; it does not establish a native A100 ID pair.",
             "component": component("specimen-a100-20b5-identity"),
             "why_here": (
                 "Identity changes driver binding and ROM compatibility, so it is "
                 "the last OTP segment after topology and PCIe are cold-validated."
             ),
             "required_checks": [
-                "both DEVID fields reach 0x20b5", "card enumerates as 10de:20b5",
+                "both DEVID fields reach the selected route-specific values; the legacy model uses 0x20b5/0x20b5",
+                "card enumerates as 10de:20b5; enumeration alone does not prove native equivalence",
                 "post-conversion XRAY read path works without widening OTP authority",
             ],
             "recovery_limit": "SPI recovery cannot undo an OTP identity transition",
@@ -3167,14 +3227,16 @@ def dual_path_plan_models(projection, profiles):
                 "mixing an A100 ROM with 20c2 is not the validated boundary."
             ),
             "prerequisites": [
-                "two matching original SPI backups", "tested external programmer",
+                "two matching original SPI backups",
+                "tested external programmer",
                 "host Above-4G/UEFI and target BAR aperture capability",
             ],
             "capacity_compatibility_gate": a100_vbios_capacity_binding(
                 common_target["hbm_gib"]
             ),
             "required_checks": [
-                "byte hash and NVIDIA signature", "read-after-write compare",
+                "byte hash and NVIDIA signature",
+                "read-after-write compare",
                 "exact HBM density/topology/capacity descriptor match",
                 "rescue-slot/original-ROM recovery rehearsal",
             ],
@@ -3191,7 +3253,9 @@ def dual_path_plan_models(projection, profiles):
                 "pcie": "16 GT/s x16 after link training",
             },
             "required_checks": [
-                "BAR allocation", "HBM size/training/integrity", "endpoint+root LnkSta",
+                "BAR allocation",
+                "HBM size/training/integrity",
+                "endpoint+root LnkSta",
                 "GSP/SEC2 boot and Xid/AER baseline",
             ],
         },
@@ -3214,8 +3278,10 @@ def dual_path_plan_models(projection, profiles):
                 ],
             },
             "required_checks": [
-                "measure pre-patch SM/TPC topology", "verify override precedes GSP consumption",
-                "per-SM numerical/stability tests", "separate FMA-rate patch verification",
+                "measure pre-patch SM/TPC topology",
+                "verify override precedes GSP consumption",
+                "per-SM numerical/stability tests",
+                "separate FMA-rate patch verification",
             ],
         },
     ]
@@ -3294,6 +3360,82 @@ def dual_path_plan_models(projection, profiles):
             "final_validation": common_finish,
         },
     ]
+
+
+def optional_review_register(card, name, maximum, issues):
+    """Use a successful bounded live read, leaving unavailable evidence unknown."""
+    item = card.get("registers", {}).get(name)
+    if not isinstance(item, dict) or item.get("status") != "ok":
+        issues.append("%s is unavailable" % name)
+        return None
+    try:
+        value = parse_int(item.get("raw"), "review register %s" % name)
+    except PlanFailure as exc:
+        issues.append("%s has a malformed successful read: %s" % (name, exc))
+        return None
+    if value < 0 or value > maximum:
+        issues.append("%s=0x%x exceeds the review field width" % (name, value))
+        return None
+    return value
+
+
+def rate_reconfig_review(baseline_state, live_card):
+    """Attach hardware-inert field review without creating candidate FF words."""
+    path = Path(__file__).resolve().parents[1] / "xray_rate_reconfig_review.py"
+    review = load_python_module(path, "xray_candidate_rate_reconfig_review")
+    issues = []
+    rate_names = {
+        "ss_ffma": "OPT_SM_SPEED_SELECT_FFMA",
+        "ss_fmla16": "OPT_SM_SPEED_SELECT_FMLA16",
+        "ss_fmla32": "OPT_SM_SPEED_SELECT_FMLA32",
+        "ss_imla0": "OPT_SM_SPEED_SELECT_IMLA0",
+        "ss_imla1": "OPT_SM_SPEED_SELECT_IMLA1",
+        "ss_imla2": "OPT_SM_SPEED_SELECT_IMLA2",
+        "ss_imla3": "OPT_SM_SPEED_SELECT_IMLA3",
+        "ss_imla4": "OPT_SM_SPEED_SELECT_IMLA4",
+    }
+    rates = {}
+    for key, name in rate_names.items():
+        value = optional_review_register(live_card, name, 7, issues)
+        if value is not None:
+            rates[key] = value
+    dp = optional_review_register(live_card, "OPT_SM_SPEED_SELECT_DP", 1, issues)
+    per_gpc = {}
+    gpc_disable = optional_review_register(live_card, "OPT_GPC_DISABLE", 0xFF, issues)
+    gpc_defective = optional_review_register(live_card, "GPC_DEFECTIVE", 0xFF, issues)
+    gpc_status = optional_review_register(live_card, "STATUS_OPT_GPC", 0xFF, issues)
+    per_gpc_names = {
+        "reconfig": "OPT_TPC_GPC%d_RECONFIG",
+        "tpc_status": "STATUS_OPT_TPC_GPC%d",
+        "tpc_disable": "OPT_TPC_GPC%d_DISABLE",
+        "tpc_defective": "TPC_GPC%d_DEFECTIVE",
+        "override": "RECONFIG_OVERRIDE_TPC_GPC%d",
+        "latch": "CTRL_OPT_TPC_GPC%d",
+    }
+    for gpc in range(8):
+        observed = {}
+        for key, template in per_gpc_names.items():
+            value = optional_review_register(live_card, template % gpc, 0xFF, issues)
+            if value is not None:
+                observed[key] = value
+        parent_masks = (gpc_disable, gpc_defective, gpc_status)
+        if any(value is not None and value & (1 << gpc) for value in parent_masks):
+            observed["gpc_disabled"] = True
+        elif all(value is not None for value in parent_masks):
+            observed["gpc_disabled"] = False
+        per_gpc[gpc] = observed
+    return {
+        "source": {
+            "path": path.name,
+            "sha256": sha256_file(path),
+            "no_hardware_backend": True,
+        },
+        "rate_select": review.review_rate_select(baseline_state, rates, dp_readout=dp),
+        "reconfig": review.review_reconfig(baseline_state, per_gpc),
+        "unavailable_or_out_of_range_live_readings": issues,
+        "physical_writes": [],
+        "execution_eligible": False,
+    }
 
 
 def build_card_report(xray, physical, live_card, field_evidence, public_hashes, root,
@@ -3421,6 +3563,7 @@ def build_card_report(xray, physical, live_card, field_evidence, public_hashes, 
         xray, live_card,
         normalized=(topology, density, density_provenance),
     )
+    field_review = rate_reconfig_review(baseline_state, live_card)
     result = {
         "bdf": physical["bdf"],
         "identity_binding": {
@@ -3457,6 +3600,7 @@ def build_card_report(xray, physical, live_card, field_evidence, public_hashes, 
         },
         "physical_entry_to_live_controller_context": context_crosscheck,
         "specimen_ceiling_projection": ceiling_projection,
+        "rate_reconfig_review": field_review,
         "profiles": profiles,
         "dual_path_plans": dual_path_plan_models(ceiling_projection, profiles),
         "profile_comparison": comparisons,
@@ -3840,8 +3984,16 @@ def build_report(root, physical_dir, live_path, xray_path, selected_profile_ids=
     script_path = Path(__file__).resolve()
     sources = {
         "current_decoder": {
-            "path": path_for_report(root, xray_path), "sha256": sha256_file(xray_path),
+            "path": path_for_report(root, xray_path),
+            "sha256": sha256_file(xray_path),
             "version": xray_version,
+        },
+        "rate_reconfig_reviewer": {
+            "path": "xray_rate_reconfig_review.py",
+            "sha256": sha256_file(
+                Path(__file__).resolve().parents[1] / "xray_rate_reconfig_review.py"
+            ),
+            "offline_only": True,
         },
         "public_models": public_hashes,
     }

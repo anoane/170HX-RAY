@@ -164,8 +164,8 @@ class UnlockPlanDocumentationTests(unittest.TestCase):
             profile_id for profile_id, profile in profiles.items()
             if profile.get("review_only")
         }
-        self.assertEqual(len(profiles), 24)
-        self.assertEqual(len(review), 12)
+        self.assertEqual(len(profiles), 26)
+        self.assertEqual(len(review), 14)
         self.assertEqual(len(contract["compiler_profiles"]), 7)
         self.assertTrue(review.isdisjoint(contract["compiler_profiles"]))
         self.assertTrue(review.isdisjoint(contract["runtime_profiles"]))
@@ -173,6 +173,39 @@ class UnlockPlanDocumentationTests(unittest.TestCase):
         self.assertNotIn("specimen-nvlink-global", contract["compiler_profiles"])
         self.assertNotIn("OPT_NVLINK_DISABLE", contract["compiler_field_models"])
         self.assertNotIn("OPT_NVLINK_DISABLE", contract["runtime_field_policy"])
+
+        for profile_id in (
+            "review-a100-identity-a-only",
+            "review-a100-identity-native-table-pair",
+        ):
+            profile = profiles[profile_id]
+            self.assertEqual(profile["stages"], [])
+            self.assertEqual(profile["review_only"]["operation_count_required"], 0)
+            self.assertFalse(profile["review_only"]["compiler_eligible"])
+            self.assertFalse(profile["review_only"]["runtime_eligible"])
+            self.assertNotIn(profile_id, contract["compiler_profiles"])
+            self.assertNotIn(profile_id, contract["runtime_profiles"])
+        a_only = profiles["review-a100-identity-a-only"]["review_only"]["subjects"][0]
+        native_pair = profiles["review-a100-identity-native-table-pair"]["review_only"]["subjects"][0]
+        self.assertEqual(a_only["target_devidb"], "preserve-exact-current-value")
+        self.assertEqual(native_pair["target_devidb"], "0x20f5")
+        self.assertIn("historical paired-0x20b5", profiles[
+            "specimen-a100-20b5-identity"
+        ]["intent"])
+
+        candidate = load_module(
+            "xray_unlock_doc_identity_blockers",
+            ROOT / "tools" / "170hx_candidate_plan.py",
+        )
+        blockers = candidate.profile_blockers(
+            profiles["specimen-a100-20b5-identity"], [], [], [],
+            {"margin_satisfied": True}, "same-native-capture",
+            context_mode="same-capture-level3",
+        )
+        self.assertTrue(any("numeric equality does not prove a native A100 pair" in
+                            item for item in blockers))
+        self.assertTrue(any("A-only and native-table-pair alternatives remain review-only" in
+                            item for item in blockers))
 
     def test_sanitized_and_full_operational_contracts_are_equal(self):
         sibling_names = {

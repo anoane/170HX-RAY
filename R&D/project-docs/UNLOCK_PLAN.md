@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: 7776536b9f99561ba20feb40848b1edd668d64aaaa3a131dff7542facd6f70dd -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: 689e548036c8e838704a3509c5335f37c6c7731bc5fee1a40e4ee5ea559537b4 -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -179,7 +179,7 @@ pretend otherwise.
 | `ecc` | Inventories ECC enable/control and runtime domains | a complete conventional-fuse recipe |
 | `mig` | Inventories SYS_PIPE/GPC/memory/firmware dependencies | complete MIG sufficiency |
 | `nvdec_nvjpg` | Inventories NVDEC, NVJPG, OFA and NVENC evidence, including NVENC option/CP/control/defect/status plus PTOP instance count | individual bits 146/371 attribution or NVENC population; PTOP count is inventory only |
-| `a100_identity_vbios` | Couples redundant device IDs, signed ROM and recovery | that an A100 ROM unlocks CMP speed/floorsweep policy |
+| `a100_identity_vbios` | Records both device-ID fields, the selected identity hypothesis, signed ROM and recovery | that equal ID fields match a native A100 pair or that an A100 ROM unlocks CMP speed/floorsweep policy |
 | `oc_frequencies` | Inventories bins, Vmin, clocks and speed selectors | portable or reliability-qualified permanent targets |
 
 The selectable planning models `evidence-only`, `public-model`,
@@ -232,7 +232,11 @@ that ceiling and be measured after each identity/ROM stage.
 - The NVJPG/OFA paired candidates target zero only when both direct defect bits
   are zero. Either defect bit causes a hard refusal because individual
   attribution is unknown.
-- `OPT_PCIE_DEVIDA` and `OPT_PCIE_DEVIDB` both target `0x20b5`.
+- The legacy `specimen-a100-20b5-identity` profile targets both fields at
+  `0x20b5` for artifact compatibility. This numeric pair is not equivalent to
+  the comparative native A100 PCIe 80-GB `A=0x20b5/B=0x20f5` report. The
+  A-only and reported native-table alternatives are zero-operation review
+  profiles, with no row targets or compiler/runtime authority.
 - The four isolated PCIe gate bits target zero.
 - Raw whole-word targets are admitted only by the offline profiles that declare
   exact expected old values. They are not in the v3 execution allowlist.
@@ -284,8 +288,8 @@ four different statements.
 | `OPT_ROP_L2_DISABLE` | C1 bits 319–342, 24 bits, 95% | Normalized/direct `ROP_L2_DEFECTIVE`; shared HBM and compute dependency | Candidate; eligible in HBM, SM and common-topology profiles |
 | `OPT_NVLINK_DISABLE` | C1 bits 368–370, 3 bits, 94% | Direct `NVLINK_DEFECTIVE` projection for global IOCTRL groups only | Offline `specimen-nvlink-global` crosscheck; compiler/runtime reject it |
 | `OPT_SYS_PIPE_DISABLE` | C1 bits 372–379, 8 bits, 94% | Direct `SYS_PIPE_DEFECTIVE`; reported prerequisite but not complete MIG proof | Experimental candidate; eligible only in SYS_PIPE/media profiles |
-| `OPT_PCIE_DEVIDA` | C2 bits 593–608, 16 bits, 98% | Exact target `0x20b5`; redundant identity half, so it must be paired and scheduled last | Candidate; eligible only in paired identity profile |
-| `OPT_PCIE_DEVIDB` | C2 bits 609–624, 16 bits, 96% | Exact target `0x20b5`; redundant identity half, so it must be paired and scheduled last | Candidate; eligible only in paired identity profile |
+| `OPT_PCIE_DEVIDA` | C2 bits 593–608, 16 bits, 98% | Legacy profile target `0x20b5`; A-only and comparative native-table branches are review-only | Candidate only in the legacy paired profile |
+| `OPT_PCIE_DEVIDB` | C2 bits 609–624, 16 bits, 96% | Legacy profile target `0x20b5`; comparative native-A100 table reports `0x20f5` | Candidate only in the legacy paired profile |
 | `OPT_DISABLE_GEN3_SPEED` | C2 block 39 bit 9, 99% | Clear bit 9 only; the 2026-11-19 isolated cold result falsified the older bit-1 interpretation | Candidate; eligible in isolated-PCIe profile |
 | `PCIE_MAGIC_BITS_D_GEN4_SPEED_DISABLE` | C2 block 47 bit 3/direct MAGIC_D bit 25, 97% | Clear the isolated Gen4-disable declaration without importing a whole-word guess | Candidate; eligible in isolated-PCIe profile |
 | `OPT_PCIE_BOOT_GEN23_DISABLE` | C2 block 49 bit 6, 96% | Clear this isolated boot-speed gate and preserve co-resident policy | Candidate; eligible in isolated-PCIe profile |
@@ -347,8 +351,8 @@ candidate cannot move a familiar name to a different coordinate.
 | `OPT_PES_DISABLE` | `(1,15,11,5)`, `(1,16,0,16)`, `(1,17,0,3)` | `disable_mask` | Direct option plus `PES_DEFECTIVE` |
 | `NVJPG_OFA_DISABLE_CANDIDATE_BIT371` | `(1,23,3,1)` | `paired_disable_candidate` | Both direct defects exactly zero and pair membership |
 | `OPT_SYS_PIPE_DISABLE` | `(1,23,4,8)` | `disable_mask` | Direct option plus `SYS_PIPE_DEFECTIVE` |
-| `OPT_PCIE_DEVIDA` | `(2,37,1,15)`, `(2,38,0,1)` | `identity` | Direct ID A; exact paired target `0x20b5` |
-| `OPT_PCIE_DEVIDB` | `(2,38,1,15)`, `(2,39,0,1)` | `identity` | Direct ID B; exact paired target `0x20b5` |
+| `OPT_PCIE_DEVIDA` | `(2,37,1,15)`, `(2,38,0,1)` | `identity` | Direct ID A; legacy paired target `0x20b5` |
+| `OPT_PCIE_DEVIDB` | `(2,38,1,15)`, `(2,39,0,1)` | `identity` | Direct ID B; legacy paired target `0x20b5`, not the reported native pair's `0x20f5` |
 | `OPT_DISABLE_GEN3_SPEED` | `(2,39,9,1)` | `disable_bit` | Direct field bit 0 |
 | `PCIE_MAGIC_BITS_D_GEN4_SPEED_DISABLE` | `(2,47,3,1)` | `disable_bit` | Direct MAGIC_D bit 25 |
 | `OPT_PCIE_BOOT_GEN23_DISABLE` | `(2,49,6,1)` | `disable_bit` | Direct field bit 0 |
@@ -379,7 +383,7 @@ shared input, not a duplicate coordinate, target or support-plane operation:
 | `ecc` | Conventional enable/control, FB config, three feature-override/readout domains, override privilege, FBPA ECC control and secure feature/FBPA/SRAM/PLTS ECC gates |
 | `mig` | Conventional SW_SMC, SYS_PIPE option/CP/defect/status, GPC planes and FBHUB bottom/middle/boundary memory partitions |
 | `nvdec_nvjpg` | NVDEC/NVJPG/NVENC/OFA option/CP/defect/control/status and PTOP inventory where defined; HEVC/VP8-VP9, throttle, HS-disable, ucode-revision, PKC/security and NVDEC FPF versions 1–16 |
-| `a100_identity_vbios` | Both redundant fused IDs; signed VBIOS compatibility and recovery remain external preconditions |
+| `a100_identity_vbios` | Both fused ID fields, their route-specific target and observed A/B relationship; signed VBIOS compatibility and recovery remain external preconditions |
 | `oc_frequencies` | GPC2CLK cap; ATE Vmin; CP/sample/SRAM-Vmin/SPEEDO bins and revisions; FPF overclock info; DP/FFMA/FMLA16/FMLA32/IMLA0–4 selectors; SS0/SS1 override registers |
 
 CP, defect, status, control, privilege, secure and firmware-revision fields are
@@ -414,8 +418,8 @@ profile allowlists and all other gates pass.
 | `OPT_NVLINK_DISABLE` | 1 | 368 | 3 | global IOCTRL-group defect projection | **offline crosscheck/candidate only** |
 | `NVJPG_OFA_DISABLE_CANDIDATE_BIT371` | 1 | 371 | 1 | paired direct defects | experimental, inseparable |
 | `OPT_SYS_PIPE_DISABLE` | 1 | 372 | 8 | `SYS_PIPE_DEFECTIVE` | experimental eligible |
-| `OPT_PCIE_DEVIDA` | 2 | 593 | 16 | `0x20b5` | eligible, paired identity commit |
-| `OPT_PCIE_DEVIDB` | 2 | 609 | 16 | `0x20b5` | eligible, paired identity commit |
+| `OPT_PCIE_DEVIDA` | 2 | 593 | 16 | legacy `0x20b5` | structurally eligible only in the legacy paired profile; physical route unqualified |
+| `OPT_PCIE_DEVIDB` | 2 | 609 | 16 | legacy `0x20b5` | structurally eligible only in the legacy paired profile; physical route unqualified |
 
 The compiler retains the `OPT_NVLINK_DISABLE` projection in a separate
 non-executable crosscheck table so it can authenticate old exact-current
@@ -479,7 +483,10 @@ All stage names and order below come directly from `PROFILE_SPECS`.
    - `pcie-isolated-gates`: the four isolated PCIe bits in the table above.
 
 5. `specimen-a100-20b5-identity`
-   - `identity-last`: both redundant device-ID fields.
+   - `identity-last`: historical A=`0x20b5`, B=`0x20b5` pair. This is retained
+     for legacy artifact compatibility and does not establish a native A100
+     identity pair. The A-only and reported native-table pair are separately
+     represented as zero-operation review profiles.
 
 6. `specimen-sys-pipe-to-defect-experimental`
    - `sys-pipe-experimental`: `OPT_SYS_PIPE_DISABLE` only.
@@ -517,7 +524,17 @@ All stage names and order below come directly from `PROFILE_SPECS`.
 
 The alias `specimen-hbm-to-defect-ceiling` resolves to `specimen-80gb-hbm`.
 
-### Twelve zero-operation review-only profiles
+### Fourteen zero-operation review-only profiles
+
+- `review-a100-identity-a-only`: A=`0x20b5`, retain this card's exact current
+  B value. ffcalc exposes an A-only option, but there is no retained same-die
+  cold conversion package proving ROM/InfoROM compatibility. No physical row
+  operation is generated.
+- `review-a100-identity-native-table-pair`: A=`0x20b5`, B=`0x20f5`, as reported
+  in JRex's comparative native-A100 PCIe 80-GB BAR0 table and selected by
+  current ffcalc/CiMP code. The underlying native-card raw capture and a
+  same-die conversion transcript are not retained here. No physical row
+  operation is generated.
 
 - `review-ss0-iff`: IFF target `FEATURE_OVERRIDE_SM_SPEED_SELECT` at
   `0x0082381c`; reported words `0x082381fd, 0x88888888`, reported rows 484/485.
@@ -605,7 +622,7 @@ physical prefix; “group” is not atomic OTP.
 | SMs up to 128 | `specimen-more-sm` | defect-preserving FF candidate | eligible | cold GSP/VBIOS enumeration, per-class stress, possible EFI/driver floorsweep |
 | PCIe Gen4 | `specimen-pcie-gen4-isolated` | four isolated gates | eligible | cold endpoint/root-port training and stability; no lane-width claim |
 | PCIe exact A100 words | `specimen-pcie-gen4-a100-exact` | empirical offline comparison | rejected | per-card volatile differential and mapped co-resident bits |
-| Device ID `20b5` | `specimen-a100-20b5-identity` | paired identity candidate | eligible | signed compatible ROM, SPI recovery, post-ID read and driver validation |
+| Device ID `20b5` | legacy `specimen-a100-20b5-identity` plus two zero-operation review alternatives | legacy `20b5/20b5` candidate is not the reported native `20b5/20f5` pair | structurally eligible only for legacy artifact compatibility; no physical route qualified | exact route-specific A/B values, signed compatible ROM, InfoROM, SPI recovery, post-ID read and driver validation |
 | Global IOCTRL groups | `specimen-nvlink-global` | offline comparison only | **rejected** | do not call it per-link NVLink |
 | Per-link NVLink | `review-nvlink-per-link-unsupported` | unknown coordinate | rejected | physical map, bridge/board routing, ROM/GSP policy, training and traffic |
 | MIG prerequisite | media/MIG and SYS_PIPE profiles | experimental SYS_PIPE FF candidate | eligible experimentally | SW_SMC, GPC/memory ownership, reset/channel, firmware/profile validation |
@@ -1951,7 +1968,7 @@ release/PR gate.
     },
     {
       "id": "specimen-a100-20b5-identity",
-      "intent": "Change both redundant logical device-ID fields to 0x20b5, identity last.",
+      "intent": "Retain the historical paired-0x20b5 conversion hypothesis for artifact compatibility; numeric equality is not native A100 identity equivalence. Identity remains the last candidate stage.",
       "model_type": "specimen-derived",
       "stages": [
         {
@@ -1961,10 +1978,54 @@ release/PR gate.
           ],
           "name": "identity-last",
           "pcie_bits": [],
-          "purpose": null,
+          "purpose": "Model the legacy A=0x20b5/B=0x20b5 pair only; the comparative native A100 table reports A=0x20b5/B=0x20f5.",
           "raw_blocks": []
         }
       ]
+    },
+    {
+      "id": "review-a100-identity-a-only",
+      "intent": "Compare an A-only 0x20b5 identity route while preserving this card's DEVIDB; no physical row operation is generated.",
+      "model_type": "review-only-unsupported",
+      "review_only": {
+        "compiler_eligible": false,
+        "operation_count_required": 0,
+        "runtime_eligible": false,
+        "subjects": [
+          {
+            "blocker": "no same-die cold-persisted A-only conversion package, VBIOS/InfoROM compatibility proof or electrically qualified OTP transaction",
+            "evidence_limit": "a source option shows the route is representable, not that it cold-boots or works with the selected ROM/InfoROM",
+            "feature": "A100 PCI identity, A-only hypothesis",
+            "plane": "FF-logical-review-only",
+            "source_revision": "sayhellotojungle/cmp170hx-ffcalc@2a438ba:--skip pcie_devidb",
+            "target_devida": "0x20b5",
+            "target_devidb": "preserve-exact-current-value"
+          }
+        ]
+      },
+      "stages": []
+    },
+    {
+      "id": "review-a100-identity-native-table-pair",
+      "intent": "Compare the reported native A100 PCIe 80-GB A=0x20b5/B=0x20f5 pair; no physical row operation is generated.",
+      "model_type": "review-only-unsupported",
+      "review_only": {
+        "compiler_eligible": false,
+        "operation_count_required": 0,
+        "runtime_eligible": false,
+        "subjects": [
+          {
+            "blocker": "native-pair attribution and route sufficiency need same-die pre/post/cold captures, selected ROM/InfoROM validation and electrically qualified OTP execution",
+            "evidence_limit": "the comparative table is retained, but its underlying native-card raw capture and a same-die conversion transcript are not",
+            "feature": "A100 PCI identity, comparative native-table pair",
+            "plane": "FF-logical-review-only",
+            "source_revision": "JRex286 comparative GA100 BAR0 table; ffcalc@2a438ba and CiMP@6cd5807 target this pair",
+            "target_devida": "0x20b5",
+            "target_devidb": "0x20f5"
+          }
+        ]
+      },
+      "stages": []
     },
     {
       "id": "specimen-sys-pipe-to-defect-experimental",
@@ -3131,7 +3192,7 @@ release/PR gate.
   "versions": {
     "backend": "1.1.0",
     "backend_id": "ga100-vfi-ff-append-v1",
-    "candidate": "0.6.1",
+    "candidate": "0.6.2",
     "compiler": "0.6.0",
     "frontend": "4.5.0"
   }

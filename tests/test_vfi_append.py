@@ -1071,6 +1071,63 @@ class SessionTests(unittest.TestCase):
             groups.append(token)
         self.assertEqual(len(groups), len(set(groups)))
 
+    def test_journal_failure_at_command_boundaries_never_continues(self):
+        class FailingJournal(MemoryJournal):
+            def __init__(self, fail_event):
+                super().__init__()
+                self.fail_event = fail_event
+
+            def append(self, state, event, **details):
+                if event == self.fail_event:
+                    raise OSError("injected durable journal failure")
+                return super().append(state, event, **details)
+
+        for fail_event, expected_programs, expected_attempts in (
+            ("attempt-committed", 0, 0),
+            ("program-command-boundary", 0, 1),
+            ("program-command-issued", 1, 1),
+        ):
+            with self.subTest(fail_event=fail_event):
+                bar = FakeBar(self.validated["baseline"])
+                journal = FailingJournal(fail_event)
+                _bar, session = self.session(bar, journal=journal)
+                with self.assertRaisesRegex(
+                        OSError, "injected durable journal failure"):
+                    session.run(execute=True, test_row_only=True)
+                commands = [entry for entry in bar.command_log
+                            if entry[0] == BACKEND.CMD_PROGRAM]
+                self.assertEqual(len(commands), expected_programs)
+                self.assertEqual(session.program_commands, expected_programs)
+                self.assertEqual(session.attempts_committed, expected_attempts)
+                self.assertEqual(session.verified_program_commands, 0)
+                self.assertEqual(session.next_operation_index, 0)
+                self.assertTrue(session.setup_started)
+                if expected_attempts:
+                    self.assertTrue(session.command_uncertain)
+
+    def test_fsync_failure_does_not_commit_a_journal_event(self):
+        journal_path = Path(self.directory.name) / (
+            BACKEND._journal_name_prefix(BDF) + "fsync-failure.jsonl"
+        )
+        journal = BACKEND.DurableJournal(
+            journal_path, self.validated,
+            "12345678-1234-1234-1234-123456789abc",
+            hashlib.sha256(BACKEND_PATH.read_bytes()).hexdigest(),
+        )
+        try:
+            with mock.patch.object(
+                    BACKEND.os, "fsync",
+                    side_effect=OSError("injected journal fsync failure")), \
+                    self.assertRaisesRegex(
+                        OSError, "injected journal fsync failure"):
+                journal.append("CREATED", "session-created")
+            self.assertEqual(journal.sequence, 0)
+            self.assertEqual(journal.previous, "0" * 64)
+            with self.assertRaises(BACKEND.VfiAppendError):
+                BACKEND.verify_journal(journal_path)
+        finally:
+            journal.close()
+
     def test_second_attempt_has_durable_continuation_event_between_rows(self):
         journal = MemoryJournal()
         authorizer = self.continuation_authorizer()
