@@ -7344,8 +7344,10 @@ against each ledger abbreviation and configured URL; that construction was
 not itself a fresh remote observation. A local live recheck at 14:55 UTC
 reported 45 current refs, zero changed and zero remote errors. The earlier
 nine-priority-ref public manual Actions run on commit `6a38b24` also returned
-`NO_CHANGE`; scheduled runs and actual drift/error notifications remain
-unobserved. See [the broad watch evidence](research-evidence/all-upstream-tip-watch-2026-12-10.md).
+`NO_CHANGE`. The first manual hosted broad run on exact commit `58c0e5d`
+likewise returned `NO_CHANGE` on all 45 refs; scheduled runs and actual
+drift/error notifications remain unobserved. See
+[the broad watch evidence](research-evidence/all-upstream-tip-watch-2026-12-10.md).
 Neither watcher imports a fuse coordinate or establishes physical truth.
 Wiki, Discord, nongit pages and later-discovered refs need separate dated
 review.

@@ -74,7 +74,10 @@ notification remain to be observed.
 A separate [broad source watch](./tools/check_all_upstream_tips.py) covers
 all 57 dated checkout rows through 45 unique checkable Git refs and one
 explicitly local-only historical source. Its local 2026-12-10 check found no
-changed or failed refs; its weekly hosted workflow has not yet been observed.
+changed or failed refs. Its first
+[manual hosted run](https://github.com/anoane/170HX-RAY/actions/runs/48575326589)
+also found 45 unchanged refs and no transport errors; the scheduled trigger
+and actual drift/error notification remain to be observed.
 
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to

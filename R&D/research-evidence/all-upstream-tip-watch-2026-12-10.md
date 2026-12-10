@@ -27,8 +27,8 @@ commit returns `REVIEW_REQUIRED`; a failed or ambiguous query returns
 `REMOTE_ERROR`, even if another ref also changed. Neither result updates pins
 or promotes technical claims. `--validate-only` performs zero network queries.
 The separate [weekly/manual workflow](../../.github/workflows/all-upstream-tip-watch.yml)
-has `contents: read` only. Its first hosted run and real drift/error alert
-remain unobserved as of this note.
+has `contents: read` only. Its first manual hosted run is recorded below;
+the calendar-triggered run and a real drift/error alert remain unobserved.
 
 At **2026-12-10 14:55 UTC**, a local live check returned `NO_CHANGE`:
 45 current refs, zero changed, zero remote errors, and the one local-only
@@ -41,6 +41,15 @@ its machine-output file is excluded from the public Markdown-only archive.
 The deterministic offline suite covers complete alias mapping, duplicate and
 missing rows, changed tips, remote failures, malformed probe results and
 no-network validation.
+
+At **2026-12-10 15:03 UTC**, the first
+[public manual hosted run](https://github.com/anoane/170HX-RAY/actions/runs/48575326589)
+completed successfully on exact source commit
+`58c0e5d05ba55019f864a11b883397301ea3b9c6`.
+Its GitHub Actions job fetched that exact revision with `contents: read` and
+reported `NO_CHANGE`: 45 current unique refs, zero changed, zero remote
+errors. This verifies the hosted manual dispatch path. A scheduled invocation,
+remote failure and real drift notification have not been observed.
 
 This is a tip-drift watch, **not** a code or physical-evidence review. It does
 not watch the 138 indexed CMP Wiki pages, Discord, non-Git articles, archived

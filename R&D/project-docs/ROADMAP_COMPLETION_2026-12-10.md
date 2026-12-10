@@ -17,7 +17,7 @@ not promote that later phase or permit a live irreversible operation.
 
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
-| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows, indexed 138 CMP Wiki pages, verified a manual nine-tip Actions run, and locally checked 45 unique refs across all checkable source aliases | Review every detected change adversarially; verify scheduled broad/daily runs and drift/error alerts; audit Wiki and nongit sources without treating recency as truth |
+| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs respectively without drift | Review every detected change adversarially; verify scheduled broad/daily runs and real drift/error alerts; audit Wiki and nongit sources without treating recency as truth |
 | 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, pinned native-policy Danylo validation, and an inspect-only RECONFIG gate replace older overclaims | Producer-native correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
 | 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation and a review-only binary core pass offline tests | Complete separately signed production binary grammar, trusted kernel consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission and fake owner/fault model; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
@@ -62,8 +62,12 @@ the daily watch covers nine priority refs. A separate
 [weekly/manual workflow](../.github/workflows/all-upstream-tip-watch.yml)
 cover 45 unique checkable Git URL/refs across 56 ledger aliases, plus one
 explicit historical local-only row. Its [dated local observation](../research-evidence/all-upstream-tip-watch-2026-12-10.md)
-found no changed or failed refs. Its first hosted run and scheduled trigger
-remain unobserved, and neither watch covers Wiki/Discord/non-Git material.
+found no changed or failed refs. A
+[manual hosted broad run](https://github.com/anoane/170HX-RAY/actions/runs/48575326589)
+on exact commit `58c0e5d05ba55019f864a11b883397301ea3b9c6`
+reported 45 current refs and zero changed/failed queries. The scheduled
+trigger and a real drift/error notification remain unobserved; neither
+watch covers Wiki/Discord/non-Git material.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan

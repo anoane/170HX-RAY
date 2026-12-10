@@ -3,7 +3,28 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 source-watch and offline-semantics tranche seal (current)
+## 2026-12-10 hosted broad-watch evidence addendum (current)
+
+This documentation-only addendum records the first
+[public manual broad-watch run](https://github.com/anoane/170HX-RAY/actions/runs/48575326589)
+on exact commit `58c0e5d05ba55019f864a11b883397301ea3b9c6`.
+The hosted job reported `NO_CHANGE` on all 45 checkable refs, with zero
+transport errors. The weekly scheduled trigger and an actual drift/error
+notification remain unobserved. No source pin, planner coordinate, kernel
+policy or hardware capability changed in this addendum.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 370 | 368 | 1 | `42201ac4fda19e5640b6ba2b9b8a985740e5824818a873c6cc852c01d636c5c9` |
+
+The public R&D archive remains at 172 Markdown documents; its checksum
+manifest SHA-256 is `c971686cff7b5a656f782c36c52454f10cd3c498cb18f5402ca78210d95481b5`.
+The prior 796-test offline source suite and host-only OTP test remain the
+code-validation evidence for the unchanged implementation. This addendum
+rechecks the public release tests, checksum manifests, documentation mirrors,
+sanitization and clean public-tree gate; it accesses no GPU.
+
+## 2026-12-10 source-watch and offline-semantics tranche seal (previous)
 
 This source update adds a 57-checkout read-only source watch (45 unique
 checkable refs, one historical local-only source), records the successful

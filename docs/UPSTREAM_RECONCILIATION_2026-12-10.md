@@ -23,7 +23,11 @@ unobserved.
 A separate [broad source watch](../R&D/research-evidence/all-upstream-tip-watch-2026-12-10.md)
 maps all 57 ledger checkout rows to 45 unique checkable Git refs and one
 historical local-only source. Its 14:55 UTC local run found no changed or
-failed refs; the broad hosted workflow remains unobserved. Neither Git watch
+failed refs. A later
+[manual hosted broad run](https://github.com/anoane/170HX-RAY/actions/runs/48575326589)
+on exact commit `58c0e5d05ba55019f864a11b883397301ea3b9c6`
+also reported 45 current refs and zero changed/failed queries. The scheduled
+broad trigger and a real drift/error alert remain unobserved. Neither Git watch
 audits the indexed Wiki pages or nongit material.
 
 The exact [CMP Wiki search](https://cmp.wiki/w/index.php?title=Special:Search&limit=500&offset=0&profile=default&search=Voltage-glitch+unlock)
