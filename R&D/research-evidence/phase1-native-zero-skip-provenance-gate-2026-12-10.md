@@ -28,8 +28,17 @@ signature as permission to write.
 | Environment | Result | Interpretation |
 |---|---|---|
 | Owner source workspace, Python 3.15 | `PASS`, 15/15 run, zero skips/failures/errors/expected failures; independent marker registry complete | The selected pinned producer tests genuinely ran here. |
-| Fresh recursive public clone without external checkouts, Python 3.15 | Pending 15-test repeat; the earlier 13-test run failed with exit 2 and 12 skips | Portable fixture tests can still pass, but upstream-generator provenance was not reproduced in that clone. |
+| Fresh recursive public clone without external checkouts, Python 3.15 | `FAIL`, exit 2, 15/15 discovered, fifteen explicit skips, no failures; marker registry complete | The pinned upstream trees and retained original xPatrik ZIP are not bundled. Portable fixture tests passed separately, but producer provenance was not reproduced in that clone. |
 | Owner source workspace, Python 3.9 | `FAIL`, exit 2, 15/15 discovered, nine explicit skips, no failures; marker registry complete | Pinned console source uses `int.bit_count()` from Python 3.10; XRAY's Python 3.9 importer tests remain separate. Four older native tests were corrected to skip explicitly rather than fail with that upstream exception. |
+
+The fresh recursive clone was fetched from the public GitHub repository at
+commit `919c7178368ffd54134ca54c00ef246708f575ca` with ArchBench gitlink
+`4bf8a70e3885030881c4d6bafaa11d0af416698a`. Its release checker
+passed before the test runs. Fourteen focused Phase-1 tests passed with four
+explicit optional-source skips; the provenance gate's intentional failure
+was recorded separately. The complete fresh-clone Python 3.15 suite passed
+998 tests with 108 explicit skips in 156.430 seconds. That is a portable
+regression result, not a source-native or hardware qualification result.
 
 Every source-native test carries `@native_producer_test` from the
 [independent marker module](../../tests/native_producer_marker.py). The gate

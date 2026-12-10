@@ -27,13 +27,24 @@ files, Pylint errors-only, Bandit high-severity, scoped public-source
 sanitization and added Markdown relative-link checks passed. Independent
 code and documentation reviews found and corrected the missing native-test
 registry check, a stale runbook section count and one old long line.
+A fresh recursive public GitHub clone at
+`919c7178368ffd54134ca54c00ef246708f575ca` restored ArchBench
+`4bf8a70e3885030881c4d6bafaa11d0af416698a` and passed the public
+release checker. Its fourteen focused Phase-1 tests passed with four
+explicit optional-source skips. The fifteen-test native-source gate
+correctly exited `2` with fifteen skips and a complete marker registry:
+that fresh clone does not contain the external producer trees or original
+xPatrik archive, so it cannot make a native provenance claim. The fresh
+clone's complete Python 3.15 suite passed **998 tests with 108 explicit
+skips** in 156.430 seconds. This is portable regression evidence, not a
+producer or physical qualification result.
 
 | Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 481 | 479 | 1 | `b688d2cd7481146d6aafcab493234ad46dc8b56f2bdec8a22462f50e26394e3d` |
+| 481 | 479 | 1 | `4f02379d36ac7cd53f25ce127570c7d95867a78a5cf90c1ebbce10d12969b588` |
 
 The public R&D archive has 219 Markdown files; its checksum manifest
-SHA-256 is `80496341a4b943d3e8c65238dad88f7491ca847979684cd1bb0d81b59392b0fd`.
+SHA-256 is `ac0a6eb447ce758ea89dc0d6de1fa131b5080507ed8b67da5793c0108b49d7c9`.
 The fixed native gate authenticates the pinned source reruns only; neither
 it nor the synthetic replay establishes a live feature effect, validated
 fuse map, electrically safe operation or authority to write. The real kernel

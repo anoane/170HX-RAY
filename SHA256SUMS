@@ -12,7 +12,7 @@ fcb9af3aff1b27a1345c840bff7c03462d348e4f7bd0bb6786a810b2041f5df5  .gitmodules
 23a855135590d11cb69cd8c35f41e6c7f0ad6dc57b5be55169376da2a19705ca  PR.md
 1f28e8272943f09dbf6801ecaf32ba5f053a08c8615a5ac524410332afc680f0  R&D/CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md
 44f13f706bae3adbde799af5dfe5859be9a54336fb9999cf83eee055d2244aa4  R&D/README.md
-80496341a4b943d3e8c65238dad88f7491ca847979684cd1bb0d81b59392b0fd  R&D/SHA256SUMS
+ac0a6eb447ce758ea89dc0d6de1fa131b5080507ed8b67da5793c0108b49d7c9  R&D/SHA256SUMS
 4b5e7c7be32054abb1d15efb68a54958ec282189e682949bf76ac8b3f90c29d5  R&D/SOURCE_MANIFEST.md
 3d1a55b1b4e61a0de1553159eb2654990a9eecc2fbfea15f575ccee35afec25f  R&D/core/FF-BURN-MAP-2026-11-17.md
 9ea2f14f43b139a61f79c39f69199028ba66220d167c3838ebc0932dccd5ab10  R&D/core/GA100_BAR1_64MiB_GRUB_HowTo.md
@@ -210,7 +210,7 @@ f26135f8bd55abe64996cedca587cad3c2346b8397fc8d604d58276f453732b0  R&D/research-e
 62060c41afad540813b37c2c3d2cbc1a46080f08604cec8f7c236eb64b6fe28e  R&D/research-evidence/phase1-native-sm-intersection-2026-12-10.md
 0106e389f35697c995eb5b914458d93093ca0be723bdca58098a689e4c9699ff  R&D/research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md
 f53560e4d18cd422a01af6fd6592f0148ab17956fdf12aecc1a2e41c4e5b92ec  R&D/research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md
-52594353d883fbfb2bca3ec8e1d59d5c74e518973009efbc1bec660622930bf7  R&D/research-evidence/phase1-native-zero-skip-provenance-gate-2026-12-10.md
+0886dc62b984aeffa93504b23f2a078d9c6a0f84759f3abfaa82ac5c30938d6b  R&D/research-evidence/phase1-native-zero-skip-provenance-gate-2026-12-10.md
 949be5bde9932c8222eabafd1328fca53652ecae9194e0ed2a7d383cfd2ae3a4  R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md
 4a0718c9ad6ef46cf42a82b954777b82fd568af0c98dbf108d1823aca0da59b5  R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md
 921ae1f23b73d7c7153b12a361d58449b091008064517468f0b6faf82d138a85  R&D/research-evidence/phase2-cib1-outer-scalar-edge-parity-2026-12-10.md
