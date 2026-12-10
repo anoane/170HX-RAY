@@ -440,6 +440,16 @@ class NativePlanAuthTests(unittest.TestCase):
         )
         self.assertEqual(result["verdicts"]["authorization"]["status"], "FAIL")
 
+    def test_unsupported_spki_algorithm_is_typed_refusal(self):
+        keyset = CRYPTO.load_canonical_json(
+            trust_documents([self.author_key, self.reviewer_key])[1]
+        )
+        malformed = bytearray(base64.b64decode(self.author_key["spki_der_base64"]))
+        malformed[8] ^= 1  # Unknown OID; cryptography raises UnsupportedAlgorithm.
+        keyset["keys"][0]["spki_der_base64"] = base64.b64encode(malformed).decode()
+        with self.assertRaisesRegex(CRYPTO.NativePlanError, "invalid SubjectPublicKeyInfo DER"):
+            CRYPTO.validate_trust_keyset(keyset)
+
     def test_keyset_rollback_is_rejected(self):
         root, keyset = trust_documents([self.author_key, self.reviewer_key], epoch=3)
         result = CRYPTO.verify_native_authorization(

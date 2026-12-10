@@ -820,13 +820,14 @@ def validate_detached_approval(approval):
 
 def _load_ed25519_from_der(der):
     try:
+        from cryptography.exceptions import UnsupportedAlgorithm
         from cryptography.hazmat.primitives import serialization
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     except ImportError as exc:
         raise NativePlanError("cryptography Ed25519 support is unavailable") from exc
     try:
         public = serialization.load_der_public_key(der)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, UnsupportedAlgorithm) as exc:
         raise NativePlanError("invalid SubjectPublicKeyInfo DER") from exc
     if not isinstance(public, Ed25519PublicKey):
         raise NativePlanError("trusted key is not Ed25519")

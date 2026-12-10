@@ -7710,11 +7710,13 @@ The [bounded host trust-document audit](research-evidence/phase2-host-trust-doc-
 adds a separate C parser for a strict canonical root/keyset subset. It
 checks a caller-pinned root hash, root/keyset digest binding, exact policy,
 SPKI-derived key IDs, epochs, validity and revocation timing, then returns
-copied facts without an authority bit. Eight focused tests pass. It
+copied facts without an authority bit. Nine focused tests pass, including
+full-position root and keyset mutation sweeps. It
 conservatively refuses some Python-valid encodings and keysets, including
-duplicate principals across keys. The existing two-role approval model,
-CIB1 parser and OTP contract remain unlinked to this model. Root
-provisioning, trusted time, persistent rollback state, device-owned captures
+duplicate principals across keys. A later host-only composition connects
+this parser with the CIB1 and two-role approval models, while the OTP
+contract remains unlinked. Root provisioning, trusted time, persistent
+rollback state, device-owned captures
 and production kernel consumption are still absent; no irreversible action
 becomes eligible.
 
@@ -7731,3 +7733,55 @@ ffcalc prints `sm_count=128` for the synthetic result but also reports
 functional count require complete same-die defect/disable/RECONFIG state,
 driver/firmware interpretation and per-SM-ID stress. This format agreement
 does not authorize a TPC fuse write or establish 128 working SMs.
+
+## 90. 2026-12-10 GA100DMP duplicated PCI identity consistency
+
+The [synthetic regression](research-evidence/ga100dmp-pci-internal-consistency-2026-12-10.md)
+found that a fully rehashed native dump could retain contradictory sysfs
+identity fields and PCI configuration bytes, then pass DMP-to-PLN binding.
+The importer now requires its six vendor, device, subsystem vendor, subsystem
+device, revision and class values to agree with the 256-byte type-0 config
+image. Matching copies are only internal consistency: both can be changed
+and rehashed by the producer. This does not authenticate a die, prove a
+current held state or authorize a plan.
+
+## 91. 2026-12-10 trust-key SPKI and byte-position audit
+
+The [host-only sweep](research-evidence/phase2-trust-spki-byte-sweep-2026-12-10.md)
+found an untyped Python `UnsupportedAlgorithm` exception for a malformed
+Ed25519 SPKI OID. The key loader now returns a typed `NativePlanError`.
+Full-position single-byte mutations of the canonical keyset and root,
+with selected replacement bytes and recomputed enclosing digests, produced
+zero C acceptances of Python-rejected cases in the observed corpus. These
+finite tests do not establish full grammar parity or a trusted signing root.
+
+## 92. 2026-12-10 exact-kernel trust API boundary
+
+The [Linux 6.12 source audit](research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md)
+confirms the generic kernel `crypto_sig` interface, but the upstream
+configuration/object list does not establish an Ed25519 provider. The
+actual Debian configuration and any downstream provider need exact-build
+tests before use. The current module has no pinned noncaller-controlled
+root, trusted cross-boot time, durable rollback anchor or persistent
+journal. Its sealed-byte admission can reach only `CAPSULE_LOADED`; progress
+remains `EOPNOTSUPP`. A host-only approval result cannot be promoted to
+kernel trust or irreversible eligibility.
+
+## 93. 2026-12-10 host-only integrated CIB1 admission
+
+The [offline composition](research-evidence/phase2-host-integrated-admission-2026-12-10.md)
+connects the structural CIB1 parser, strict root/keyset parser and two-role
+detached Ed25519 approval verifier in one host-only call. Policy, campaign,
+transaction kind, epoch, validity and source expectations are derived from
+the same parsed binary; signer keys and roles come from the parsed keyset.
+Ten focused C/Python tests include changed-and-freshly-approved fields and
+old-approval refusal. A standalone ASan/UBSan harness passes across five
+typed kinds. The intermediate policy flag is named `policy_document_match`
+because it is set before signature verification. The result always reports
+`execution_authorized=false` and cannot link into the OTP module.
+
+The root pin, clock, previously seen epoch, cryptographic callbacks and
+input buffers are still caller supplied. The trust parser does not verify
+`previous_keyset_sha256` against a retained prior digest. This composition
+is a bounded acceptance test, not a production trust snapshot, held-card
+attestation, physical validation or permission to write a fuse.

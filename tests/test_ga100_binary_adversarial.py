@@ -32,6 +32,14 @@ REGISTERS = b"".join(
 )
 
 
+def pci_config_image():
+    value = bytearray(256)
+    struct.pack_into("<HH", value, 0, 0x10DE, 0x20C2)
+    value[8:12] = bytes((0xA1, 0x00, 0x02, 0x03))
+    struct.pack_into("<HH", value, 0x2C, 0x10DE, 0x145F)
+    return bytes(value)
+
+
 def dump_card(bdf, row_zero, second_pass_row_zero=None):
     rows = [0] * artifact.MAIN_ROWS
     rows[0] = row_zero
@@ -52,7 +60,7 @@ def dump_card(bdf, row_zero, second_pass_row_zero=None):
             (b"CLAS", b"0x030200"),
             (b"RSRC", b"resource-map"),
             (b"DRVR", b"unbound"),
-            (b"PCIC", bytes(256)),
+            (b"PCIC", pci_config_image()),
             (b"REGB", REGISTERS),
             (b"ROW0", image),
             (b"ROW1", second_image),

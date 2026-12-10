@@ -15,6 +15,10 @@ count, field interpretation, or go/no-go conclusion changes.
 
 ## Current December 10 bounded evidence
 
+- [Host-only integrated CIB1 admission](phase2-host-integrated-admission-2026-12-10.md): structural binary, root/keyset and two detached approvals are composed under caller-supplied trust inputs; ten C/Python tests and five-kind ASan/UBSan pass, with `execution_authorized=false` and no OTP linkage.
+- [GA100DMP PCI identity internal cross-check](ga100dmp-pci-internal-consistency-2026-12-10.md): six sysfs fields now agree with retained type-0 config bytes; fully rehashed contradictions previously passed plan-input binding. This is consistency, not producer or device authentication.
+- [Trust-key SPKI refusal and byte sweeps](phase2-trust-spki-byte-sweep-2026-12-10.md): Python now gives a typed refusal for an unsupported SPKI OID; more than 11,000 keyset and 3,000 root single-byte mutations had zero C false accepts in the bounded offline comparison.
+- [Linux 6.12 trust API audit](phase2-linux-kernel-trust-api-audit-2026-12-10.md): generic `crypto_sig` exists, but an Ed25519 provider, pinned root, durable rollback anchor, qualified clock and persistent journal are not established by the current module.
 - [Late December 10 upstream watch](upstream-watch-late-2026-12-10.md): all 45 broad and nine priority Git refs still match pins; CMP Wiki revision/discovery APIs returned HTTP 403, so no complete Wiki freshness claim follows.
 - [Candidate-route component inventory gate](route-component-inventory-gate-2026-12-10.md): duplicate and stale profile bindings fail, and a missing route component is a named blocker even if included profiles meet every feature-stage floor.
 - [Two pinned native FF-plus-FPF generators](ffcalc-console-two-native-generators-2026-12-10.md): ffcalc and the console both produce the same synthetic full-image target through their native planners; pending PCIe, real RIR and feature effects remain open.

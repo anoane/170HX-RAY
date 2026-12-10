@@ -3,9 +3,12 @@
 
 # Host-only C trust-document parser, 2026-12-10
 
-This is a bounded **offline model**, separate from the CIB1 parser, approval
-binding model and OTP module. It has no PCI, MMIO, ioctl, pulse or authority
-path. It does not grant an execution verdict.
+This is a bounded **offline model**, originally separate from the CIB1 parser,
+approval binding model and OTP module. A later
+[host-only composition](phase2-host-integrated-admission-2026-12-10.md)
+connects the first three under caller-supplied trust inputs. Neither the
+parser nor that composition connects to the OTP module. They have no PCI,
+MMIO, ioctl, pulse or authority path.
 
 The new [`170hx_xray_trust_docs.c`](../../kernel/170hx_xray_trust_docs.c)
 parses a narrow canonical-JSON subset of a trust root and keyset. It checks a
@@ -26,16 +29,17 @@ matches Python's actual nonempty-string rule: a whitespace-only identifier
 passes, and the root fingerprint is checked for lowercase SHA-256 hex shape
 without an invented equality relationship.
 
-Eight focused host tests pass, including a valid parsed snapshot, revocation
+Nine focused host tests pass, including a valid parsed snapshot, revocation
 boundary, invalid document relationships, explicit unsupported grammar,
-duplicate-principal refusal, and sampled keyset byte mutations at stride
-17. Strict C compilation, Clang static checks, Ruff and an ASan/UBSan
-host harness also passed. The new C source and header now pass Clang Format
-against a retained Linux-style file, SHA-256
+duplicate-principal refusal, and full-position keyset/root byte mutation
+sweeps with selected replacements. Strict C compilation, Clang static checks,
+Ruff and an ASan/UBSan host harness also passed. The new C source and
+header pass Clang Format against a retained Linux-style file, SHA-256
 `1b95b49b2e00081b904c5f7861b28473ac1ac04f3671a3823f171c0c909fa3bc`.
 The root pin, current time, epoch floor and hash
 callback in these tests are caller supplied. A real device-bound trust
 consumer would need a provisioned root, trusted time, persistent rollback
-anchor, complete accepted grammar, signed approval integration and current
+anchor, retained prior-keyset digest for authenticated rotation, complete
+accepted grammar, kernel-held signed approval integration and current
 card-owned capture. None is supplied by this model; the OTP contract remains
 disabled with `EOPNOTSUPP`.

@@ -213,22 +213,29 @@ storage backend. It now refuses replay from dirty or failed contexts and
 distinguishes a read-only `PENDING_COLD` classification from poison; neither
 case permits a same-session command. The [XRAYCIB1 binary cold-intent candidate](./docs/BINARY_COLD_INTENT_V1.md)
 adds bounded offline typed encoding and distinct two-person detached-signature
-verification. An [unlinked C parser](./docs/CIB1_C_PARSER_FOUNDATION.md)
+verification. A [C parser unlinked from OTP](./docs/CIB1_C_PARSER_FOUNDATION.md)
 checks structural bytes, canonical source hashing and a bounded subset of
 typed FF/FPF/IFF MAIN-image replay, including the five typed storage-result
 digests. Its selected outer-v3 checks matched Python on 4,735 fully rehashed
 mutations across all five typed kinds, 90 boundary/grammar cases and a separate
 700-case microsecond chronology sweep. The 1,134-case timestamp grammar
 sweep now agrees on all 486 accepted and 648 rejected cases on real Python
-3.9 and 3.15 runtimes. A separate host-only C model checks exact detached
-two-role Ed25519 approval bytes against caller-supplied trust facts; it is
-unlinked and grants no authority. Full Python-v3 semantic parity, trusted
-kernel consumption and execution authority remain absent. The
+3.9 and 3.15 runtimes. A host-only C composition now checks the same parsed
+CIB1 bytes, a strict root/keyset subset and exact detached two-role Ed25519
+approvals. Its ten focused C/Python tests and five-kind ASan/UBSan pass;
+caller-supplied trust inputs and callbacks grant no kernel authority. Full
+Python-v3 semantic parity, trusted kernel consumption and execution
+authority remain absent. The
 five-kind parser audit additionally closed 75 false C accepts for altered
 MAIN/RIR encoding or word counts and matched Python on 100 coupled cases.
 A separate host-only C parser derives root/keyset facts from a strict
-canonical subset under a caller-supplied pin, clock and epoch floor. It is
-not connected to the approval model, CIB1 parser or OTP module.
+canonical subset under a caller-supplied pin, clock and epoch floor. The
+host-only composition connects it to the CIB1 and approval models, but none
+of these is connected to the OTP module.
+GA100DMP parsing now cross-checks its six sysfs PCI identity fields with the
+retained type-0 config image before binding that dump to a plan. The check
+detects contradictory copies inside a fully rehashed file; it does not
+authenticate the dump producer or authorize a plan.
 The fake PCI-owner model now requires raw COMMAND.MSE in its comparison mask;
 this remains an offline model check, not a real PCI ownership proof. The
 workspace CLI `tools/170hx_otp_executor_spec.py` preserves the older inert v1

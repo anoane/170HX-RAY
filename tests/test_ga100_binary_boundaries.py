@@ -37,6 +37,14 @@ REGISTER_IMAGE = b"".join(
 )
 
 
+def pci_config_image():
+    value = bytearray(256)
+    struct.pack_into("<HH", value, 0, 0x10DE, 0x20C2)
+    value[8:12] = bytes((0xA1, 0x00, 0x02, 0x03))
+    struct.pack_into("<HH", value, 0x2C, 0x10DE, 0x145F)
+    return bytes(value)
+
+
 def dmp_card(bdf="0000:01:00.0", rows0=None, rows1=None, identity=None, edit=None):
     rows0 = [0] * 512 if rows0 is None else list(rows0)
     rows1 = list(rows0) if rows1 is None else list(rows1)
@@ -53,7 +61,7 @@ def dmp_card(bdf="0000:01:00.0", rows0=None, rows1=None, identity=None, edit=Non
         (b"CLAS", b"0x030200"),
         (b"RSRC", b"synthetic-resource"),
         (b"DRVR", b"unbound"),
-        (b"PCIC", bytes(256)),
+        (b"PCIC", pci_config_image()),
         (b"REGB", REGISTER_IMAGE),
         (b"ROW0", packed0),
         (b"ROW1", packed1),

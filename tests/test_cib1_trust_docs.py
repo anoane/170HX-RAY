@@ -326,15 +326,17 @@ class TrustDocumentTests(unittest.TestCase):
         rc, _ = self.call(self.paired(keyset), keyset)
         self.assertNotEqual(rc, 0)
 
-    def test_sampled_byte_mutations_do_not_false_accept_against_python(self):
+    def test_all_byte_positions_do_not_false_accept_against_python(self):
         original = crypto.canonical_json_bytes(self.keyset)
-        for offset in range(0, len(original), 17):
-            for replacement in (ord("0"), ord("a"), ord('"'), ord(" ")):
+        tried = 0
+        for offset in range(len(original)):
+            for replacement in (0, 9, 10, 32, 34, 48, 65, 92, 127, 255):
                 if original[offset] == replacement:
                     continue
                 changed = bytearray(original)
                 changed[offset] = replacement
                 changed = bytes(changed)
+                tried += 1
                 root = copy.deepcopy(self.root)
                 root["trusted_keyset_sha256"] = crypto.sha256_hex(changed)
                 try:
@@ -347,6 +349,33 @@ class TrustDocumentTests(unittest.TestCase):
                 rc, _ = self.call(root, keyset_bytes=changed)
                 if expected_invalid:
                     self.assertNotEqual(rc, 0, (offset, replacement))
+        self.assertGreaterEqual(tried, 11000)
+
+    def test_all_root_byte_positions_do_not_false_accept_against_python(self):
+        original = crypto.canonical_json_bytes(self.root)
+        tried = 0
+        for offset in range(len(original)):
+            for replacement in (0, 9, 10, 32, 34, 48, 65, 92, 127, 255):
+                if original[offset] == replacement:
+                    continue
+                changed = bytearray(original)
+                changed[offset] = replacement
+                changed = bytes(changed)
+                tried += 1
+                try:
+                    parsed = crypto.load_canonical_json(changed)
+                    crypto.validate_trust_root(parsed)
+                except crypto.NativePlanError:
+                    expected_invalid = True
+                else:
+                    expected_invalid = False
+                rc, _ = self.call(
+                    root_bytes=changed,
+                    pin=hashlib.sha256(changed).digest(),
+                )
+                if expected_invalid:
+                    self.assertNotEqual(rc, 0, (offset, replacement))
+        self.assertGreaterEqual(tried, 3000)
 
 
 if __name__ == "__main__":

@@ -231,6 +231,69 @@ def _register_addresses(payload):
     }
 
 
+def _pci_sysfs_value(payload, tag, maximum, card_index):
+    """Decode the hex text copied from one Linux PCI sysfs identity file."""
+    value = payload.strip(b" \t\r\n")
+    if len(value) > 64:
+        raise ArtifactError(
+            "CARD %d PCI sysfs identity %s is implausibly long"
+            % (card_index, _decode_tag(tag))
+        )
+    if re.fullmatch(rb"0[xX][0-9a-fA-F]+", value) is None:
+        raise ArtifactError(
+            "CARD %d PCI sysfs identity %s is not hexadecimal"
+            % (card_index, _decode_tag(tag))
+        )
+    number = int(value, 16)
+    if number > maximum:
+        raise ArtifactError(
+            "CARD %d PCI sysfs identity %s is out of range"
+            % (card_index, _decode_tag(tag))
+        )
+    return number
+
+
+def _pci_config_identity(sections, card_index):
+    """Cross-check duplicated sysfs identity against raw type-0 PCI config.
+
+    The producer retains the first 256 config bytes and the corresponding
+    Linux sysfs identity files. These are separate observations: a conflict
+    means this DMP does not carry internally consistent PCI identity fields.
+    """
+    config = sections[b"PCIC"]
+    if config[0x0E] & 0x7F:
+        raise ArtifactError(
+            "CARD %d PCI config is not an endpoint type-0 header" % card_index
+        )
+    config_values = {
+        b"VEND": struct.unpack_from("<H", config, 0x00)[0],
+        b"DEVI": struct.unpack_from("<H", config, 0x02)[0],
+        b"SVID": struct.unpack_from("<H", config, 0x2C)[0],
+        b"SDID": struct.unpack_from("<H", config, 0x2E)[0],
+        b"REVI": config[0x08],
+        b"CLAS": int.from_bytes(config[0x09:0x0C], "little"),
+    }
+    widths = {b"VEND": 4, b"DEVI": 4, b"SVID": 4, b"SDID": 4,
+              b"REVI": 2, b"CLAS": 6}
+    for tag, actual in config_values.items():
+        claimed = _pci_sysfs_value(
+            sections[tag], tag, (1 << (4 * widths[tag])) - 1, card_index
+        )
+        if actual != claimed:
+            raise ArtifactError(
+                "CARD %d PCI config identity %s disagrees with sysfs section"
+                % (card_index, _decode_tag(tag))
+            )
+    return {
+        "vendor": "0x%04x" % config_values[b"VEND"],
+        "device": "0x%04x" % config_values[b"DEVI"],
+        "subsystem_vendor": "0x%04x" % config_values[b"SVID"],
+        "subsystem_device": "0x%04x" % config_values[b"SDID"],
+        "revision": "0x%02x" % config_values[b"REVI"],
+        "class": "0x%06x" % config_values[b"CLAS"],
+    }
+
+
 def _metadata_summary(sections, label):
     result = {}
     for tag, payload in sections.items():
@@ -357,6 +420,7 @@ def parse_ga100dmp(data):
             raise ArtifactError("GA100DMP CARD %d IDV1 must be 32 bytes" % index)
         if len(sections[b"PCIC"]) != 256:
             raise ArtifactError("GA100DMP CARD %d PCIC must be 256 bytes" % index)
+        pci_identity = _pci_config_identity(sections, index)
 
         registers = {}
         for tag in (b"REGB", b"REGA"):
@@ -392,6 +456,8 @@ def parse_ga100dmp(data):
                 len(rir_passes) == 2 and rir_passes[0] == rir_passes[1]
             ) if rir_passes else None,
             "register_snapshots": registers,
+            "pci_config_identity": pci_identity,
+            "pci_identity_consistent": True,
             "metadata": _metadata_summary({
                 tag: value for tag, value in sections.items()
                 if tag not in (b"ROW0", b"ROW1", b"RIR0", b"RIR1", b"REGB", b"REGA")
@@ -956,6 +1022,8 @@ def bind_ga100dmp_to_ga100pln(dump_data, plan_data, dump_card=None,
             "index": selected_dump["index"],
             "bdf": selected_dump["bdf"],
             "idv2": selected_dump["idv2"],
+            "pci_config_identity": selected_dump["pci_config_identity"],
+            "pci_identity_consistent": selected_dump["pci_identity_consistent"],
         },
         "plan_card": {
             "index": selected_plan["index"],

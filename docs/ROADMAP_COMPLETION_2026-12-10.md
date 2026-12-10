@@ -17,9 +17,9 @@ not promote that later phase or permit a live irreversible operation.
 
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
-| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs, the hosted Wiki revision watch found 138/138 current, and a distinct 31-hit API-search baseline is pinned | Review every detected change adversarially; verify scheduled watches, the new normal API comparison and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** agree on synthetic FF-plus-FPF, narrow PCIe FF, four-record HBM FF, and one-TPC SM FF images; the older CMPGlitch generator omits an HBM-related ROP/L2 change; Danylo policy check, RECONFIG/ffcalc IFF refusal, exact DMP unknown-tag identity, historical GA100PLN `COND` snapshot comparison, 36-field ffcalc target replay and ga100-ff-tools declaration/encoding loss flags | Original correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
-| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation, bounded XRAYCIB1 two-role offline signatures and an unlinked C parser with five-kind storage-result digests plus selected outer-v3 checks; 4,735 five-kind outer mutations, 90 boundary/grammar, 700 chronology, 75 plane-metadata and 100 relational cases agreed after a concrete C false-accept fix; a 1,134-case grammar sweep agrees 486/648 with zero mismatch on real Python 3.9/3.15; separate host-only C approval binding and a bounded root/keyset parser pass focused tests but remain unlinked and take caller-supplied trust inputs | Full Python-v3 semantic parity across all grammars and valid alternate encodings, independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
+| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs. The last successful hosted Wiki revision watch found 138/138 current, while the latest local poll could not reverify them because the API returned HTTP 403. A distinct 31-hit API-search baseline is pinned | Review every detected change adversarially; verify scheduled watches and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** agree on synthetic FF-plus-FPF, narrow PCIe FF, four-record HBM FF, and one-TPC SM FF images; the older CMPGlitch generator omits an HBM-related ROP/L2 change; Danylo policy check, RECONFIG/ffcalc IFF refusal, exact DMP unknown-tag identity and six-field PCI config consistency, historical GA100PLN `COND` snapshot comparison, 36-field ffcalc target replay and ga100-ff-tools declaration/encoding loss flags | Original correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; producer authentication and physical semantics remain separate |
+| 2. Authenticated native planning | Offline v1/v2 plans and detached two-role Ed25519 approvals; v3 cold-intent/held-attestation and bounded XRAYCIB1. The hardware-inert C parser has five-kind result digests and selected outer-v3 checks; 4,735 five-kind outer mutations, 90 boundary/grammar, 700 chronology, 75 plane-metadata and 100 relational cases agree after a concrete false-accept fix. A 1,134-case grammar sweep agrees 486/648 on Python 3.9/3.15. A host-only composer now joins the CIB1 parser, root/keyset parser and two detached approvals, with ten focused differential tests and five-kind ASan/UBSan; it still takes caller-supplied trust inputs and grants no authority | Full Python-v3 semantic parity, independently reviewed production wire contract, kernel-held Ed25519 root/time/rollback/journal and trust consumption, real cold/held bytes and source provenance, independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor cut tests through all normal events; initialized-context and sequence-zero guards, `UNCHECKED` versus read-only pending-cold recovery; fake-owner PCI COMMAND.MSE masking gap closed; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier; an offline retained-reply/normalized-ADC byte checker now verifies supplied bytes and statistics | Live bounded Pico 2/Pico/ESP32/PMBus transports, native scope-to-trace provenance, source-low and board-specific measured qualification |
 | 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
@@ -42,7 +42,7 @@ The next reviewable products, in dependency order, are:
 | Work package | Next concrete exit artifact | Gate that still prevents promotion |
 |---|---|---|
 | 0–1. Source and format truth | Dated upstream diffs, independently replayed producer-native vectors, exact loss reports and the original signed DMP/PLN/key pair if its author supplies it | Synthetic agreement cannot prove device behavior; absent original bytes cannot be reconstructed by assertion |
-| 2. Production plan trust | Frozen binary contract, full Python/C acceptance parity, distinct offline-held signatures, revocation and rollback policy, and negative tests for forged/replayed/wrong-card plans | The C parser and separate host-only approval model are unlinked; bounded timestamp parity does not prove full semantics, and no trusted kernel root, time, rollback or held-source attestation exists |
+| 2. Production plan trust | Frozen binary contract, full Python/C acceptance parity, distinct offline-held signatures, revocation and rollback policy, and negative tests for forged/replayed/wrong-card plans | The host-only models are now composed, but remain unlinked from OTP, use caller-supplied trust inputs, and lack full v3 parity, a trusted kernel root, time, rollback or held-source attestation |
 | 3. Device-owned boundary | Fake-device and KUnit fault evidence for PCI ownership, sealed typed policy, persistent poison journal and no-retry recovery, followed by electrical qualification for each command type | The real module still returns `EOPNOTSUPP`; the userspace FF backend does not close the ownership race or prove programming safety |
 | 4–5. Measured first-window path | Exact-board waveforms and a real held `2080` capture, then one typed SW-IFF save/apply/readback/restore with a genuine cold return | No qualified live adapter, source-low proof, held specimen or live reversible transport is present |
 | 6–9. Feature and operation proof | Per-feature same-die evidence, full-range and per-unit workload receipts, receipt-driven cold rebases, and one shared policy path for CLI/API/web | Candidate coordinates, offline model checks, a `COMPLETE` evidence bundle and UI actions do not establish feature effects or authority |
@@ -194,6 +194,12 @@ declared SM/HBM/NVLink targets and unchanged fields against baseline/post
 replay, while a separate flag and named loss distinguish equivalent values
 from exact producer hex spelling. These checks do not prove defect provenance
 or hardware effects.
+The DMP importer also checks six retained sysfs PCI identity fields against
+its separate 256-byte type-0 config image. A fully rehashed contradictory
+image previously passed DMP-to-PLN binding; the
+[synthetic negative corpus](../R&D/research-evidence/ga100dmp-pci-internal-consistency-2026-12-10.md)
+now refuses it. This duplicate check cannot authenticate a capture producer
+or prove a physical card's identity.
 GA100PLN masked conditions are now compared with retained DMP `REGB`/`REGA`
 snapshots; a missing address stays unknown and a match is not a live
 precondition verdict. The signed plan's producer-era row-range plane label is
@@ -295,20 +301,25 @@ by C but rejected by Python. The C parser now checks both planes' `u32le`
 encoding and exact 512/8 word counts; all 75 reject in both. Another 100
 coupled cases agree, including 35 positive products byte-identical to the
 native Python encoder. This closes the demonstrated gap only.
-This finite corpus does not establish full Python-v3 parity, trusted time or provenance, and the C
-parser remains unlinked from the OTP module. A separate host-only C model
-checks exact detached two-role Ed25519 approval bytes for all five represented
-typed kinds against caller-supplied policy, key and time facts; it does not
-parse the trust root/keyset or derive a device-bound eligibility verdict.
-A separate [host-only root/keyset parser](../R&D/research-evidence/phase2-host-trust-doc-parser-2026-12-10.md)
-checks a strict canonical-JSON subset and derives copied key, policy,
-revocation and epoch facts under a caller-supplied pin, clock and floor. It
-passes eight focused tests but is not connected to the approval model, CIB1
-parser or OTP module. Python-valid alternate encodings and keysets may be
-conservatively refused by its narrower grammar.
-There remains no trusted root/time/rollback state, live capture binding or
-execution verdict. Typed replay here is a structural/semantic subset, not
-an executor eligibility decision.
+This finite corpus does not establish full Python-v3 parity, trusted time or
+provenance. A [host-only composition](../R&D/research-evidence/phase2-host-integrated-admission-2026-12-10.md)
+now joins the CIB1 structural parser, strict root/keyset parser and detached
+two-role Ed25519 approval checker under one call. It derives policy, campaign,
+kind, epoch, validity and source expectations from the parsed CIB1 bytes,
+selects distinct signer principals from the parsed keyset, and checks both
+signatures. Ten focused C/Python tests and five-kind ASan/UBSan pass. The
+separate [root/keyset parser](../R&D/research-evidence/phase2-host-trust-doc-parser-2026-12-10.md)
+passes nine focused tests, including full-position byte sweeps. It refuses
+some Python-valid alternate encodings and keysets. The host caller still
+supplies the root pin, clock, rollback floor, callbacks and input buffers;
+`previous_keyset_sha256` lacks a retained prior digest check. The composition
+is forbidden from the OTP build and always reports
+`execution_authorized=false`. No trusted kernel root/time/rollback state,
+live capture provenance or executor eligibility verdict exists. The
+[Linux v6.12 API audit](../R&D/research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md)
+also finds that generic `crypto_sig` exists without an established upstream
+Ed25519 provider; exact Debian capability requires a separate build/runtime
+check.
 
 **Acceptance:** forged, revoked, expired, replayed, wrong-card or semantically
 changed plans fail before a controller command. A valid signature alone never

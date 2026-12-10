@@ -41,6 +41,14 @@ def register_snapshot(seed=0, overrides=None):
     )
 
 
+def pci_config_snapshot():
+    value = bytearray(256)
+    struct.pack_into("<HH", value, 0, 0x10DE, 0x20C2)
+    value[8:12] = bytes((0xA1, 0x00, 0x02, 0x03))
+    struct.pack_into("<HH", value, 0x2C, 0x10DE, 0x145F)
+    return bytes(value)
+
+
 def make_dmp(rows=None, rir=None, bdf="0000:01:00.0", version=2,
              before_registers=None, after_registers=None):
     rows = list(range(ART.MAIN_ROWS)) if rows is None else list(rows)
@@ -62,7 +70,7 @@ def make_dmp(rows=None, rir=None, bdf="0000:01:00.0", version=2,
         (b"CLAS", b"0x030200"),
         (b"RSRC", b"resource-map"),
         (b"DRVR", b"unbound"),
-        (b"PCIC", bytes(256)),
+        (b"PCIC", pci_config_snapshot()),
         (b"REGB", register_snapshot(0x11111111, before_registers)),
         (b"ROW0", packed),
         (b"ROW1", packed),

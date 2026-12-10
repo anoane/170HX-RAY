@@ -63,18 +63,23 @@ detached statement, verifies the exact binary-domain Ed25519 preimage through
 a supplied callback, and checks distinct roles, principals, keys, intent not-before and other time intervals, and epoch
 facts against caller-supplied expectations. Signed FF,
 FPF and three IFF synthetic fixtures agree with the Python offline verifier.
-This does not parse or provision the trust root/keyset, independently derive
-expected facts from CIB1, obtain trusted time or persistent rollback state,
-or link into the OTP module. It reports no execution authorization.
+As a standalone model it does not parse or provision the trust root/keyset,
+independently derive expected facts from CIB1, obtain trusted time or
+persistent rollback state, or link into the OTP module. It reports no
+execution authorization.
 
 A separate [bounded host-only trust-document parser](../R&D/research-evidence/phase2-host-trust-doc-parser-2026-12-10.md)
 now derives copied root/keyset facts from a strict canonical-JSON subset,
 including root/keyset digest binding, SPKI key IDs, epochs, validity and
-revocation timing. It is intentionally not linked to the approval model,
-CIB1 parser or OTP module. Its root pin, clock, epoch floor and hash callback
-are caller supplied; some Python-valid encodings and keysets are explicitly
-refused. Parsing those documents in a host test does not provision trusted
-inputs or produce kernel authorization.
+revocation timing. A later
+[host-only composition](../R&D/research-evidence/phase2-host-integrated-admission-2026-12-10.md)
+connects it to the approval model and CIB1 parser, but remains forbidden from
+the OTP build. Its root pin, clock, epoch floor and hash callback are caller
+supplied; some Python-valid encodings and keysets are explicitly refused.
+Parsing those documents in a host test does not provision trusted inputs or
+produce kernel authorization. Linux v6.12's generic `crypto_sig` interface
+does not itself establish an Ed25519 provider; see the
+[kernel API audit](../R&D/research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md).
 
 As a first differential fixture, `xray_cold_intent_binary_core.py` emits and
 strictly decodes a fixed 4608-byte **review-only** `XRAYCIF0` record. Its 48-byte

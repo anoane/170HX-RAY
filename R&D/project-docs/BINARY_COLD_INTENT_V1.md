@@ -12,9 +12,12 @@ storage-result digests for FF, FPF and all three IFF grammars. Full v3 policy,
 proof and identity semantic parity remains open; the parser is unlinked and
 provides no trust verdict.
 A separate host-only C model checks the exact detached approval bytes and
-two Ed25519 signatures against caller-supplied policy, signer and time facts.
-It does not parse a trusted root/keyset, obtain trusted time or rollback
-state, derive card facts from this binary, or link into the OTP module.
+two Ed25519 signatures. A later
+[host-only composition](../research-evidence/phase2-host-integrated-admission-2026-12-10.md)
+joins it to the CIB1 parser and a strict root/keyset parser, deriving approval
+expectations from parsed binary bytes and parsed keyset facts. The caller
+still supplies root pin, clock, rollback floor and callbacks; there is no
+trusted physical card capture or OTP-module link.
 
 The older `XRAYCIF0` fixed core remains a review fixture. An `XRAYCIB1` payload embeds the exact 4608-byte `XRAYCIF0` image core, then carries a canonical typed binary map of every v3 cold-intent field. The latter includes the typed FF, FPF, or IFF transaction, allocator/reserve policy, complete MAIN and RIR pre/post images, expected post-state, exact PCI/card/physical-path identity, cold capture and boot/power-cycle bindings, tool/helper hashes, waveform and programming profiles, validity, and approval policy. The decoder independently reconstructs canonical JSON, runs the v3 typed replay validator, regenerates the core, and requires byte equality. The source JSON's v3 approval is never accepted as a binary approval.
 

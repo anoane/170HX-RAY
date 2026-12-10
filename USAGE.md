@@ -333,9 +333,11 @@ python3 "$XRAY" convert-dump capture.ga100dmp \
 ```
 
 The importer verifies every nested frame hash, META/CARD/DONE counts, the full
-register-address census, two equal 512-row MAIN passes and IDV2. GA100DMP v1
-also requires two equal eight-word RIR passes. A multi-card artifact requires
-an exact zero-based index, BDF or IDV2 via `--card`.
+register-address census, two equal 512-row MAIN passes and IDV2. It also
+requires the six sysfs PCI identity fields to agree with the retained type-0
+config image. GA100DMP v1 requires two equal eight-word RIR passes. A
+multi-card artifact requires an exact zero-based index, BDF or IDV2 via
+`--card`. These checks do not authenticate the dump producer.
 
 Inspect GA100DMP or GA100PLN directly:
 
@@ -1705,7 +1707,7 @@ The author and reviewer must sign the binary-domain statement separately;
 earlier v3 JSON signatures cannot be reused. The caller supplies the root
 pin, time and epoch floor, so even a successful offline verification is not a
 kernel eligibility verdict. See the [binary contract](docs/BINARY_COLD_INTENT_V1.md).
-The separate unlinked C parser can check the five typed FF/FPF/IFF
+The C parser, unlinked from OTP, can check the five typed FF/FPF/IFF
 storage-result digests against bounded MAIN-image replay in host tests. It
 also has a standing hardware-inert 4,735-case outer-v3 differential across
 all five typed kinds against Python, 90 boundary/grammar cases and a separate
@@ -1722,10 +1724,14 @@ approval binding with `python3 -B -m unittest -q tests.test_cib1_trust_binding`;
 its trust facts are caller supplied, and neither model consumes approvals in
 the kernel path. Their result flags must not be read as execution permission.
 A separate, host-only root/keyset parser can be regression-tested with
-`python3 -B -m unittest -q tests.test_cib1_trust_docs`. It accepts a narrow
-canonical subset under a caller-supplied root pin, clock and epoch floor; it
-is not linked to the CIB1 parser, approval model or OTP module. A successful
-host parse is not a trusted kernel decision.
+`python3 -B -m unittest -q tests.test_cib1_trust_docs`. Its host-only
+composition with the CIB1 parser and detached approvals is tested with
+`python3 -B -m unittest -q tests.test_cib1_host_admission`. The composition
+accepts a narrow canonical subset under a caller-supplied root pin, clock,
+epoch floor and cryptographic callbacks. It is not linked to the OTP module.
+A successful host parse is not a trusted kernel decision.
+For a separate five-kind ASan/UBSan run with local OpenSSL development
+headers, use `python3 -B tests/run_cib1_host_admission_sanitizers.py`.
 
 ## Offline operational console and headless API
 

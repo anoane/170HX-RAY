@@ -53,8 +53,13 @@ real Python 3.9 and 3.15 runtimes. This finite fixture corpus does not cover eve
 multi-field relationship, alternate valid timestamp spelling, large-array
 latency, signature/trust-root verification, persistent rollback or live
 identity. A separate [host-only approval-binding model](KERNEL_COLD_INTENT_TRUST_V3.md)
-checks a limited detached-signature intersection using caller-supplied trust
-facts; it is not linked to this parser or the OTP module. A passing
+checks a limited detached-signature intersection. A later
+[host-only composition](../research-evidence/phase2-host-integrated-admission-2026-12-10.md)
+connects it to this parser and a strict root/keyset parser under caller-supplied
+pin, time, rollback floor, callbacks and immutable-byte preconditions. Ten
+focused C/Python tests and five-kind ASan/UBSan pass. This composition is
+forbidden from the OTP build and always returns
+`execution_authorized=false`. A passing
 `storage_result_digest_verified=1` still means only the typed storage-result
 digest matched. It is not a complete cold-intent verdict.
 
@@ -65,7 +70,13 @@ implementations. Another 100 coupled cases agree: 65 reject in both and 35
 accept in both, with every accepted product equal to fresh Python producer
 output. These finite fixtures do not establish full parity or authority.
 
-Before a kernel consumer is even considered, a separately reviewed implementation must close full v3 semantic replay, fuzz the complete parser, and independently compare Python/C acceptance across adversarial corpora. That work still would not supply a trusted root, trusted time, persistent rollback floor, exact current card identity/capture, two-role Ed25519 verification, electrical qualification, durable journal, or physical recovery evidence. No load or execution ioctl is wired here.
+Before a kernel consumer is even considered, a separately reviewed
+implementation must close full v3 semantic replay, fuzz the complete parser,
+and independently compare Python/C acceptance across adversarial corpora.
+The host composition still cannot supply a trusted root, trusted time,
+persistent rollback floor, exact current card identity/capture, kernel-held
+Ed25519 verification, electrical qualification, durable journal or physical
+recovery evidence. No load or execution ioctl is wired here.
 
 ## Reproducible host tests
 
@@ -75,6 +86,8 @@ make -C kernel cib1-parser-test HOSTCFLAGS='-fsanitize=address,undefined -fno-om
 python3 -B -m unittest -q tests.test_cib1_outer_adversarial
 python3 -B -m unittest -q tests.test_cib1_outer_pairwise
 python3 -B -m unittest -q tests.test_cib1_timestamp_parser tests.test_timestamp_cross_version
+python3 -B -m unittest -q tests.test_cib1_host_admission
+python3 -B tests/run_cib1_host_admission_sanitizers.py
 ```
 
 The differential host tests generate current Python FF, FPF, and three IFF

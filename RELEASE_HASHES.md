@@ -3,7 +3,48 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 native HBM/SM, CIB1 metadata, trust-document and PCI-owner audit (current)
+## 2026-12-10 PCI identity and host-only CIB1 admission checkpoint (current)
+
+The ordered [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md)
+remains active. GA100DMP parsing now requires six sysfs PCI identity fields
+to agree with its retained type-0 config image before DMP-to-PLN binding.
+Fully rehashed contradictory synthetic files are refused; this does not
+authenticate a capture producer or physical card. The Python trust-key loader
+also returns a typed error for an unsupported SPKI algorithm. Full-position
+keyset/root mutation sweeps found zero C false accepts in the bounded corpus.
+
+The new **host-only** CIB1 admission composition joins structural binary
+parsing, a strict root/keyset parser and two detached Ed25519 approvals. Its
+ten differential tests and five-kind ASan/UBSan harness pass. It uses
+caller-supplied pin, time, rollback floor, callbacks and bytes, and always
+reports `execution_authorized=false`. It is forbidden from the OTP build.
+The Linux v6.12 API review establishes generic `crypto_sig` but no confirmed
+Ed25519 provider on the exact Debian build. A kernel-held trust root, durable
+rotation/rollback/journal state, trusted time and live capture provenance
+remain absent.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 449 | 447 | 1 | `8f83dd38da3d705c630bfa628266351b6bd8238d78eef9e92f34b653f252617c` |
+
+The public R&D archive has 206 Markdown documents; its checksum manifest
+SHA-256 is `bac628666fafed969dbc79179fde0fa63c595e4e9681a1d4ee09bf9adf72d44e`.
+Both manifests verify. The full Python suite passed **968 tests with 5
+explicit skips**. A Python 3.9 temporary environment passed 26 focused
+new/affected tests; the same host admission suite passed ten tests with
+UBSan. The rerunnable standalone five-kind ASan/UBSan command passed. Changed
+Python files passed Ruff critical rules, Pylint errors-only and Bandit
+high-severity checks; new test files and new C files passed their respective
+format checks. Existing `tests/test_native_plan_auth.py` has unrelated
+preexisting Ruff formatting differences and was not bulk reformatted.
+No GPU, glitch adapter, volatile write, OTP or VBIOS operation was accessed.
+The optional OTP contract still refuses progress/execution with
+`EOPNOTSUPP`; all unqualified physical stages remain **NO-GO**. Daybreak
+repository scanning remains unavailable because its GitHub connector is not
+configured; no clean scan is claimed. The public release checker runs only
+after committing this tree.
+
+## 2026-12-10 native HBM/SM, CIB1 metadata, trust-document and PCI-owner audit (previous)
 
 The ordered [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md)
 remains active. A late read-only upstream poll found all 45 broad and nine

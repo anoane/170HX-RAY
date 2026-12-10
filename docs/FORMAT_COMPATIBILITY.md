@@ -25,7 +25,7 @@ imply `B4`, and a signature does not upgrade any level.
 
 | Artifact | Current guarantee | Hard boundary |
 |---|---|---|
-| GA100DMP v1/v2 | Strict frame/hash/image parsing, unique BDF and per-card IDV2 image check; validated unmodified artifacts can be re-emitted at `B0` | IDV2 hashes MAIN state, not die identity: distinct BDFs may share it; v1 `IDV1` is structurally checked but its legacy digest algorithm is not independently established |
+| GA100DMP v1/v2 | Strict frame/hash/image parsing, unique BDF, per-card IDV2 image check and agreement of six sysfs PCI identity fields with the retained type-0 config image; validated unmodified artifacts can be re-emitted at `B0` | IDV2 hashes MAIN state, not die identity: distinct BDFs may share it; both PCI copies can be altered and rehashed by a producer; v1 `IDV1` is structurally checked but its legacy digest algorithm is not independently established |
 | GA100PLN v2 | Strict Ed25519/IDV2/BASE/POST/ordered STEP/masked COND/typed RCHK parsing; unmodified signed bytes can be re-emitted at `B0` | Signature validity is provenance, never correctness, review, authorization or eligibility |
 | GA100DMP↔GA100PLN | Exact `IDV2` and complete 512-word DMP MAIN = plan BASE binding; masked `COND` predicates are separately compared with the captured `REGB` and `REGA` register sets | The two register snapshots are historical observations, not a held-state precondition check. Missing register addresses remain unknown rather than zero; a matching base or condition snapshot grants no execution authority |
 | Danylo backup directory | Manifest closure, every file digest, exact backup MAIN/RIR hashes, and two equal complete MAIN JSONL passes (`B1/B2`); validated directory re-emission is `B0` | Directory validation is separate from plan-policy validation; neither grants write authority |
@@ -68,6 +68,12 @@ keys, and both `unknown_section_tag_hex` and projection omissions retain
 their exact four-byte identities. Tags differing only by trailing whitespace
 can no longer overwrite each other or a known field. The DMP reader now
 refuses impossible PCI slot values above 31.
+It also checks the six duplicated sysfs vendor/device/subsystem/revision/class
+values against the complete retained type-0 PCI config snapshot before a DMP
+can bind to a PLN. The [fully rehashed synthetic regression](../R&D/research-evidence/ga100dmp-pci-internal-consistency-2026-12-10.md)
+demonstrates that the old reader accepted contradictory copies. Agreement is
+an internal consistency property, not authentication of the physical card or
+the capture process.
 A deterministic pairwise model checks the linear masked-`COND` conflict
 algorithm. A synthetic PLN with steps at rows 500 and 511 proves that the
 binary reader does not impose a fixed row-487 FF endpoint; it still labels
