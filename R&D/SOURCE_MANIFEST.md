@@ -242,7 +242,7 @@ applicable; this table records path lineage only.
 | `research-evidence/phase2-cib1-utc-epoch-parity-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-cib1-utc-epoch-parity-2026-12-10.md` | `no` |
 | `research-evidence/phase1-native-perlink-guard-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-perlink-guard-2026-12-10.md` | `no` |
 
-The three JSON files under `research-evidence/phase0-upstream-watch-2026-12-10-2151/`
+The three JSON files under `public-tree/evidence/public/upstream-watch-2026-12-10-2151/`
 are direct public-safe outputs of XRAY's read-only upstream watchers. Their
 commands, byte hashes and result limits are recorded in the adjacent Markdown
 note. They were generated from the public tree and not copied from a private

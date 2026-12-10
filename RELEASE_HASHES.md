@@ -29,10 +29,10 @@ glitch state or safe write. The irreversible kernel path remains
 
 | Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 491 | 489 | 1 | `1031020399c1836a06cac672e3afe88a9e60972cb2718b29de9e7624a6ba8730` |
+| 491 | 489 | 1 | `19ba4e172e7dbb1ebc4bd9b407330de9852b1df6748a7661caebfcd6fa46aa7c` |
 
 The public R&D archive has 223 Markdown files; its checksum manifest
-SHA-256 is `0fef9cb9936848953140625bcfca95a749aba6552ef5baccb789f3c63919f7f4`.
+SHA-256 is `9b5b90bcec1ee05feb91e69f3d5b465dacf0a40c6046635a848fc898c56ae291`.
 Both manifests passed their full checksum checks. A fresh recursive
 public-clone check is recorded separately after publication.
 

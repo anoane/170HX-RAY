@@ -12,8 +12,8 @@ fcb9af3aff1b27a1345c840bff7c03462d348e4f7bd0bb6786a810b2041f5df5  .gitmodules
 23a855135590d11cb69cd8c35f41e6c7f0ad6dc57b5be55169376da2a19705ca  PR.md
 a60c8aa99564bc7a6a7cb8010e444613ccda6babdbf04619e645f8f76dc1c61a  R&D/CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md
 44f13f706bae3adbde799af5dfe5859be9a54336fb9999cf83eee055d2244aa4  R&D/README.md
-0fef9cb9936848953140625bcfca95a749aba6552ef5baccb789f3c63919f7f4  R&D/SHA256SUMS
-ada87a8c67cce113602bde8845b9152bc839ec77e508166ab61f36cd2103d22f  R&D/SOURCE_MANIFEST.md
+9b5b90bcec1ee05feb91e69f3d5b465dacf0a40c6046635a848fc898c56ae291  R&D/SHA256SUMS
+d1e7b1c5552c02dc56e9c1601ce29faad304c5bd5e03100f77d4cf6c8fd8c91d  R&D/SOURCE_MANIFEST.md
 3d1a55b1b4e61a0de1553159eb2654990a9eecc2fbfea15f575ccee35afec25f  R&D/core/FF-BURN-MAP-2026-11-17.md
 9ea2f14f43b139a61f79c39f69199028ba66220d167c3838ebc0932dccd5ab10  R&D/core/GA100_BAR1_64MiB_GRUB_HowTo.md
 8b4069d0871d9795f5db456e8d435f088caae0a7d885388dc6e65492ec6feb0f  R&D/core/RUNBOOK_CORRECTION_2026-11-28.md
@@ -201,10 +201,7 @@ fffd0e0c3c02a2fdddf03fa661bed383ef3fe873a8cdad65fdc6bd07def1dafc  R&D/research-e
 d9bd56a1d5f54b305268f0e8219712832c6abe134973fadebd314c1305801180  R&D/research-evidence/nice-to-have-evidence-and-lab-access.md
 b2b5708c162c7d0d79553a900add0dd506358a48702d54a8fa79ff5b11d6d6fb  R&D/research-evidence/non-destructive-recoverable-write-test-plan-2026-11-23.md
 dc019f516964d4b8506757d32e8e61f641c1955574df45a4b3c80ff2bc4af313  R&D/research-evidence/otp-model-pci-mse-audit-2026-12-10.md
-cdc17ac962327c32cd4f9b2499f088076a59ea74a0432130dd13daac4a3e8118  R&D/research-evidence/phase0-upstream-watch-2026-12-10-2151.md
-c09eafe8cf28a4df2467c61b4788a8afc0a729993f4e21b2be111575757a22af  R&D/research-evidence/phase0-upstream-watch-2026-12-10-2151/broad.json
-3eea083b7e201cb640ea2446e10a19ec1652176328226c50b254aef953f576ec  R&D/research-evidence/phase0-upstream-watch-2026-12-10-2151/priority.json
-4daeb0ae8c59194d4782fff0086975b58c8754d3419a900367256bf3e80d9a2f  R&D/research-evidence/phase0-upstream-watch-2026-12-10-2151/wiki.json
+a2e5dab512661ddde2d079951a63e8397f61021083c74e512d577ba602ad1e46  R&D/research-evidence/phase0-upstream-watch-2026-12-10-2151.md
 85867ebb89ae8917d0843aeb6453c0a8a83c9df3f036f4c241d22ffa519eb3bc  R&D/research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md
 0611533fba2ab4a11191c58122a957ef5674b743e2b8785863ae53bc1c43b324  R&D/research-evidence/phase1-logical-chain-alias-2026-12-10.md
 c2edff80d7831ad6d30390e1857b88a6113d4bcb69fc527afa9484883887580d  R&D/research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md
@@ -294,6 +291,9 @@ c91bb6776994fc0f4d9523c8cee9a887b3c6282f3f5402a03c6ba6271030098a  docs/UPSTREAM_
 21de04918ee9e50fecd5ef99a39baddde775d3142506680d304f616e82e20c61  evidence/public/README.md
 ab96b4f03b2e258e7efe4763d4b377e3e60cfe6d20314e76b3b080df3c3759c2  evidence/public/public-plan-audit.json
 516c23b6b84e3bad28fc3713e3c8ea360ec1b0d4eb5fc191aa90b624b23a5716  evidence/public/public-source-lineage.json
+c09eafe8cf28a4df2467c61b4788a8afc0a729993f4e21b2be111575757a22af  evidence/public/upstream-watch-2026-12-10-2151/broad.json
+3eea083b7e201cb640ea2446e10a19ec1652176328226c50b254aef953f576ec  evidence/public/upstream-watch-2026-12-10-2151/priority.json
+4daeb0ae8c59194d4782fff0086975b58c8754d3419a900367256bf3e80d9a2f  evidence/public/upstream-watch-2026-12-10-2151/wiki.json
 134b528d44d9c758579766dcaacf35d28074789ecaef8ee3a26a0d610988ae5e  firmware/A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom.sha256
 d13898cd4fed87f26b2185dfe5029275da152caad5359169203d1a7c487a0c65  firmware/README.md
 4fd85671076d6fb00b88293ebb1a53d652062ee0bc791702362b7351911afe8e  kernel/170hx_xray.c
