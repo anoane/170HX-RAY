@@ -29,8 +29,17 @@ signature as permission to write.
 | Environment | Result | Interpretation |
 |---|---|---|
 | Owner source workspace, Python 3.15 | `PASS`, 16/16 run, zero skips/failures/errors/expected failures; independent marker registry complete | The selected pinned producer tests genuinely ran here. |
-| Fresh recursive public clone without external checkouts, Python 3.15 | Pending sixteen-test repeat; the previous fifteen-test release correctly failed with fifteen skips | The pinned upstream trees and retained original xPatrik ZIP are not bundled. Portable fixture tests passed separately, but producer provenance was not reproduced in that clone. |
+| Fresh recursive public clone at `5ee9ae6`, Python 3.15 | `FAIL`, exit 2, 16/16 discovered, sixteen explicit skips, no failures or errors; marker registry complete | The pinned upstream trees and retained original xPatrik ZIP are not bundled. Portable fixture tests passed separately, but producer provenance was not reproduced in that clone. |
 | Owner source workspace, Python 3.9 | `FAIL`, exit 2, 16/16 discovered, ten explicit skips, no failures; marker registry complete | Pinned console source uses `int.bit_count()` from Python 3.10; XRAY's Python 3.9 importer tests remain separate. Four older native tests were corrected to skip explicitly rather than fail with that upstream exception. |
+
+The current fresh recursive clone was fetched from the public GitHub
+repository at commit `5ee9ae6c9b4e40ecaa990c2a6529aadf05a5c0d4`.
+It restored ArchBench `4bf8a70e3885030881c4d6bafaa11d0af416698a`,
+passed the clean-tree public release checker with 491 indexed regular files,
+489 root-manifest entries and 223 R&D Markdown entries, and passed the
+portable full Python 3.15 suite: **1,008 tests with 109 explicit skips** in
+151.819 seconds. The 16 native skips are an intentional provenance failure,
+not a claim that the external source generators ran in this clone.
 
 The previous fifteen-test fresh recursive clone was fetched from the public GitHub repository at
 commit `919c7178368ffd54134ca54c00ef246708f575ca` with ArchBench gitlink

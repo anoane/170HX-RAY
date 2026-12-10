@@ -29,12 +29,18 @@ glitch state or safe write. The irreversible kernel path remains
 
 | Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 491 | 489 | 1 | `19ba4e172e7dbb1ebc4bd9b407330de9852b1df6748a7661caebfcd6fa46aa7c` |
+| 491 | 489 | 1 | `5b9d76712681fc7657e7bd02349decdf03834a4480c8d82ca6e9a956b38f97a5` |
 
 The public R&D archive has 223 Markdown files; its checksum manifest
-SHA-256 is `9b5b90bcec1ee05feb91e69f3d5b465dacf0a40c6046635a848fc898c56ae291`.
-Both manifests passed their full checksum checks. A fresh recursive
-public-clone check is recorded separately after publication.
+SHA-256 is `748be9798828ddd9cf7f0626a599da7165c4039e393cd979a552e84dfa4cb12e`.
+Both manifests passed their full checksum checks. A fresh recursive public
+GitHub clone of `5ee9ae6c9b4e40ecaa990c2a6529aadf05a5c0d4` restored the
+ArchBench gitlink and passed the clean-tree public release checker. Its full
+Python 3.15 suite passed **1,008 tests with 109 explicit skips** in 151.819
+seconds. The separate 16-test native-source gate intentionally failed with
+16 skips and a complete marker registry because external pinned checkouts
+are absent from the public clone. Portable fixture replay is not source-native
+provenance.
 
 ## 2026-12-10 Phase-1 source-provenance and shadow-boundary checkpoint (previous)
 

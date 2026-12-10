@@ -292,6 +292,9 @@ passes against the owner's exact pinned source checkouts on Python 3.15 and
 fails on skipped tests or a missing marked producer test. Its [dated result](../R&D/research-evidence/phase1-native-zero-skip-provenance-gate-2026-12-10.md)
 is source provenance for a bounded synthetic corpus, not card provenance or
 authorization. A retained fixture hash alone does not supply that proof.
+The fresh recursive public clone at `5ee9ae6` passed 1,008 portable tests
+with 109 explicit skips, while its 16-test source-native gate correctly
+failed with 16 skips because the external pinned trees were absent.
 The [shadow-only boundary regression](../R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
 also closes a false `B2/B3` award: a genuine rowless shadow dump has no
 physical FF image, while a purported shadow-only document that includes
