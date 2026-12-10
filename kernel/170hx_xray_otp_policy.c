@@ -347,6 +347,8 @@ int xray_otp_policy_transition(struct xray_otp_policy_ctx *ctx,
 		if (event != XRAY_OTP_EVENT_ATTEMPT_FLUSHED ||
 		    ctx->attempt_consumed)
 			return -EALREADY;
+		/* Model-only assertion. The live contract never reaches this state;
+		 * no real journal sink or durability proof exists yet. */
 		ctx->journal_durable = true;
 		ctx->attempt_consumed = true;
 		ctx->attempts_consumed++;

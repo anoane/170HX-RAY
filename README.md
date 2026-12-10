@@ -207,6 +207,11 @@ to burn. See [`docs/PLAN_MODELS.md`](./docs/PLAN_MODELS.md).
 The transaction contract, review gates, journal states, and host-only fault
 simulations are specified in
 [`docs/OTP_EXECUTOR_SAFETY_SPEC.md`](./docs/OTP_EXECUTOR_SAFETY_SPEC.md). The
+new [hardware-inert kernel journal model](./docs/KERNEL_JOURNAL_FOUNDATION.md)
+adds record/replay fault tests; it is not wired to the live module or a durable
+storage backend. The [XRAYCIB1 binary cold-intent candidate](./docs/BINARY_COLD_INTENT_V1.md)
+adds bounded offline typed encoding and distinct two-person detached-signature
+verification, without kernel trust consumption or execution authority. The
 workspace CLI `tools/170hx_otp_executor_spec.py` preserves the older inert v1
 oracle. The v3 compiler/reviewer/cold verifier is
 `tools/170hx_vfi_append_manifest.py`; the only live v3 transport is the
@@ -2488,6 +2493,9 @@ the trust boundaries and contradictions. The controlling current public-source
 audit is [`docs/UPSTREAM_RECONCILIATION_2026-12-10.md`](docs/UPSTREAM_RECONCILIATION_2026-12-10.md).
 The December 10 [CMP Wiki search index](R&D/research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md)
 lists all 138 distinct pages and their exact revision IDs and content hashes.
+A [read-only revision watch](R&D/research-evidence/cmp-wiki-revision-watch-2026-12-10.md)
+checks those pinned pages for changes; its first local check found 138/138
+current, without importing technical claims or authorizing hardware actions.
 
 | Source | Pin used here | Contribution / boundary |
 |---|---|---|

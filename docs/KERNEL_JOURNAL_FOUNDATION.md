@@ -1,0 +1,123 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
+# Kernel OTP journal foundation (hardware inert)
+
+Status: **record and replay model implemented; persistent execution journal not
+implemented; hardware execution remains `-EOPNOTSUPP`.** This document describes
+only the software fault model in `kernel/170hx_xray_otp_journal.{h,c}` and its
+host/KUnit tests. It does not qualify an OTP pulse, a persistence device, or a
+recovery action.
+
+## The implemented boundary
+
+The 96-byte, versioned, little-endian record contains a sequence number,
+event, probe generation, device epoch, session nonce, capsule SHA-256, previous
+record CRC32C and current CRC32C. CRC32C detects accidental tearing, alteration
+and reordering in the tests. **It is not a signature, MAC, anti-rollback
+counter, or evidence that data reached stable media.** The signed capsule and
+approval policy must be checked independently before any record becomes
+meaningful. `xray_otp_journal_prepare()` only encodes bytes and does not advance
+the model; `xray_otp_journal_accept()` advances it after an independent sink
+reports a successful flush. The current kernel module has no sink and calls
+neither method.
+
+| Byte offsets | Field |
+|---|---|
+| 0–7 | Magic `XRAYJNL1` |
+| 8–11 | Version `1` |
+| 12–15 | Event |
+| 16–23 | Sequence, starting at `1` |
+| 24–31, 32–39 | Probe generation, device epoch |
+| 40–55 | Session nonce |
+| 56–87 | Capsule SHA-256 |
+| 88–91 | Previous record CRC32C, zero on first record |
+| 92–95 | CRC32C of bytes 0–91 |
+
+The single-group event grammar is:
+
+```text
+SESSION_CREATED -> CAPSULE_VERIFIED -> PREFLIGHT_VERIFIED
+ -> SETUP_INTENT -> WATCHDOG_ARMED -> SOURCE_ASSERTED
+ -> ATTEMPT_CONSUMED -> COMMAND_IDLE -> SOURCE_LOW
+ -> POST_VERIFIED -> PENDING_COLD -> COMPLETE
+```
+
+`POISON` is a terminal record permitted after session creation. There is no
+second `ATTEMPT_CONSUMED` transition, no retry event and no command callback.
+Version 1 accepts at most 12 records. The model does not yet represent
+multiple commit groups or storage-plane semantics; a later version must bind
+an exact group/op identifier and prove a separate grammar for each plane.
+
+Recovery from a replayed journal is **read-only**. The replay context refuses
+all new records, including a next-stage record. A valid prefix before
+`SETUP_INTENT` is classified as `REFUSE`; an incomplete prefix from
+`SETUP_INTENT` onward, an explicit `POISON`, or any malformed/torn record is
+classified as `POISON`. `COMPLETE` is terminal. A missing file with no trusted
+external evidence is `NO_RECORD`, which is not evidence that an earlier file
+was never created. Once a physical source may have been asserted, an
+independent electrical source-low proof is required even if the journal says
+`POISON`; this model neither attempts nor authorizes cleanup.
+
+The replay function accepts a `trusted_minimum_sequence`. If a separately
+persisted, authenticated high-water value exceeds the journal tail, replay
+rejects rollback. With zero as that input, an older intact prefix remains
+parseable. No such trusted anchor exists in the contract module, so this
+function must not be interpreted as rollback protection in production.
+
+## Fault tests and limits
+
+Run the portable host test with:
+
+```sh
+make -C kernel otp-journal-test
+```
+
+It creates a private temporary file, fsyncs its directory entry, writes and
+fsyncs each record, closes and reopens the file, and replays the bytes after
+every event boundary. It checks the recovery class and inability to advance a
+replayed session. It also
+checks a torn tail, bit flip, duplicate/reordered record, changed session
+nonce, high-water rollback detection, and a modeled failed flush of the
+attempt record. This is a process-crash/replay model; it does **not** simulate
+an electrically interrupted write cache, controller firmware, FUA, or actual
+power removal. KUnit has an additional in-memory replay/torn/rollback test.
+
+The journal C code is independently compiled as a kernel object with
+`make -C kernel otp-journal-object` when suitable Linux headers exist. It is
+linked into the optional KUnit suite, not the live OTP contract module. The
+normal XRAY module is unchanged. The live OTP contract still advertises
+`XRAY_OTP_REAL_HW_SUPPORTED=0`, reaches at most `CAPSULE_LOADED`, and returns
+`-EOPNOTSUPP` for preflight, execution, recovery load and attestation.
+
+## Required production backend before any command
+
+No storage backend is selected because the required durability and rollback
+properties cannot be inferred from a filesystem `fsync()` call or from a
+machine's current boot configuration. A candidate backend needs all of these
+properties, demonstrated on the exact host and power path:
+
+1. Exclusive kernel ownership of the device and journal; no userspace file,
+   rename, truncate, module reload, unbind, kexec or alternate boot may reset
+   the poison/attempt state.
+2. Creation and every journal append acknowledged only after the actual media
+   and its mapping metadata are stable. Required flush/FUA ordering must be
+   verified at the block device/controller level, including power-loss
+   protection assumptions and error propagation.
+3. An authenticated, rollback-resistant high-water anchor for sequence and
+   session nonce, with a policy for anchor/journal partial commits. The anchor
+   cannot be on the same freely restorable filesystem snapshot. Exhaustion,
+   clock rollback or anchor unavailability must refuse execution.
+4. Journal-before-command ordering across CPU, DMA, controller and device
+   boundaries; a command may become possible only after the attempt record and
+   its anchor are durable, followed by a fresh owner/device/source recheck.
+5. On uncertain append or flush, treat the session as consumed/poisoned. No
+   automatic replay, rollback, cleanup write, or second pulse may follow.
+6. Fault-injected cuts at every create, append, metadata, flush, anchor and
+   command boundary, followed by real cold recovery and an independent
+   source-low check. Include media failure, torn sector, reordered writes and
+   rollback snapshots, not only a process restart.
+
+Until these are implemented and electrically validated, `ATTEMPT_FLUSHED` in
+the policy model is an asserted **test event**, not proof of persistence. No
+kernel path may promote that model event to execution eligibility.

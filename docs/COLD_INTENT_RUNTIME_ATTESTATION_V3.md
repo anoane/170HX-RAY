@@ -192,7 +192,9 @@ Goldilocks failures, out-of-range shots, stale captures, waveform-byte drift
 and caller-known nonce reuse. They test **software checks only**.
 
 The [kernel trust-consumption design](KERNEL_COLD_INTENT_TRUST_V3.md) chooses a
-separately signed binary profile for eventual execution. Its current
-`XRAYCIF0` binary-core fixture and differential tests are review-only and
-omit typed operation semantics. V3 JSON approvals do not authorize a binary
-translation.
+separately signed binary profile for eventual execution. The `XRAYCIF0`
+binary-core fixture omits typed operation semantics; the newer
+[`XRAYCIB1` offline reference](BINARY_COLD_INTENT_V1.md) carries the complete
+typed intent and verifies two approvals in a disjoint domain. Neither has a
+kernel trust consumer or execution authority. V3 JSON approvals do not
+authorize a binary translation.

@@ -7351,3 +7351,39 @@ drift/error notifications remain unobserved. See
 Neither watcher imports a fuse coordinate or establishes physical truth.
 Wiki, Discord, nongit pages and later-discovered refs need separate dated
 review.
+
+## 74. 2026-12-10 follow-up: source watch, native replay, binary trust and journal
+
+The [138-page CMP Wiki revision watch](research-evidence/cmp-wiki-revision-watch-2026-12-10.md)
+adds read-only revision-ID and timestamp checks to the Git-tip watches above.
+Its first local query found all 138 pinned revisions current. A later repeat
+hit HTTP 403 even for a single page and returned `REMOTE_ERROR`; the checker
+stops further probes after such a denial. Neither result discovers new Wiki
+pages or verifies a fuse claim. Changed pages still require a dated source diff
+and independent reconciliation.
+
+A pinned native ffcalc replay check found a concrete compatibility boundary:
+ffcalc rejects a baseline FF row with the IFF bit set, including an all-ones
+word. XRAY had previously accepted such an image and could produce a false
+empty-plan compatibility verdict. The importer now refuses that baseline.
+The [dated local evidence](research-evidence/ffcalc-native-iff-boundary-2026-12-10.md)
+contains the source pin and synthetic differential. Its native-source fixture
+is skipped in a fresh public checkout lacking the external reference tree;
+this is locally verified parity, not a public-CI proof.
+
+The [XRAYCIB1 candidate](project-docs/BINARY_COLD_INTENT_V1.md) supersedes
+the fixed-core-only representation gap described in §72 **for accepted bounded
+v3 inputs**. It embeds the same complete-image core and a typed FF/FPF/IFF
+intent, rejects ambiguous NUL strings, and verifies two detached Ed25519
+approvals in a new binary-only domain. It is an offline reference, with
+caller-supplied root pin/time/epoch floor. There is still no independent
+kernel parser, immutable trust root, rollback-resistant floor, card-owned
+cold/held bytes, or execution authority.
+
+The [kernel journal foundation](project-docs/KERNEL_JOURNAL_FOUNDATION.md)
+adds a fixed 96-byte record/replay grammar and host/KUnit fault models. It is
+not connected to the live OTP module and has no qualified persistent sink or
+anti-rollback anchor. `ATTEMPT_FLUSHED` remains a modeled assertion; no real
+command can be admitted on that basis. The module still refuses progress and
+execution with `EOPNOTSUPP`, and all unqualified physical operations remain
+**NO-GO**.

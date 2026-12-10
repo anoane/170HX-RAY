@@ -37,9 +37,11 @@ There are two technically possible paths:
 keeps the kernel parser bounded and removes a second full canonical-JSON
 implementation from the command boundary. It requires a new signature domain
 and **fresh author/reviewer signatures over the final binary bytes**; the
-current v3 JSON approvals cannot authenticate that profile. The production
-binary grammar, signature bundle, key provisioning and policy remain to be
-specified and reviewed. No present binary artifact is execution eligible.
+current v3 JSON approvals cannot authenticate that profile. The offline
+[`XRAYCIB1` reference grammar](BINARY_COLD_INTENT_V1.md) now defines a bounded
+complete candidate and a disjoint detached approval domain. Independent
+kernel parsing, key provisioning, policy consumption, and physical review
+remain absent. No present binary artifact is execution eligible.
 
 As a first differential fixture, `xray_cold_intent_binary_core.py` emits and
 strictly decodes a fixed 4608-byte **review-only** `XRAYCIF0` record. Its 48-byte
@@ -62,14 +64,20 @@ reserve/allocator rules, full card/helper/firmware and parameter bindings,
 authorization keyset/revocation rules, and runtime held evidence. A digest of
 the original JSON does not make these omitted semantics available to the
 kernel. The fixture proves only a small, independently inspectable binary
-intersection. Production must add every omitted field to the *signed* binary
-profile and independently replay it; no hidden JSON lookup or default-to-zero
-is allowed.
+intersection. The newer `XRAYCIB1` candidate carries the complete **cold
+intent** in a bounded canonical typed map and checks the fixed core against
+the complete decoded document. Keysets and revocations remain separate trust
+documents; held evidence remains a later observation by design. Its Python
+reference parser still relies on the v3 semantic validator; a future kernel
+consumer must independently enforce the same semantics and must not consult
+an unsigned sidecar or default missing fields to zero.
 
 The synthetic FF test fixture in `tests/test_cold_intent_binary_core.py`
 produces exactly 4608 bytes with SHA-256
 `02996c69601a56dc3204438930afb9a1a02648bafdd7cfa96c7da62ab6790a94`.
 It is a layout regression vector, not a card capture or an approved plan.
+The `XRAYCIB1` round-trip, signature, and mutation vectors are in
+`tests/test_cold_intent_binary_v1.py` and remain offline-only.
 
 Do not reserve a permissive `LOAD_COLD_INTENT` ioctl or set a capability bit
 before one representation is specified, parsed, fuzzed and independently

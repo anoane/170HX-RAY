@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: CMP Wiki revision watch
+
+"on":
+  schedule:
+    - cron: "17 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  revisions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      # This job only reads pinned page revisions. It never imports wiki
+      # claims, changes pins, or grants any hardware-execution authority.
+      - name: Fetch this exact public revision
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/170hx-xray-wiki-watch"
+          git -C "$RUNNER_TEMP/170hx-xray-wiki-watch" remote add origin "https://github.com/${REPOSITORY}.git"
+          git -C "$RUNNER_TEMP/170hx-xray-wiki-watch" fetch --no-tags --depth=1 origin "$REVISION"
+          git -C "$RUNNER_TEMP/170hx-xray-wiki-watch" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/170hx-xray-wiki-watch" rev-parse HEAD)" = "$REVISION"
+
+      - name: Report page revision drift or transport error
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/170hx-xray-wiki-watch/tools/check_cmp_wiki_revisions.py" \
+            --inventory "$RUNNER_TEMP/170hx-xray-wiki-watch/R&D/research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md" \
+            --timeout 20

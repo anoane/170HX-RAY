@@ -10,6 +10,7 @@
 #include <linux/string.h>
 
 #include "170hx_xray_otp_model.h"
+#include "170hx_xray_otp_journal.h"
 #include "170hx_xray_otp_policy.h"
 #include "170hx_xray_otp_uapi.h"
 
@@ -599,6 +600,57 @@ static void xray_otp_power_loss_boundaries_test(struct kunit *test)
 	}
 }
 
+static void xray_otp_journal_replay_test(struct kunit *test)
+{
+	struct xray_otp_journal_ctx ctx, recovered;
+	__u8 capsule[32] = { 1 };
+	__u8 nonce[16] = { 2 };
+	__u8 records[4 * XRAY_OTP_JOURNAL_RECORD_BYTES];
+	unsigned int event;
+	int ret;
+
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_journal_init(&ctx, capsule, nonce, 10, 20), 0);
+	for (event = XRAY_OTP_J_SESSION_CREATED;
+	     event <= XRAY_OTP_J_SETUP_INTENT; ++event) {
+		__u8 *record = records +
+			(event - 1) * XRAY_OTP_JOURNAL_RECORD_BYTES;
+
+		KUNIT_ASSERT_EQ(test,
+				xray_otp_journal_prepare(&ctx, event, record), 0);
+		KUNIT_ASSERT_EQ(test,
+				xray_otp_journal_accept(&ctx, record), 0);
+	}
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_journal_replay(&recovered, records,
+					     sizeof(records), 4), 0);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_journal_recovery_state(&recovered),
+			XRAY_OTP_J_RECOVERY_POISON);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_journal_prepare(&recovered,
+					 XRAY_OTP_J_WATCHDOG_ARMED,
+					 records), -EPERM);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
+			0);
+	ret = xray_otp_journal_replay(&recovered, records,
+					  sizeof(records) - 1, 0);
+	KUNIT_EXPECT_EQ(test, ret, -EBADMSG);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_journal_recovery_state(&recovered),
+			XRAY_OTP_J_RECOVERY_POISON);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
+			0);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_journal_replay(&recovered, records,
+					     sizeof(records), 5), -ESTALE);
+}
+
 static struct kunit_case xray_otp_policy_cases[] = {
 	KUNIT_CASE(xray_otp_capsule_header_test),
 	KUNIT_CASE(xray_otp_capsule_hash_test),
@@ -614,6 +666,7 @@ static struct kunit_case xray_otp_policy_cases[] = {
 	KUNIT_CASE(xray_otp_post_command_identity_change_test),
 	KUNIT_CASE(xray_otp_device_lifecycle_test),
 	KUNIT_CASE(xray_otp_power_loss_boundaries_test),
+	KUNIT_CASE(xray_otp_journal_replay_test),
 	{}
 };
 

@@ -188,6 +188,13 @@ arrow remains model-only and unreachable through the ioctl surface.
 
 Closing a file descriptor, unbinding, module unload, kexec or ordinary reboot must not clear poison. That requirement needs a kernel-owned persistent backend with explicit flush/FUA behavior and rollback protection. The current contract module has no such backend and therefore cannot advertise execution.
 
+A hardware-inert 96-byte record/replay foundation and host fault harness now
+exist; see [KERNEL_JOURNAL_FOUNDATION.md](KERNEL_JOURNAL_FOUNDATION.md). They
+detect torn/reordered records and model journal-before-command refusal, but do
+not provide a persistent sink, an anti-rollback anchor, or a command path. The
+policy model's `ATTEMPT_FLUSHED` event remains a test assertion, not a live
+durability proof.
+
 ## Journal ordering
 
 Before one command can be possible, the durable journal must contain and flush:

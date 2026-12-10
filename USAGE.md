@@ -56,7 +56,9 @@ narrowest observation boundary matters.
 
 ## Help, schema, and offline release checks
 
-These commands are offline:
+The XRAY help, schema, self-test and release checks below are offline. The
+source-tip and Wiki revision probes explicitly use the network and only read
+public revision metadata:
 
 ```sh
 python3 "$XRAY" --help
@@ -80,9 +82,17 @@ python3 -B tools/check_upstream_tips.py
 python3 -B tools/check_all_upstream_tips.py --validate-only
 python3 -B tools/check_all_upstream_tips.py --timeout 20 --workers 4
 
+# Check the dated 138-page CMP Wiki inventory. A combined-title HTTP 403/414
+# is retried as smaller exact-title reads; a denied single page is an error.
+# Exit 0 = unchanged, 1 = review changed page(s), 2 = API/identity failure,
+# 3 = bad inventory. The validate-only command makes no network request.
+python3 -B tools/check_cmp_wiki_revisions.py --validate-only
+python3 -B tools/check_cmp_wiki_revisions.py --timeout 20
+
 make -C kernel abi-test
 make -C kernel -f Makefile.therm abi-test
 make -C kernel -f Makefile.otp-spec test
+make -C kernel otp-journal-test
 ```
 
 `helper-info` is not classified as offline when a controller-helper device is
@@ -1619,6 +1629,32 @@ GPU/glitch host. See [the v3 contract](docs/COLD_INTENT_RUNTIME_ATTESTATION_V3.m
 for `assemble-approval`, `verify` and `bind-held` examples. A successful
 offline check cannot authorize OTP; cold-capture bytes and waveform source
 provenance remain unverified by this CLI.
+
+## Offline XRAYCIB1 binary cold-intent review
+
+The bounded binary candidate carries every field of an accepted v3 intent,
+including complete image bindings and one typed FF/FPF/IFF transaction. It has
+a distinct detached-signature domain. These commands do not access hardware:
+
+```sh
+python3 tools/170hx_binary_cold_intent.py encode \
+  cold-intent-v3.json cold-intent.xraycib1
+python3 tools/170hx_binary_cold_intent.py inspect \
+  cold-intent.xraycib1
+python3 tools/170hx_binary_cold_intent.py verify \
+  cold-intent.xraycib1 \
+  --approval author-binary-approval.json \
+  --approval reviewer-binary-approval.json \
+  --root trust-root.json --keyset trust-keyset.json \
+  --trusted-root-sha256 PINNED_ROOT_SHA256 \
+  --minimum-seen-epoch TRUST_EPOCH_FLOOR \
+  --now-utc 2026-12-10T12:00:00+00:00
+```
+
+The author and reviewer must sign the binary-domain statement separately;
+earlier v3 JSON signatures cannot be reused. The caller supplies the root
+pin, time and epoch floor, so even a successful offline verification is not a
+kernel eligibility verdict. See the [binary contract](docs/BINARY_COLD_INTENT_V1.md).
 
 ## Offline operational console and headless API
 

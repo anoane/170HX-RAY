@@ -1,0 +1,250 @@
+// SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+// SPDX-License-Identifier: GPL-2.0-only OR AGPL-3.0-or-later
+/* Host-only fsync/replay fault harness. It never opens a device or issues IOCTLs. */
+#define _POSIX_C_SOURCE 200809L
+#include <assert.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+
+#include "170hx_xray_otp_journal.h"
+
+#define MAX_RECORDS 13U
+#define MAX_BYTES ((size_t)MAX_RECORDS * XRAY_OTP_JOURNAL_RECORD_BYTES)
+
+static uint8_t capsule[32];
+static uint8_t nonce[16];
+
+static struct xray_otp_journal_ctx new_ctx(void)
+{
+	struct xray_otp_journal_ctx ctx;
+
+	assert(xray_otp_journal_init(&ctx, capsule, nonce, 0x1234, 0x5678) ==
+	       0);
+	return ctx;
+}
+
+static void write_all(int fd, const uint8_t *bytes, size_t length)
+{
+	size_t done = 0;
+
+	while (done < length) {
+		ssize_t count = write(fd, bytes + done, length - done);
+
+		assert(count > 0);
+		done += (size_t)count;
+	}
+}
+
+static size_t read_all(int fd, uint8_t bytes[MAX_BYTES])
+{
+	size_t done = 0;
+
+	assert(lseek(fd, 0, SEEK_SET) == 0);
+	while (done < MAX_BYTES) {
+		ssize_t count = read(fd, bytes + done, MAX_BYTES - done);
+
+		assert(count >= 0);
+		if (count == 0)
+			break;
+		done += (size_t)count;
+	}
+	return done;
+}
+
+static void commit_record(int fd, struct xray_otp_journal_ctx *ctx,
+			  enum xray_otp_journal_event event)
+{
+	uint8_t record[XRAY_OTP_JOURNAL_RECORD_BYTES];
+
+	assert(xray_otp_journal_prepare(ctx, event, record) == 0);
+	assert(lseek(fd, 0, SEEK_END) >= 0);
+	write_all(fd, record, sizeof(record));
+	/* This is a host durability acknowledgement, not a proof of FUA or a
+	 * power-loss-safe storage device. The model advances only after success. */
+	assert(fsync(fd) == 0);
+	assert(xray_otp_journal_accept(ctx, record) == 0);
+}
+
+static void test_each_cut_and_replay(void)
+{
+	char path[] = "/tmp/xray-otp-journal-XXXXXX";
+	uint8_t bytes[MAX_BYTES];
+	struct xray_otp_journal_ctx ctx = new_ctx();
+	struct xray_otp_journal_ctx recovered;
+	int dirfd, fd;
+	size_t length;
+	unsigned int event;
+
+	dirfd = open("/tmp", O_RDONLY);
+	assert(dirfd >= 0);
+	fd = mkstemp(path);
+	assert(fd >= 0);
+	assert(fsync(dirfd) == 0);
+	for (event = XRAY_OTP_J_SESSION_CREATED;
+	     event <= XRAY_OTP_J_COMPLETE; ++event) {
+		commit_record(fd, &ctx, (enum xray_otp_journal_event)event);
+		assert(close(fd) == 0);
+		fd = open(path, O_RDWR);
+		assert(fd >= 0);
+		length = read_all(fd, bytes);
+		assert(length == (size_t)event *
+				 XRAY_OTP_JOURNAL_RECORD_BYTES);
+		recovered = new_ctx();
+		assert(xray_otp_journal_replay(&recovered, bytes, length,
+					       event) == 0);
+		assert(recovered.last_event ==
+		       (enum xray_otp_journal_event)event);
+		assert(recovered.next_sequence == event + 1U);
+		assert(xray_otp_journal_prepare(
+			       &recovered, XRAY_OTP_J_ATTEMPT_CONSUMED,
+			       (uint8_t[XRAY_OTP_JOURNAL_RECORD_BYTES]){ 0 }) ==
+		       -EPERM);
+		assert(xray_otp_journal_accept(
+			       &recovered, bytes) == -EPERM);
+		if (event < XRAY_OTP_J_SETUP_INTENT)
+			assert(xray_otp_journal_recovery_state(&recovered) ==
+			       XRAY_OTP_J_RECOVERY_REFUSE);
+		else if (event < XRAY_OTP_J_COMPLETE)
+			assert(xray_otp_journal_recovery_state(&recovered) ==
+			       XRAY_OTP_J_RECOVERY_POISON);
+		else
+			assert(xray_otp_journal_recovery_state(&recovered) ==
+			       XRAY_OTP_J_RECOVERY_COMPLETE);
+	}
+	/* An older valid prefix is rejected only when a separate trusted
+	 * high-water value survives rollback. Without one it remains parseable. */
+	recovered = new_ctx();
+	assert(xray_otp_journal_replay(
+		       &recovered, bytes,
+		       (size_t)(XRAY_OTP_J_COMPLETE - 1U) *
+			       XRAY_OTP_JOURNAL_RECORD_BYTES,
+		       XRAY_OTP_J_COMPLETE) == -ESTALE);
+	assert(xray_otp_journal_recovery_state(&recovered) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+	recovered = new_ctx();
+	assert(xray_otp_journal_replay(
+		       &recovered, bytes,
+		       (size_t)(XRAY_OTP_J_COMPLETE - 1U) *
+			       XRAY_OTP_JOURNAL_RECORD_BYTES,
+		       0) == 0);
+	assert(recovered.last_event == XRAY_OTP_J_PENDING_COLD);
+
+	/* Torn final record, bit flip, reordered/duplicate record and identity
+	 * substitution all poison the recovered model. */
+	recovered = new_ctx();
+	assert(xray_otp_journal_replay(&recovered, bytes, length - 1, 0) ==
+	       -EBADMSG);
+	assert(xray_otp_journal_recovery_state(&recovered) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+	bytes[XRAY_OTP_JOURNAL_RECORD_BYTES + 40] ^= 1U;
+	recovered = new_ctx();
+	assert(xray_otp_journal_replay(&recovered, bytes, length, 0) ==
+	       -EBADMSG);
+	bytes[XRAY_OTP_JOURNAL_RECORD_BYTES + 40] ^= 1U;
+	memcpy(bytes + XRAY_OTP_JOURNAL_RECORD_BYTES, bytes,
+	       XRAY_OTP_JOURNAL_RECORD_BYTES);
+	recovered = new_ctx();
+	assert(xray_otp_journal_replay(&recovered, bytes, length, 0) < 0);
+	length = read_all(fd, bytes);
+	nonce[0] ^= 1U;
+	recovered = new_ctx();
+	assert(xray_otp_journal_replay(&recovered, bytes, length, 0) ==
+	       -ESTALE);
+	nonce[0] ^= 1U;
+	assert(close(fd) == 0);
+	assert(close(dirfd) == 0);
+	assert(unlink(path) == 0);
+}
+
+static void test_failed_flush_and_poison_record(void)
+{
+	struct xray_otp_journal_ctx ctx = new_ctx();
+	struct xray_otp_journal_ctx replayed = new_ctx();
+	uint8_t records[7U * XRAY_OTP_JOURNAL_RECORD_BYTES];
+	uint8_t candidate[XRAY_OTP_JOURNAL_RECORD_BYTES];
+	unsigned int event;
+
+	for (event = XRAY_OTP_J_SESSION_CREATED;
+	     event <= XRAY_OTP_J_SOURCE_ASSERTED; ++event) {
+		uint8_t *record = records +
+			(size_t)(event - 1U) *
+				XRAY_OTP_JOURNAL_RECORD_BYTES;
+
+		assert(xray_otp_journal_prepare(
+			       &ctx, (enum xray_otp_journal_event)event,
+			       record) == 0);
+		assert(xray_otp_journal_accept(&ctx, record) == 0);
+	}
+	assert(xray_otp_journal_prepare(
+		       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED, candidate) == 0);
+	/* A failed/ambiguous flush cannot be acknowledged as consumed. The
+	 * already-dirty state still requires poison and no command retry. */
+	assert(ctx.last_event == XRAY_OTP_J_SOURCE_ASSERTED);
+	assert(xray_otp_journal_recovery_state(&ctx) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+	assert(xray_otp_journal_replay(
+		       &replayed, records,
+		       (size_t)6U * XRAY_OTP_JOURNAL_RECORD_BYTES,
+		       6U) == 0);
+	assert(xray_otp_journal_recovery_state(&replayed) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+	assert(xray_otp_journal_prepare(&replayed,
+		       XRAY_OTP_J_ATTEMPT_CONSUMED, candidate) == -EPERM);
+	assert(xray_otp_journal_prepare(&ctx, XRAY_OTP_J_POISON,
+					 candidate) == 0);
+	assert(xray_otp_journal_accept(&ctx, candidate) == 0);
+	memcpy(records + (size_t)6U * XRAY_OTP_JOURNAL_RECORD_BYTES,
+	       candidate, sizeof(candidate));
+	replayed = new_ctx();
+	assert(xray_otp_journal_replay(&replayed, records,
+					 (size_t)7U * XRAY_OTP_JOURNAL_RECORD_BYTES,
+					 7U) == 0);
+	assert(replayed.last_event == XRAY_OTP_J_POISON);
+	assert(xray_otp_journal_recovery_state(&ctx) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+	assert(xray_otp_journal_prepare(&ctx, XRAY_OTP_J_POISON,
+					 candidate) == -EPROTO);
+}
+
+static void test_empty_and_oversized_replay(void)
+{
+	struct xray_otp_journal_ctx ctx = new_ctx();
+	uint8_t oversized[(XRAY_OTP_JOURNAL_MAX_RECORDS + 1U) *
+			  XRAY_OTP_JOURNAL_RECORD_BYTES] = { 0 };
+
+	assert(xray_otp_journal_replay(&ctx, NULL, 0, 0) == -ENODATA);
+	assert(xray_otp_journal_recovery_state(&ctx) ==
+	       XRAY_OTP_J_RECOVERY_NO_RECORD);
+	ctx = new_ctx();
+	assert(xray_otp_journal_replay(&ctx, NULL, 0, 1) == -ESTALE);
+	assert(xray_otp_journal_recovery_state(&ctx) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+	ctx = new_ctx();
+	assert(xray_otp_journal_replay(&ctx, oversized,
+					 sizeof(oversized), 0) == -E2BIG);
+	assert(xray_otp_journal_recovery_state(&ctx) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+}
+
+int main(void)
+{
+	unsigned int index;
+
+	for (index = 0; index < sizeof(capsule); ++index)
+		capsule[index] = (uint8_t)(index + 1U);
+	for (index = 0; index < sizeof(nonce); ++index)
+		nonce[index] = (uint8_t)(index + 0x80U);
+	test_each_cut_and_replay();
+	test_failed_flush_and_poison_record();
+	test_empty_and_oversized_replay();
+	puts("hardware-inert OTP journal host fault tests: pass");
+	return 0;
+}

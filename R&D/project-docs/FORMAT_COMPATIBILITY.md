@@ -107,7 +107,7 @@ has no GPU, MMIO, programming, semantic rewrite or execution command.
 
 | Artifact | Implemented guarantee | Important limit |
 |---|---|---|
-| ffcalc snapshot/plan | Unknown JSON members and source bytes survive at `B0/B1`; all uncaptured rows remain unknown at `B2`; FF replay reaches `B3`; the current three opt-in redundant column groups are also applied to the physical post image, which can reach `B4` only with a caller-supplied complete match and empty `incomplete` | Chain-1 RECONFIG blocks 24–28 remain inspect-only because native card-specific eligibility is not independently re-derived; logical target names and feature effects are not independently validated; column coordinates are source-format constraints, not execution authority |
+| ffcalc snapshot/plan | Unknown JSON members and source bytes survive at `B0/B1`; all uncaptured rows remain unknown at `B2`; conventional FF replay reaches `B3`; the current three opt-in redundant column groups are also applied to the physical post image, which can reach `B4` only with a caller-supplied complete match and empty `incomplete` | The current native ffcalc replay rejects any IFF-bit word in rows 222–487, including `0xffffffff`; XRAY now refuses such ffcalc plans rather than reporting false `B4` parity. Chain-1 RECONFIG blocks 24–28 remain inspect-only because native card-specific eligibility is not independently re-derived; logical target names and feature effects are not independently validated |
 | xPatrik/CMPGlitch dump/plan | Unknowns/source survive; timeout rows remain unknown; conventional records are independently decoded/replayed; complete expected post can reach `B4` | The retained tool has no standalone strict plan-loader API; its native replay helper is exercised, and mode-specific targets remain a declared loss |
 | ga100-ff-tools dump/plan | Producer occupancy/fingerprint is independently recomputed and compared with the current loader; record replay and complete-post `B4` are supported | Its contiguous-prefix/fixed-range assumptions are producer-format constraints, not GA100 facts |
 | Danylo backup/plan | Pinned map hash and complete backup, exact selected fields/change coordinates, record masks, defect/identity invariants, independent replay and complete-post `B4`; retained real plan also passes native `validate_plan()` | The 2026-11-21 fixed policy and 80-GiB geometry ceiling are specimen/revision specific; native differential needs an external retained fixture; no physical feature or burn proof follows |
@@ -258,6 +258,12 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
   not cross-producer agreement or physical feature qualification. The new
   console HBM endpoint is read telemetry using FBPA `DATA`; it is not imported
   as a passive fuse snapshot or used to expand a write plan.
+- The pinned ffcalc replay rejects any IFF-bit row in its complete FF interval;
+  a synthetic IFF command and an all-ones word both make native replay fail.
+  XRAY's shared replay has different boundary handling for other producers,
+  so the ffcalc plan importer now enforces this producer-specific gate before
+  any `B3` or `B4` claim. The [dated differential evidence](../research-evidence/ffcalc-native-iff-boundary-2026-12-10.md)
+  records the exact source revision and regression.
 - A separate fixture feeds a synthetic Chain-1 block-24 RECONFIG record to
   pinned ffcalc `30f46ff` and XRAY. Native `simulate` refuses it because the
   snapshot lacks the per-GPC RECONFIG readouts. XRAY can still show the exact

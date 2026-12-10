@@ -8,7 +8,8 @@ obj-m := 170hx_xray_otp_contract.o
 else ifeq ($(XRAY_ONLY_OTP_KUNIT),1)
 obj-m := 170hx_xray_otp_kunit_suite.o
 170hx_xray_otp_kunit_suite-y := 170hx_xray_otp_kunit.o \
-	170hx_xray_otp_policy.o 170hx_xray_otp_model.o
+	170hx_xray_otp_policy.o 170hx_xray_otp_model.o \
+	170hx_xray_otp_journal.o
 else
 obj-m := 170hx_xray.o 170hx_xray_therm.o
 endif
@@ -23,10 +24,12 @@ UAPI_TEST := .170hx_xray_uapi_abi_test
 OTP_UAPI_TEST := .170hx_xray_otp_uapi_abi_test
 OTP_CAPSULE_ABI_TEST := .170hx_xray_otp_capsule_abi_probe
 OTP_MODEL_TEST := .170hx_xray_otp_model_host_test
+OTP_JOURNAL_TEST := .170hx_xray_otp_journal_host_test
 OTP_LIVE_IOCTL_TEST := .170hx_xray_otp_live_ioctl_test
 
 .PHONY: all abi-test otp-abi-test otp-contract otp-kunit \
 	otp-kunit-objects otp-kunit-module otp-model-test \
+	otp-journal-test otp-journal-object \
 	otp-live-ioctl-probe otp-live-ioctl-test clean
 
 all:
@@ -53,6 +56,19 @@ otp-model-test:
 		170hx_xray_otp_model_host_test.c -o $(OTP_MODEL_TEST)
 	./$(OTP_MODEL_TEST)
 	$(RM) $(OTP_MODEL_TEST)
+
+# Hardware-inert record/replay and host fsync/cut-point model. The production
+# module does not link a journal sink and still cannot enter preflight/setup.
+otp-journal-test:
+	$(HOSTCC) $(HOSTCFLAGS) -DXRAY_OTP_HOST_TEST -std=c11 \
+		-Wall -Wextra -Werror -pedantic -I$(CURDIR) \
+		170hx_xray_otp_journal.c \
+		170hx_xray_otp_journal_host_test.c -o $(OTP_JOURNAL_TEST)
+	./$(OTP_JOURNAL_TEST)
+	$(RM) $(OTP_JOURNAL_TEST)
+
+otp-journal-object:
+	$(MAKE) -C $(KDIR) M=$(CURDIR) 170hx_xray_otp_journal.o
 
 # Builds the userspace side of the live, hardware-inert misc-device probe.
 otp-live-ioctl-probe:
@@ -84,7 +100,8 @@ otp-kunit: otp-kunit-objects
 
 otp-kunit-objects:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) 170hx_xray_otp_kunit.o \
-		170hx_xray_otp_policy.o 170hx_xray_otp_model.o
+		170hx_xray_otp_policy.o 170hx_xray_otp_model.o \
+		170hx_xray_otp_journal.o
 
 # Requires a kernel configured with loadable KUnit support.  The ordinary
 # object target above is the portable compile gate for distribution headers.
@@ -94,4 +111,4 @@ otp-kunit-module:
 clean:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) clean
 	$(RM) $(UAPI_TEST) $(OTP_UAPI_TEST) $(OTP_CAPSULE_ABI_TEST) \
-		$(OTP_MODEL_TEST) $(OTP_LIVE_IOCTL_TEST)
+		$(OTP_MODEL_TEST) $(OTP_JOURNAL_TEST) $(OTP_LIVE_IOCTL_TEST)

@@ -3,7 +3,40 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 hosted broad-watch evidence addendum (current)
+## 2026-12-10 Phase-0/1/2/3 software-foundation seal (current)
+
+This update adds a read-only 138-page CMP Wiki revision watch; fixes a
+producer-native ffcalc IFF-bit baseline mismatch; introduces the bounded
+`XRAYCIB1` offline binary cold-intent and detached two-role Ed25519 verifier;
+and adds a hardware-inert kernel journal record/replay fault model. The
+extended roadmap, README, USAGE, R&D runbook and mirrored design documents
+state the remaining acceptance gates. Independent reviews found and prompted
+two parser hardenings: rejection of embedded NUL identifiers and duplicate
+Wiki API JSON keys. No live kernel trust consumer, persistent journal backend,
+glitch pulse, SW-IFF transport or OTP qualification is claimed.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 385 | 383 | 1 | `0c56e6877ac75aa2712cd1d4276741327e91c4ba20b909a5a1ce8e5b886efeae` |
+
+The public R&D archive has 176 Markdown documents; its checksum manifest
+SHA-256 is `1da2c31c86e0f1e7d07e048ad786c70cee6bb70d9444f7036410c5e7482d1bfa`.
+The full offline suite passed **816 tests with five explicit skips**. The
+hardware-inert OTP journal host test passed under Clang and ASan/UBSan; the
+older host OTP spec test passed. New/changed Python modules passed targeted
+Ruff, Pylint errors-only, Bandit and Python 3.9 grammar checks. The ffcalc
+native replay differential is locally verified against pinned source but
+skips when the external checkout is absent. The Mac lacks Linux kernel
+headers, so the new kernel object and KUnit object were not compiled here.
+
+A local live Wiki query returned 138 current pinned page revisions; an
+immediate later repeat received HTTP 403 even for one page and returned
+`REMOTE_ERROR`. The new hosted workflow and scheduled trigger are unobserved.
+No GPU was accessed. All unqualified live glitch, volatile-write and OTP
+operations remain **NO-GO**. A software checksum or passing signature is not
+physical evidence or execution permission.
+
+## 2026-12-10 hosted broad-watch evidence addendum (previous)
 
 This documentation-only addendum records the first
 [public manual broad-watch run](https://github.com/anoane/170HX-RAY/actions/runs/48575326589)

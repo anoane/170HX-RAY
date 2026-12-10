@@ -802,6 +802,19 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
     if not isinstance(records_value, list):
         raise FormatIRError("ffcalc plan burn must be a list")
     base_rows = _require_baseline(baseline)
+    # ffcalc 30f46ff replays every nonzero word in its complete FF interval
+    # through ffrecord.decode(), which rejects bit 5 (including 0xffffffff).
+    # The shared XRAY replay stops at an IFF command for other producers, so
+    # using it here without this gate could falsely grant ffcalc B4 parity.
+    non_ff_rows = [
+        row for row in range(FF_FIRST, FF_LAST + 1)
+        if base_rows[row] & 0x20
+    ]
+    if non_ff_rows:
+        raise FormatIRError(
+            "ffcalc native FF replay rejects IFF-bit row(s) in its "
+            "222..487 interval: %s" % non_ff_rows[:16]
+        )
     bound_identity = {}
     for name in ("uuid", "fingerprint"):
         planned = document.get(name)

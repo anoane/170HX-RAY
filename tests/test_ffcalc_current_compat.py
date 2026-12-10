@@ -353,6 +353,49 @@ class FfcalcCurrentCompatibilityTests(unittest.TestCase):
         self.assertIn("RECONFIG", " ".join(parsed.projection_losses))
         self.assertFalse(parsed.authorization["execution_eligible"])
 
+    def test_ffcalc_iff_bit_baseline_refuses_false_b4_parity(self):
+        # A complete physical snapshot can contain an IFF command or an
+        # all-ones invalidated word. The pinned ffcalc replay rejects both;
+        # the generic cross-producer FF replay deliberately has other rules.
+        for value in (0x00000020, 0xFFFFFFFF):
+            with self.subTest(row_value=f"0x{value:08x}"):
+                source = deepcopy(_baseline().original)
+                source["ff_rows"]["300"] = f"0x{value:08x}"
+                baseline = ir.parse_ffcalc_snapshot(source)
+                self.assertEqual(baseline.rows[300], value)
+                with self.assertRaisesRegex(
+                    ir.FormatIRError, "ffcalc native FF replay rejects IFF-bit row"
+                ):
+                    ir.parse_ffcalc_plan(
+                        {"burn": [], "column": [], "targets": {}, "incomplete": []},
+                        baseline,
+                        dict(baseline.rows),
+                    )
+
+    def test_optional_native_ffcalc_replay_rejects_same_iff_rows(self):
+        if not FFCALC_EXTERNAL.is_dir():
+            self.skipTest("pinned external ffcalc source is absent")
+        revision = subprocess.run(
+            ["git", "-C", str(FFCALC_EXTERNAL), "rev-parse", "HEAD"],
+            check=False, capture_output=True, text=True,
+        )
+        if revision.returncode or revision.stdout.strip() != FFCALC_REVISION:
+            self.skipTest("external ffcalc source is not at the pinned revision")
+        script = (
+            "import sys\n"
+            "from ffcalc.ffrecord import replay\n"
+            "replay({300: int(sys.argv[1], 0)})\n"
+        )
+        for value in (0x00000020, 0xFFFFFFFF):
+            with self.subTest(row_value=f"0x{value:08x}"):
+                native = subprocess.run(
+                    [sys.executable, "-B", "-c", script, f"0x{value:08x}"],
+                    cwd=FFCALC_EXTERNAL,
+                    check=False, capture_output=True, text=True,
+                )
+                self.assertNotEqual(native.returncode, 0)
+                self.assertIn("not an FF record (IFF bit set)", native.stderr)
+
     def test_optional_native_simulator_rejects_unqualified_reconfig_record(self):
         if not FFCALC_EXTERNAL.is_dir():
             self.skipTest("pinned external ffcalc source is absent")

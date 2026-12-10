@@ -148,6 +148,8 @@ make -C kernel -f Makefile.therm abi-test
 make -C kernel -f Makefile.otp-spec test
 make -C kernel otp-abi-test
 make -C kernel otp-model-test
+make -C kernel otp-journal-test
+make -C kernel otp-journal-object
 make -C kernel otp-kunit-objects
 make -C kernel otp-contract
 ```

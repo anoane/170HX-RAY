@@ -3,8 +3,8 @@
 
 # Extended 170HX-XRAY roadmap: remaining work and acceptance gates
 
-Status: **2026-12-10, current Phase-1 audit**. This extends the original ordered
-ten-phase goal with a recurring source-refresh gate and two explicit end-to-end
+Status: **2026-12-10, software-only checkpoint after the Phase-1/2/3
+foundation pass**. This extends the original ordered ten-phase goal with a recurring source-refresh gate and two explicit end-to-end
 qualification phases. The status of a tested offline model is never promoted
 to a working or safe hardware operation. See the [staged workflow](STAGED_UNLOCK_WORKFLOW.md)
 for the per-card two-window sequence.
@@ -17,10 +17,10 @@ not promote that later phase or permit a live irreversible operation.
 
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
-| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs respectively without drift | Review every detected change adversarially; verify scheduled broad/daily runs and real drift/error alerts; audit Wiki and nongit sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, pinned native-policy Danylo validation, and an inspect-only RECONFIG gate replace older overclaims | Producer-native correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
-| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation and a review-only binary core pass offline tests | Complete separately signed production binary grammar, trusted kernel consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
-| 3. Kernel-owned executor | Sealed-memory byte admission and fake owner/fault model; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
+| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs, and a live local Wiki revision check found 138/138 current | Review every detected change adversarially; verify scheduled watches and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, pinned native-policy Danylo validation, an inspect-only RECONFIG gate, and native ffcalc IFF-bit baseline refusal replace older overclaims | Producer-native correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
+| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation and a bounded XRAYCIB1 complete-field binary candidate with distinct two-role signatures pass offline tests | Independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
+| 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal replay/fault model; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier | Live bounded Pico 2/Pico/ESP32/PMBus transports, raw waveform/reply integrity, source-low and board-specific measured qualification |
 | 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
 | 6. Planner feature coverage | Non-skippable 22-feature evidence matrix and 26 candidate profiles | Resolve unknown coordinates/relationships with per-die evidence; promote each feature only through explicit stage and functional gates |
@@ -66,8 +66,14 @@ found no changed or failed refs. A
 [manual hosted broad run](https://github.com/anoane/170HX-RAY/actions/runs/48575326589)
 on exact commit `58c0e5d05ba55019f864a11b883397301ea3b9c6`
 reported 45 current refs and zero changed/failed queries. The scheduled
-trigger and a real drift/error notification remain unobserved; neither
-watch covers Wiki/Discord/non-Git material.
+trigger and a real drift/error notification remain unobserved. A separate
+[read-only Wiki revision checker](../tools/check_cmp_wiki_revisions.py) and
+[daily/manual workflow](../.github/workflows/cmp-wiki-revision-watch.yml)
+cover the 138 pinned CMP Wiki pages. Its
+[local December 10 run](../R&D/research-evidence/cmp-wiki-revision-watch-2026-12-10.md)
+found 138/138 current;
+its scheduled/hosted run and a real drift alert remain unobserved. The Wiki
+checker does not discover newly added pages, Discord or nongit material.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
@@ -101,6 +107,10 @@ author binary artifact has been supplied.
 The [bounded corpus search](../R&D/research-evidence/ga100-native-corpus-audit-2026-12-10.md)
 found no original binary/key pair; it cannot establish that none exists
 outside the searched material.
+Pinned ffcalc `ffrecord.replay` refuses IFF-bit baseline rows; XRAY now
+refuses those rows too instead of awarding an empty-plan compatibility verdict.
+The native regression was run locally against pinned ffcalc source; the
+public-clone test skips when that checkout is absent.
 Pinned ffcalc `simulate` also rejects a synthetic Chain-1 RECONFIG block-24
 plan that generic row replay could match physically. XRAY now withholds `B4`
 for RECONFIG blocks 24–28 until the card-specific eligibility mask is
@@ -124,13 +134,15 @@ Offline [native v2 planning](AUTHENTICATED_NATIVE_PLANS_V2.md) supports
 detached author/reviewer signatures and typed storage-plane payloads. Its
 capsule bridge does not turn an offline approval into kernel authorization.
 
-Remaining work: kernel parsing and Ed25519 verification of the signed canonical
-v2 payload; distinct author and reviewer identities; offline/HSM-held private
-keys; key rotation, revocation and a persistent highest-seen trust epoch;
+Remaining work: independently review and freeze the selected production v3
+binary contract; implement kernel parsing and Ed25519 verification of its
+detached two-role approval with distinct author and reviewer identities;
+hold private keys offline or in an HSM; implement key rotation, revocation
+and a persistent highest-seen trust epoch;
 trusted time or an equivalent bounded-expiry mechanism; exact binding of
 complete images, card/PCI identity, tool/helper/firmware and waveform profile;
 and a separately checked eligibility verdict for this live device generation.
-The current native v1/v2 schema signs a non-null held-capture digest,
+The older native v1/v2 schema signs a non-null held-capture digest,
 telemetry-artifact digest, exact shot parameters and outcome inside its
 waveform binding. Its capture-binding list can also include a held-capture
 artifact. None of those observed second-window values is available for
@@ -144,10 +156,12 @@ authentication or kernel authority; waveform bytes alone do not prove a fresh
 trace from this die/session. The
 [kernel trust-consumption design](KERNEL_COLD_INTENT_TRUST_V3.md) lists the
 representation, trusted-input and power-loss gates before v3 can cross that
-boundary; the old v2 capsule bridge explicitly rejects v3 documents. A
-fixed binary core fixture demonstrates deterministic representation of
-complete images and selected bindings, but it contains no typed operation
-grammar, independent signatures or kernel trust verdict.
+boundary; the old v2 capsule bridge explicitly rejects v3 documents.
+The earlier fixed binary core remains a review fixture. A separate bounded
+XRAYCIB1 offline candidate carries all fields of accepted v3 intents, the
+4608-byte image core, typed replay, and detached Ed25519 approvals in a
+distinct binary domain. It still has no independent kernel parser, trusted
+root/time/rollback state, live capture binding or execution verdict.
 
 **Acceptance:** forged, revoked, expired, replayed, wrong-card or semantically
 changed plans fail before a controller command. A valid signature alone never
@@ -158,7 +172,9 @@ sets `execution_authorized`.
 The [kernel contract](KERNEL_SEALED_EXECUTOR.md) admits sealed capsule bytes
 only through `CAPSULE_LOADED`; progress and execution ioctls return
 `EOPNOTSUPP`. The distinct userspace v3 blank-FF writer is experimental and
-does not close the kernel bind/remove race.
+does not close the kernel bind/remove race. A new
+[96-byte journal record/replay model](KERNEL_JOURNAL_FOUNDATION.md) has host and KUnit fault tests but no production persistent sink or
+rollback-resistant high-water anchor; the live OTP module does not call it.
 
 Remaining work: a per-device PCI owner across bind, hotplug, reset, AER and
 runtime-PM; D0/BAR/identity/generation revalidation around each command;
