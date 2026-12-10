@@ -1710,12 +1710,14 @@ storage-result digests against bounded MAIN-image replay in host tests. It
 also has a standing hardware-inert 4,735-case outer-v3 differential across
 all five typed kinds against Python, 90 boundary/grammar cases and a separate
 700-case chronology sweep, all with zero acceptance mismatches. Its 1,134-case
-timestamp grammar sweep has zero false C accepts but 396 fail-closed
-Python-valid spellings on CPython 3.15:
-`python3 -B -m unittest -q tests.test_cib1_outer_adversarial tests.test_cib1_c_parser tests.test_cib1_chronology_sweep`.
+timestamp grammar sweep now has 486 accept-both, 648 reject-both and zero
+mismatches on real Python 3.9 and 3.15 runtimes:
+`python3 -B -m unittest -q tests.test_cib1_outer_adversarial tests.test_cib1_c_parser tests.test_cib1_chronology_sweep tests.test_cib1_timestamp_parser tests.test_timestamp_cross_version`.
 That finite corpus does not validate all v3 proof, identity, timestamp or
-policy semantics, and the parser does not consume approvals in a kernel trust
-path. Its summary flag must not be read as execution permission.
+policy semantics. A separate host-only C model tests exact detached two-role
+approval binding with `python3 -B -m unittest -q tests.test_cib1_trust_binding`;
+its trust facts are caller supplied, and neither model consumes approvals in
+the kernel path. Their result flags must not be read as execution permission.
 
 ## Offline operational console and headless API
 

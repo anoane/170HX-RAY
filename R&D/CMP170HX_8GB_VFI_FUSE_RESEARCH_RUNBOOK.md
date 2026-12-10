@@ -6,7 +6,7 @@
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60–82 contain later dated addenda through 2026-12-10. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
+**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60–84 contain later dated addenda through 2026-12-10. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
 
 **Scope:** CMP 170HX 8 GB (`10de:20c2`), Pico 2 implementation of the GA100 voltage-fault-injection technique, post-glitch state preservation, GA100 fuse reconstruction, and permanent-feature planning
 
@@ -7577,8 +7577,9 @@ mutations, with zero acceptance disagreements. Thirty fractional timestamp
 cases also agree, as do 60 explicit-seconds grammar cases across the five
 kinds and a separate 700-case microsecond chronology sweep. A 1,134-case
 created-timestamp grammar sweep found zero false C accepts but 396
-Python-accepted/C-rejected spellings on CPython 3.15. The standing tests make this claim
-reproducible, and the C source hash is checked during the run.
+Python-accepted/C-rejected spellings on CPython 3.15 at this checkpoint.
+Section 84 records the later cross-version parity correction. The standing
+tests make both observations reproducible with their respective revisions.
 
 The bounded result corrects the earlier 313 C-accept/Python-reject cases in
 the first 737 mutations. It is not complete semantic parity across all
@@ -7614,3 +7615,43 @@ Four ffcalc PCIe targets remain pending. The zero RIR words and option
 readouts are synthetic, so no real collision, feature effect, silicon health,
 electrical programming or cold persistence is established. The result
 narrows a format gap only and does not authorize a live operation.
+
+## 83. 2026-12-10 second pinned native-generator PCIe intersection
+
+The [synthetic native PCIe differential](research-evidence/phase1-native-pcie-intersection-2026-12-10.md)
+runs the pinned ffcalc and console generators independently from exact-commit
+archives. ffcalc's selected bit-9/Gen4/boot subset and the console's `pcie`
+selection each emit three FF records at rows 241–243, replaying to the same
+complete synthetic `B4` post image. ffcalc leaves adjacent bit 1 pending.
+Adding bit 1 changes row 241 from block-39 `0x0002` to `0x0000`; XRAY refuses
+to match that broader plan to the console image. This is a concrete policy
+divergence, not proof either producer's PCIe recipe is complete on a card.
+
+The fixture has synthetic RIR and derived readouts. It establishes no Gen4
+training, cold persistence, electrical safety or write authority. The
+correction-author binary/key pair and live per-die readouts remain open.
+
+## 84. 2026-12-10 Python 3.9/3.15 timestamp parity and host-only approval binding
+
+The [cross-version timestamp differential](research-evidence/cib1-timestamp-cross-version-2026-12-10.md)
+now checks the same 1,134 fully rehashed synthetic cold-intent timestamps
+against the unlinked C parser on real Python 3.9 and 3.15 runtimes. Both
+produce 486 accept-both, 648 reject-both and zero acceptance mismatches.
+The shared Python parser normalizes the C-supported basic and ISO-week dates,
+explicit-hour/minute/second syntax and fractional timezone seconds so a
+runtime upgrade cannot silently change this bounded intersection. It also
+rejects fractional hour/minute forms that Python 3.9 alone previously
+accepted. The C parser independently checks exact UTC instants and ISO-week
+arithmetic. Other timestamp spellings and the full v3 semantic grammar remain
+open; this is a finite corpus, not proof of complete parity.
+
+A separate [host-only approval-binding audit](research-evidence/cib1-host-approval-binding-2026-12-10.md)
+checks exact detached approval bytes and two distinct Ed25519 signatures for
+FF, FPF and three IFF synthetic types. It uses caller-supplied policy, key,
+time and epoch facts, does not independently parse the trust root/keyset or
+the CIB1 document, and is forbidden from linking into the live OTP module.
+Eight focused tests and malformed-length sanitizer probes pass. An independent
+review found and fixed a missing not-before check: a signed future-validity
+intent now fails in both Python and the host-only C model. It reports
+no execution authorization. Production root provisioning, trusted time,
+rollback state, card-owned capture and kernel trust consumption remain open.

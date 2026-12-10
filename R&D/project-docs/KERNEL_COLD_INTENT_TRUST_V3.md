@@ -51,11 +51,21 @@ semantic or trust consumer above: a bounded 4,735-case synthetic outer-document
 differential now agrees with Python after selected proof, identity, validity
 and policy fixes across all five currently represented typed kinds. Separate
 90-case boundary/grammar and 700-case chronology sweeps also agree. A
-1,134-case timestamp grammar sweep found zero false C accepts but 396
-Python-accepted/C-rejected spellings on CPython 3.15. Alternate valid encodings and broader
-cross-field combinations remain
-unqualified. Its scoped storage-result
-verdict grants no execution authority.
+1,134-case timestamp grammar sweep now has 486 accept-both and 648 reject-both
+cases with zero mismatch on real Python 3.9 and 3.15 runtimes after shared
+timestamp normalization. Alternate valid encodings and broader cross-field
+combinations remain unqualified. Its scoped storage-result verdict grants no
+execution authority.
+
+A separate **host-only** C approval-binding model
+(`kernel/170hx_xray_cib1_trust.c`) parses a bounded unescaped-ASCII canonical
+detached statement, verifies the exact binary-domain Ed25519 preimage through
+a supplied callback, and checks distinct roles, principals, keys, intent not-before and other time intervals, and epoch
+facts against caller-supplied expectations. Signed FF,
+FPF and three IFF synthetic fixtures agree with the Python offline verifier.
+This does not parse or provision the trust root/keyset, independently derive
+expected facts from CIB1, obtain trusted time or persistent rollback state,
+or link into the OTP module. It reports no execution authorization.
 
 As a first differential fixture, `xray_cold_intent_binary_core.py` emits and
 strictly decodes a fixed 4608-byte **review-only** `XRAYCIF0` record. Its 48-byte

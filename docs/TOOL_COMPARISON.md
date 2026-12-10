@@ -214,6 +214,13 @@ commit in the table above.
 | esp32-ga100vfi | The README now documents a two-pass capture, generate/simulate/verify workflow, independent cross-check, explicit sense/arm/program sequence and post-cold validation (README.md:192-275). It adds no new fuse coordinate. | It hard-codes FF rows 222..486 and IFF rows 487..511 (README.md:71-79,203,215,228), contradicting the same-day ffcalc specimen model with IFF beginning at 488. It proposes a real one-row canary (README.md:232-238), consuming finite OTP space. Its new AND NOT old equals zero check (README.md:81-88,228) is a conservative local policy, not FF last-wins physics: an append goes into a physically blank row and its payload replaces the earlier logical block, so the new logical word may contain both cleared and set bits relative to the previous winner. |
 | cmpunlocker | Master adds a carefully documented HBM idle-governor register set: FBPA geometry/refresh, HBM PLL and serial-priv aliases, PRI fence, framebuffer-stop handshake, PMU counters, GFW boot and GSP status (common/constants.yaml:117-154; driver/hbm-pm/cmp_hbm_pm.c:91-149). | This is a stateful runtime power mechanism, not a fuse-map discovery. The write sequence must not be promoted into a read-only level. Registers not already allowlisted remain review-only until access class, ownership, workload exclusion and recovery are independently established. The separate test-gen4-rootport-ladder branch is also runtime link training, not a fuse delta. |
 
+A [December 10 pinned native-generator comparison](../R&D/research-evidence/phase1-native-pcie-intersection-2026-12-10.md)
+narrows the ffcalc/console PCIe disagreement: both emit the same three FF
+rows for bit 9 plus Gen4/boot targets, but ffcalc leaves adjacent bit 1
+pending. Selecting bit 1 changes row 241 to a different physical post image.
+XRAY refuses to treat the wider ffcalc plan as equivalent to the console
+plan. The comparison is synthetic; it does not prove which PCIe policy works.
+
 The console's advanced-unlock heading also claims its plans were executed and
 confirmed, while its own evidence says signature checking was skipped for one
 decode and that all 31 expected writes were absent from the alleged GPU2 post

@@ -220,6 +220,52 @@ def _console_plan(snapshot: console.ConsoleSnapshotIR) -> dict:
     }
 
 
+def _native_console_generator_script() -> str:
+    """Produce source-native typed plans from supplied rows and feature names."""
+    return textwrap.dedent(
+        """\
+        import json, sys
+        from dataclasses import asdict
+        from ga100vfi.console import ga100_ff as native
+        rows = json.load(open(sys.argv[1], encoding='utf-8'))
+        selected = tuple(json.loads(sys.argv[2]))
+        blocks = native.decode(rows, 488)
+        registers = {
+            'iff': (511 << 16) | 488,
+            'pcie_magic_d': native.get_field(
+                blocks, native.FIELDS['gen4']) << 25,
+            'gen3': (blocks.get((2, 39), 0) >> native.GEN3_BIT) & 1,
+            'nvlink_cp': 0, 'lane_disable': 0,
+            'lane_defective': 0,
+            'subrevision': native.physical_subrevision(rows),
+        }
+        for name in native.CP_REGISTERS:
+            registers[name + '_cp'] = 0
+        for index in range(8):
+            registers['tpc_extend' + str(index)] = 0
+        for field in native.READ_FIELDS:
+            if field.register:
+                registers[field.name] = native.get_field(blocks, field)
+            if field.defect_slices:
+                registers[field.name + '_defective'] = (
+                    native.physical_defect(rows, field))
+        for field in native.ALL_COLUMN_FIELDS:
+            registers[field.register_key] = (
+                native.column_value(rows, field))
+        for name in native.SPEED_REGISTERS:
+            registers[name] = 0
+        snapshot = native.Snapshot(
+            '0000:01:00.0', rows, registers, 'synthetic-boot',
+            0x20C2, '2026-12-10T12:00:00+00:00',
+            [0] * 8, 'synthetic-card')
+        snapshot.validate()
+        result = native.make_plan(snapshot, selected)
+        print(json.dumps({'snapshot': asdict(snapshot),
+                          'plan': asdict(result)}))
+        """
+    )
+
+
 class NativeFfcalcConsoleBundleTests(unittest.TestCase):
     def test_pinned_archive_uses_committed_bytes_when_checkout_is_dirty(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -410,50 +456,9 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
                 },
             )
 
-            console_script = textwrap.dedent(
-                """\
-                import json, sys
-                from dataclasses import asdict
-                from ga100vfi.console import ga100_ff as native
-                rows = json.load(open(sys.argv[1], encoding='utf-8'))
-                blocks = native.decode(rows, 488)
-                registers = {
-                    'iff': (511 << 16) | 488,
-                    'pcie_magic_d': native.get_field(
-                        blocks, native.FIELDS['gen4']) << 25,
-                    'gen3': (blocks.get((2, 39), 0) >> native.GEN3_BIT) & 1,
-                    'nvlink_cp': 0, 'lane_disable': 0,
-                    'lane_defective': 0,
-                    'subrevision': native.physical_subrevision(rows),
-                }
-                for name in native.CP_REGISTERS:
-                    registers[name + '_cp'] = 0
-                for index in range(8):
-                    registers['tpc_extend' + str(index)] = 0
-                for field in native.READ_FIELDS:
-                    if field.register:
-                        registers[field.name] = native.get_field(blocks, field)
-                    if field.defect_slices:
-                        registers[field.name + '_defective'] = (
-                            native.physical_defect(rows, field))
-                for field in native.ALL_COLUMN_FIELDS:
-                    registers[field.register_key] = (
-                        native.column_value(rows, field))
-                for name in native.SPEED_REGISTERS:
-                    registers[name] = 0
-                snapshot = native.Snapshot(
-                    '0000:01:00.0', rows, registers, 'synthetic-boot',
-                    0x20C2, '2026-12-10T12:00:00+00:00',
-                    [0] * 8, 'synthetic-card')
-                snapshot.validate()
-                result = native.make_plan(
-                    snapshot, ('nvlink', 'sm_speed', 'ecc'))
-                print(json.dumps({'snapshot': asdict(snapshot),
-                                  'plan': asdict(result)}))
-                """
-            )
             console_run = subprocess.run(
-                [sys.executable, "-B", "-c", console_script, str(rows_path)],
+                [sys.executable, "-B", "-c", _native_console_generator_script(),
+                 str(rows_path), json.dumps(["nvlink", "sm_speed", "ecc"])],
                 cwd=console_source / "host",
                 check=False,
                 capture_output=True,
@@ -503,6 +508,132 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
         self.assertTrue(other.validation["rir_collision_gate"])
         self.assertFalse(other.validation["execution_eligible"])
         self.assertFalse(ffcalc.authorization["execution_eligible"])
+
+    def test_optional_two_native_generators_replay_same_pcie_image(self):
+        """The common bit-9/Gen4/boot subset is an exact FF intersection."""
+        base, _ = _post_eco_images()
+        # The retained synthetic block-39 record already has bit 1. Add bit 9
+        # at the same row so the two generators can be compared on its clear.
+        # ffcalc deliberately leaves bit 1 pending in this narrowed plan.
+        base[238] = _record(2, 39, 0x0202)
+        post = list(base)
+        post[241] = _record(2, 39, 0x0002)
+        post[242] = _record(2, 47, 0x0000)
+        post[243] = _record(2, 49, 0x0000)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            ffcalc_source = _pinned_tree(
+                self, FFCALC_SOURCE, FFCALC_PIN, Path(temporary) / "ffcalc-src"
+            )
+            console_source = _pinned_tree(
+                self, CONSOLE_SOURCE, CONSOLE_PIN,
+                Path(temporary) / "console-src",
+            )
+            dump_path = Path(temporary) / "ffcalc-dump.json"
+            rows_path = Path(temporary) / "rows.json"
+            dump_path.write_text(json.dumps(_ffcalc_dump(base)), encoding="utf-8")
+            rows_path.write_text(json.dumps(base), encoding="utf-8")
+            ffcalc_script = textwrap.dedent(
+                """\
+                import json, sys
+                from ffcalc.dump import load_dump
+                from ffcalc.generate import plan
+                from ffcalc.simulate import simulate
+                card = load_dump(sys.argv[1])
+                keys = ('disable_gen3_speed_bit9', 'pcie_magic_gen4_dis',
+                        'pcie_boot_gen23_dis', 'pcie_boot_gen3_dis')
+                result = plan(card, only=keys,
+                              overrides=dict.fromkeys(keys, 0))
+                sim = simulate(card, result)
+                both_keys = ('disable_gen3_speed_bit1',) + keys
+                both = plan(card, only=both_keys,
+                            overrides=dict.fromkeys(both_keys, 0))
+                both_sim = simulate(card, both)
+                print(json.dumps({'plan': result, 'errors': sim['errors'],
+                                  'pending': sim['pending'],
+                                  'both_bit_plan': both,
+                                  'both_bit_errors': both_sim['errors'],
+                                  'both_bit_pending': both_sim['pending']}))
+                """
+            )
+            ffcalc_run = subprocess.run(
+                [sys.executable, "-B", "-c", ffcalc_script, str(dump_path)],
+                cwd=ffcalc_source,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(ffcalc_run.returncode, 0, ffcalc_run.stderr)
+            native_ffcalc = json.loads(ffcalc_run.stdout)
+            self.assertEqual(native_ffcalc["errors"], [])
+            self.assertEqual(native_ffcalc["pending"],
+                             ["disable_gen3_speed_bit1"])
+            self.assertEqual(native_ffcalc["plan"]["incomplete"], [])
+            self.assertEqual(native_ffcalc["both_bit_errors"], [])
+            self.assertEqual(native_ffcalc["both_bit_pending"], [])
+
+            console_run = subprocess.run(
+                [sys.executable, "-B", "-c", _native_console_generator_script(),
+                 str(rows_path), json.dumps(["pcie"])],
+                cwd=console_source / "host",
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(console_run.returncode, 0, console_run.stderr)
+            native_console = json.loads(console_run.stdout)
+
+        expected = [
+            (241, 2, 39, 0x0202, 0x0002),
+            (242, 2, 47, 0x0008, 0x0000),
+            (243, 2, 49, 0x00C0, 0x0000),
+        ]
+        self.assertEqual(
+            [(record["row"], record["chain"], record["block"],
+              int(record["old"], 16), int(record["new"], 16))
+             for record in native_ffcalc["plan"]["burn"]],
+            expected,
+        )
+        self.assertEqual(
+            [(record["row"], record["chain"], record["block"],
+              record["before"], record["after"])
+             for record in native_console["plan"]["records"]],
+            expected,
+        )
+        self.assertEqual(native_console["plan"]["features"], ["pcie"])
+        self.assertEqual(native_console["plan"]["gen3_bit"], 9)
+        self.assertEqual(native_console["plan"]["iff_records"], [])
+        self.assertEqual(native_console["plan"]["column_records"], [])
+        # The broader ffcalc selection clears the adjacent bit 1 too; it is
+        # therefore a different physical target, not a compatible pcie plan.
+        self.assertEqual(native_ffcalc["both_bit_plan"]["burn"][0]["new"],
+                         "0x0000")
+        self.assertEqual(native_console["plan"]["records"][0]["after"],
+                         0x0002)
+        with self.assertRaisesRegex(ir.FormatIRError, "row\\(s\\) \\[241\\]"):
+            ir.parse_ffcalc_plan(
+                native_ffcalc["both_bit_plan"],
+                ir.parse_ffcalc_snapshot(_ffcalc_dump(base)),
+                post,
+            )
+
+        ffcalc = ir.parse_ffcalc_plan(
+            native_ffcalc["plan"],
+            ir.parse_ffcalc_snapshot(_ffcalc_dump(base)),
+            post,
+        )
+        snapshot = console.parse_console_snapshot(native_console["snapshot"])
+        other = console.parse_console_plan(native_console["plan"], snapshot,
+                                           post)
+        self.assertIn("B4", ffcalc.roundtrip_levels)
+        self.assertIn("B4", other.roundtrip_levels)
+        self.assertEqual([ffcalc.post_rows[row] for row in range(512)], post)
+        self.assertEqual(list(other.post_rows), post)
+        self.assertEqual(set(ffcalc.validation["pending_declared_targets"]),
+                         {"disable_gen3_speed_bit1"})
+        self.assertFalse(ffcalc.validation["declared_target_values_verified"])
+        self.assertFalse(ffcalc.authorization["execution_eligible"])
+        self.assertFalse(other.validation["execution_eligible"])
 
     def test_optional_current_console_column_allowlist_matches(self):
         script = (

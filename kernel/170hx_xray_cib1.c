@@ -654,36 +654,88 @@ static int cib1_utc_instant_parse(struct cib1_span field,
 	static const unsigned int month_days[] = { 31, 28, 31, 30, 31, 30,
 						   31, 31, 30, 31, 30, 31 };
 	const unsigned char *data;
-	size_t length, position;
-	unsigned int year, month, day, hour, minute = 0, second = 0;
+	size_t length, position, date_end;
+	unsigned int year, month = 0, day = 0, week = 0, weekday = 0;
+	unsigned int hour, minute = 0, second = 0;
 	unsigned int zone_hour = 0, zone_minute = 0, zone_second = 0;
+	unsigned int zone_fraction = 0, zone_fraction_digits = 0;
 	unsigned int index, limit, fraction = 0, fraction_digits = 0;
 	long long days, instant, offset = 0;
 	int direction = 0;
-	bool second_explicit = false;
+	bool second_explicit = false, zone_second_explicit = false;
+	bool iso_week = false;
 
 	if (field.length < 5 || field.data[0] != 4)
 		return -EBADMSG;
 	length = cib1_le32(field.data + 1);
-	if (field.length != length + 5 || length < 14)
+	if (field.length != length + 5 || length < 12)
 		return -EBADMSG;
 	data = field.data + 5;
-	if (data[4] != '-' || data[7] != '-' ||
-	    (data[10] != 'T' && data[10] != ' '))
+	if (cib1_decimal(data, length, 0, 4, &year) || !year)
 		return -EBADMSG;
-	if (cib1_decimal(data, length, 0, 4, &year) ||
-	    cib1_decimal(data, length, 5, 2, &month) ||
-	    cib1_decimal(data, length, 8, 2, &day) ||
-	    cib1_decimal(data, length, 11, 2, &hour))
+	if (data[4] == '-' && data[5] == 'W' && data[8] == '-') {
+		iso_week = true;
+		date_end = 10;
+		if (cib1_decimal(data, length, 6, 2, &week) ||
+		    cib1_decimal(data, length, 9, 1, &weekday))
+			return -EBADMSG;
+	} else if (data[4] == 'W') {
+		iso_week = true;
+		date_end = 8;
+		if (cib1_decimal(data, length, 5, 2, &week) ||
+		    cib1_decimal(data, length, 7, 1, &weekday))
+			return -EBADMSG;
+	} else if (data[4] == '-' && data[7] == '-') {
+		date_end = 10;
+		if (cib1_decimal(data, length, 5, 2, &month) ||
+		    cib1_decimal(data, length, 8, 2, &day))
+			return -EBADMSG;
+	} else {
+		date_end = 8;
+		if (cib1_decimal(data, length, 4, 2, &month) ||
+		    cib1_decimal(data, length, 6, 2, &day))
+			return -EBADMSG;
+	}
+	if (date_end > length || length - date_end < 4 ||
+	    (data[date_end] != 'T' && data[date_end] != ' ' &&
+	     data[date_end] != '_') ||
+	    cib1_decimal(data, length, date_end + 1, 2, &hour) || hour > 23)
 		return -EBADMSG;
-	if (!year || month < 1 || month > 12 || hour > 23)
+	days = (long long)(year - 1) * 365 + (year - 1) / 4 - (year - 1) / 100 +
+	       (year - 1) / 400;
+	if (iso_week) {
+		unsigned int jan1_weekday = days % 7 + 1;
+		unsigned int final_week =
+			(jan1_weekday == 4 ||
+			 (jan1_weekday == 3 && cib1_leap_year(year))) ?
+				53 :
+				52;
+
+		if (!week || week > final_week || !weekday || weekday > 7)
+			return -EBADMSG;
+		/* ISO week one contains January 4; days are zero-based. */
+		days += 3;
+		days -= days % 7;
+		days += (week - 1) * 7 + weekday - 1;
+	} else {
+		if (month < 1 || month > 12)
+			return -EBADMSG;
+		limit = month_days[month - 1];
+		if (month == 2 && cib1_leap_year(year))
+			++limit;
+		if (!day || day > limit)
+			return -EBADMSG;
+		for (index = 1; index < month; ++index) {
+			days += month_days[index - 1];
+			if (index == 2 && cib1_leap_year(year))
+				++days;
+		}
+		days += day - 1;
+	}
+	/* ISO year 9999 can spill into year 10000, unlike a Python date. */
+	if (days > 3652058)
 		return -EBADMSG;
-	limit = month_days[month - 1];
-	if (month == 2 && cib1_leap_year(year))
-		++limit;
-	if (!day || day > limit)
-		return -EBADMSG;
-	position = 13;
+	position = date_end + 3;
 	if (position < length && data[position] == ':') {
 		if (cib1_decimal(data, length, ++position, 2, &minute))
 			return -EBADMSG;
@@ -738,7 +790,26 @@ static int cib1_utc_instant_parse(struct cib1_span field,
 						 &zone_second))
 					return -EBADMSG;
 				position += 2;
+				zone_second_explicit = true;
 			}
+		}
+		if (position < length &&
+		    (data[position] == '.' || data[position] == ',')) {
+			if (!zone_second_explicit)
+				return -EBADMSG;
+			++position;
+			while (position < length && data[position] >= '0' &&
+			       data[position] <= '9') {
+				if (zone_fraction_digits < 6)
+					zone_fraction = zone_fraction * 10 +
+							data[position] - '0';
+				++zone_fraction_digits;
+				++position;
+			}
+			if (!zone_fraction_digits)
+				return -EBADMSG;
+			for (; zone_fraction_digits < 6; ++zone_fraction_digits)
+				zone_fraction *= 10;
 		}
 		if (zone_hour > 23 || zone_minute > 59 || zone_second > 59)
 			return -EBADMSG;
@@ -750,21 +821,17 @@ static int cib1_utc_instant_parse(struct cib1_span field,
 	}
 	if (position != length)
 		return -EBADMSG;
-	/* Gregorian days from year one, then subtract 1970-01-01. */
-	days = (long long)(year - 1) * 365 + (year - 1) / 4 - (year - 1) / 100 +
-	       (year - 1) / 400;
-	for (index = 1; index < month; ++index) {
-		days += month_days[index - 1];
-		if (index == 2 && cib1_leap_year(year))
-			++days;
-	}
-	days += day - 1;
 	days -= 719162; /* Days before 1970-01-01. */
-	instant = days * 86400 + hour * 3600 + minute * 60 + second - offset;
-	if (instant < 0)
+	instant =
+		(days * 86400 + hour * 3600 + minute * 60 + second) * 1000000 +
+		fraction - offset * 1000000 -
+		direction * (long long)zone_fraction;
+	/* Python datetime cannot represent UTC beyond 9999-12-31 23:59:59.999999.
+	 * Reject overflow after applying the timezone, not just in the local date. */
+	if (instant < 0 || instant > 253402300799999999LL)
 		return -EBADMSG;
-	*epoch = (unsigned long long)instant;
-	*microseconds = fraction;
+	*epoch = (unsigned long long)(instant / 1000000);
+	*microseconds = instant % 1000000;
 	return 0;
 }
 

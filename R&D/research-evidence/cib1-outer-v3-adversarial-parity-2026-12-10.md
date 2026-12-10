@@ -3,6 +3,12 @@
 
 # XRAYCIB1 outer-v3 bounded differential, 2026-12-10
 
+**Historical checkpoint:** the source hash and 90/648/396 timestamp counts
+below describe this earlier revision. The later
+[cross-version result](cib1-timestamp-cross-version-2026-12-10.md) records
+486/648/0 on real Python 3.9 and 3.15 runtimes. Retain the earlier counts as
+regression provenance, not as the current parser status.
+
 ## Exact claim and source
 
 This is a hardware-inert comparison of the unlinked C parser with Python's

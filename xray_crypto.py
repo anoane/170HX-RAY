@@ -42,6 +42,23 @@ REQUIRED_TOOLCHAIN_ROLES = frozenset((
     "kernel-executor", "glitch-adapter-host", "adapter-firmware",
     "waveform-compiler",
 ))
+_CIB1_TIMESTAMP_RE = re.compile(
+    r"^(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{8}|"
+    r"[0-9]{4}-W[0-9]{2}-[0-9]|[0-9]{4}W[0-9]{3})"
+    r"[T _](?P<hour>[0-9]{2})"
+    r"(?::(?P<minute>[0-9]{2})"
+    r"(?::(?P<second>[0-9]{2})(?P<fraction>[.,][0-9]+)?)?)?"
+    r"(?P<zone>Z|[+-][0-9]{2}(?::?[0-9]{2}"
+    r"(?::[0-9]{2}(?:[.,][0-9]+)?)?)?)$"
+)
+_CIB1_ZONE_RE = re.compile(
+    r"^(?P<sign>[+-])(?P<hour>[0-9]{2})"
+    r"(?:(?::?)(?P<minute>[0-9]{2})"
+    r"(?::(?P<second>[0-9]{2})(?P<fraction>[.,][0-9]+)?)?)?$"
+)
+_PARTIAL_TIME_FRACTION_RE = re.compile(
+    r"^[0-9W-]+[T _][0-9]{2}(?::[0-9]{2})?[.,][0-9]+"
+)
 
 
 class NativePlanError(Exception):
@@ -193,16 +210,96 @@ def _digest(value, path, nullable=False):
     return value
 
 
+def _fraction_microseconds(value):
+    """Use the first six decimal places, as Python 3.15 and CIB1 do."""
+    if not value:
+        return 0
+    return int(value[1:7].ljust(6, "0"))
+
+
+def _cib1_supported_timestamp(value):
+    """Parse the explicit CIB1 subset consistently on Python 3.9 and newer.
+
+    This extends older Python runtimes to the same basic/week dates and
+    fractional timezone seconds used by the unlinked C parser. Other
+    ``fromisoformat`` spellings retain their historical Python behavior;
+    this function grants no kernel or hardware authority.
+    """
+    match = _CIB1_TIMESTAMP_RE.fullmatch(value)
+    if match is None:
+        return None
+    date_text = match.group("date")
+    if "W" in date_text:
+        if "-" in date_text:
+            year, week, weekday = (
+                int(date_text[:4]), int(date_text[6:8]), int(date_text[9])
+            )
+        else:
+            year, week, weekday = (
+                int(date_text[:4]), int(date_text[5:7]), int(date_text[7])
+            )
+        calendar_date = datetime.date.fromisocalendar(year, week, weekday)
+    elif "-" in date_text:
+        calendar_date = datetime.date(
+            int(date_text[:4]), int(date_text[5:7]), int(date_text[8:10])
+        )
+    else:
+        calendar_date = datetime.date(
+            int(date_text[:4]), int(date_text[4:6]), int(date_text[6:8])
+        )
+    zone_text = match.group("zone")
+    if zone_text == "Z":
+        zone = datetime.timezone.utc
+    else:
+        offset_match = _CIB1_ZONE_RE.fullmatch(zone_text)
+        if offset_match is None:
+            raise ValueError("invalid timezone offset")
+        hours = int(offset_match.group("hour"))
+        minutes = int(offset_match.group("minute") or "0")
+        seconds = int(offset_match.group("second") or "0")
+        if hours > 23 or minutes > 59 or seconds > 59:
+            raise ValueError("timezone offset is out of range")
+        delta = datetime.timedelta(
+            hours=hours,
+            minutes=minutes,
+            seconds=seconds,
+            microseconds=_fraction_microseconds(offset_match.group("fraction")),
+        )
+        if offset_match.group("sign") == "-":
+            delta = -delta
+        zone = datetime.timezone(delta)
+    return datetime.datetime(
+        calendar_date.year,
+        calendar_date.month,
+        calendar_date.day,
+        int(match.group("hour")),
+        int(match.group("minute") or "0"),
+        int(match.group("second") or "0"),
+        _fraction_microseconds(match.group("fraction")),
+        tzinfo=zone,
+    )
+
+
 def _timestamp(value, path):
     _string(value, path)
+    # Python 3.9 accepts a six-place fraction after only an hour or minute,
+    # but Python 3.15 and CIB1 reject it. Reject it on every runtime before
+    # falling back to the interpreter's broader ISO parser.
+    if _PARTIAL_TIME_FRACTION_RE.match(value):
+        raise NativePlanError("%s must be ISO-8601" % path)
     normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
     try:
-        parsed = datetime.datetime.fromisoformat(normalized)
-    except ValueError as exc:
+        parsed = _cib1_supported_timestamp(value)
+        if parsed is None:
+            parsed = datetime.datetime.fromisoformat(normalized)
+    except (OverflowError, ValueError) as exc:
         raise NativePlanError("%s must be ISO-8601" % path) from exc
     if parsed.tzinfo is None:
         raise NativePlanError("%s must carry an explicit timezone" % path)
-    return parsed.astimezone(datetime.timezone.utc)
+    try:
+        return parsed.astimezone(datetime.timezone.utc)
+    except OverflowError as exc:
+        raise NativePlanError("%s is outside supported UTC range" % path) from exc
 
 
 def utc_now():

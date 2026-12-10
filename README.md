@@ -218,11 +218,12 @@ checks structural bytes, canonical source hashing and a bounded subset of
 typed FF/FPF/IFF MAIN-image replay, including the five typed storage-result
 digests. Its selected outer-v3 checks matched Python on 4,735 fully rehashed
 mutations across all five typed kinds, 90 boundary/grammar cases and a separate
-700-case microsecond chronology sweep. A 1,134-case timestamp grammar sweep
-found zero false C accepts but 396 valid Python spellings rejected by C on
-CPython 3.15;
-full Python-v3 semantic parity, kernel trust
-consumption and execution authority remain absent. The
+700-case microsecond chronology sweep. The 1,134-case timestamp grammar
+sweep now agrees on all 486 accepted and 648 rejected cases on real Python
+3.9 and 3.15 runtimes. A separate host-only C model checks exact detached
+two-role Ed25519 approval bytes against caller-supplied trust facts; it is
+unlinked and grants no authority. Full Python-v3 semantic parity, trusted
+kernel consumption and execution authority remain absent. The
 workspace CLI `tools/170hx_otp_executor_spec.py` preserves the older inert v1
 oracle. The v3 compiler/reviewer/cold verifier is
 `tools/170hx_vfi_append_manifest.py`; the only live v3 transport is the
@@ -926,6 +927,10 @@ A pinned native ffcalc FF-plus-column bundle and the pinned console's native
 planner now independently emit the same complete synthetic post image. Four
 ffcalc PCIe targets remain pending, and no real RIR collision or feature effect
 was tested. This verifies a narrow producer-format intersection only.
+A separate native PCIe comparison matches three synthetic FF rows for the
+console's `pcie` selection and ffcalc's bit-9/Gen4/boot subset. ffcalc's
+adjacent bit 1 remains pending; including it produces a different post image,
+which XRAY refuses to treat as the same plan. No Gen4 link outcome was tested.
 GA100DMP inspection preserves exact unknown four-byte tag identities in its
 JSON projection, preventing whitespace-distinct tags from overwriting one
 another. Neither check authenticates defects or a hardware effect.

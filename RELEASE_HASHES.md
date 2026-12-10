@@ -3,7 +3,43 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 two-native FF/FPF, five-kind v3 parity and route gate addendum (current)
+## 2026-12-10 native PCIe, cross-version timestamp and host approval addendum (current)
+
+The ordered [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md) remains
+active; all hardware acceptance gates remain open. Pinned ffcalc and console
+native generators now match a second, narrow synthetic target: three PCIe FF
+rows for bit 9 plus Gen4/boot flags. Selecting ffcalc's adjacent bit 1
+changes row 241, and XRAY refuses to equate that wider post image with the
+console plan. The native test passed six cases. No link training or real-card
+RIR clearance was observed.
+
+The unlinked CIB1 parser and shared Python timestamp parser now agree on all
+1,134 standing synthetic cases on real Python 3.9.6 and 3.15.3 runtimes:
+486 accept-both, 648 reject-both, zero mismatch. Exact UTC instants,
+ISO-week/leap arithmetic, fractional offsets and the Python UTC upper bound
+have direct tests. A separate host-only C model checks two detached Ed25519
+approvals for five typed kinds against caller-supplied policy/key/time facts;
+its eight focused tests and malformed-length sanitizer probes passed. An
+independent review found and fixed a signed-intent not-before mismatch. That
+model is not linked to the OTP module and grants no authority.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 428 | 426 | 1 | `1245060bddb4d5b53f92d8f4a16c53cf02bb2bd3f2e319b42102a147f154e3e7` |
+
+The public R&D archive has 196 Markdown documents; its checksum
+manifest SHA-256 is `8e44c6e81aca88e24007578cd489e8e720ef46a9b17313a2f5952bfbd34cc401`. The full Python suite passed
+**936 tests with 5 explicit skips**. The final CIB1
+timestamp/outer focused suite passed on Python 3.9 and 3.15. A preceding C
+revision passed 43 ASan/UBSan CIB1 tests; the final post-offset upper-bound
+change passed direct ASan/UBSan boundary cases and C static/format checks.
+Changed Python code passed Ruff critical checks, Pylint errors-only, Bandit
+high-severity and Python 3.9 grammar checks. No GPU, glitch adapter,
+volatile write, OTP or VBIOS operation was accessed; all unqualified live
+stages remain **NO-GO**. The public release checker is run on the committed
+tree.
+
+## 2026-12-10 two-native FF/FPF, five-kind v3 parity and route gate addendum (previous)
 
 This checkpoint continues [the ordered 13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md).
 The fourth local December 10 source poll found all 45 broad and nine priority

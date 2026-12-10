@@ -223,6 +223,16 @@ that the two producers' feature names have identical runtime meaning. Four
 ffcalc PCIe targets remain pending, and this result establishes no physical
 effect, RIR safety on a real card or execution authority.
 
+A separate [pinned PCIe native-generator differential](../research-evidence/phase1-native-pcie-intersection-2026-12-10.md)
+compares ffcalc's selected bit-9/Gen4/boot targets with the console's native
+`pcie` selection. Both independently emit the same three FF records at rows
+241–243 and replay the same complete synthetic `B4` post image. ffcalc still
+reports adjacent bit 1 as pending, so its declared target values remain
+unverified. When bit 1 is also selected, ffcalc emits a different row-241
+value; XRAY refuses to equate that broader plan with the console output. This
+is a narrow physical-format intersection, not a proven Gen4 link outcome,
+real-card RIR clearance or execution permission.
+
 This common intersection is deliberately small:
 
 | Intended change | ffcalc | xPatrik/CMPGlitch | ga100-ff-tools | Danylo | console typed |

@@ -370,7 +370,7 @@ class Cib1OuterAdversarialTests(unittest.TestCase):
             self.base = original_base
             type(self).original = original_artifact
 
-    def test_1134_created_timestamp_grammar_has_no_false_c_accept(self):
+    def test_1134_created_timestamp_grammar_matches_python(self):
         cores = ["09", "09:00", "09:00:00"]
         cores.extend(
             base + mark + digits
@@ -411,14 +411,13 @@ class Cib1OuterAdversarialTests(unittest.TestCase):
                 false_accepts.append(stamp)
         self.assertEqual(sum(counts.values()), 1134)
         self.assertFalse(false_accepts, false_accepts[:10])
-        self.assertGreaterEqual(counts[(True, True)], 90)
+        self.assertGreaterEqual(counts[(True, True)], 486)
         if sys.version_info[:2] == (3, 15):
             self.assertEqual(
                 counts,
                 Counter({
-                    (True, True): 90,
+                    (True, True): 486,
                     (False, False): 648,
-                    (False, True): 396,
                 }),
             )
         self.assertEqual(
