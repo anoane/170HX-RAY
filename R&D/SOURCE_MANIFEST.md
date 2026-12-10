@@ -231,3 +231,9 @@ applicable; this table records path lineage only.
 | `research-evidence/upstream-watch-late-2026-12-10.md` | `public-tree/R&D/research-evidence/upstream-watch-late-2026-12-10.md` | `no` |
 | `research-evidence/upstream-watch-repeat-2026-12-10.md` | `public-tree/R&D/research-evidence/upstream-watch-repeat-2026-12-10.md` | `no` |
 | `research-evidence/user-bar1-ecc-field-notes-2026-12-10.md` | `public-tree/R&D/research-evidence/user-bar1-ecc-field-notes-2026-12-10.md` | `no` |
+| `research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md` | `no` |
+| `research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md` | `no` |
+| `research-evidence/phase1-native-zero-skip-provenance-gate-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-zero-skip-provenance-gate-2026-12-10.md` | `no` |
+| `research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md` | `no` |
+| `research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md` | `no` |
+| `research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md` | `no` |

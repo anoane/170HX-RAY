@@ -285,6 +285,38 @@ fresh clone or Python 3.9. A source-provenance claim therefore requires a
 separate zero-skip run against the exact upstream pins; the fixture hash is
 only an integrity check for bytes already retained in this tree.
 
+A [native rate-select/DP differential](../research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md)
+adds two conventional FF selector records and rows 6/7 bit-27 adjacent
+DP-control columns. Both pinned generators produce the same complete
+synthetic 512-word post image, but this does not verify per-operation rates
+or FP64 function. An [ECC/remapper policy matrix](../research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md)
+adds the four-column `(0,0)` intersection and refusal cases for `(1,1)`
+and mixed ECC grades. ffcalc separately accepts remapper-only on `(1,1)`;
+the console ECC bundle refuses it and CiMP reports a failure there. XRAY
+does not convert this divergent policy into an executable plan. The
+[fifteen-test source-native provenance gate](../../tools/170hx_native_provenance.py)
+requires every selected exact-pin test to run with zero skips and the exact
+expected test IDs; an independent marker scan detects newly marked producer
+tests omitted from the fixed list. Portable fixture replay is a separate
+claim.
+
+The [shadow-only FF-dump boundary](../research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
+was corrected after running two byte-identical pinned producers. Both omit
+physical row members in shadow-only mode. XRAY now keeps a genuine rowless
+shadow artifact at `B1`, refuses raw/decoded row members mislabeled as
+shadow-only, and never turns failed physical row reads into known blank
+targets. A shifted IFF boundary still prevents a physical append into an
+occupied operand.
+
+The current console also proposes chain-1 bits 380–391 as a **read-only
+per-link NVLink mapping guard**. The [source audit](../research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
+finds only nondiscriminating zero-valued retained cards, while ffcalc has no
+per-link target and scrameta refuses bit 380 as unmapped. This is a
+review-only coordinate candidate, not an accepted common producer target.
+The [original-binary source search](../research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
+found no correction-author GA100DMP/GA100PLN/key pair or public collector;
+v1 `IDV1` remains structurally parsed but algorithmically unverified.
+
 This common intersection is deliberately small:
 
 | Intended change | ffcalc | xPatrik/CMPGlitch | ga100-ff-tools | Danylo | console typed |

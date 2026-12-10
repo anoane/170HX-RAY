@@ -43,6 +43,15 @@ comparisons add diagnostic and synthetic format evidence, not live write
 authority. CiMP's latest audited `main` remains `ac5d30e`; its reported
 ECC/remapper regression is retained as a one-die warning, not a proven
 population-wide fuse rule.
+Pinned synthetic [speed/DP](./R&D/research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md)
+and [ECC/remapper](./R&D/research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md)
+comparisons now have a separate [zero-skip native-source gate](./tools/170hx_native_provenance.py).
+The console's proposed [per-link NVLink mapping](./R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
+remains review-only; original [GA100DMP/GA100PLN source bytes](./R&D/research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
+remain unavailable in the bounded corpus.
+The [shadow-only FF-dump correction](./R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
+also prevents a rowless shadow capture from receiving physical-row
+compatibility credit.
 
 Clone with the pinned ArchBench dependency:
 
@@ -382,12 +391,18 @@ Run the separate registry/ABI/access regression suite as well:
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v
+python3 -B tools/170hx_native_provenance.py
 ```
 
 This suite locks the Python/kernel allowlist, supported read identities, ABI and
 ioctl constants, the absence of programming ioctls, controller-write targets,
 provenance census, fail-closed header-conflict behavior, and no-backend fallback
 for every access-level name. It is offline and does not touch a GPU.
+The separate native-source command reports exactly which selected pinned
+producer tests ran. It exits `0` only with zero skipped, failed or substituted
+tests; a fresh public clone without the exact upstream checkouts is expected
+to exit `2` even when its portable fixture replay passes. Its result has
+`execution_authorized=false` by design.
 The last public-release results remain in the historical
 [2026-11-28 release-validation ledger](./docs/RELEASE_VALIDATION_2026-11-28.md).
 The local post-roadmap source result is in the

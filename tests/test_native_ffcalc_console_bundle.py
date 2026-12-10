@@ -10,8 +10,8 @@ electrical column safety, or write authorization.
 
 from __future__ import annotations
 
-import io
 import hashlib
+import io
 import json
 import shutil
 import subprocess
@@ -25,7 +25,7 @@ from pathlib import Path, PurePosixPath
 
 import xray_console_compat as console
 import xray_format_ir as ir
-
+from tests.native_producer_marker import native_producer_test
 
 ROOT = Path(__file__).resolve().parents[1]
 FFCALC_SOURCE = ROOT.parent / "research-sources" / "cmp170hx-ffcalc-2026-12-10"
@@ -302,6 +302,7 @@ def _native_console_generator_script() -> str:
 
 
 class NativeFfcalcConsoleBundleTests(unittest.TestCase):
+    @native_producer_test
     def test_pinned_archive_uses_committed_bytes_when_checkout_is_dirty(self):
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary) / "source"
@@ -401,6 +402,7 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
         )
         self.assertFalse(unverified.validation["execution_eligible"])
 
+    @native_producer_test
     def test_optional_pinned_native_generator_exact_bundle(self):
         base, _post = _images()
         with tempfile.TemporaryDirectory() as temporary:
@@ -443,7 +445,12 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
             },
         )
 
+    @native_producer_test
     def test_optional_two_native_generators_replay_same_post_eco_image(self):
+        if sys.version_info < (3, 10):
+            self.skipTest(
+                "pinned console generator requires int.bit_count (Python 3.10+)"
+            )
         base, post = _post_eco_images()
         with tempfile.TemporaryDirectory() as temporary:
             ffcalc_source = _pinned_tree(
@@ -544,8 +551,13 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
         self.assertFalse(other.validation["execution_eligible"])
         self.assertFalse(ffcalc.authorization["execution_eligible"])
 
+    @native_producer_test
     def test_optional_two_native_generators_replay_same_pcie_image(self):
         """The common bit-9/Gen4/boot subset is an exact FF intersection."""
+        if sys.version_info < (3, 10):
+            self.skipTest(
+                "pinned console generator requires int.bit_count (Python 3.10+)"
+            )
         base, _ = _post_eco_images()
         # The retained synthetic block-39 record already has bit 1. Add bit 9
         # at the same row so the two generators can be compared on its clear.
@@ -670,8 +682,13 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
         self.assertFalse(ffcalc.authorization["execution_eligible"])
         self.assertFalse(other.validation["execution_eligible"])
 
+    @native_producer_test
     def test_optional_two_native_generators_replay_same_hbm_image(self):
         """The native HBM plans agree on all four words and 512 physical rows."""
+        if sys.version_info < (3, 10):
+            self.skipTest(
+                "pinned console generator requires int.bit_count (Python 3.10+)"
+            )
         base, post, dump = _hbm_fixture()
         keys = ("fbio_disable", "fbpa_disable", "fbp_disable",
                 "rop_l2_disable")
@@ -795,13 +812,15 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
         self.assertEqual(
             other.projection_losses,
             (
-                "feature/target semantics are producer claims, not independently established",
+                "feature/target semantics are producer claims, "
+                "not independently established",
                 "runtime plan rebuild and held-window gates are not serialized",
             ),
         )
         self.assertFalse(ffcalc.authorization["execution_eligible"])
         self.assertFalse(other.validation["execution_eligible"])
 
+    @native_producer_test
     def test_optional_xpatrik_native_hbm_is_not_four_word_intersection(self):
         """The retained xPatrik generator omits the ROP/L2 HBM dependency."""
         if not CMPGLITCH_ARCHIVE.is_file():
@@ -866,6 +885,7 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
         self.assertEqual(int(chains["1"]["20"], 16), 1)
         self.assertNotEqual(native["records"][-1]["new_data"], "0x0000")
 
+    @native_producer_test
     def test_optional_current_console_column_allowlist_matches(self):
         script = (
             "import json\n"

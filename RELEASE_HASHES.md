@@ -3,7 +3,44 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 portable native media/identity/NVLink and CIB1 parity checkpoint (current)
+## 2026-12-10 Phase-1 source-provenance and shadow-boundary checkpoint (current)
+
+This checkpoint adds source-native synthetic intersections for the rate
+selectors/DP control and the `(0,0)` ECC/remapper column bundle. It preserves
+ffcalc's remapper-only `(1,1)` policy divergence as review-only and records
+the console's proposed chain-1 bits 380–391 per-link NVLink mapping at 35%
+physical-candidate confidence, 0% execution eligibility. An expanded bounded
+search still lacks the correction-author GA100DMP/GA100PLN/key pair and
+original collector. The FF-dump importer now withholds physical-row `B2/B3`
+credit from rowless shadow-only captures and refuses contradictory raw-row
+members. No device access or write-capable operation was performed.
+
+The new source-native provenance gate runs fifteen exact-pin tests and
+independently checks that every marked native test appears in its fixed
+registry. The owner source workspace on Python 3.15 passed **15/15 with zero
+skips, failures or errors**. Python 3.9 discovered all fifteen and
+intentionally failed the gate with nine skips because pinned console source
+requires Python 3.10's `int.bit_count()`; ordinary Python 3.9 importer tests
+remain separate. The full Python 3.15 suite passed **998 tests with five
+explicit skips** in 186.322 seconds. Ruff E/F/I and formatting for new
+files, Pylint errors-only, Bandit high-severity, scoped public-source
+sanitization and added Markdown relative-link checks passed. Independent
+code and documentation reviews found and corrected the missing native-test
+registry check, a stale runbook section count and one old long line.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 481 | 479 | 1 | `b688d2cd7481146d6aafcab493234ad46dc8b56f2bdec8a22462f50e26394e3d` |
+
+The public R&D archive has 219 Markdown files; its checksum manifest
+SHA-256 is `80496341a4b943d3e8c65238dad88f7491ca847979684cd1bb0d81b59392b0fd`.
+The fixed native gate authenticates the pinned source reruns only; neither
+it nor the synthetic replay establishes a live feature effect, validated
+fuse map, electrically safe operation or authority to write. The real kernel
+executor remains `EOPNOTSUPP`, and every unqualified physical stage is
+**NO-GO**.
+
+## 2026-12-10 portable native media/identity/NVLink and CIB1 parity checkpoint (previous)
 
 The ordered [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md)
 remains active with every end-to-end acceptance gate open. Three

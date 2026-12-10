@@ -449,6 +449,22 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
         raise FormatIRError("unsupported shared dump producer %r" % producer)
     rows_value = document.get("rows")
     shadow_only = document.get("shadow_only") is True
+    if shadow_only:
+        # Both pinned ff_dump.py copies put these members inside the
+        # `if not args.shadow_only` branch.  A shadow-only artifact cannot
+        # authenticate a physical FF row vector by including one anyway.
+        raw_members = {
+            "rows",
+            "blank_rows",
+            "read_errors",
+            "chains",
+            "inferred_ff_options",
+        } & document.keys()
+        if raw_members:
+            raise FormatIRError(
+                "shadow-only FF dump cannot contain raw/decoded row members: %s"
+                % sorted(raw_members)
+            )
     if rows_value is None:
         if not shadow_only:
             raise FormatIRError("public FF dump lacks rows without shadow_only=true")
@@ -543,6 +559,8 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
         and native_occupancy_problem is None
     )
     losses = []
+    if shadow_only:
+        losses.append("shadow-only capture has no physical FF row image")
     if missing_default:
         losses.append(
             "default producer interval 222..487 is incomplete (%d absent rows)"
@@ -565,7 +583,9 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
         unknown_rows=tuple(sorted(unknown | set(missing_default))),
         original=document,
         roundtrip_levels=_levels(
-            source_bytes, "B2", *(["B3"] if decoded_state_verified else [])
+            source_bytes,
+            *(["B2"] if not shadow_only else []),
+            *(["B3"] if decoded_state_verified else []),
         ),
         projection_losses=tuple(losses),
         metadata={
@@ -1763,6 +1783,7 @@ def compatibility_schema():
         ),
         "authority": (
             "all codecs are read-only; compatibility, signatures and successful "
-            "replay never grant correctness, review, authorization or execution eligibility"
+            "replay never grant correctness, review, authorization or "
+            "execution eligibility"
         ),
     }

@@ -19,6 +19,7 @@ from pathlib import Path
 
 import xray_console_compat as console
 import xray_format_ir as ir
+from tests.native_producer_marker import native_producer_test
 from tests.test_native_ffcalc_console_bundle import (
     CONSOLE_PIN,
     CONSOLE_SOURCE,
@@ -30,7 +31,6 @@ from tests.test_native_ffcalc_console_bundle import (
     _post_eco_images,
     _record,
 )
-
 
 FIXTURE = Path(__file__).with_name("fixtures") / "native_identity_routes.json"
 FIXTURE_SHA256 = "7577dc7d7278460d7f914006c9768efd5ca0512105f791713796c5ad04c1b4c0"
@@ -121,6 +121,7 @@ class NativeIdentityRoutesTests(unittest.TestCase):
             ):
                 console.parse_console_plan(console_plan, snapshot, post[other_route])
 
+    @native_producer_test
     def test_pinned_native_identity_routes_preserve_a_b_divergence(self):
         if sys.version_info < (3, 10):
             self.skipTest(

@@ -18,7 +18,7 @@ not promote that later phase or permit a live irreversible operation.
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
 | 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs. A 21:05 UTC local repeat found both Git sets unchanged; the Wiki revision/discovery APIs still returned HTTP 403. A distinct 31-hit API-search baseline is pinned. CiMP `main` was still `ac5d30e` at the later direct check and its local research checkout is now fast-forwarded to that pin | Review every detected change adversarially; verify scheduled watches and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** agree on synthetic FF-plus-FPF, narrow PCIe FF, HBM, SM, MIG/SYS_PIPE, NVDEC and paired NVJPG/OFA images. Two native identity generators agree on a legacy `20b5/20b5` pair, while ffcalc's default `20b5/20f5` and A-only `20b5/20c2` routes remain distinct. A three-generator intersection adds **global** NVLink FF replay with ga100-ff-tools. Portable pinned-output fixtures replay the new global NVLink, media/MIG and identity full 512-word posts without external repositories; the earlier HBM/SM/PCIe native tests still require pinned checkouts. No per-link mapping or physical feature proof follows. Danylo policy, RECONFIG/ffcalc IFF refusal, DMP unknown-tag and six-field PCI consistency, historical GA100PLN `COND` comparison, ffcalc target replay and ga100-ff-tools loss flags are covered | Original correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts, per-link NVLink mapping and broader same-field cross-producer fixtures; producer authentication and physical semantics remain separate |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** agree on synthetic FF-plus-FPF, narrow PCIe FF, HBM, SM, rate-select/DP, `(0,0)` ECC/remapper, MIG/SYS_PIPE, NVDEC and paired NVJPG/OFA images. The generators refuse `(1,1)` ECC, while ffcalc alone accepts remapper-only on that grade. Two native identity generators agree on a legacy `20b5/20b5` pair, while ffcalc's default `20b5/20f5` and A-only `20b5/20c2` routes remain distinct. A three-generator intersection adds **global** NVLink FF replay with ga100-ff-tools. Portable pinned-output fixtures replay the new intersections without external repositories; exact-pin native tests require retained upstream checkouts and a separate 15-test zero-skip gate. A public console guard proposes per-link bits 380–391, but physical mapping and feature effects remain unverified. Shadow-only producer dumps no longer receive physical-row `B2/B3` credit. Danylo policy, RECONFIG/ffcalc IFF refusal, DMP unknown-tag and six-field PCI consistency, historical GA100PLN `COND` comparison, ffcalc target replay and ga100-ff-tools loss flags are covered | Original correction-author DMP/PLN/key pair and collector, complete per-die RECONFIG readouts, discriminating per-link evidence and broader same-field cross-producer fixtures; producer authentication and physical semantics remain separate |
 | 2. Authenticated native planning | Offline v1/v2 plans and detached two-role Ed25519 approvals; v3 cold-intent/held-attestation and bounded XRAYCIB1. The hardware-inert C parser has five-kind result digests and selected outer-v3 checks; an additional 1,995 fully rehashed numeric/Unicode outer-scalar mutations across five typed kinds produced zero C/Python verdict disagreements. A host-only composer joins CIB1, root/keyset and two detached approvals. A separate host-only rotation check refuses a wrong `previous_keyset_sha256` against a caller-supplied prior snapshot; neither check grants authority | Full Python-v3 semantic parity, independently reviewed production wire contract, kernel-held Ed25519 root/time/rollback/journal and trust consumption, real cold/held bytes and source provenance, independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor cut tests through all normal events; initialized-context and sequence-zero guards, `UNCHECKED` versus read-only pending-cold recovery; fake-owner PCI COMMAND.MSE and 16-bit-width gaps closed; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier; an offline retained-reply/normalized-ADC byte checker now verifies supplied bytes and statistics | Live bounded Pico 2/Pico/ESP32/PMBus transports, native scope-to-trace provenance, source-low and board-specific measured qualification |
@@ -253,17 +253,46 @@ while ffcalc's default `20b5/20f5` and A-only `20b5/20c2` routes yield
 different complete post images and cannot be substituted for each other.
 These are synthetic format results only. They do not authenticate a card,
 establish a working media engine or approve an identity burn.
+The [native speed/DP comparison](../R&D/research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md)
+matches two FF selector records and two adjacent DP-control column bits on
+one complete synthetic post image. It does not determine individual
+instruction-rate assignments or measured FP64 throughput. The
+[ECC/remapper policy matrix](../R&D/research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md)
+finds that both pinned generators emit the same four columns for a synthetic
+`(0,0)` grade and refuse an ECC bundle on `(1,1)` or mixed redundant rows.
+ffcalc separately emits remapper-only columns on `(1,1)`; current CiMP
+reports a failure for that situation, so XRAY keeps it review-only. Neither
+the policy match nor the reported failure establishes physical causality.
+
+A current console read-only guard proposes chain-1 bits 380–391 for the
+12-bit per-link NVLink option. The
+[source audit](../R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
+rates that physical mapping at 35%: four retained zero-versus-zero samples
+cannot discriminate it. It remains review-only with no executable per-link
+target. The [expanded source search](../R&D/research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
+also confirms that the correction-author DMP/PLN/key pair and original
+collector were absent from the bounded corpus; v1 `IDV1` digest computation
+therefore remains unverified.
+
 Fixture replay can pass in a fresh clone while an exact-pin generator test
 skips for absent upstream checkouts or Python 3.9's missing
-`int.bit_count()`. A producer-provenance release claim requires a separate
-non-skipped exact-pin run; the retained fixture hash alone does not supply
-that proof.
+`int.bit_count()`. The [15-test zero-skip gate](../tools/170hx_native_provenance.py)
+passes against the owner's exact pinned source checkouts on Python 3.15 and
+fails on skipped tests or a missing marked producer test. Its [dated result](../R&D/research-evidence/phase1-native-zero-skip-provenance-gate-2026-12-10.md)
+is source provenance for a bounded synthetic corpus, not card provenance or
+authorization. A retained fixture hash alone does not supply that proof.
+The [shadow-only boundary regression](../R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
+also closes a false `B2/B3` award: a genuine rowless shadow dump has no
+physical FF image, while a purported shadow-only document that includes
+raw/decoded row members is refused. Failed rows remain explicit unknowns,
+and a shifted IFF boundary still blocks append into an occupied operand.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
 `RCHK` adjacency and signature independently against original bytes; broaden
 the narrow producer-native HBM, SM, PCIe, global NVLink, media/MIG and identity
-fixtures; add per-link NVLink, ECC and rate selectors; fuzz missing/unknown blocks, shifted
+fixtures; obtain discriminating per-link NVLink evidence and broaden ECC/rate-selector
+policy cases; fuzz missing/unknown blocks, shifted
 IFF, failed reads, duplicate keys and loss reports. Keep a valid signature
 separate from plan correctness and permission.
 

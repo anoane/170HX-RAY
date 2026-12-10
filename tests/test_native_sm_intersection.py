@@ -18,6 +18,7 @@ from pathlib import Path
 
 import xray_console_compat as console
 import xray_format_ir as ir
+from tests.native_producer_marker import native_producer_test
 from tests.test_native_ffcalc_console_bundle import (
     CONSOLE_PIN,
     CONSOLE_SOURCE,
@@ -50,7 +51,12 @@ def _sm_fixture() -> tuple[list[int], list[int], dict]:
 
 
 class NativeSmIntersectionTests(unittest.TestCase):
+    @native_producer_test
     def test_pinned_native_plans_share_one_tpc_ff_change(self):
+        if sys.version_info < (3, 10):
+            self.skipTest(
+                "pinned console generator requires int.bit_count (Python 3.10+)"
+            )
         base, post, dump = _sm_fixture()
         with tempfile.TemporaryDirectory() as temporary:
             ffcalc_source = _pinned_tree(

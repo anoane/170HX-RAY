@@ -51,6 +51,23 @@ burn receipt; and BAR1 size alone can mislabel a reduced-aperture active
 `20b5` card as recovery. These are reasons to preserve evidence stages, not
 to import an apparently newer path as an authorized recipe.
 
+At pinned ffcalc `30f46ff` and console `5575e2d`, native synthetic
+[speed/DP generators](../R&D/research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md)
+agree on two FF selector records and rows 6/7 bit-27 DP-control columns.
+Their [ECC/remapper policy](../R&D/research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md)
+agrees on the `(0,0)` four-column bundle and rejects ECC on `(1,1)` or mixed
+redundant rows. ffcalc still emits **remapper-only** columns on `(1,1)`;
+CiMP `ac5d30e` reports that configuration failed on one die and refuses it.
+XRAY keeps the result review-only because the report does not isolate a
+physical cause. The current console also names per-link NVLink chain-1
+bits 380–391 in a read-only guard. Its [source audit](../R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
+finds only zero-valued retained samples and no trained-link proof, so the
+coordinate is a 35%-confidence physical candidate and 0%-eligible target.
+The [shadow-only producer check](../R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
+also exposed a prior XRAY importer error: a rowless shadow dump could receive
+physical-row `B2/B3` credit. XRAY now refuses contradictory raw members in
+shadow-only mode and keeps a genuine rowless artifact at `B1`.
+
 ## Historical reconciliation (2026-12-02)
 
 The December 2 audit is
@@ -177,11 +194,11 @@ every candidate is still `executable=false` and externally gated.
 | `OPT_TPC_GPC5_DISABLE` | Per-card defect target | Mapped floorsweep target | 93%; fixed-point GPC5 closure; manifest-eligible |
 | `OPT_TPC_GPC6_DISABLE` | Per-card defect target | Mapped floorsweep target | 93%; fixed-point GPC6 closure; manifest-eligible |
 | `OPT_TPC_GPC7_DISABLE` | Per-card defect target | Mapped floorsweep target | 93%; fixed-point GPC7 closure; manifest-eligible |
-| `OPT_PERLINK_DISABLE` | Absent; global bits are treated as the NVLink plan | Absent; global bits are treated as the NVLink plan | Direct width 12 but 0% physical coordinate; review-only and rejected |
-| `OPT_ECC_EN` | Absent | Absent | Rows 6/7 bit 28 coordinate 99%, complete recipe 45%; conventional review only |
-| `OPT_ECC_EN_CONTROL` | Absent | Absent | Rows 6/7 bit 29 coordinate 99%, control semantics incomplete; conventional review only |
-| `OPT_SM_SPEED_SELECT_DP` | Absent | Absent | Rows 6/7 bit 26 and direct selector 99%; conventional FP64 review only |
-| `OPT_SM_SPEED_SELECT_DP_CONTROL` | Absent | Absent | Rows 6/7 bit 27 name/coordinate known, proposed undo semantics 65%; review only |
+| `OPT_PERLINK_DISABLE` | Absent; global bits are treated as the NVLink plan | Absent; global bits are treated as the NVLink plan | Direct width 12; console proposes chain-1 bits 380–391 as a read-only guard, 35% physical-candidate confidence, 0% execution eligibility |
+| `OPT_ECC_EN` | Absent | Current opt-in column planner emits rows 6/7 bit 28 only under its grade checks | Rows 6/7 bit 28 coordinate 99%, complete recipe 45%; conventional review only |
+| `OPT_ECC_EN_CONTROL` | Absent | Current opt-in column planner refuses ECC when adjacent bit 29 is set | Rows 6/7 bit 29 coordinate 99%, control semantics incomplete; conventional review only |
+| `OPT_SM_SPEED_SELECT_DP` | Absent | Current opt-in FP64 column checks adjacent DP control | Rows 6/7 bit 26 and direct selector 99%; conventional FP64 review only |
+| `OPT_SM_SPEED_SELECT_DP_CONTROL` | Absent | Current opt-in FP64 column emits rows 6/7 bit 27 | Rows 6/7 bit 27 name/coordinate known, proposed undo semantics 65%; review only |
 | `OPT_SW_SMC_DISABLE` | Absent | Absent from the physical plan | Rows 14/15 bit 11 coordinate 99%, but MIG sufficiency unproved; frontend evidence only |
 | `OPT_NVDEC_DISABLE` | Absent | Opt-in five-bit media target | 90%; direct-defect-gated experimental candidate; manifest-eligible only in media/MIG profile |
 | `NVJPG_OFA_DISABLE_CANDIDATE_BIT146` | Absent | Opt-in member of the two-bit media pair | 88% unordered-set mapping, 0% individual attribution; inseparable experimental pair only |

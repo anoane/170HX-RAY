@@ -20,6 +20,7 @@ from pathlib import Path
 
 import xray_console_compat as console
 import xray_format_ir as ir
+from tests.native_producer_marker import native_producer_test
 from tests.test_native_ffcalc_console_bundle import (
     CONSOLE_PIN,
     CONSOLE_SOURCE,
@@ -200,6 +201,7 @@ class NativeMediaMigIntersections(unittest.TestCase):
                 self.assertFalse(ffcalc.authorization["execution_eligible"])
                 self.assertFalse(other.validation["execution_eligible"])
 
+    @native_producer_test
     def test_pinned_native_media_and_mig_plans_replay_complete_images(self):
         if sys.version_info < (3, 10):
             self.skipTest(
@@ -343,6 +345,7 @@ class NativeMediaMigIntersections(unittest.TestCase):
                         self.assertEqual(logical_after[(1, 23)] & 0x07, 0x07)
                         self.assertEqual((logical_after[(1, 23)] >> 4) & 0xFF, 2)
 
+    @native_producer_test
     def test_missing_ffcalc_media_proof_does_not_become_a_plan(self):
         """Source refusal is retained even though synthetic FF rows exist."""
         case = _fixtures()[1]

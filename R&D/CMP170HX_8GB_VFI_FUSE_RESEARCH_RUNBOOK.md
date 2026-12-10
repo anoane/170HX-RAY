@@ -6,7 +6,7 @@
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60–84 contain later dated addenda through 2026-12-10. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
+**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60 onward contain later dated addenda through 2026-12-10. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
 
 **Scope:** CMP 170HX 8 GB (`10de:20c2`), Pico 2 implementation of the GA100 voltage-fault-injection technique, post-glitch state preservation, GA100 fuse reconstruction, and permanent-feature planning
 
@@ -7880,3 +7880,72 @@ accept/accept and 805 reject/reject. Confidence is 99% in that finite test
 result and **not** in complete v3 semantic parity, kernel trust or physical
 authority. Every phase 0–12 acceptance gate remains open; the count is
 thirteen because numbering starts at zero.
+
+## 99. 2026-12-10 Phase-1 source provenance and per-link boundary
+
+The current public console source proposes chain-1 bits **380–391** as a
+read-only guard for the 12-bit `OPT_PERLINK_DISABLE` register. The
+[per-link source audit](research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
+dates this mapping to a November 30 console commit. It is a **35%-confidence
+physical candidate**, not a verified descriptor or an execution target. Four
+retained card captures agree only at zero FF bits versus zero register bits;
+that cannot distinguish a real mapping from an unrelated zero-valued gap.
+Current ffcalc has no per-link target, and scrameta refuses bit 380 as
+unmapped. Earlier statements in this runbook that the physical FF location
+is “unknown” retain their historical meaning: no location is physically
+validated. They should not be read as saying no public source proposes a
+candidate. Global three-bit group-disable planning remains separate from
+per-link option/control/status and board clock, routing and training.
+
+The [bounded original-artifact search](research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
+found no correction-author GA100DMP/GA100PLN/public-key pair or original
+`ga100_dump.py` collector in the examined public tree, history, attachment
+cache and targeted archives. Historical `IDV1` is structurally parsed but its
+exact digest formula remains unverified; deriving it from `IDV2` would be a
+guess. This missing source pair is an explicit Phase-1 dependency.
+
+The separate [zero-skip native provenance gate](research-evidence/phase1-native-zero-skip-provenance-gate-2026-12-10.md)
+distinguishes source-native generator results from portable retained-output
+replay. A fresh public clone may pass the latter while correctly failing the
+former when exact pinned upstream checkouts are absent. A passing source
+provenance gate still says nothing about a live fuse effect or a safe pulse.
+
+## 100. 2026-12-10 native speed, DP, ECC and remapper policy boundary
+
+Pinned ffcalc `30f46ff` and console `5575e2d` independently generate the
+same two synthetic conventional FF rate-select records and two redundant
+bit-27 DP-control column deltas. The complete 512-word posts match in the
+[speed/DP differential](research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md).
+The result is 99% certain as a pinned synthetic byte comparison. Individual
+rate-selector ordering, FP64 instruction throughput, tensor performance,
+real-card defects and electrically safe writes are **not** established by
+that result.
+
+The [ECC policy differential](research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md)
+uses four complete synthetic baselines. Both native generators emit rows 6/7
+bit 28 plus 48/49 bit 5 for grade `(0,0)` and refuse an ECC bundle on `(1,1)`
+or a mixed redundant pair. ffcalc nevertheless accepts **remapper-only**
+rows 48/49 bit 5 on `(1,1)`; the console couples ECC and remapper, while
+CiMP `ac5d30e` reports a one-die failure in that grade. This policy
+divergence is 99% certain for the pinned synthetic code paths, not proof of
+which fuse caused the reported booter failure. A conservative refusal of
+`(1,1)` remapper-only is judged 90% appropriate pending isolated evidence.
+No ECC correction, row-remapping function, cold persistence or safe sequence
+has been physically validated. All selected column writes remain NO-GO.
+
+## 101. 2026-12-10 shadow-only dump provenance correction
+
+The [source-native negative test](research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
+runs two byte-identical pinned FF-dump producers and confirms that their
+`shadow_only` branch omits physical `rows`, `blank_rows`, `read_errors`,
+`chains` and `inferred_ff_options`. XRAY previously could award `B2/B3`
+physical-image credit to a rowless shadow dump or to a contradictory document
+that called itself shadow-only while carrying fabricated raw rows. The
+importer now keeps a genuine rowless shadow dump at `B1`, refuses any of those
+raw/decoded members in shadow-only mode and names the missing physical image
+as a projection loss. An all-timeout raw-row vector may retain `B2` as an
+unknown-row image but cannot claim decoded `B3` or a blank append target.
+The five focused regression tests also preserve duplicate-JSON-key refusal
+and a shifted IFF boundary guard. This is 99% certain for the pinned producer
+branches and synthetic importer cases; no real-card provenance or write
+authority follows.

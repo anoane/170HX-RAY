@@ -19,6 +19,7 @@ from pathlib import Path
 
 import xray_console_compat as console
 import xray_format_ir as ir
+from tests.native_producer_marker import native_producer_test
 from tests.test_native_ffcalc_console_bundle import (
     CONSOLE_PIN,
     CONSOLE_SOURCE,
@@ -61,6 +62,7 @@ def _native_fftools_dump(rows: list[int]) -> dict:
 
 
 class NativeThreeWayNvlinkTests(unittest.TestCase):
+    @native_producer_test
     def test_pinned_generators_replay_identical_global_nvlink_plan(self):
         if sys.version_info < (3, 10):
             self.skipTest(

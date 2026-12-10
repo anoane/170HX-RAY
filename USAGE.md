@@ -77,7 +77,14 @@ python3 -B -m unittest -v tests.test_native_nvlink_fixture_replay \
 # for skips rather than treating fixture replay as source authentication.
 python3 -B -m unittest -v tests.test_native_three_way_nvlink \
   tests.test_native_media_mig_intersections \
-  tests.test_native_identity_routes
+  tests.test_native_identity_routes \
+  tests.test_native_speed_dp_intersection \
+  tests.test_native_ecc_policy_intersection
+
+# The fixed registry gate is stronger than a single unittest exit status:
+# it fails if any selected exact-pin test is missing, skipped or substituted.
+# It is offline, prints structured JSON, and always denies write authority.
+python3 -B tools/170hx_native_provenance.py
 
 # Fresh public-clone release admission. The first command restores only the
 # exact locked ArchBench gitlink; the second is no-network and no-write.
