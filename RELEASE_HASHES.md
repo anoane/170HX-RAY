@@ -11,22 +11,26 @@ returned 31 exact namespace-0 title/page-ID pairs at
 `2026-12-10T16:14:42Z`. All 31 were already in the 138-page inventory; the
 other 107 inventory pages were absent from this narrower API query. The
 reviewed pair set is pinned and a weekly/manual normal comparison is
-configured. Its first normal hosted and scheduled runs remain unobserved.
+configured. The [first hosted normal run](https://github.com/anoane/170HX-RAY/actions/runs/48591808542)
+on exact commit `3433a881a99f51ad880a0e4599c5d4cd964e57bc`
+returned `NO_CHANGE` on all 31 pinned API hits, with zero new, missing or
+unindexed candidates and no transport error. The scheduled trigger remains
+unobserved.
 This supplements, and does not replace, the 138-page revision watch or
 establish source completeness. No planner, kernel policy or hardware
 capability changes in this addendum.
 
 | Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 397 | 395 | 1 | `c5090510979295c7a4fff1056b09120b0214d3f6e647a9e3097bd0271af8bb80` |
+| 397 | 395 | 1 | `c789ce3e5ba376a838dcd8d7fd04687c2d6987e647e70de3bd35531f8bec2b6d` |
 
 The public R&D archive remains at 179 Markdown documents; its checksum
-manifest SHA-256 is `0d7d2a43a14bad50dc0128c4b2b8b02353f9bab6222a81a2de388f6568bb8dc1`.
+manifest SHA-256 is `d9c38b053c3f8078054103f9e128f74a7939a99e051ca419467aa92f0e9e2db9`.
 The full Python suite passed **852 tests with five explicit skips**; the
 sanitizer-tested C host suites from the preceding addendum remain valid for
 the unchanged parser and journal. The 31-hit baseline passed offline
-inventory/baseline validation and ten discovery unit tests. The normal live
-comparison awaits its first hosted run. No GPU was
+inventory/baseline validation and ten discovery unit tests. The normal
+hosted comparison passed as described above. No GPU was
 accessed; all unqualified live glitch, volatile-write and OTP operations
 remain **NO-GO**.
 

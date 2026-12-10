@@ -82,8 +82,10 @@ pins the exact 31-title/page-ID set returned by a
 on commit `41f3347`; all 31 were in the 138-page inventory, while 107
 inventory pages did not appear in this API query. Its
 [scope and local HTTP 403 result](../research-evidence/cmp-wiki-api-discovery-2026-12-10.md)
-are documented. A weekly/manual normal comparison is configured but its
-first hosted and scheduled runs are pending. It cannot prove the original
+are documented. The first
+[hosted normal comparison](https://github.com/anoane/170HX-RAY/actions/runs/48591808542)
+on commit `3433a88` reported `NO_CHANGE` on all 31 pinned API hits, with zero
+new or missing hits; the first scheduled run remains pending. It cannot prove the original
 Special:Search result is exhaustive.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,

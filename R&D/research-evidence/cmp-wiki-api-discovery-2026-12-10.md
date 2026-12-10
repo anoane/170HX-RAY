@@ -21,8 +21,12 @@ API hits, all 31 titles present in the 138-page inventory, with root page ID
 539 and no unindexed title. The titles were checked against that inventory;
 their page IDs come from the hosted API response and were pinned without an
 independent page-ID match to the title/revision inventory. The workflow
-compares this set weekly and on manual dispatch. The first scheduled run and
-a normal-mode hosted comparison are not yet observed. Neither mode can
+compares this set weekly and on manual dispatch. The
+[first hosted normal comparison](https://github.com/anoane/170HX-RAY/actions/runs/48591808542)
+on exact public commit `3433a881a99f51ad880a0e4599c5d4cd964e57bc`
+returned `NO_CHANGE` on all 31 pinned API hits, with zero new, missing or
+unindexed candidates and no transport error. The first scheduled run remains
+unobserved. Neither mode can
 update the inventory or import a claim. The offline `--validate-only` mode
 checks both the 138-page inventory and the pinned 31-hit baseline without
 making a network request.

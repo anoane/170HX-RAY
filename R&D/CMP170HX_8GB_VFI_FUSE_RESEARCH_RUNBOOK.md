@@ -7370,8 +7370,10 @@ A separate [API-search discovery adjunct](research-evidence/cmp-wiki-api-discove
 received a hosted baseline candidate on exact public commit `41f3347`: 31
 namespace-0 title/page-ID pairs, all already in the 138-page inventory. The
 other 107 inventory pages were absent from this narrower API query. The 31
-pairs are pinned for weekly/manual exact-set comparison; the first normal
-hosted and scheduled runs remain unobserved. Neither a matching API set nor a
+pairs are pinned for weekly/manual exact-set comparison. The first
+[hosted normal comparison](https://github.com/anoane/170HX-RAY/actions/runs/48591808542)
+on commit `3433a88` returned `NO_CHANGE` on all 31, with zero new/missing
+hits; the first scheduled run remains unobserved. Neither a matching API set nor a
 missing API hit proves the original HTML search or the entire Wiki is complete.
 
 A pinned native ffcalc replay check found a concrete compatibility boundary:
