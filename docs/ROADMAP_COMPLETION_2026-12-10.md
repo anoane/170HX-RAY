@@ -17,7 +17,7 @@ not promote that later phase or permit a live irreversible operation.
 
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
-| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs, and a live local Wiki revision check found 138/138 current | Review every detected change adversarially; verify scheduled watches and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
+| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs, and the hosted Wiki watch found 138/138 current | Review every detected change adversarially; verify scheduled watches and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
 | 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, pinned native-policy Danylo validation, an inspect-only RECONFIG gate, and native ffcalc IFF-bit baseline refusal replace older overclaims | Producer-native correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
 | 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation and a bounded XRAYCIB1 complete-field binary candidate with distinct two-role signatures pass offline tests | Independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal replay/fault model; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
@@ -71,9 +71,11 @@ trigger and a real drift/error notification remain unobserved. A separate
 [daily/manual workflow](../.github/workflows/cmp-wiki-revision-watch.yml)
 cover the 138 pinned CMP Wiki pages. Its
 [local December 10 run](../R&D/research-evidence/cmp-wiki-revision-watch-2026-12-10.md)
-found 138/138 current;
-its scheduled/hosted run and a real drift alert remain unobserved. The Wiki
-checker does not discover newly added pages, Discord or nongit material.
+found 138/138 current; the first
+[hosted manual run](https://github.com/anoane/170HX-RAY/actions/runs/48581950511)
+on commit `d3f22c6` also returned `NO_CHANGE` on all 138 pages. Its scheduled
+trigger and a real drift/error alert remain unobserved. The Wiki checker
+does not discover newly added pages, Discord or nongit material.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan

@@ -7361,6 +7361,10 @@ hit HTTP 403 even for a single page and returned `REMOTE_ERROR`; the checker
 stops further probes after such a denial. Neither result discovers new Wiki
 pages or verifies a fuse claim. Changed pages still require a dated source diff
 and independent reconciliation.
+The first [hosted manual run](https://github.com/anoane/170HX-RAY/actions/runs/48581950511)
+on public commit `d3f22c6` subsequently returned `NO_CHANGE` for all 138 pages
+with zero transport errors. The scheduled trigger and a real drift/error alert
+remain unobserved.
 
 A pinned native ffcalc replay check found a concrete compatibility boundary:
 ffcalc rejects a baseline FF row with the IFF bit set, including an all-ones

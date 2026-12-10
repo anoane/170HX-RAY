@@ -3,7 +3,28 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 Phase-0/1/2/3 software-foundation seal (current)
+## 2026-12-10 hosted Wiki-watch evidence addendum (current)
+
+This documentation-only addendum records the first
+[public manual CMP Wiki revision-watch run](https://github.com/anoane/170HX-RAY/actions/runs/48581950511)
+on exact commit `d3f22c69a19a50ad0b91dfa7b113f9f9db7418fd`.
+It reported `NO_CHANGE` on all 138 pinned page revisions, with zero changed
+pages or transport errors. The daily scheduled trigger and an actual
+drift/error notification remain unobserved. This does not discover new pages
+or import a Wiki claim. No source pin, planner coordinate, kernel policy or
+hardware capability changed in this addendum.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 385 | 383 | 1 | `59e09fb674a6d2edc6d34cf5b250e9c268c986d8d75c6c9fa494b52f9385d645` |
+
+The public R&D archive remains at 176 Markdown documents; its checksum
+manifest SHA-256 is `ae9186c9b5e822f29c68621f537d8b44a906e887006e893f667550565c9228b6`. The preceding 816-test
+offline suite and host journal fault tests remain the code-validation evidence
+for the unchanged implementation. This addendum rechecks the manifests,
+documentation and clean public release gate. It accesses no GPU.
+
+## 2026-12-10 Phase-0/1/2/3 software-foundation seal (previous)
 
 This update adds a read-only 138-page CMP Wiki revision watch; fixes a
 producer-native ffcalc IFF-bit baseline mismatch; introduces the bounded

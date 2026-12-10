@@ -2495,7 +2495,9 @@ The December 10 [CMP Wiki search index](R&D/research-evidence/cmp-wiki-voltage-s
 lists all 138 distinct pages and their exact revision IDs and content hashes.
 A [read-only revision watch](R&D/research-evidence/cmp-wiki-revision-watch-2026-12-10.md)
 checks those pinned pages for changes; its first local check found 138/138
-current, without importing technical claims or authorizing hardware actions.
+current, and its [first hosted manual run](https://github.com/anoane/170HX-RAY/actions/runs/48581950511)
+also found 138/138 current, without importing technical claims or authorizing
+hardware actions.
 
 | Source | Pin used here | Contribution / boundary |
 |---|---|---|

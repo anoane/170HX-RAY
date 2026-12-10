@@ -29,8 +29,11 @@ unprobed. This is a transport observation; it neither changes the earlier
 138-page result nor proves any page remained current at the later time.
 
 The [daily/manual workflow](../../.github/workflows/cmp-wiki-revision-watch.yml)
-is now defined. Neither its scheduled trigger nor an actual changed-revision
-alert has been observed. The checker cannot discover pages newly added to the
+also passed its first [hosted manual run](https://github.com/anoane/170HX-RAY/actions/runs/48581950511)
+on public commit `d3f22c69a19a50ad0b91dfa7b113f9f9db7418fd` at
+2026-12-10 15:34 UTC: `NO_CHANGE`, 138 current, zero changed, zero remote
+errors. Neither its scheduled trigger nor an actual changed-revision alert
+has been observed. The checker cannot discover pages newly added to the
 search result, Wiki pages outside the 138-page inventory, Discord edits, news
 articles, or changed claims inside an unchanged page revision. Those require
 separate discovery and review. A newer edit date alone is not evidence that a
