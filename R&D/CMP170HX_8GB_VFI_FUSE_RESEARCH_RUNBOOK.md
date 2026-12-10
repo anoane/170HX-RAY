@@ -6,15 +6,15 @@
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60–80 contain later dated addenda through 2026-12-10. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
+**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60–82 contain later dated addenda through 2026-12-10. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
 
 **Scope:** CMP 170HX 8 GB (`10de:20c2`), Pico 2 implementation of the GA100 voltage-fault-injection technique, post-glitch state preservation, GA100 fuse reconstruction, and permanent-feature planning
 
 **Status:** research/runbook, not a validated fuse-burn recipe
 
-**Card state described by the owner and confirmed on `ai-ws`:** four cards, currently 64 GiB through a volatile software unlock and PCIe Gen2 x16 after the capacitor modification. The immutable RAY 3.6.1 campaign acquired passive, `all-safe` BAR and two-pass locked-controller MAIN/RIR evidence from all four `10de:20c2` cards. The current XRAY static implementation consumes that evidence through a narrow compatibility layer, exposes 24 candidate profiles (12 operational/offline candidates plus 12 zero-operation review-only profiles) and admits seven experimental sealed-v3 FF profile classes. Diagnostics is 2.0.0; the thermal contract is helper 1.5.1/ABI 5, schema v8 and collector 1.7.0. An exact-current bound-driver capture completed passive and BAR-read on all four cards with 13,080 allowlisted reads and zero writes/controller/OTP commands; an exact-current maintenance capture then completed one semantic-read artifact per card with two coherent MAIN/RIR passes, 1,040 controller reads, 2,084 operational helper writes and zero OTP commands per card. A separate query-only feature census completed without requested mutation. The live helper-1.5.1/ABI-5 thermal seal also passed pure and acknowledged semantic/HBM capture on all four cards. The older sealed live full-dump remains immutable historical evidence rather than the only controller source. The conventional/FF region uses the physical controller path; the active IFF interval remains state-qualified across DSOV/override planes. No flash or OTP-program operation occurred.
+**Card state described by the owner and confirmed on `ai-ws`:** four cards, historically captured at 64 GiB through a volatile software unlock and PCIe Gen2 x16 after the capacitor modification. The immutable RAY 3.6.1 campaign acquired passive, `all-safe` BAR and two-pass locked-controller MAIN/RIR evidence from all four `10de:20c2` cards. The current XRAY static implementation consumes that evidence through a narrow compatibility layer and exposes 26 candidate profiles (12 operational/offline candidates plus 14 zero-operation review-only profiles). Seven experimental sealed-v3 FF profile classes pass the offline compiler/runtime profile filters, but no artifact is authorized for physical execution. Diagnostics is 2.0.0; the thermal contract is helper 1.5.1/ABI 5, schema v8 and collector 1.7.0. An exact-current bound-driver capture completed passive and BAR-read on all four cards with 13,080 allowlisted reads and zero writes/controller/OTP commands; an exact-current maintenance capture then completed one semantic-read artifact per card with two coherent MAIN/RIR passes, 1,040 controller reads, 2,084 operational helper writes and zero OTP commands per card. A separate query-only feature census completed without requested mutation. The live helper-1.5.1/ABI-5 thermal seal also passed pure and acknowledged semantic/HBM capture on all four cards. The older sealed live full-dump remains immutable historical evidence rather than the only controller source. The conventional/FF region uses the physical controller path; the active IFF interval remains state-qualified across DSOV/override planes. No flash or OTP-program operation occurred.
 
-> **Bottom line:** exact-current four-card `20c2` Level-1/2 and Level-3 observation, strict format conversion, historical full-dump sealing, live ABI-5 thermal acquisition and offline candidate replay are demonstrated. The current candidate language contains 24 profiles per card, including 12 review-only profiles that can never emit an operation. Candidate output is non-authorizing; exactly seven classes can compile into execution-eligible sealed-v3 artifacts, and every generated artifact remains explicitly unauthorized. XRAY has a deliberately narrow experimental blank-FF append backend, but none of the retained cards is in the required held `DSOV=0` state, no electrical OTP pulse has been qualified or attempted, and no cold result exists. Both the immutable historical matrix and the current source-only replay contain 28 sealed manifests (four cards × seven profiles). Global NVLink is an offline comparison rather than an eighth execution class. A green `goldilocks` result—or a manifest that passes every offline oracle—still does not mean “safe to burn.” No permanent payload can be derived from `mycards.webp` or raw rows alone.
+> **Bottom line:** exact-current four-card `20c2` Level-1/2 and Level-3 observation, strict format conversion, historical full-dump sealing, live ABI-5 thermal acquisition and offline candidate replay are demonstrated. The current candidate language contains 26 profiles per card, including 14 review-only profiles that can never emit an operation. Candidate output is non-authorizing; seven classes pass the offline sealed-v3 profile filters, and every generated artifact remains explicitly unauthorized. XRAY has a deliberately narrow experimental blank-FF append backend, but none of the retained cards is in the required held `DSOV=0` state, no electrical OTP pulse has been qualified or attempted, and no cold result exists. Both the immutable historical matrix and the retained source-only replay contain 28 sealed manifests (four cards × seven profiles). Global NVLink is an offline comparison rather than an eighth execution class. A green `goldilocks` result—or a manifest that passes every offline oracle—still does not mean “safe to burn.” No permanent payload can be derived from `mycards.webp` or raw rows alone.
 
 This document intentionally distinguishes:
 
@@ -6364,7 +6364,7 @@ latch/read/restore or pass disagreement poisons the helper session.
 
 ### 55.3 Final planner and four-card replay
 
-The current inventory is 24 profiles per card: 12 operational/offline and 12
+At this November 28 checkpoint, the inventory was 24 profiles per card: 12 operational/offline and 12
 zero-operation review-only profiles. Seven profile classes are admitted by
 both compiler and runtime. New community RECONFIG, speed-select,
 row-remapper, VGX, OpenGL and TTU claims remain quarantined beside SS0, SS1,
@@ -7560,20 +7560,24 @@ typed replay requires the selected adjacent RCHK columns. A missing RIR
 capture remains a named collision-gate loss even when the complete physical
 post image reaches `B4`.
 
-This establishes a bounded FF-plus-FPF *format* intersection. The console's
-native generator was not shown to emit that compound plan, and a shared
+This established a bounded FF-plus-FPF *format* intersection at that
+checkpoint, before the later native-to-native result in §82. A shared
 label or bit pattern does not prove a feature effect. No NVLink, FP64, ECC,
 remapper, PCIe, silicon-health or irreversible-write claim is promoted.
 
 ## 80. 2026-12-10 reproducible outer-v3 C/Python differential
 
-The [retained 947-case corpus](research-evidence/cib1-outer-v3-adversarial-parity-2026-12-10.md)
+The [retained outer-v3 corpus](research-evidence/cib1-outer-v3-adversarial-parity-2026-12-10.md)
 rebuilds the source, core and payload digests for every synthetic mutation
 and compares the unlinked C parser with Python's v3 binary decoder. It
 contains 737 outer single-leaf or immediate-key changes, 179 nested-key
-deletions and 31 list or cross-field changes around one FF-append fixture.
-Both implementations rejected 725 and accepted 222; there were zero
-acceptance disagreements. The four standing tests make this claim
+deletions and 31 list or cross-field changes for each of five typed transaction
+kinds. Both implementations rejected 3,625 and accepted 1,110 across 4,735
+mutations, with zero acceptance disagreements. Thirty fractional timestamp
+cases also agree, as do 60 explicit-seconds grammar cases across the five
+kinds and a separate 700-case microsecond chronology sweep. A 1,134-case
+created-timestamp grammar sweep found zero false C accepts but 396
+Python-accepted/C-rejected spellings on CPython 3.15. The standing tests make this claim
 reproducible, and the C source hash is checked during the run.
 
 The bounded result corrects the earlier 313 C-accept/Python-reject cases in
@@ -7582,3 +7586,31 @@ accepted timestamp spellings, all typed storage-plane combinations, signed
 approvals, real captures or a live trust boundary. The parser is still
 unlinked from the OTP module; a digest or parse success remains neither
 execution authorization nor physical validation.
+
+## 81. 2026-12-10 candidate-route component inventory gate
+
+The [offline route regression](research-evidence/route-component-inventory-gate-2026-12-10.md)
+found that a missing `profile_id` in a multi-epoch route could be silently
+discarded before feature-stage aggregation. Another included profile could
+then supply the same HBM/SM/PCIe floors and make the incomplete route appear
+passed. The frontend now rejects duplicate profile or route IDs and stale embedded
+component metadata, and names absent referenced profiles as route blockers.
+The card, profile and route summaries are recomputed from the same inventory.
+
+This is a report-integrity correction only. It does not derive a permanent
+payload, accept a cold rebase, or promote any feature to execution-eligible.
+
+## 82. 2026-12-10 pinned ffcalc/console native-to-native FF-plus-FPF intersection
+
+The [standing two-generator differential](research-evidence/ffcalc-console-two-native-generators-2026-12-10.md)
+calls pinned ffcalc `plan/simulate` and console `Snapshot.validate/make_plan`
+on the same complete synthetic post-ECO 512-row baseline. Both independently
+emit the same one FF record and six ordered DP-control, ECC and remapper
+columns. XRAY's distinct importers replay both to the identical full post
+image at `B4`; neither is execution-eligible. This is stronger than the
+earlier ffcalc-native/console-constructed fixture in §79.
+
+Four ffcalc PCIe targets remain pending. The zero RIR words and option
+readouts are synthetic, so no real collision, feature effect, silicon health,
+electrical programming or cold persistence is established. The result
+narrows a format gap only and does not authorize a live operation.

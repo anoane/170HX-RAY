@@ -1972,6 +1972,14 @@ class FullReportTests(unittest.TestCase):
         self.assertEqual(rows[0]["target_hbm_gib"], 80)
         self.assertEqual(rows[0]["target_sm"], 126)
         malformed = copy.deepcopy(document)
+        malformed["feature_evidence_contract"] = 1
+        with self.assertRaisesRegex(TOOL.ReportError, "contract is malformed"):
+            TOOL.candidate_target_summary(malformed, ["0000:01:00.0"])
+        malformed = copy.deepcopy(document)
+        malformed["cards"][0]["bdf"] = ["0000:01:00.0"]
+        with self.assertRaisesRegex(TOOL.ReportError, "target identity"):
+            TOOL.candidate_target_summary(malformed, ["0000:01:00.0"])
+        malformed = copy.deepcopy(document)
         malformed["cards"][0]["specimen_ceiling_projection"]["memory"][
             "projected_usable_fbps"
         ] = 12
@@ -1980,6 +1988,18 @@ class FullReportTests(unittest.TestCase):
         malformed = copy.deepcopy(document)
         malformed["cards"][0]["dual_path_plans"].pop()
         with self.assertRaisesRegex(TOOL.ReportError, "dual-route"):
+            TOOL.candidate_target_summary(malformed, ["0000:01:00.0"])
+        malformed = copy.deepcopy(document)
+        malformed["cards"][0]["dual_path_plans"].append(1)
+        with self.assertRaisesRegex(TOOL.ReportError, "dual-route"):
+            TOOL.candidate_target_summary(malformed, ["0000:01:00.0"])
+        malformed = copy.deepcopy(document)
+        malformed["cards"][0]["dual_path_plans"][0]["id"] = ["bad"]
+        with self.assertRaisesRegex(TOOL.ReportError, "dual-route"):
+            TOOL.candidate_target_summary(malformed, ["0000:01:00.0"])
+        malformed = copy.deepcopy(document)
+        malformed["cards"][0]["profiles"].append(1)
+        with self.assertRaisesRegex(TOOL.ReportError, "profile inventory"):
             TOOL.candidate_target_summary(malformed, ["0000:01:00.0"])
 
     def test_feature_stage_markdown_keeps_plannability_non_authorizing(self):
@@ -2017,6 +2037,85 @@ class FullReportTests(unittest.TestCase):
             "4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c",
             markdown,
         )
+
+    def test_missing_route_component_reaches_report_and_bad_inventory_refuses(self):
+        frontend = TOOL.feature_frontend()
+        when = "2026-12-10T12:00:00+00:00"
+        document = self.candidate_document()
+        card = document["cards"][0]
+        card["physical_capture"] = {"sha256": "c" * 64, "generated_utc": when}
+        card["baseline"] = {"complete_main_u32le_sha256": "a" * 64}
+        card["physical_to_same_capture_field_crosscheck"] = {"status": "PASS"}
+        card["profiles"] = [{
+            "model_id": "included-profile",
+            "baseline_complete_image_u32le_sha256": "a" * 64,
+            "proposed_complete_image_u32le_sha256": "b" * 64,
+            "field_targets": [],
+            "pcie_bit_targets": [],
+            "operations": [],
+        }]
+        for route in card["dual_path_plans"]:
+            route["steps"] = [{"component": {
+                "profile_id": "missing-epoch-" + route["id"],
+                "present_in_this_report": False,
+            }}]
+        frontend.attach_candidate_card_summaries(card, when)
+        document["feature_evidence_contract"] = {
+            "schema": frontend.SCHEMA,
+            "feature_count": len(frontend.STAGES.FEATURE_CATALOG),
+            "profile_names_create_evidence": False,
+            "unknown_coordinates_remain_review_only": True,
+            "execution_authority": False,
+            "physical_validation_authority": False,
+            "frontend_sha256": TOOL.sha256_file(ROOT / "xray_feature_frontend.py"),
+        }
+        rows = TOOL.candidate_target_summary(document, ["0000:01:00.0"])
+        statuses = rows[0]["route_feature_stage_status"]
+        for route_id, status in statuses.items():
+            self.assertFalse(status["passed"])
+            self.assertIn(
+                "missing-epoch-" + route_id,
+                " ".join(status["component_blockers"]),
+            )
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        markdown = TOOL.render({
+            "generated_utc": when,
+            "status": "complete-with-explicit-skips",
+            "selected_bdfs": ["0000:01:00.0"],
+            "safety": {"sudo_read_inventory": False},
+            "power": {
+                "requested_limit_watts": 150.0,
+                "restoration_status": "not-needed",
+                "before": {"0000:01:00.0": {}},
+                "after_set": {"0000:01:00.0": {}},
+            },
+            "components": [{
+                "id": "exact-current-permanent-plans",
+                "status": "completed",
+                "reason": "fixture",
+                "specimen_targets": rows,
+            }],
+        }, Path(temporary.name), {})
+        self.assertIn("route references absent profile", markdown)
+        malformed = copy.deepcopy(document)
+        malformed["cards"][0]["profiles"] = [1]
+        with self.assertRaisesRegex(
+            TOOL.ReportError, "feature-stage summary failed to recompute"
+        ):
+            TOOL.candidate_target_summary(malformed, ["0000:01:00.0"])
+        malformed = copy.deepcopy(document)
+        malformed["cards"][0]["physical_capture"] = 1
+        with self.assertRaisesRegex(
+            TOOL.ReportError, "feature-stage summary failed to recompute"
+        ):
+            TOOL.candidate_target_summary(malformed, ["0000:01:00.0"])
+        malformed = copy.deepcopy(document)
+        malformed["cards"][0]["dual_path_plans"][0] = 1
+        with self.assertRaisesRegex(
+            TOOL.ReportError, "feature-stage summary failed to recompute"
+        ):
+            TOOL.candidate_target_summary(malformed, ["0000:01:00.0"])
 
     def test_verified_full_dump_import_requires_explicit_historical_opt_in(self):
         with tempfile.TemporaryDirectory() as directory:

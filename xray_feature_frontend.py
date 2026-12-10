@@ -479,6 +479,34 @@ def goal_plan_summary(
     return _summary("offline-goal-plan", scope_id, records)
 
 
+def _route_components(steps: Any) -> Tuple[List[str], List[Mapping[str, Any]]]:
+    if not isinstance(steps, list):
+        raise FeatureFrontendError("route lacks a step list")
+    component_ids: List[str] = []
+    components: List[Mapping[str, Any]] = []
+
+    def collect(value: Any) -> None:
+        if isinstance(value, Mapping):
+            if "profile_id" in value:
+                profile_id = value["profile_id"]
+                if not isinstance(profile_id, str) or not profile_id:
+                    raise FeatureFrontendError(
+                        "route component has an invalid profile ID"
+                    )
+                component_ids.append(profile_id)
+                components.append(value)
+            for child in value.values():
+                collect(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect(child)
+
+    collect(steps)
+    if not component_ids:
+        raise FeatureFrontendError("route has no profile components")
+    return component_ids, components
+
+
 def attach_candidate_card_summaries(card: Dict[str, Any], observed_at: str) -> None:
     """Attach profile, card, and route summaries to one mutable card document."""
     if not isinstance(card, dict):
@@ -510,57 +538,116 @@ def attach_candidate_card_summaries(card: Dict[str, Any], observed_at: str) -> N
         "field_crosscheck_verified": True,
     }
     profile_summaries: Dict[str, Dict[str, Any]] = {}
+    profile_documents: Dict[str, Mapping[str, Any]] = {}
     for profile in profiles:
         summary = candidate_profile_summary(
             profile, observed_at, capture_sha, capture_proof
         )
+        profile_id = profile["model_id"]
+        if profile_id in profile_summaries:
+            raise FeatureFrontendError(
+                "candidate card repeats profile ID %s" % profile_id
+            )
         profile["feature_evidence_stages"] = summary
-        profile_summaries[profile["model_id"]] = summary
+        profile_summaries[profile_id] = summary
+        profile_documents[profile_id] = profile
     card_id = card.get("bdf")
     if not isinstance(card_id, str) or not card_id:
         raise FeatureFrontendError("card lacks BDF")
     card["feature_evidence_stages"] = merge_summaries(
         "card", card_id, profile_summaries.values()
     )
+    seen_route_ids = set()
     for route in routes:
         if not isinstance(route, dict):
             raise FeatureFrontendError("route must be an object")
         route_id = route.get("id")
         if not isinstance(route_id, str) or route_id not in ROUTE_REQUIREMENTS:
             raise FeatureFrontendError("unknown candidate route %r" % route_id)
-        component_ids: List[str] = []
-
-        def collect(value: Any) -> None:
-            if isinstance(value, Mapping):
-                profile_id = value.get("profile_id")
-                if isinstance(profile_id, str):
-                    component_ids.append(profile_id)
-                for child in value.values():
-                    collect(child)
-            elif isinstance(value, list):
-                for child in value:
-                    collect(child)
-
-        collect(route.get("steps"))
+        if route_id in seen_route_ids:
+            raise FeatureFrontendError("candidate card repeats route ID %s" % route_id)
+        seen_route_ids.add(route_id)
+        component_ids, components = _route_components(route.get("steps"))
+        for component in components:
+            profile_id = component["profile_id"]
+            profile = profile_documents.get(profile_id)
+            present = profile is not None
+            if (
+                "present_in_this_report" in component
+                and component["present_in_this_report"] is not present
+            ):
+                raise FeatureFrontendError(
+                    "route component presence disagrees with profile inventory"
+                )
+            expected_image = (
+                profile.get("proposed_complete_image_u32le_sha256")
+                if present else None
+            )
+            if (
+                "proposed_image_sha256" in component
+                and component["proposed_image_sha256"] != expected_image
+            ):
+                raise FeatureFrontendError(
+                    "route component image disagrees with profile inventory"
+                )
+            expected_operations = profile.get("operation_count") if present else None
+            if (
+                "operation_count" in component
+                and (
+                    type(component["operation_count"]) is not type(expected_operations)
+                    or component["operation_count"] != expected_operations
+                )
+            ):
+                raise FeatureFrontendError(
+                    "route component count disagrees with profile inventory"
+                )
+        missing_ids = sorted(set(component_ids) - set(profile_summaries))
         selected = [
             profile_summaries[profile_id]
             for profile_id in dict.fromkeys(component_ids)
             if profile_id in profile_summaries
         ]
-        route["feature_evidence_stages"] = merge_summaries(
+        summary = merge_summaries(
             "route", route_id, selected, ROUTE_REQUIREMENTS[route_id]
         )
+        if missing_ids:
+            summary["route_evaluation"]["passed"] = False
+            summary["route_evaluation"]["component_blockers"] = [
+                "route references absent profile %s" % profile_id
+                for profile_id in missing_ids
+            ]
+            summary["content_sha256_excluding_self"] = hashlib.sha256(
+                _canonical({
+                    key: value for key, value in summary.items()
+                    if key != "content_sha256_excluding_self"
+                })
+            ).hexdigest()
+        route["feature_evidence_stages"] = summary
 
 
 def validate_attached_card(card: Mapping[str, Any]) -> Dict[str, Any]:
     """Recompute attached summaries and require exact semantic equality."""
+    if not isinstance(card, Mapping):
+        raise FeatureFrontendError("card must be an object")
     clone = json.loads(json.dumps(card, allow_nan=False))
-    for profile in clone.get("profiles", []):
+    profiles = clone.get("profiles")
+    routes = clone.get("dual_path_plans")
+    if not isinstance(profiles, list) or any(
+        not isinstance(profile, dict) for profile in profiles
+    ):
+        raise FeatureFrontendError("card profile inventory must contain objects")
+    if not isinstance(routes, list) or any(
+        not isinstance(route, dict) for route in routes
+    ):
+        raise FeatureFrontendError("card route inventory must contain objects")
+    for profile in profiles:
         profile.pop("feature_evidence_stages", None)
     clone.pop("feature_evidence_stages", None)
-    for route in clone.get("dual_path_plans", []):
+    for route in routes:
         route.pop("feature_evidence_stages", None)
     capture = clone.get("physical_capture", {})
+    if not isinstance(capture, Mapping):
+        raise FeatureFrontendError("card physical capture must be an object")
     observed_at = capture.get("generated_utc")
     if not isinstance(observed_at, str):
         raise FeatureFrontendError("card capture lacks generated_utc")

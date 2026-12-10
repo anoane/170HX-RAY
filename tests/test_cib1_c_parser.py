@@ -1008,6 +1008,131 @@ class Cib1CParserTests(unittest.TestCase):
                     spelling,
                 )
 
+    def test_fractional_creation_capture_chronology_matches_all_five_kinds(self):
+        cases = (
+            (
+                "same-second-valid",
+                "2026-12-02T10:00:00.500000+01:00",
+                "2026-12-02 08:59:00,499999Z",
+                True,
+            ),
+            (
+                "same-second-future",
+                "2026-12-02T09:00:00.500000+00:00",
+                "2026-12-02T09:00:00.500001+00:00",
+                False,
+            ),
+            (
+                "exact-age",
+                "2026-12-02T09:00:00.500000+00:00",
+                "2026-12-02T08:55:00.500000+00:00",
+                True,
+            ),
+            (
+                "one-micro-stale",
+                "2026-12-02T09:00:00.500000+00:00",
+                "2026-12-02T08:55:00.499999+00:00",
+                False,
+            ),
+            (
+                "one-micro-under",
+                "2026-12-02T09:00:00.500000+00:00",
+                "2026-12-02T08:55:00.500001+00:00",
+                True,
+            ),
+            (
+                "truncated-fraction",
+                "2026-12-02T09:00:00.123456789+0000",
+                "2026-12-02T08:59:00,1234567+00:00",
+                True,
+            ),
+        )
+        for factory in (
+            ff_plan,
+            fpf_plan,
+            iff_prefix_plan,
+            iff_retarget_plan,
+            iff_empty_plan,
+        ):
+            original = self.artifact(factory())
+            for label, created, captured, expected in cases:
+                with self.subTest(kind=factory.__name__, case=label):
+                    value = copy.deepcopy(intent_fixture(factory()))
+                    value["created_utc"] = created
+                    value["target"]["state"]["captured_utc"] = captured
+                    data = self.forge_with_matching_source_hash(value, original)
+                    checked = self.check(data)
+                    self.assertEqual(checked.returncode == 0, expected)
+                    if expected:
+                        self.assertEqual(
+                            binary.encode_binary_intent(
+                                crypto.canonical_json_bytes(value)
+                            ),
+                            data,
+                        )
+                        self.assertFalse(
+                            binary.decode_binary_intent(data)["execution_authorized"]
+                        )
+                    else:
+                        with self.assertRaises(binary.BinaryColdIntentError):
+                            binary.decode_binary_intent(data)
+
+    def test_fraction_requires_explicit_seconds_across_all_five_kinds(self):
+        fields = (
+            (
+                ("created_utc",),
+                ("2026-12-02T09+00:00", "2026-12-02T09:00+00:00"),
+                (
+                    "2026-12-02T09.5+00:00",
+                    "2026-12-02T09:00.5+00:00",
+                    "2026-12-02 09.5+00:00",
+                    "2026-12-02T09:00,5+00:00",
+                ),
+            ),
+            (
+                ("target", "state", "captured_utc"),
+                ("2026-12-02T08:59+00:00", "2026-12-02T08:59:00+00:00"),
+                (
+                    "2026-12-02T08.5+00:00",
+                    "2026-12-02T08:59.5+00:00",
+                    "2026-12-02 08.5+00:00",
+                    "2026-12-02T08:59,5+00:00",
+                ),
+            ),
+        )
+        for factory in (
+            ff_plan,
+            fpf_plan,
+            iff_prefix_plan,
+            iff_retarget_plan,
+            iff_empty_plan,
+        ):
+            original = self.artifact(factory())
+            for path, accepted, rejected in fields:
+                for spelling in accepted + rejected:
+                    with self.subTest(
+                        kind=factory.__name__, path=path, spelling=spelling
+                    ):
+                        value = copy.deepcopy(intent_fixture(factory()))
+                        node = value
+                        for key in path[:-1]:
+                            node = node[key]
+                        node[path[-1]] = spelling
+                        data = self.forge_with_matching_source_hash(value, original)
+                        expected = spelling in accepted
+                        self.assertEqual(self.check(data).returncode == 0, expected)
+                        if expected:
+                            self.assertEqual(
+                                binary.encode_binary_intent(
+                                    crypto.canonical_json_bytes(value)
+                                ),
+                                data,
+                            )
+                            binary.decode_binary_intent(data)
+                        else:
+                            with self.assertRaises(binary.BinaryColdIntentError):
+                                binary.decode_binary_intent(data)
+
     def test_held_identity_fields_are_individually_core_bound(self):
         replacements = {
             "domain_bdf": "0000:02:00.0",

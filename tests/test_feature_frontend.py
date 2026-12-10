@@ -163,6 +163,117 @@ class FeatureFrontendTests(unittest.TestCase):
         ):
             frontend.attach_candidate_card_summaries(card, WHEN)
 
+    def test_missing_route_component_blocks_an_otherwise_plannable_route(self):
+        value = profile()
+        compute = copy.deepcopy(value["field_targets"][0])
+        compute["field"] = "OPT_GPC_DISABLE"
+        value["field_targets"].append(compute)
+        value["pcie_bit_targets"] = [{
+            "field": "OPT_PCIE_GEN4_DISABLE",
+            "certainty_percent": 93,
+            "reason": "typed synthetic coordinate evidence",
+            "current": 1,
+            "target": 0,
+            "final": 0,
+            "target_reached": True,
+        }]
+        value["operations"] = [{
+            "fields_intentionally_changed": ["OPT_PCIE_GEN4_DISABLE"],
+        }]
+        card = {
+            "bdf": "0000:01:00.0",
+            "physical_capture": {"sha256": "c" * 64, "generated_utc": WHEN},
+            "baseline": {"complete_main_u32le_sha256": SHA_A},
+            "physical_to_same_capture_field_crosscheck": {"status": "PASS"},
+            "profiles": [value],
+            "dual_path_plans": [{
+                "id": "path-b-retain-cmp-software-geometry-gen4",
+                "steps": [
+                    {"component": {"profile_id": value["model_id"]}},
+                    {"component": {
+                        "profile_id": "missing-pcie-epoch",
+                        "present_in_this_report": False,
+                    }},
+                ],
+            }],
+        }
+        frontend.attach_candidate_card_summaries(card, WHEN)
+        route = card["dual_path_plans"][0]["feature_evidence_stages"]
+        for feature in ("hbm", "sm_topology", "pcie"):
+            self.assertEqual(
+                card["profiles"][0]["feature_evidence_stages"]["features"]
+                [feature]["maximum_stage"], "plannable"
+            )
+        self.assertFalse(route["route_evaluation"]["passed"])
+        self.assertIn(
+            "missing-pcie-epoch",
+            " ".join(route["route_evaluation"]["component_blockers"]),
+        )
+        frontend.validate_attached_card(card)
+
+    def test_duplicate_profile_ids_and_stale_route_metadata_are_rejected(self):
+        value = profile()
+        card = {
+            "bdf": "0000:01:00.0",
+            "physical_capture": {"sha256": "c" * 64, "generated_utc": WHEN},
+            "baseline": {"complete_main_u32le_sha256": SHA_A},
+            "physical_to_same_capture_field_crosscheck": {"status": "PASS"},
+            "profiles": [value, copy.deepcopy(value)],
+            "dual_path_plans": [{
+                "id": "path-b-retain-cmp-software-geometry-gen4",
+                "steps": [{"component": {"profile_id": value["model_id"]}}],
+            }],
+        }
+        with self.assertRaisesRegex(
+            frontend.FeatureFrontendError, "repeats profile ID"
+        ):
+            frontend.attach_candidate_card_summaries(card, WHEN)
+        card["profiles"].pop()
+        component = card["dual_path_plans"][0]["steps"][0]["component"]
+        component["present_in_this_report"] = False
+        with self.assertRaisesRegex(
+            frontend.FeatureFrontendError, "presence disagrees"
+        ):
+            frontend.attach_candidate_card_summaries(card, WHEN)
+        component["present_in_this_report"] = True
+        component["proposed_image_sha256"] = SHA_A
+        with self.assertRaisesRegex(frontend.FeatureFrontendError, "image disagrees"):
+            frontend.attach_candidate_card_summaries(card, WHEN)
+        component["proposed_image_sha256"] = SHA_B
+        component["operation_count"] = True
+        value["operation_count"] = 1
+        with self.assertRaisesRegex(frontend.FeatureFrontendError, "count disagrees"):
+            frontend.attach_candidate_card_summaries(card, WHEN)
+
+    def test_duplicate_route_ids_are_rejected(self):
+        value = profile()
+        route = {
+            "id": "path-b-retain-cmp-software-geometry-gen4",
+            "steps": [{"component": {"profile_id": value["model_id"]}}],
+        }
+        card = {
+            "bdf": "0000:01:00.0",
+            "physical_capture": {"sha256": "c" * 64, "generated_utc": WHEN},
+            "baseline": {"complete_main_u32le_sha256": SHA_A},
+            "physical_to_same_capture_field_crosscheck": {"status": "PASS"},
+            "profiles": [value],
+            "dual_path_plans": [route, copy.deepcopy(route)],
+        }
+        with self.assertRaisesRegex(
+            frontend.FeatureFrontendError, "repeats route ID"
+        ):
+            frontend.attach_candidate_card_summaries(card, WHEN)
+
+    def test_validate_attached_card_rejects_nonobject_inventory_entries(self):
+        for malformed in (
+            {"profiles": [1], "dual_path_plans": []},
+            {"profiles": [], "dual_path_plans": [1]},
+            {"profiles": [], "dual_path_plans": [], "physical_capture": 1},
+        ):
+            with self.subTest(malformed=malformed):
+                with self.assertRaises(frontend.FeatureFrontendError):
+                    frontend.validate_attached_card(malformed)
+
 
 if __name__ == "__main__":
     unittest.main()

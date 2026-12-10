@@ -208,6 +208,21 @@ matches at `B4`. The common NVLink declared value is only a producer-format
 intersection. No NVLink, FP64, ECC or remapper runtime effect, electrical
 safety or write authority follows.
 
+A [second pinned native-to-native differential](../R&D/research-evidence/ffcalc-console-two-native-generators-2026-12-10.md)
+now invokes both producers' actual generators on one synthetic post-ECO
+512-row baseline. ffcalc's native `plan()` and `simulate()` emit one FF record
+and six DP/ECC/remapper column entries with no simulation error. The console's
+native `Snapshot.validate()` and `make_plan()` independently emit the same
+ordered physical deltas when `nvlink`, `sm_speed` and `ecc` are selected. XRAY
+imports both native outputs to the same complete `B4` post image. Both
+generators execute from temporary `git archive` exports of their pinned
+commits, so a dirty local checkout cannot alter the test's source identity.
+The console readouts in this fixture are algebraically derived from its synthetic rows;
+this is generator/format agreement, not independent card observation or proof
+that the two producers' feature names have identical runtime meaning. Four
+ffcalc PCIe targets remain pending, and this result establishes no physical
+effect, RIR safety on a real card or execution authority.
+
 This common intersection is deliberately small:
 
 | Intended change | ffcalc | xPatrik/CMPGlitch | ga100-ff-tools | Danylo | console typed |
@@ -318,10 +333,11 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
   its own limited typed column extension. Topology/HBM, PCIe and NVLink still
   need real producer-native fixtures whose target registries describe the
   same intended state.
-- The December 10 ffcalc FF-plus-column fixture reaches ffcalc-native `B4`
+- The earlier ffcalc FF-plus-column fixture reaches ffcalc-native `B4`
   and shares a complete physical post image with a separately constructed
-  console typed plan. It does not show two native generators producing the
-  same target or qualify a physical feature. The new
+  console typed plan. A separate pinned synthetic test now also shows both
+  native generators producing the same physical FF-plus-FPF delta, without
+  qualifying a physical feature. The new
   console HBM endpoint is read telemetry using FBPA `DATA`; it is not imported
   as a passive fuse snapshot or used to expand a write plan.
 - The pinned ffcalc replay rejects any IFF-bit row in its complete FF interval;

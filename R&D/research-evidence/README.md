@@ -15,8 +15,11 @@ count, field interpretation, or go/no-go conclusion changes.
 
 ## Current December 10 bounded evidence
 
+- [Candidate-route component inventory gate](route-component-inventory-gate-2026-12-10.md): duplicate and stale profile bindings fail, and a missing route component is a named blocker even if included profiles meet every feature-stage floor.
+- [Two pinned native FF-plus-FPF generators](ffcalc-console-two-native-generators-2026-12-10.md): ffcalc and the console both produce the same synthetic full-image target through their native planners; pending PCIe, real RIR and feature effects remain open.
 - [Pinned ffcalc/console FF-plus-FPF bundle](ffcalc-console-native-bundle-2026-12-10.md): one native ffcalc output and one separately constructed console typed plan replay to the same complete physical post image, with pending targets and a missing-RIR loss retained.
-- [XRAYCIB1 outer-v3 adversarial differential](cib1-outer-v3-adversarial-parity-2026-12-10.md): a standing 947-case synthetic C/Python acceptance comparison, with zero disagreements on its finite FF fixture corpus and no trust or execution claim.
+- [XRAYCIB1 outer-v3 adversarial differential](cib1-outer-v3-adversarial-parity-2026-12-10.md): 4,735 synthetic C/Python mutations across all five typed kinds, 90 boundary/grammar cases and a 1,134-case timestamp grammar sweep; no false C acceptances in those finite corpora, no trust or execution claim.
+- [XRAYCIB1 independent microsecond chronology sweep](cib1-microsecond-chronology-sweep-2026-12-10.md): 700 fully rehashed FF cases across offsets and microsecond capture ages, with 479 accept-both, 221 reject-both and zero disagreements.
 - [Fresh journal replay and pending-cold correction](journal-replay-fresh-pending-cold-2026-12-10.md): host/KUnit model guards, anchor cut matrix and read-only recovery classification; no durable physical journal or cold witness.
 
 ## Historical post-4.2 source correction — 2026-11-26

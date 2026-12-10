@@ -10,12 +10,16 @@ electrical column safety, or write authorization.
 
 from __future__ import annotations
 
+import io
 import json
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
+import textwrap
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import xray_console_compat as console
 import xray_format_ir as ir
@@ -28,6 +32,41 @@ CONSOLE_SOURCE = (
     ROOT.parent / "research-sources" / "portz3r0-pico-ga100vfi-console-2026-12-10"
 )
 CONSOLE_PIN = "5575e2d93bf345bb3051f6797f1a42cdd97b3e6c"
+
+
+def _pinned_tree(test: unittest.TestCase, source: Path, pin: str, dest: Path) -> Path:
+    """Run native checks from committed bytes, never a mutable checkout."""
+    if not source.is_dir():
+        test.skipTest(f"pinned external source is absent: {source.name}")
+    revision = subprocess.run(
+        ["git", "-C", str(source), "rev-parse", "HEAD"],
+        check=False, capture_output=True, text=True,
+    )
+    if revision.returncode or revision.stdout.strip() != pin:
+        test.skipTest(f"external source is not at pinned revision: {source.name}")
+    archived = subprocess.run(
+        ["git", "-C", str(source), "archive", "--format=tar", pin],
+        check=False, capture_output=True,
+    )
+    test.assertEqual(archived.returncode, 0, archived.stderr.decode(errors="replace"))
+    test.assertLessEqual(len(archived.stdout), 64 * 1024 * 1024)
+    dest.mkdir(parents=True, exist_ok=False)
+    with tarfile.open(fileobj=io.BytesIO(archived.stdout), mode="r:") as bundle:
+        for member in bundle:
+            name = PurePosixPath(member.name)
+            test.assertFalse(name.is_absolute() or ".." in name.parts)
+            target = dest.joinpath(*name.parts)
+            if member.isdir():
+                target.mkdir(parents=True, exist_ok=True)
+            elif member.isfile():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source_bytes = bundle.extractfile(member)
+                test.assertIsNotNone(source_bytes)
+                with target.open("wb") as output:
+                    shutil.copyfileobj(source_bytes, output)
+            else:
+                test.fail(f"pinned archive contains unsupported member: {name}")
+    return dest
 
 
 def _record(chain: int, block: int, data: int) -> int:
@@ -48,6 +87,14 @@ def _images() -> tuple[list[int], list[int]]:
     post[48] = 0x000FDFF6
     post[49] = 0xA62FDFF6
     post[241] = _record(1, 23, 0x0028)
+    return base, post
+
+
+def _post_eco_images() -> tuple[list[int], list[int]]:
+    """Set a synthetic post-ECO subrevision without changing the planned delta."""
+    base, post = _images()
+    for image in (base, post):
+        image[16] = image[17] = 1 << 31
     return base, post
 
 
@@ -174,6 +221,38 @@ def _console_plan(snapshot: console.ConsoleSnapshotIR) -> dict:
 
 
 class NativeFfcalcConsoleBundleTests(unittest.TestCase):
+    def test_pinned_archive_uses_committed_bytes_when_checkout_is_dirty(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary) / "source"
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            payload = repo / "payload.py"
+            payload.write_text("committed\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "payload.py"], check=True)
+            subprocess.run(
+                [
+                    "git", "-C", str(repo),
+                    "-c", "user.name=XRAY test",
+                    "-c", "user.email=xray-test@example.invalid",
+                    "-c", "commit.gpgsign=false",
+                    "commit", "-qm", "pinned fixture",
+                ],
+                check=True,
+            )
+            pin = subprocess.check_output(
+                ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True
+            ).strip()
+            payload.write_text("dirty replacement\n", encoding="utf-8")
+            (repo / "untracked_module.py").write_text(
+                "untracked executable\n", encoding="utf-8"
+            )
+            snapshot = _pinned_tree(self, repo, pin, Path(temporary) / "snapshot")
+            self.assertEqual(
+                (snapshot / "payload.py").read_text(encoding="utf-8"),
+                "committed\n",
+            )
+            self.assertFalse((snapshot / "untracked_module.py").exists())
+
     def test_complete_native_shaped_bundle_has_same_physical_post(self):
         base, post = _images()
         ffcalc = ir.parse_ffcalc_plan(
@@ -242,18 +321,11 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
         self.assertFalse(unverified.validation["execution_eligible"])
 
     def test_optional_pinned_native_generator_exact_bundle(self):
-        if not FFCALC_SOURCE.is_dir():
-            self.skipTest("pinned external ffcalc source is absent")
-        revision = subprocess.run(
-            ["git", "-C", str(FFCALC_SOURCE), "rev-parse", "HEAD"],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-        if revision.returncode or revision.stdout.strip() != FFCALC_PIN:
-            self.skipTest("external ffcalc source is not at pinned revision")
         base, _post = _images()
         with tempfile.TemporaryDirectory() as temporary:
+            pinned = _pinned_tree(
+                self, FFCALC_SOURCE, FFCALC_PIN, Path(temporary) / "ffcalc-src"
+            )
             path = Path(temporary) / "base.json"
             path.write_text(json.dumps(_ffcalc_dump(base)), encoding="utf-8")
             script = (
@@ -270,7 +342,7 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
             )
             completed = subprocess.run(
                 [sys.executable, "-B", "-c", script, str(path)],
-                cwd=FFCALC_SOURCE,
+                cwd=pinned,
                 check=False,
                 capture_output=True,
                 text=True,
@@ -290,17 +362,149 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
             },
         )
 
-    def test_optional_current_console_column_allowlist_matches(self):
-        if not CONSOLE_SOURCE.is_dir():
-            self.skipTest("current external console source is absent")
-        revision = subprocess.run(
-            ["git", "-C", str(CONSOLE_SOURCE), "rev-parse", "HEAD"],
-            check=False,
-            capture_output=True,
-            text=True,
+    def test_optional_two_native_generators_replay_same_post_eco_image(self):
+        base, post = _post_eco_images()
+        with tempfile.TemporaryDirectory() as temporary:
+            ffcalc_source = _pinned_tree(
+                self, FFCALC_SOURCE, FFCALC_PIN, Path(temporary) / "ffcalc-src"
+            )
+            console_source = _pinned_tree(
+                self, CONSOLE_SOURCE, CONSOLE_PIN, Path(temporary) / "console-src"
+            )
+            dump_path = Path(temporary) / "ffcalc-dump.json"
+            rows_path = Path(temporary) / "rows.json"
+            dump_path.write_text(json.dumps(_ffcalc_dump(base)), encoding="utf-8")
+            rows_path.write_text(json.dumps(base), encoding="utf-8")
+            ffcalc_script = textwrap.dedent(
+                """\
+                import json, sys
+                from ffcalc.dump import load_dump
+                from ffcalc.generate import plan
+                from ffcalc.simulate import simulate
+                card = load_dump(sys.argv[1])
+                result = plan(card, only=['nvlink_disable'],
+                              overrides={'nvlink_disable': 0}, column='all')
+                sim = simulate(card, result)
+                print(json.dumps({'plan': result, 'errors': sim['errors'],
+                                  'pending': sim['pending']}))
+                """
+            )
+            ffcalc_run = subprocess.run(
+                [sys.executable, "-B", "-c", ffcalc_script, str(dump_path)],
+                cwd=ffcalc_source,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(ffcalc_run.returncode, 0, ffcalc_run.stderr)
+            native_ffcalc = json.loads(ffcalc_run.stdout)
+            self.assertEqual(native_ffcalc["errors"], [])
+            self.assertEqual(native_ffcalc["plan"]["incomplete"], [])
+            self.assertEqual(
+                set(native_ffcalc["pending"]),
+                {
+                    "disable_gen3_speed_bit1",
+                    "pcie_magic_gen4_dis",
+                    "pcie_boot_gen23_dis",
+                    "pcie_boot_gen3_dis",
+                },
+            )
+
+            console_script = textwrap.dedent(
+                """\
+                import json, sys
+                from dataclasses import asdict
+                from ga100vfi.console import ga100_ff as native
+                rows = json.load(open(sys.argv[1], encoding='utf-8'))
+                blocks = native.decode(rows, 488)
+                registers = {
+                    'iff': (511 << 16) | 488,
+                    'pcie_magic_d': native.get_field(
+                        blocks, native.FIELDS['gen4']) << 25,
+                    'gen3': (blocks.get((2, 39), 0) >> native.GEN3_BIT) & 1,
+                    'nvlink_cp': 0, 'lane_disable': 0,
+                    'lane_defective': 0,
+                    'subrevision': native.physical_subrevision(rows),
+                }
+                for name in native.CP_REGISTERS:
+                    registers[name + '_cp'] = 0
+                for index in range(8):
+                    registers['tpc_extend' + str(index)] = 0
+                for field in native.READ_FIELDS:
+                    if field.register:
+                        registers[field.name] = native.get_field(blocks, field)
+                    if field.defect_slices:
+                        registers[field.name + '_defective'] = (
+                            native.physical_defect(rows, field))
+                for field in native.ALL_COLUMN_FIELDS:
+                    registers[field.register_key] = (
+                        native.column_value(rows, field))
+                for name in native.SPEED_REGISTERS:
+                    registers[name] = 0
+                snapshot = native.Snapshot(
+                    '0000:01:00.0', rows, registers, 'synthetic-boot',
+                    0x20C2, '2026-12-10T12:00:00+00:00',
+                    [0] * 8, 'synthetic-card')
+                snapshot.validate()
+                result = native.make_plan(
+                    snapshot, ('nvlink', 'sm_speed', 'ecc'))
+                print(json.dumps({'snapshot': asdict(snapshot),
+                                  'plan': asdict(result)}))
+                """
+            )
+            console_run = subprocess.run(
+                [sys.executable, "-B", "-c", console_script, str(rows_path)],
+                cwd=console_source / "host",
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(console_run.returncode, 0, console_run.stderr)
+            native_console = json.loads(console_run.stdout)
+
+        ffcalc = ir.parse_ffcalc_plan(
+            native_ffcalc["plan"],
+            ir.parse_ffcalc_snapshot(_ffcalc_dump(base)),
+            post,
         )
-        if revision.returncode or revision.stdout.strip() != CONSOLE_PIN:
-            self.skipTest("external console source is not at pinned revision")
+        snapshot = console.parse_console_snapshot(native_console["snapshot"])
+        other = console.parse_console_plan(native_console["plan"], snapshot, post)
+        self.assertIn("B4", ffcalc.roundtrip_levels)
+        self.assertIn("B4", other.roundtrip_levels)
+        self.assertEqual([ffcalc.post_rows[row] for row in range(512)], post)
+        self.assertEqual(list(other.post_rows), post)
+        self.assertEqual(native_console["plan"]["features"],
+                         ["nvlink", "sm_speed", "ecc"])
+        self.assertEqual(native_console["plan"]["iff_records"], [])
+        self.assertEqual(native_console["plan"]["iff_patches"], [])
+        self.assertEqual(
+            [
+                (record.row, record.chain, record.block, record.before,
+                 record.after)
+                for record in ffcalc.records
+            ],
+            [
+                (record["row"], record["chain"], record["block"],
+                 record["before"], record["after"])
+                for record in native_console["plan"]["records"]
+            ],
+        )
+        self.assertEqual(
+            [
+                (item.row, item.bit, item.before, item.after, item.name)
+                for item in ffcalc.column_writes
+            ],
+            [
+                (item["row"], item["bit"], item["before"], item["after"],
+                 item["name"])
+                for item in native_console["plan"]["column_records"]
+            ],
+        )
+        self.assertTrue(other.validation["rir_collision_gate"])
+        self.assertFalse(other.validation["execution_eligible"])
+        self.assertFalse(ffcalc.authorization["execution_eligible"])
+
+    def test_optional_current_console_column_allowlist_matches(self):
         script = (
             "import json\n"
             "from ga100vfi.console import ga100_ff as native\n"
@@ -308,13 +512,17 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
             "print(json.dumps([{'name':f.name,'row':f.row,'burn_bit':f.burn_bit,"
             "'data_bit':f.data_bit,'undo_bit':f.undo_bit} for f in fields]))\n"
         )
-        completed = subprocess.run(
-            [sys.executable, "-B", "-c", script],
-            cwd=CONSOLE_SOURCE / "host",
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        with tempfile.TemporaryDirectory() as temporary:
+            pinned = _pinned_tree(
+                self, CONSOLE_SOURCE, CONSOLE_PIN, Path(temporary) / "console-src"
+            )
+            completed = subprocess.run(
+                [sys.executable, "-B", "-c", script],
+                cwd=pinned / "host",
+                check=False,
+                capture_output=True,
+                text=True,
+            )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         fields = json.loads(completed.stdout)
         self.assertEqual(

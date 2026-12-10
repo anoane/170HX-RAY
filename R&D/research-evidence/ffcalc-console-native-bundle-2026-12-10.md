@@ -44,12 +44,17 @@ the physical comparison does not silently turn an absent RIR image into a
 zero image or an execution-eligible column plan.
 
 The console plan was **constructed in the console's typed format**. The test
-does not claim its native `make_plan()` generator would emit this compound
-plan. The optional source check only confirms that the current producer's
+at this checkpoint did not show that native `make_plan()` would emit this
+compound plan. The optional source check only confirmed that the producer's
 selected `ColumnField` names, rows and bit relationships match this typed
 representation. Nor does agreement on the name `nvlink_disable` establish a
 runtime NVLink effect: it confirms a common decoded value and physical row
 delta within this fixture.
+
+A later [pinned native-to-native differential](ffcalc-console-two-native-generators-2026-12-10.md)
+uses a synthetic post-ECO snapshot with internally derived readouts and does
+show both generators emitting the same physical FF-plus-FPF delta. That later
+result does not turn either fixture into hardware qualification.
 
 ## Reproducible check and disposition
 
@@ -57,9 +62,12 @@ delta within this fixture.
 python3 -B -m unittest -q tests.test_native_ffcalc_console_bundle
 ```
 
-The three tests pass when both retained pinned checkouts are present. In a
-clean public clone, the self-contained complete-image comparison still runs;
-the two external-source checks skip when their exact source pins are absent.
+The current five-test module passes when both retained pinned checkouts are present.
+Native producer calls run from temporary `git archive` exports of their exact
+pins; a separate regression proves a dirty checkout cannot change the executed
+committed bytes. In a clean public clone, the self-contained complete-image
+comparison and dirty-checkout regression still run; the three external-source
+checks skip when their exact source pins are absent.
 No GPU, glitcher, SW-IFF path or fuse controller was accessed. The result
 advances a bounded Phase-1 producer-format intersection only. It does not
 validate FP64, ECC, row remapping or NVLink behavior, electrical safety,

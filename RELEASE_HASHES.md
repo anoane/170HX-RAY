@@ -3,7 +3,54 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 native intersection, outer-v3 differential and journal addendum (current)
+## 2026-12-10 two-native FF/FPF, five-kind v3 parity and route gate addendum (current)
+
+This checkpoint continues [the ordered 13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md).
+The fourth local December 10 source poll found all 45 broad and nine priority
+Git refs unchanged; local CMP Wiki APIs returned HTTP 403, so only four
+rendered priority-page permanent links were checked, not the complete Wiki
+inventory. No source claim was imported into a programming allowlist.
+
+Pinned ffcalc and console **native generators** now independently emit the
+same one FF record and six ordered FPF columns on a complete synthetic
+post-ECO image. Their distinct XRAY codecs reach identical `B4` full post
+images, with execution eligibility false. Native tests execute temporary
+`git archive` exports of their exact pinned commits; a dirty tracked and
+untracked checkout regression proves mutable files cannot change the run.
+Four ffcalc PCIe targets remain
+pending; real RIR, feature effects and electrical safety remain untested.
+
+The unlinked C parser now agrees with Python on 4,735 fully rehashed outer-v3
+mutations across all five typed storage kinds, 90 boundary/grammar cases and
+a separate 700-case microsecond chronology sweep. A 1,134-case timestamp
+grammar sweep found zero false C accepts but 396 Python-valid/C-rejected
+spellings on CPython 3.15. This closes a real Python-accept/C-reject microsecond
+chronology gap and a C-accept/Python-reject fractional-hour/minute gap;
+alternate accepted timestamp spellings and full trust consumption remain
+open. The candidate feature frontend now rejects duplicate profile/route IDs
+and stale component metadata. A missing referenced profile makes the route
+fail even when the included profile supplies all feature-stage floors; the
+full-report route row carries the named blocker. Malformed profile and route
+inventory members now receive a controlled refusal.
+An explicitly present malformed feature-stage contract also fails instead of
+silently selecting the historical no-contract report path.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 420 | 418 | 1 | `b01a0b2dfdcdf200cf5c1933f876cbf19de07a5eed7763cd84d76f7ee992ef85` |
+
+The public R&D archive has 193 Markdown documents; its checksum
+manifest SHA-256 is `550d43f5361244dc6001e783b7f84bb6901de4484c9b4ff5533ffec29599a3e7`. The full Python suite passed
+**922 tests with 5 explicit skips**. The C parser's
+42 host tests passed under Clang ASan/UBSan; Cppcheck, Clang static analysis,
+Debian ARM64 kernel-object `-Werror` compile and the pinned Linux v6.12
+clang-format policy passed. Changed Python code passed Ruff critical checks,
+Pylint errors-only, Bandit high-severity and Python 3.9 grammar checks.
+No GPU, glitch adapter, volatile write, OTP or VBIOS operation was accessed;
+all unqualified live stages remain **NO-GO**. The public release checker is
+run on the committed tree.
+
+## 2026-12-10 native intersection, outer-v3 differential and journal addendum (previous)
 
 This checkpoint advances the [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md)
 without promoting a physical acceptance gate. The third same-day local source

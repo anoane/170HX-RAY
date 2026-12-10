@@ -15,7 +15,7 @@ The API is `xray_cib1_parse_structural(bytes, length, sha256_callback, stream_ha
 - Canonical source-JSON SHA-256 reconstructed from the entire typed map using the Python `ensure_ascii=True` escaping rules, including ASCII DEL and Unicode surrogate pairs. A rehashed edit to an otherwise unselected document field is now rejected unless the core source digest is also updated.
 - Exact v3 schema and canonicalization tags, `execution_authorized=false`, five FF/FPF/IFF transaction-kind and grammar pairings, matching `intent` kind/grammar tags, and the four allowed glitch adapter types.
 - Complete 512-word MAIN and 8-word RIR pre/post arrays; all nine fixed-core image, IDV2, policy, waveform and programming digests; every duplicate pre/post digest in `target.state` and `expected_post_state`; cold-capture size/hash, epoch, and held DSOV/CRC requirements cross-checked against the fixed core. The capture size must also satisfy the Python validator's `1 <= size_bytes <= 1 GiB` bound. This includes `target.state.capture_sha256`, the three `expected_post_state` digests, and every corresponding plane digest.
-- Every fixed-core PCI scalar is cross-checked against both `target.pci` and `runtime_requirements.expected_held_pci`: domain BDF, revision, NVIDIA vendor, cold/held device, subsystem vendor/device, and PCI class. The fixed-core not-before and expiry seconds are cross-checked against the typed validity timestamps. The C timestamp parser accepts a bounded whole-second ISO-8601 subset, including `Z`, explicit offsets, optional seconds, and zero fractional seconds. Some other spellings accepted by Python's `datetime.fromisoformat` fail closed in C; no timezone or timestamp is silently left unbound.
+- Every fixed-core PCI scalar is cross-checked against both `target.pci` and `runtime_requirements.expected_held_pci`: domain BDF, revision, NVIDIA vendor, cold/held device, subsystem vendor/device, and PCI class. The fixed-core not-before and expiry seconds are cross-checked against typed whole-second validity timestamps. Creation and capture chronology retains microseconds from decimal fractions after explicit seconds, including Python's truncation after six places, and tests same-second ordering and the exact capture-age boundary. Fractions after only an hour or minute are rejected, matching Python. This remains a bounded ISO-8601 subset: other spellings accepted by Python's `datetime.fromisoformat` can fail closed in C; no parsed timezone or timestamp is silently left unbound.
 - The December 10 outer-v3 pass requires exact keys on the root and selected nested maps, independently checks both policy/semantic proof digests, validity and held-age bounds, creation/capture chronology and age, target helper ABI, post-identity equality, two-role approval-policy shape, required runtime true flags, and cold/glitch/programming bindings. It validates nonempty target, helper, card, intent and context fields; all seven required toolchain roles and each typed component; sorted, unique bounded glitch parameters; duplicate identity-change strings; and masked post-condition address, mask, expected bits and uniqueness. These are checks of document bytes, not of a live card, signer or trusted time source.
 
 - FF append: the complete pre-image's IFF boundary and FF frontier, one-hot record grammar, logical no-ops, duplicate logical targets, blank destinations, five hard reserves and optional inert-phase nonzero condition are checked before deriving the complete MAIN post-image.
@@ -44,9 +44,13 @@ The parser returns a small structural summary with the selected transaction kind
 **The C parser is not yet a production Python-v3 trust consumer.** All five
 typed storage-result digests and the selected outer rules above are checked.
 An independent [bounded differential](../R&D/research-evidence/cib1-outer-v3-adversarial-parity-2026-12-10.md)
-found zero C/Python disagreements in 947 fully rehashed synthetic single-leaf,
-required-key and list cases. This finite fixture corpus does not cover every
-multi-field relationship, alternative valid timestamp spelling, large-array
+found zero C/Python disagreements in 4,735 fully rehashed synthetic single-leaf,
+required-key and list cases across the five typed MAIN transaction kinds.
+Thirty fractional creation/capture chronology cases and 60 explicit-seconds
+grammar cases across those kinds also agree. A 1,134-case created-timestamp
+grammar sweep found zero C-accept/Python-reject results and, on CPython 3.15,
+396 fail-closed Python-valid spellings. This finite fixture corpus does not cover every
+multi-field relationship, alternate valid timestamp spelling, large-array
 latency, signature/trust-root verification, persistent rollback or live
 identity. A passing `storage_result_digest_verified=1` still means only the
 typed storage-result digest matched. It is not a complete cold-intent verdict.
@@ -74,8 +78,10 @@ actions, unrelated valid/invalid RIR halves and Unicode IDs. A 36-case IFF
 corpus varies all three typed grammars, suffix positions, extra WRITE/MODIFY/
 POLL records, opcode-zero null markers, empty-stream backtracking, two target
 intents and Unicode IDs. Valid results match independent C digests; fully
-rehashed false result digests for all five kinds are rejected. The 34
-differential host tests pass with Clang ASan/UBSan on this revision. The MAIN-image checks compare against the packed core without a
+rehashed false result digests for all five kinds are rejected. The MAIN-image checks compare against the packed core without a
 512-word stack copy. The `cib1-parser-object` target is compile-only and does
-not link the parser into a module. Four additional standing outer-v3
-differential tests cover the exact 947-case corpus above.
+not link the parser into a module. Five standing outer-v3 differential tests
+cover the exact 4,735-case corpus above, and a sixth covers 1,134 timestamp
+grammar spellings; separate case matrices cover 30 fractional timestamp
+boundaries and 60 hour/minute grammar cases. Current test counts and static-analysis
+results are recorded in the corresponding dated evidence note.

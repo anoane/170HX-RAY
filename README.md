@@ -216,8 +216,12 @@ adds bounded offline typed encoding and distinct two-person detached-signature
 verification. An [unlinked C parser](./docs/CIB1_C_PARSER_FOUNDATION.md)
 checks structural bytes, canonical source hashing and a bounded subset of
 typed FF/FPF/IFF MAIN-image replay, including the five typed storage-result
-digests. Its selected outer-v3 checks matched Python on a bounded 947-case
-synthetic differential; full Python-v3 semantic parity, kernel trust
+digests. Its selected outer-v3 checks matched Python on 4,735 fully rehashed
+mutations across all five typed kinds, 90 boundary/grammar cases and a separate
+700-case microsecond chronology sweep. A 1,134-case timestamp grammar sweep
+found zero false C accepts but 396 valid Python spellings rejected by C on
+CPython 3.15;
+full Python-v3 semantic parity, kernel trust
 consumption and execution authority remain absent. The
 workspace CLI `tools/170hx_otp_executor_spec.py` preserves the older inert v1
 oracle. The v3 compiler/reviewer/cold verifier is
@@ -918,10 +922,10 @@ collateral-field or FBP-geometry errors. Its field-overlap check does not prove
 that the plan lists every field a native generator would name; this remains
 explicitly unverified. These results remain separate from physical `B4`
 replay and runtime feature proof.
-A pinned native ffcalc FF-plus-column bundle and a separately constructed
-console typed plan now match one complete synthetic post image; four ffcalc
-PCIe targets remain pending and a missing RIR capture remains an explicit
-collision-gate loss. This verifies a narrow producer-format intersection only.
+A pinned native ffcalc FF-plus-column bundle and the pinned console's native
+planner now independently emit the same complete synthetic post image. Four
+ffcalc PCIe targets remain pending, and no real RIR collision or feature effect
+was tested. This verifies a narrow producer-format intersection only.
 GA100DMP inspection preserves exact unknown four-byte tag identities in its
 JSON projection, preventing whitespace-distinct tags from overwriting one
 another. Neither check authenticates defects or a hardware effect.
@@ -1148,6 +1152,12 @@ and full-report independently recomputes the candidate matrices before
 rendering them. A profile name creates no evidence, direct-register inventory
 stops at review-only representation, and the integrated outputs still set
 execution and physical-validation authority to false.
+Candidate routes now refuse duplicate profile or route IDs and stale component
+metadata; an absent referenced profile is named and makes the route fail even
+when other included profiles satisfy its feature floors.
+The full report also refuses malformed route/profile members in older
+candidate documents that lack the feature-stage contract. A present malformed
+contract cannot silently downgrade the report to legacy handling.
 
 `tools/170hx_epoch_route.py` provides an offline, signed multi-epoch tracker
 for the two distinct retain-`20c2` and convert-`20b5` routes. It will advance

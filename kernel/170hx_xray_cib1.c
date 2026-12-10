@@ -644,11 +644,12 @@ static bool cib1_leap_year(unsigned int year)
 	return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
 }
 
-/* A bounded, whole-second ISO-8601 subset. The Python producer accepts more
- * spellings; unsupported spellings fail closed here rather than silently
- * leaving the fixed-core validity seconds unbound. */
-static int cib1_utc_seconds_parse(struct cib1_span field,
-				  unsigned long long *epoch)
+/* A bounded ISO-8601 subset. The Python producer accepts more spellings;
+ * unsupported spellings fail closed rather than silently leaving the fixed
+ * core or creation/capture chronology unbound. */
+static int cib1_utc_instant_parse(struct cib1_span field,
+				  unsigned long long *epoch,
+				  unsigned int *microseconds)
 {
 	static const unsigned int month_days[] = { 31, 28, 31, 30, 31, 30,
 						   31, 31, 30, 31, 30, 31 };
@@ -656,9 +657,10 @@ static int cib1_utc_seconds_parse(struct cib1_span field,
 	size_t length, position;
 	unsigned int year, month, day, hour, minute = 0, second = 0;
 	unsigned int zone_hour = 0, zone_minute = 0, zone_second = 0;
-	unsigned int index, limit;
+	unsigned int index, limit, fraction = 0, fraction_digits = 0;
 	long long days, instant, offset = 0;
 	int direction = 0;
+	bool second_explicit = false;
 
 	if (field.length < 5 || field.data[0] != 4)
 		return -EBADMSG;
@@ -690,24 +692,27 @@ static int cib1_utc_seconds_parse(struct cib1_span field,
 			if (cib1_decimal(data, length, ++position, 2, &second))
 				return -EBADMSG;
 			position += 2;
+			second_explicit = true;
 		}
 	}
 	if (minute > 59 || second > 59)
 		return -EBADMSG;
 	if (position < length &&
 	    (data[position] == '.' || data[position] == ',')) {
-		unsigned int fraction_digits = 0;
-
+		if (!second_explicit)
+			return -EBADMSG;
 		++position;
 		while (position < length && data[position] >= '0' &&
 		       data[position] <= '9') {
-			if (fraction_digits < 6 && data[position] != '0')
-				return -EBADMSG;
+			if (fraction_digits < 6)
+				fraction = fraction * 10 + data[position] - '0';
 			++fraction_digits;
 			++position;
 		}
 		if (!fraction_digits)
 			return -EBADMSG;
+		for (; fraction_digits < 6; ++fraction_digits)
+			fraction *= 10;
 	}
 	if (position < length && data[position] == 'Z') {
 		++position;
@@ -759,7 +764,17 @@ static int cib1_utc_seconds_parse(struct cib1_span field,
 	if (instant < 0)
 		return -EBADMSG;
 	*epoch = (unsigned long long)instant;
+	*microseconds = fraction;
 	return 0;
+}
+
+static int cib1_utc_seconds_parse(struct cib1_span field,
+				  unsigned long long *epoch)
+{
+	unsigned int microseconds;
+	int ret = cib1_utc_instant_parse(field, epoch, &microseconds);
+
+	return ret || microseconds ? -EBADMSG : 0;
 }
 
 static int cib1_utc_seconds_equals(struct cib1_span field,
@@ -3856,6 +3871,7 @@ static int cib1_check_document_fields(struct cib1_span document,
 	struct cib1_span validity, runtime, helper;
 	struct cib1_span transaction_kind, transaction_grammar;
 	unsigned long long created_epoch, captured_epoch, max_age;
+	unsigned int created_microseconds, captured_microseconds;
 	unsigned int index;
 	int ret;
 
@@ -3923,13 +3939,21 @@ static int cib1_check_document_fields(struct cib1_span document,
 	    max_age < 1 || max_age > 3600)
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "created_utc");
-	if (ret || cib1_utc_seconds_parse(field, &created_epoch) ||
+	if (ret ||
+	    cib1_utc_instant_parse(field, &created_epoch,
+				   &created_microseconds) ||
 	    created_epoch >= cib1_le64(core + 152))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "target", "state", "captured_utc");
-	if (ret || cib1_utc_seconds_parse(field, &captured_epoch) ||
+	if (ret ||
+	    cib1_utc_instant_parse(field, &captured_epoch,
+				   &captured_microseconds) ||
 	    captured_epoch > created_epoch ||
-	    created_epoch - captured_epoch > max_age)
+	    (captured_epoch == created_epoch &&
+	     captured_microseconds > created_microseconds) ||
+	    created_epoch - captured_epoch > max_age ||
+	    (created_epoch - captured_epoch == max_age &&
+	     created_microseconds > captured_microseconds))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &helper, "target", "helper");
 	if (ret || cib1_u64_range(helper, "abi", 1, ~0ULL))

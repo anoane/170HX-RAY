@@ -47,10 +47,14 @@ The [hardware-inert C parser foundation](CIB1_C_PARSER_FOUNDATION.md) now
 checks the exact wire grammar, source-JSON digest, selected
 fixed-core/document intersections, bounded FF/FPF/IFF MAIN-image replay and
 the five typed storage-result digests. It is still not the independent full-v3
-semantic or trust consumer above: a bounded 947-case synthetic outer-document
+semantic or trust consumer above: a bounded 4,735-case synthetic outer-document
 differential now agrees with Python after selected proof, identity, validity
-and policy fixes, while alternate valid encodings, other typed grammars and
-cross-field combinations remain unqualified. Its scoped storage-result
+and policy fixes across all five currently represented typed kinds. Separate
+90-case boundary/grammar and 700-case chronology sweeps also agree. A
+1,134-case timestamp grammar sweep found zero false C accepts but 396
+Python-accepted/C-rejected spellings on CPython 3.15. Alternate valid encodings and broader
+cross-field combinations remain
+unqualified. Its scoped storage-result
 verdict grants no execution authority.
 
 As a first differential fixture, `xray_cold_intent_binary_core.py` emits and

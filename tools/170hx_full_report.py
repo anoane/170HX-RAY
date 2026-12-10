@@ -2918,6 +2918,8 @@ def candidate_target_summary(document, bdfs):
     """Extract and cross-check specimen-specific capacity ceilings."""
     frontend = feature_frontend()
     contract = document.get("feature_evidence_contract") if isinstance(document, dict) else None
+    if isinstance(document, dict) and "feature_evidence_contract" in document and not isinstance(contract, dict):
+        raise ReportError("candidate feature-evidence contract is malformed")
     has_feature_contract = isinstance(contract, dict)
     if has_feature_contract and (
         contract.get("schema") != frontend.SCHEMA
@@ -2935,9 +2937,12 @@ def candidate_target_summary(document, bdfs):
         raise ReportError("candidate target card count mismatch")
     by_bdf = {}
     for card in cards:
-        if not isinstance(card, dict) or card.get("bdf") in by_bdf:
+        if not isinstance(card, dict):
             raise ReportError("candidate target identity is invalid or duplicated")
-        by_bdf[card.get("bdf")] = card
+        bdf = card.get("bdf")
+        if not isinstance(bdf, str) or not bdf or bdf in by_bdf:
+            raise ReportError("candidate target identity is invalid or duplicated")
+        by_bdf[bdf] = card
     if set(by_bdf) != set(bdfs):
         raise ReportError("candidate target BDF set mismatch")
     rows = []
@@ -2993,6 +2998,8 @@ def candidate_target_summary(document, bdfs):
                 ) if isinstance(evaluation, dict) else None,
                 "confidence": evaluation.get("confidence") if isinstance(evaluation, dict) else None,
                 "evidence_ids": evaluation.get("evidence_ids") if isinstance(evaluation, dict) else [],
+                "component_blockers": evaluation.get("component_blockers", [])
+                if isinstance(evaluation, dict) else [],
             }
         projection = card.get("specimen_ceiling_projection")
         if not isinstance(projection, dict):
@@ -3023,13 +3030,20 @@ def candidate_target_summary(document, bdfs):
             raise ReportError("candidate capacity arithmetic is incoherent: %s" % bdf)
         routes = card.get("dual_path_plans")
         if (not isinstance(routes, list) or
-                {route.get("id") for route in routes if isinstance(route, dict)} !=
+                len(routes) != len(expected_routes) or
+                any(not isinstance(route, dict) for route in routes) or
+                any(not isinstance(route.get("id"), str) for route in routes) or
+                {route.get("id") for route in routes} !=
                 expected_routes or
                 any(route.get("execution_authorized") is not False
-                    for route in routes if isinstance(route, dict))):
+                    for route in routes)):
             raise ReportError("candidate dual-route inventory mismatch: %s" % bdf)
         profiles = card.get("profiles")
-        if not isinstance(profiles, list) or not profiles:
+        if (not isinstance(profiles, list) or not profiles or
+                any(not isinstance(profile, dict) or
+                    not isinstance(profile.get("model_id"), str) or
+                    not profile["model_id"] for profile in profiles) or
+                len({profile["model_id"] for profile in profiles}) != len(profiles)):
             raise ReportError("candidate profile inventory is absent: %s" % bdf)
         rows.append({
             "bdf": bdf,

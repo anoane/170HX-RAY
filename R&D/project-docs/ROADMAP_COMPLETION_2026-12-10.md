@@ -18,8 +18,8 @@ not promote that later phase or permit a live irreversible operation.
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
 | 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs, the hosted Wiki revision watch found 138/138 current, and a distinct 31-hit API-search baseline is pinned | Review every detected change adversarially; verify scheduled watches, the new normal API comparison and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer FF comparison, pinned ffcalc/console FF-plus-FPF complete-image intersection with pending-target and missing-RIR losses, Danylo policy check, RECONFIG/ffcalc IFF refusal, exact DMP unknown-tag identity, historical GA100PLN `COND` snapshot comparison, 36-field ffcalc target replay and ga100-ff-tools declaration/encoding loss flags | Original correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
-| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation, bounded XRAYCIB1 two-role offline signatures and an unlinked C parser with five-kind storage-result digests plus selected outer-v3 checks; a 947-case synthetic differential found zero C/Python mismatches | Full Python-v3 semantic parity across all grammars and valid alternate encodings, independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** emit one identical synthetic FF-plus-FPF complete post image with pending-target and missing-real-RIR limits; Danylo policy check, RECONFIG/ffcalc IFF refusal, exact DMP unknown-tag identity, historical GA100PLN `COND` snapshot comparison, 36-field ffcalc target replay and ga100-ff-tools declaration/encoding loss flags | Original correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
+| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation, bounded XRAYCIB1 two-role offline signatures and an unlinked C parser with five-kind storage-result digests plus selected outer-v3 checks; 4,735 five-kind outer mutations, 90 boundary/grammar and 700 chronology cases agreed; a 1,134-case grammar sweep found zero false C accepts but 396 Python-valid/C-rejected spellings on CPython 3.15 | Full Python-v3 semantic parity across all grammars and valid alternate encodings, independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor cut tests through all normal events; initialized-context and sequence-zero guards, `UNCHECKED` versus read-only pending-cold recovery; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier; an offline retained-reply/normalized-ADC byte checker now verifies supplied bytes and statistics | Live bounded Pico 2/Pico/ESP32/PMBus transports, native scope-to-trace provenance, source-low and board-specific measured qualification |
 | 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
@@ -30,6 +30,32 @@ not promote that later phase or permit a live irreversible operation.
 | 10. Physical evidence | Nine strict evidence-package grammars, including a volatile SW-IFF A/B envelope with claimed commands and conditional transition log | Actual held `2080` and converted `20b5` specimens, electrical/power-loss/plane-cold/feature/NVLink evidence and independent reproduction |
 | 11. Reversible qualification route **(extension)** | The order and coverage are specified; offline retained-byte semantic verifier exists; live route is absent | Normal full dump → first Goldilocks → held capture → one SW-IFF hypothesis → feature A/B → physical restore → genuine cold recapture |
 | 12. Permanent convergence **(extension)** | Offline planning and experimental userspace blank-FF backend exist | Preapprove cold-rebased plan → second Goldilocks → fresh held attestation → qualified typed operation only if needed → cold functional validation and rebase |
+
+## Completion ledger and dependency order
+
+**All 13 phase acceptance gates remain open.** This does not erase the verified
+software subresults in the table above: it means no current offline artifact
+or normal-state capture proves the whole physical route. Phase 0 is recurring,
+so one clean upstream poll is a checkpoint rather than a permanent closure.
+The next reviewable products, in dependency order, are:
+
+| Work package | Next concrete exit artifact | Gate that still prevents promotion |
+|---|---|---|
+| 0–1. Source and format truth | Dated upstream diffs, independently replayed producer-native vectors, exact loss reports and the original signed DMP/PLN/key pair if its author supplies it | Synthetic agreement cannot prove device behavior; absent original bytes cannot be reconstructed by assertion |
+| 2. Production plan trust | Frozen binary contract, full Python/C acceptance parity, distinct offline-held signatures, revocation and rollback policy, and negative tests for forged/replayed/wrong-card plans | The current C parser is unlinked; 396 Python-valid timestamp spellings remain C-rejected in the retained CPython 3.15 sweep; no trusted kernel root, time or held-source attestation exists |
+| 3. Device-owned boundary | Fake-device and KUnit fault evidence for PCI ownership, sealed typed policy, persistent poison journal and no-retry recovery, followed by electrical qualification for each command type | The real module still returns `EOPNOTSUPP`; the userspace FF backend does not close the ownership race or prove programming safety |
+| 4–5. Measured first-window path | Exact-board waveforms and a real held `2080` capture, then one typed SW-IFF save/apply/readback/restore with a genuine cold return | No qualified live adapter, source-low proof, held specimen or live reversible transport is present |
+| 6–9. Feature and operation proof | Per-feature same-die evidence, full-range and per-unit workload receipts, receipt-driven cold rebases, and one shared policy path for CLI/API/web | Candidate coordinates, offline model checks, a `COMPLETE` evidence bundle and UI actions do not establish feature effects or authority |
+| 10–12. Independent convergence | Raw same-die evidence package for the reversible route; only if needed, a newly approved cold-rebased second-window typed transaction with power-loss/cold-recovery and post-cold functional proof | No measured programming waveforms, plane-specific interruption recovery, converted `20b5` specimen or independent reproduction exists |
+
+The first three packages and the offline portions of 6–9 can advance without a
+glitch. A real first-window experiment starts only after its board-specific
+electrical and recovery prerequisites pass. The second window depends on a
+separate successful cold restoration, fresh rebase and independent approval;
+its irreversible operation stays **NO-GO** until every selected plane and
+affected feature has passed its own gate. A missing original artifact or
+physical specimen remains explicitly open; a substitute fixture must not be
+silently treated as that evidence.
 
 ## What remains before the end-to-end route is complete
 
@@ -171,11 +197,12 @@ explicitly unverified. A separate pinned 36-field ffcalc target registry
 compares declared values and changed-bit field attributions with replayed FF
 state, distinguishing producer-rejected contradictions from pending values.
 Its complete-image `B4` result remains independent of hardware effects.
-A pinned native ffcalc generator and a separately constructed console typed
-plan now share one complete FF-plus-FPF physical post image. Four ffcalc PCIe
-targets remain pending and missing RIR is an explicit console collision-gate
-loss. This is a bounded format intersection, not evidence that the console
-generator emits the compound plan or that NVLink, DP, ECC or remapper works.
+Pinned ffcalc and console **native generators** now independently emit one
+identical FF record and six ordered FPF column entries on a complete synthetic
+post-ECO baseline. XRAY imports both to the same full 512-row `B4` post image.
+Four ffcalc PCIe targets remain pending, and real RIR and live readouts are
+missing. This closes only that synthetic format intersection; it does not
+establish that NVLink, DP, ECC or remapper works on a card.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
@@ -226,10 +253,16 @@ distinct binary domain. A separate
 a streamed canonical source hash, bounded typed FF/FPF/IFF MAIN-image replay
 and the five typed storage-result digests. Its digest verdict is scoped to
 those transactions. A later bounded outer-v3 pass added exact selected map,
-proof, identity, validity, role and list checks: 947 fully rehashed synthetic
-cases around one FF intent now agree with Python, down from 313 false C
-acceptances in the initial 737-case outer-field set. This finite corpus does
-not establish full Python-v3 parity, trusted time or provenance, and the C
+proof, identity, validity, role and list checks: 4,735 fully rehashed synthetic
+mutations across all five typed kinds now agree with Python, as do 30
+fractional creation/capture chronology cases. A further 60-case all-five-kind
+grammar matrix, a 1,134-case created-timestamp sweep and a separate 700-case
+microsecond chronology sweep were retained. The 60-case and 700-case suites
+found zero acceptance disagreements. The 1,134-case sweep found zero false C
+accepts but 396 Python-valid/C-rejected spellings on CPython 3.15.
+The initial 737-case FF set had
+313 false C acceptances at the earlier baseline; the current set has zero.
+This finite corpus does not establish full Python-v3 parity, trusted time or provenance, and the C
 parser remains unlinked from the OTP module.
 There remains no trusted root/time/rollback state, live capture binding or
 execution verdict. Typed replay here is a structural/semantic subset, not
@@ -319,7 +352,10 @@ The [feature-stage engine](FEATURE_EVIDENCE_STAGES.md) covers HBM, SM,
 PCIe, A100 identity, global/per-link NVLink, MIG, NVDEC/NVJPG/OFA, SS0/SS1,
 DP, ECC, RECONFIG, speed selectors, remapper, VGX, OpenGL, TTU, SR-IOV and
 OC. The matrix is recomputed in plan/full-dump/full-report; many fields remain
-review-only and no physical evidence stage is automatically attained.
+review-only and no physical evidence stage is automatically attained. Candidate
+route attachment now refuses duplicate profile or route IDs and stale component
+metadata, and records missing component IDs as explicit route blockers even
+when a different included profile satisfies the same feature floors.
 
 Remaining work: specimen-specific 64/80/96-GiB HBM and up-to-128-SM ceilings
 with defect/disable/RECONFIG and routing constraints; isolate uncertain

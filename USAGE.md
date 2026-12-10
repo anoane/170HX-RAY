@@ -1418,6 +1418,14 @@ report, inspect **Feature evidence-stage gate** for the plannable,
 execution-eligible, physically-validated, and per-route lists. Empty or unknown
 evidence stays explicit; a profile name or direct register observation cannot
 promote a feature.
+For a route, inspect `route_evaluation.passed` and `component_blockers` as well:
+an absent referenced profile blocks that route even if other profiles happen
+to cover its feature-stage floors.
+Historical candidate documents without a feature-stage contract still need
+exactly the two named route objects and a unique, nonempty profile-object
+inventory; malformed entries cause a report error.
+An explicitly present malformed feature-stage contract also causes a report
+error; it cannot be treated as an older no-contract document.
 
 Track an authorized external campaign across cold rebase boundaries without
 ever overwriting an old state file:
@@ -1699,8 +1707,12 @@ pin, time and epoch floor, so even a successful offline verification is not a
 kernel eligibility verdict. See the [binary contract](docs/BINARY_COLD_INTENT_V1.md).
 The separate unlinked C parser can check the five typed FF/FPF/IFF
 storage-result digests against bounded MAIN-image replay in host tests. It
-also has a standing hardware-inert 947-case outer-v3 differential against
-Python: `python3 -B -m unittest -q tests.test_cib1_outer_adversarial`.
+also has a standing hardware-inert 4,735-case outer-v3 differential across
+all five typed kinds against Python, 90 boundary/grammar cases and a separate
+700-case chronology sweep, all with zero acceptance mismatches. Its 1,134-case
+timestamp grammar sweep has zero false C accepts but 396 fail-closed
+Python-valid spellings on CPython 3.15:
+`python3 -B -m unittest -q tests.test_cib1_outer_adversarial tests.test_cib1_c_parser tests.test_cib1_chronology_sweep`.
 That finite corpus does not validate all v3 proof, identity, timestamp or
 policy semantics, and the parser does not consume approvals in a kernel trust
 path. Its summary flag must not be read as execution permission.

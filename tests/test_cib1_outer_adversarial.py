@@ -2,16 +2,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Deterministic, hardware-inert outer-v3 Python/C acceptance differential.
 
-This is a finite synthetic corpus from one FF cold-intent fixture. A matching
-verdict is not a full-v3 trust decision or authorization to access hardware.
+This is a finite synthetic corpus over all five typed MAIN cold-intent kinds.
+A matching verdict is not a full-v3 trust decision or hardware authorization.
 """
 
 import copy
 import hashlib
+import itertools
 import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from collections import Counter
@@ -19,6 +21,12 @@ from pathlib import Path
 
 import xray_cold_intent_binary_v1 as binary
 from tests.test_cold_intent_v3 import intent_fixture
+from tests.test_native_plan_v2 import (
+    fpf_plan,
+    iff_empty_plan,
+    iff_prefix_plan,
+    iff_retarget_plan,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 KERNEL = ROOT / "kernel"
@@ -323,3 +331,99 @@ class Cib1OuterAdversarialTests(unittest.TestCase):
             31,
             Counter({(False, False): 27, (True, True): 4}),
         )
+
+    def test_other_four_typed_kinds_share_outer_verdicts(self):
+        original_base = self.base
+        original_artifact = type(self).original
+        try:
+            for factory in (
+                fpf_plan,
+                iff_prefix_plan,
+                iff_retarget_plan,
+                iff_empty_plan,
+            ):
+                with self.subTest(kind=factory.__name__):
+                    self.base = intent_fixture(factory())
+                    type(self).original = binary.encode_binary_intent(
+                        _canonical_bytes(self.base)
+                    )
+                    self.assertTrue(self._check_c(type(self).original))
+                    self._check_cases(
+                        factory.__name__ + "/single-leaf-immediate-key",
+                        _leaf_and_immediate_drop_cases(self.base),
+                        737,
+                        Counter({(False, False): 519, (True, True): 218}),
+                    )
+                    self._check_cases(
+                        factory.__name__ + "/nested-key-deletion",
+                        _nested_drop_cases(self.base),
+                        179,
+                        Counter({(False, False): 179}),
+                    )
+                    self._check_cases(
+                        factory.__name__ + "/list-mutation",
+                        _list_cases(self.base),
+                        31,
+                        Counter({(False, False): 27, (True, True): 4}),
+                    )
+        finally:
+            self.base = original_base
+            type(self).original = original_artifact
+
+    def test_1134_created_timestamp_grammar_has_no_false_c_accept(self):
+        cores = ["09", "09:00", "09:00:00"]
+        cores.extend(
+            base + mark + digits
+            for base, mark, digits in itertools.product(
+                ("09", "09:00", "09:00:00"),
+                (".", ","),
+                ("5", "123456", "123456789"),
+            )
+        )
+        zones = (
+            "Z",
+            "+00",
+            "+0000",
+            "+00:00",
+            "+00:00:00",
+            "+00:00:00.5",
+        )
+        counts = Counter()
+        false_accepts = []
+        for date, separator, core, zone in itertools.product(
+            ("2026-12-02", "20261202", "2026-W49-3"),
+            ("T", " ", "_"),
+            cores,
+            zones,
+        ):
+            stamp = date + separator + core + zone
+            value = copy.deepcopy(self.base)
+            value["created_utc"] = stamp
+            data = self._forge(value)
+            c_accepts = self._check_c(data)
+            try:
+                binary.decode_binary_intent(data)
+                python_accepts = True
+            except binary.BinaryColdIntentError:
+                python_accepts = False
+            counts[(c_accepts, python_accepts)] += 1
+            if c_accepts and not python_accepts:
+                false_accepts.append(stamp)
+        self.assertEqual(sum(counts.values()), 1134)
+        self.assertFalse(false_accepts, false_accepts[:10])
+        self.assertGreaterEqual(counts[(True, True)], 90)
+        if sys.version_info[:2] == (3, 15):
+            self.assertEqual(
+                counts,
+                Counter({
+                    (True, True): 90,
+                    (False, False): 648,
+                    (False, True): 396,
+                }),
+            )
+        self.assertEqual(
+            hashlib.sha256((KERNEL / "170hx_xray_cib1.c").read_bytes()).hexdigest(),
+            self.source_sha256,
+            "C source changed during this differential run",
+        )
+        print(f"CIB1 timestamp grammar: 1134 cases, {dict(counts)}")

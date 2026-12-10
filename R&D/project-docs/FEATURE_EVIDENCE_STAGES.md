@@ -124,6 +124,14 @@ Missing, contradictory, or review-only required features fail closed. Route
 aggregation never promotes a feature, fills missing coordinates, or turns a
 valid artifact into authorization.
 
+For candidate routes, the frontend also checks every referenced profile ID
+against the card's exact profile inventory. Duplicate profile or route IDs and stale
+embedded presence, image-digest or operation-count metadata are rejected.
+A route with an absent referenced profile retains its feature evidence for
+review, but `route_evaluation.passed` is false and names each missing profile
+in `component_blockers`. This prevents a different included profile from
+accidentally satisfying all feature floors on behalf of an omitted epoch.
+
 ## Planner, dump, and report integration
 
 `xray_feature_frontend.py` is the sole adapter between structured XRAY planner
@@ -148,6 +156,8 @@ The adapter enforces these additional invariants:
 - direct register names alone never become physical programming coordinates;
 - absent mappings create no evidence, even when a profile name resembles a
   feature;
+- a missing route component cannot be silently ignored even if another
+  included profile supplies the same feature-stage floor;
 - execution-eligible and physically-validated remain empty unless explicit
   higher-stage records pass the shared engine;
 - retained layout-v2 bundles remain valid historical evidence, but their lack
