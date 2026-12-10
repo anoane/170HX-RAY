@@ -37,7 +37,13 @@ native/CIB1 modules passed **8 tests, zero skips** on Python 3.15 after that
 hardening; Python 3.9 passed the same eight with three explicit optional
 upstream-generator skips. Changed Python tests passed Ruff critical and
 format, Pylint errors-only and Bandit high-severity checks. The final
-manifest and clean-public-clone checker are verified after commit. No GPU,
+manifest and clean-public-clone checker are verified after commit. A fresh
+recursive GitHub clone of `5738ea403bf1df34e27d751cd033f489fe8dd2c8`
+restored the locked ArchBench submodule, passed the release checker, and
+passed **984 tests with 104 skips**. External pinned upstream checkouts are
+absent from that clone, so optional generator tests can skip; a green
+fresh-clone fixture replay is not a producer-provenance rerun. The owner
+source workspace's focused exact-pin run had zero skips. No GPU,
 glitch adapter, volatile write, OTP or VBIOS operation was accessed. The
 real kernel executor still refuses with `EOPNOTSUPP`; all unqualified
 physical operations remain **NO-GO**.
