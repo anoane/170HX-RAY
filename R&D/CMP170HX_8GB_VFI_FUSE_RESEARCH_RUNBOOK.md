@@ -7650,8 +7650,84 @@ checks exact detached approval bytes and two distinct Ed25519 signatures for
 FF, FPF and three IFF synthetic types. It uses caller-supplied policy, key,
 time and epoch facts, does not independently parse the trust root/keyset or
 the CIB1 document, and is forbidden from linking into the live OTP module.
-Eight focused tests and malformed-length sanitizer probes pass. An independent
+Nine focused tests and malformed-length sanitizer probes pass. An independent
 review found and fixed a missing not-before check: a signed future-validity
 intent now fails in both Python and the host-only C model. It reports
 no execution authorization. Production root provisioning, trusted time,
 rollback state, card-owned capture and kernel trust consumption remain open.
+
+## 85. 2026-12-10 third pinned native-generator intersection: HBM
+
+The [synthetic native HBM differential](research-evidence/phase1-native-hbm-intersection-2026-12-10.md)
+runs exact-commit ffcalc and console generators independently on one full
+512-word post-ECO baseline. Each emits the same four FF records, changing
+blocks 5, 6, 19 and 20 at rows 241–244, and each XRAY importer reaches the
+same complete `B4` post image. ffcalc's selected FBIO, FBPA, FBP and ROP/L2
+targets match replay, while four unrelated declared PCIe targets remain
+pending. Both imported plans remain execution-ineligible.
+
+The older user-supplied CMPGlitch generator omits ROP/L2 from its target
+table. It reports `verified=true` for a narrower three-record result that
+leaves block 20 unchanged and uses earlier blank holes. This is a concrete
+source-policy mismatch, not a third same-target HBM intersection. The
+zero-defect synthetic input leads ffcalc to print 96 GiB, but provides no
+evidence that any physical CMP card has the necessary populated, healthy HBM
+geometry or a viable 96-GiB configuration. A real ceiling requires same-die
+defect/disable, RIR, firmware and full-range memory evidence; no burn is
+authorized by this differential.
+
+## 86. 2026-12-10 five-kind CIB1 plane-metadata and relational correction
+
+The [bounded, fully rehashed differential](research-evidence/phase2-cib1-plane-outer-pairwise-2026-12-10.md)
+found a concrete C/Python disagreement: the unlinked C parser previously
+accepted altered `planes.main/rir.encoding` or `word_count` metadata while
+the Python decoder rejected it. Fifteen nonempty combinations across five
+typed transaction kinds yielded 75 Python-rejected/C-accepted artifacts.
+The C parser now checks `u32le`, MAIN count 512 and RIR count 8; all 75 reject
+in both implementations. A separate 100-case relational corpus agrees in
+both models, including 35 accepted products byte-identical to fresh native
+Python encoder output. These fixtures use synthetic complete images and do
+not establish full v3 parity, signer trust, device identity, physical effect
+or execution authority. The parser remains unlinked from the OTP module.
+
+## 87. 2026-12-10 fake PCI owner model: raw memory-decode invariant
+
+The [hardware-inert model audit](research-evidence/otp-model-pci-mse-audit-2026-12-10.md)
+found that an owner-policy mask omitting raw PCI COMMAND Memory Space Enable
+(`0x2`) could pass revalidation after the raw bit cleared if a separately
+derived `memory_decode=true` flag were stale. Initialization now requires
+MSE in both the mask and expected value and checks that the initial raw
+command word matches. The prior model fails the new negative regression;
+the corrected model passes host sanitizer tests. This fixes an offline
+invariant only. The optional contract still owns no PCI function, maps no
+BAR and returns `EOPNOTSUPP` for progress and execution. Fresh config reads,
+real device ownership, persistent journal and electrical qualification
+remain open.
+
+## 88. 2026-12-10 host-only trust root/keyset parser
+
+The [bounded host trust-document audit](research-evidence/phase2-host-trust-doc-parser-2026-12-10.md)
+adds a separate C parser for a strict canonical root/keyset subset. It
+checks a caller-pinned root hash, root/keyset digest binding, exact policy,
+SPKI-derived key IDs, epochs, validity and revocation timing, then returns
+copied facts without an authority bit. Eight focused tests pass. It
+conservatively refuses some Python-valid encodings and keysets, including
+duplicate principals across keys. The existing two-role approval model,
+CIB1 parser and OTP contract remain unlinked to this model. Root
+provisioning, trusted time, persistent rollback state, device-owned captures
+and production kernel consumption are still absent; no irreversible action
+becomes eligible.
+
+## 89. 2026-12-10 fourth pinned native-generator intersection: one TPC
+
+The [synthetic native SM differential](research-evidence/phase1-native-sm-intersection-2026-12-10.md)
+runs exact-commit ffcalc and console generators on a complete 512-word
+baseline with one FF-disabled TPC and synthetic zero hard-defect masks. Both
+produce the same chain-1/block-11 change at row 241 and replay to the same
+`B4` post image. ffcalc's selected TPC target matches, while unrelated PCIe
+declarations remain pending and both imports are execution-ineligible.
+ffcalc prints `sm_count=128` for the synthetic result but also reports
+`reconfig.read=false` and no observed `sm_now`. A real core ceiling and
+functional count require complete same-die defect/disable/RECONFIG state,
+driver/firmware interpretation and per-SM-ID stress. This format agreement
+does not authorize a TPC fuse write or establish 128 working SMs.

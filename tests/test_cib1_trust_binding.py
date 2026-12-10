@@ -371,6 +371,37 @@ class Cib1TrustBindingTests(unittest.TestCase):
         expected.now_utc = b"2026-02-29T12:02:00+00:00"
         self.assertNotEqual(self.c_check(expectation=expected)[0], 0)
 
+    def test_signed_revocation_boundary_in_both_models(self):
+        for revoked_at, still_valid in (
+            ("2026-12-02T11:00:00+00:00", False),
+            (NOW.isoformat(), False),
+            ("2026-12-02T13:00:00+00:00", True),
+        ):
+            with self.subTest(revoked_at=revoked_at):
+                self.root_bytes, self.keyset_bytes = trust_documents(
+                    [self.author, self.reviewer],
+                    revocations=[{
+                        "key_id": self.author["key_id"],
+                        "effective_utc": revoked_at,
+                        "reason": "test revocation",
+                    }],
+                )
+                self.root = json.loads(self.root_bytes)
+                self.keyset = json.loads(self.keyset_bytes)
+                self.pin = hashlib.sha256(self.root_bytes).hexdigest()
+                if still_valid:
+                    self.assertTrue(self.python_check()["cryptographic_validity"])
+                else:
+                    with self.assertRaisesRegex(
+                        binary.BinaryColdIntentError, "revoked"
+                    ):
+                        self.python_check()
+                expected = self.expectation()
+                expected.signer[0].revoked_effective_utc = revoked_at.encode()
+                status, result = self.c_check(expectation=expected)
+                self.assertEqual(status == 0, still_valid)
+                self.assertEqual(result.execution_authorized, 0)
+
     def test_resigned_but_misbound_statements_refuse_in_both_models(self):
         changes = {
             "binary_sha256": "0" * 64,

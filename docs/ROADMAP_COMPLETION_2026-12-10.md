@@ -18,9 +18,9 @@ not promote that later phase or permit a live irreversible operation.
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
 | 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs, the hosted Wiki revision watch found 138/138 current, and a distinct 31-hit API-search baseline is pinned | Review every detected change adversarially; verify scheduled watches, the new normal API comparison and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** agree on one synthetic FF-plus-FPF image and a separate narrow PCIe FF image, while adjacent bit-1 policy differs; Danylo policy check, RECONFIG/ffcalc IFF refusal, exact DMP unknown-tag identity, historical GA100PLN `COND` snapshot comparison, 36-field ffcalc target replay and ga100-ff-tools declaration/encoding loss flags | Original correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
-| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation, bounded XRAYCIB1 two-role offline signatures and an unlinked C parser with five-kind storage-result digests plus selected outer-v3 checks; 4,735 five-kind outer mutations, 90 boundary/grammar and 700 chronology cases agreed; a 1,134-case grammar sweep now agrees 486/648 with zero mismatch on real Python 3.9/3.15; separate host-only C approval binding passes eight tests, including signed not-before refusal, but takes caller-supplied trust facts | Full Python-v3 semantic parity across all grammars and valid alternate encodings, independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
-| 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor cut tests through all normal events; initialized-context and sequence-zero guards, `UNCHECKED` versus read-only pending-cold recovery; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** agree on synthetic FF-plus-FPF, narrow PCIe FF, four-record HBM FF, and one-TPC SM FF images; the older CMPGlitch generator omits an HBM-related ROP/L2 change; Danylo policy check, RECONFIG/ffcalc IFF refusal, exact DMP unknown-tag identity, historical GA100PLN `COND` snapshot comparison, 36-field ffcalc target replay and ga100-ff-tools declaration/encoding loss flags | Original correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
+| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation, bounded XRAYCIB1 two-role offline signatures and an unlinked C parser with five-kind storage-result digests plus selected outer-v3 checks; 4,735 five-kind outer mutations, 90 boundary/grammar, 700 chronology, 75 plane-metadata and 100 relational cases agreed after a concrete C false-accept fix; a 1,134-case grammar sweep agrees 486/648 with zero mismatch on real Python 3.9/3.15; separate host-only C approval binding and a bounded root/keyset parser pass focused tests but remain unlinked and take caller-supplied trust inputs | Full Python-v3 semantic parity across all grammars and valid alternate encodings, independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
+| 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor cut tests through all normal events; initialized-context and sequence-zero guards, `UNCHECKED` versus read-only pending-cold recovery; fake-owner PCI COMMAND.MSE masking gap closed; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier; an offline retained-reply/normalized-ADC byte checker now verifies supplied bytes and statistics | Live bounded Pico 2/Pico/ESP32/PMBus transports, native scope-to-trace provenance, source-low and board-specific measured qualification |
 | 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
 | 6. Planner feature coverage | Non-skippable 22-feature evidence matrix and 26 candidate profiles | Resolve unknown coordinates/relationships with per-die evidence; promote each feature only through explicit stage and functional gates |
@@ -142,6 +142,10 @@ API checks returned HTTP 403; zero of the 138 revisions and none of the
 fallback found matching Permanent-link revisions on four named priority
 pages only. These observations neither extend that result to the other
 134 pages nor import a Wiki claim into planning or execution policy.
+A [late read-only poll](../R&D/research-evidence/upstream-watch-late-2026-12-10.md)
+at 19:25 UTC again found 45/45 broad and 9/9 priority Git refs unchanged.
+Both Wiki APIs returned HTTP 403, so no page revision or discovery-baseline
+status was verified in that poll.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
@@ -208,11 +212,27 @@ matches three synthetic FF rows for ffcalc's selected bit-9/Gen4/boot subset
 and the console's `pcie` selection. Its adjacent bit 1 remains pending in
 ffcalc; selecting it creates a different row-241 post value and XRAY refuses
 to equate the plans. Neither result proves PCIe Gen4 training.
+A [native HBM intersection](../R&D/research-evidence/phase1-native-hbm-intersection-2026-12-10.md)
+matches four FF records and all 512 post words from independently run, pinned
+ffcalc and console generators. ffcalc's four selected HBM values match while
+four unrelated PCIe declarations remain pending. The older CMPGlitch
+generator reports `verified=true` for a narrower target table but omits the
+ROP/L2 change and yields a different HBM post image; its result is not a
+third same-target match. The synthetic zero-defect input cannot establish
+populated HBM geometry, working 80/96 GiB, or burn eligibility.
+A [native SM intersection](../R&D/research-evidence/phase1-native-sm-intersection-2026-12-10.md)
+matches one TPC FF record and the complete 512-word synthetic post image
+between the same pinned generators. ffcalc's printed 128-SM result is a
+synthetic ceiling with `reconfig.read=false` and no observed `sm_now` value;
+the actual card's defects, RECONFIG state and per-SM health remain untested.
+Four unrelated PCIe declarations also remain pending. The format match is
+not a validated physical core count or a write plan.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
-`RCHK` adjacency and signature independently against original bytes; extend
-producer-native fixtures for HBM, SM, PCIe, global/per-link NVLink, media,
+`RCHK` adjacency and signature independently against original bytes; broaden
+the narrow producer-native HBM, SM and PCIe fixtures and add global/per-link
+NVLink, media,
 MIG, ECC, identity and rate selectors; fuzz missing/unknown blocks, shifted
 IFF, failed reads, duplicate keys and loss reports. Keep a valid signature
 separate from plan correctness and permission.
@@ -267,12 +287,25 @@ found zero acceptance disagreements. The 1,134-case sweep now has 486
 accept-both and 648 reject-both cases with zero mismatch on real Python 3.9
 and 3.15 runtimes after shared timestamp normalization.
 The initial 737-case FF set had
-313 false C acceptances at the earlier baseline; the current set has zero.
+313 false C acceptances at the earlier baseline; that same 737-case corpus
+now has zero.
+A [subsequent five-kind plane and relational differential](../R&D/research-evidence/phase2-cib1-plane-outer-pairwise-2026-12-10.md)
+found 75 fully rehashed MAIN/RIR encoding or word-count mutations accepted
+by C but rejected by Python. The C parser now checks both planes' `u32le`
+encoding and exact 512/8 word counts; all 75 reject in both. Another 100
+coupled cases agree, including 35 positive products byte-identical to the
+native Python encoder. This closes the demonstrated gap only.
 This finite corpus does not establish full Python-v3 parity, trusted time or provenance, and the C
 parser remains unlinked from the OTP module. A separate host-only C model
 checks exact detached two-role Ed25519 approval bytes for all five represented
 typed kinds against caller-supplied policy, key and time facts; it does not
 parse the trust root/keyset or derive a device-bound eligibility verdict.
+A separate [host-only root/keyset parser](../R&D/research-evidence/phase2-host-trust-doc-parser-2026-12-10.md)
+checks a strict canonical-JSON subset and derives copied key, policy,
+revocation and epoch facts under a caller-supplied pin, clock and floor. It
+passes eight focused tests but is not connected to the approval model, CIB1
+parser or OTP module. Python-valid alternate encodings and keysets may be
+conservatively refused by its narrower grammar.
 There remains no trusted root/time/rollback state, live capture binding or
 execution verdict. Typed replay here is a structural/semantic subset, not
 an executor eligibility decision.
@@ -299,6 +332,13 @@ record on an uninitialized context and distinguishes `UNCHECKED` from a
 verified empty replay. The anchor-pair fault matrix covers exact prefixes
 through `COMPLETE` and one-sided cuts through `PENDING_COLD`; no event by
 itself proves an actual cold-power-cycle witness.
+A [fake-owner PCI audit](../R&D/research-evidence/otp-model-pci-mse-audit-2026-12-10.md)
+found that a policy mask could omit PCI COMMAND Memory Space Enable (`0x2`),
+allowing a stale derived `memory_decode` flag to hide a raw decode-disable
+transition. Model initialization now requires that raw bit in both mask and
+expected value and checks the initial command word. The old model fails the
+new negative assertion; the corrected offline model passes. A real driver
+still has to read fresh configuration space and own the PCI function.
 
 Remaining work: a per-device PCI owner across bind, hotplug, reset, AER and
 runtime-PM; D0/BAR/identity/generation revalidation around each command;

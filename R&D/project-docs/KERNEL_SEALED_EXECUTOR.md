@@ -143,7 +143,8 @@ One locked function must run immediately before and after every controller comma
 3. the endpoint is present and not removing, resetting, suspended or in AER recovery;
 4. vendor, device, subsystem, revision and stable board identity still match;
 5. PCI power is D0 and the runtime-PM reference is held;
-6. memory decode and all policy-bound command bits match;
+6. memory decode and all policy-bound command bits match, including raw PCI
+   COMMAND Memory Space Enable (`0x2`) in the mask and expected value;
 7. BAR start, length, flags, decoded config address, mapping and resource ownership match;
 8. capsule, policy, trust metadata, journal and waveform state remain valid;
 9. the controller is in the exact phase state allowed by the capsule;
@@ -276,6 +277,13 @@ lifecycle event, pre-setup refusal, post-setup poison and no retry after an
 ambiguous boundary. Those host/KUnit tests did not load a module or access PCI
 or a GPU and, by themselves, establish only userspace layout, constants,
 binary-parser and state-model agreement.
+The [December 10 fake-owner audit](../research-evidence/otp-model-pci-mse-audit-2026-12-10.md)
+found that the model previously allowed a mask omitting raw PCI COMMAND.MSE,
+so a stale derived `memory_decode=true` could hide a raw decode-disable
+transition. Model initialization now refuses that mask, an expected MSE zero,
+or an initially mismatched raw command word. The old model fails the new
+negative regression; the corrected host model passes. This does not prove a
+future driver reads fresh configuration space or owns the device.
 
 The separate hardware-inert live gate has now also passed in an isolated
 AArch64 QEMU guest running Debian kernel `6.12.118+deb13-arm64`, with no GPU or

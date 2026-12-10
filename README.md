@@ -224,6 +224,13 @@ sweep now agrees on all 486 accepted and 648 rejected cases on real Python
 two-role Ed25519 approval bytes against caller-supplied trust facts; it is
 unlinked and grants no authority. Full Python-v3 semantic parity, trusted
 kernel consumption and execution authority remain absent. The
+five-kind parser audit additionally closed 75 false C accepts for altered
+MAIN/RIR encoding or word counts and matched Python on 100 coupled cases.
+A separate host-only C parser derives root/keyset facts from a strict
+canonical subset under a caller-supplied pin, clock and epoch floor. It is
+not connected to the approval model, CIB1 parser or OTP module.
+The fake PCI-owner model now requires raw COMMAND.MSE in its comparison mask;
+this remains an offline model check, not a real PCI ownership proof. The
 workspace CLI `tools/170hx_otp_executor_spec.py` preserves the older inert v1
 oracle. The v3 compiler/reviewer/cold verifier is
 `tools/170hx_vfi_append_manifest.py`; the only live v3 transport is the
@@ -931,6 +938,15 @@ A separate native PCIe comparison matches three synthetic FF rows for the
 console's `pcie` selection and ffcalc's bit-9/Gen4/boot subset. ffcalc's
 adjacent bit 1 remains pending; including it produces a different post image,
 which XRAY refuses to treat as the same plan. No Gen4 link outcome was tested.
+A native HBM comparison matches four synthetic FF records and all 512 post
+words from current ffcalc and console generators. The older CMPGlitch
+generator omits ROP/L2 despite reporting its narrower plan verified. No
+physical 80/96-GiB capacity or memory-health result follows from this fixture.
+A native SM comparison matches a single TPC FF change on the same synthetic
+image. ffcalc's 128-SM printout lacks RECONFIG/current-SM observation and
+per-SM health proof. The optional source-native tests skip in a fresh public
+clone until the exact upstream checkouts are supplied; the older CMPGlitch
+comparison also requires the owner's original ZIP.
 GA100DMP inspection preserves exact unknown four-byte tag identities in its
 JSON projection, preventing whitespace-distinct tags from overwriting one
 another. Neither check authenticates defects or a hardware effect.

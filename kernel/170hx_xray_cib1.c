@@ -4048,6 +4048,18 @@ static int cib1_check_document_fields(struct cib1_span document,
 			 "profile_sha256");
 	if (ret || cib1_digest_equals(field, core + 416))
 		return -EBADMSG;
+	ret = CIB1_FIELD(document, &field, "planes", "main", "encoding");
+	if (ret || cib1_string_equals(field, "u32le"))
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &field, "planes", "main", "word_count");
+	if (ret || cib1_field_u64(field, 512))
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &field, "planes", "rir", "encoding");
+	if (ret || cib1_string_equals(field, "u32le"))
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &field, "planes", "rir", "word_count");
+	if (ret || cib1_field_u64(field, 8))
+		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "planes", "main", "pre_words");
 	if (ret || cib1_words_equal(field, core + CIB1_IMAGE_OFFSET, 512))
 		return -EBADMSG;

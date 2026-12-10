@@ -233,6 +233,24 @@ value; XRAY refuses to equate that broader plan with the console output. This
 is a narrow physical-format intersection, not a proven Gen4 link outcome,
 real-card RIR clearance or execution permission.
 
+A [pinned HBM native-generator differential](../R&D/research-evidence/phase1-native-hbm-intersection-2026-12-10.md)
+matches four FF records and all 512 post words from independently run ffcalc
+and console generators. ffcalc's selected FBIO, FBPA, FBP and ROP/L2 targets
+match replay; four unrelated PCIe declarations remain pending. The older
+CMPGlitch generator reports `verified=true` under a narrower target table,
+omits the ROP/L2 change and uses earlier blank holes. It therefore does not
+produce the same HBM plan. The zero-defect synthetic input's calculated
+96-GiB ceiling is not evidence that a physical card has the required
+populated, healthy HBM geometry or that an irreversible operation is safe.
+
+A [pinned SM native-generator differential](../R&D/research-evidence/phase1-native-sm-intersection-2026-12-10.md)
+matches a one-TPC FF change and all 512 synthetic post words. ffcalc prints
+128 SMs for the zero-defect fixture but also says `reconfig.read=false` and
+has no observed `sm_now`; no physical core ceiling or per-SM health result
+follows. Four unrelated PCIe declarations remain pending. The optional
+source-native tests require the exact pinned upstream checkouts outside this
+public tree and skip in a fresh clone until those checkouts are supplied.
+
 This common intersection is deliberately small:
 
 | Intended change | ffcalc | xPatrik/CMPGlitch | ga100-ff-tools | Danylo | console typed |

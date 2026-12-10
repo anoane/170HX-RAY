@@ -357,6 +357,17 @@ static void test_initialization_refusals(void)
 	device = test_device();
 	assert(xray_otp_model_init(&model, &policy, &device, 0x1, 0x2) ==
 	       -EINVAL);
+	/* A mask that omits PCI COMMAND.MSE would let a stale derived
+	 * memory_decode=true hide a raw MSE transition from revalidation. */
+	assert(xray_otp_model_init(&model, &policy, &device, 0x0, 0x0) ==
+	       -EINVAL);
+	assert(xray_otp_model_init(&model, &policy, &device, 0x5, 0x0) ==
+	       -EINVAL);
+	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x0) ==
+	       -EINVAL);
+	device.pci_command = 0;
+	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
+	       -EINVAL);
 }
 
 static void test_capsule_binding_is_immutable(void)

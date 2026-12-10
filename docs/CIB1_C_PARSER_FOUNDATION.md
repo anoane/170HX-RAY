@@ -14,7 +14,7 @@ The API is `xray_cib1_parse_structural(bytes, length, sha256_callback, stream_ha
 - Canonical tagged-map grammar with bounded depth (20), nodes (50,000), strings (4096 bytes), arrays (2048), maps (64), sorted unique ASCII keys, bounded unsigned integers, strict UTF-8, no embedded NUL, no unknown tags, and no trailing data.
 - Canonical source-JSON SHA-256 reconstructed from the entire typed map using the Python `ensure_ascii=True` escaping rules, including ASCII DEL and Unicode surrogate pairs. A rehashed edit to an otherwise unselected document field is now rejected unless the core source digest is also updated.
 - Exact v3 schema and canonicalization tags, `execution_authorized=false`, five FF/FPF/IFF transaction-kind and grammar pairings, matching `intent` kind/grammar tags, and the four allowed glitch adapter types.
-- Complete 512-word MAIN and 8-word RIR pre/post arrays; all nine fixed-core image, IDV2, policy, waveform and programming digests; every duplicate pre/post digest in `target.state` and `expected_post_state`; cold-capture size/hash, epoch, and held DSOV/CRC requirements cross-checked against the fixed core. The capture size must also satisfy the Python validator's `1 <= size_bytes <= 1 GiB` bound. This includes `target.state.capture_sha256`, the three `expected_post_state` digests, and every corresponding plane digest.
+- Complete 512-word MAIN and 8-word RIR pre/post arrays, with each plane's `encoding=u32le` and exact `word_count` checked; all nine fixed-core image, IDV2, policy, waveform and programming digests; every duplicate pre/post digest in `target.state` and `expected_post_state`; cold-capture size/hash, epoch, and held DSOV/CRC requirements cross-checked against the fixed core. The capture size must also satisfy the Python validator's `1 <= size_bytes <= 1 GiB` bound. This includes `target.state.capture_sha256`, the three `expected_post_state` digests, and every corresponding plane digest.
 - Every fixed-core PCI scalar is cross-checked against both `target.pci` and `runtime_requirements.expected_held_pci`: domain BDF, revision, NVIDIA vendor, cold/held device, subsystem vendor/device, and PCI class. The fixed-core not-before and expiry seconds are cross-checked against typed whole-second validity timestamps. Creation and capture chronology retains microseconds from decimal fractions after explicit seconds, including truncation after six places, and tests same-second ordering and the exact capture-age boundary. A shared Python parser now accepts this bounded CIB1 subset consistently on Python 3.9 and 3.15, including basic and ISO-week dates and fractional timezone seconds; fractions after only an hour or minute are rejected on both versions. Other `datetime.fromisoformat` spellings may remain version-dependent or fail closed in C; no parsed timezone or timestamp is silently left unbound.
 - The December 10 outer-v3 pass requires exact keys on the root and selected nested maps, independently checks both policy/semantic proof digests, validity and held-age bounds, creation/capture chronology and age, target helper ABI, post-identity equality, two-role approval-policy shape, required runtime true flags, and cold/glitch/programming bindings. It validates nonempty target, helper, card, intent and context fields; all seven required toolchain roles and each typed component; sorted, unique bounded glitch parameters; duplicate identity-change strings; and masked post-condition address, mask, expected bits and uniqueness. These are checks of document bytes, not of a live card, signer or trusted time source.
 
@@ -58,6 +58,13 @@ facts; it is not linked to this parser or the OTP module. A passing
 `storage_result_digest_verified=1` still means only the typed storage-result
 digest matched. It is not a complete cold-intent verdict.
 
+A later [five-kind metadata and relational differential](../R&D/research-evidence/phase2-cib1-plane-outer-pairwise-2026-12-10.md)
+found 75 Python-rejected/C-accepted fully rehashed plane-metadata cases
+before the exact encoding and count checks above. All 75 now reject in both
+implementations. Another 100 coupled cases agree: 65 reject in both and 35
+accept in both, with every accepted product equal to fresh Python producer
+output. These finite fixtures do not establish full parity or authority.
+
 Before a kernel consumer is even considered, a separately reviewed implementation must close full v3 semantic replay, fuzz the complete parser, and independently compare Python/C acceptance across adversarial corpora. That work still would not supply a trusted root, trusted time, persistent rollback floor, exact current card identity/capture, two-role Ed25519 verification, electrical qualification, durable journal, or physical recovery evidence. No load or execution ioctl is wired here.
 
 ## Reproducible host tests
@@ -66,6 +73,7 @@ Before a kernel consumer is even considered, a separately reviewed implementatio
 make -C kernel cib1-parser-test
 make -C kernel cib1-parser-test HOSTCFLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer'
 python3 -B -m unittest -q tests.test_cib1_outer_adversarial
+python3 -B -m unittest -q tests.test_cib1_outer_pairwise
 python3 -B -m unittest -q tests.test_cib1_timestamp_parser tests.test_timestamp_cross_version
 ```
 

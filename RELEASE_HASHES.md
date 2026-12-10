@@ -3,7 +3,48 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 native PCIe, cross-version timestamp and host approval addendum (current)
+## 2026-12-10 native HBM/SM, CIB1 metadata, trust-document and PCI-owner audit (current)
+
+The ordered [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md)
+remains active. A late read-only upstream poll found all 45 broad and nine
+priority Git refs unchanged; CMP Wiki revision/discovery APIs returned HTTP
+403, so no complete Wiki freshness claim was made. Pinned native ffcalc and
+console generators now independently agree on separate synthetic four-word
+HBM and one-TPC SM plans and complete 512-word post images. The older
+CMPGlitch HBM generator omits ROP/L2 despite its narrower `verified` result.
+The synthetic 96-GiB and 128-SM printouts are not physical capacity or
+health results. These optional native tests run in the owner source workspace
+and skip in a fresh public clone until the pinned upstream checkouts (and,
+for the older comparison, original ZIP) are supplied.
+
+The unlinked CIB1 parser previously falsely accepted 75 fully rehashed
+MAIN/RIR encoding or word-count mutations across five typed kinds. It now
+rejects all 75 as Python does; another 100 coupled cases agree, including 35
+positive native-encoder-identical products. A separate bounded host-only C
+root/keyset parser passes eight focused tests under caller-supplied pin, time,
+epoch and hash facts; it remains unlinked from the CIB1 parser, approval
+model and OTP module. The fake PCI-owner model now requires raw PCI
+COMMAND.MSE in its mask and expected value, closing a stale-derived-flag
+gap. The corrected hardware-inert model test passes; real PCI ownership,
+trusted kernel consumption and electrical qualification remain absent.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 439 | 437 | 1 | `54601a1ab1320ed2e8bc5db7893adf316b9952c17d92bce471fc97ba930a73bd` |
+
+The public R&D archive has 202 Markdown documents; its checksum
+manifest SHA-256 is `ac9b1689dd9561d245e1d174be6f4761ed5a343d96c097743efc4d4260160204`. The full Python suite passed
+**950 tests with 5 explicit skips**. Focused new tests passed after Linux
+style Clang Format and Ruff formatting; changed Python files passed Ruff
+critical rules, Pylint errors-only and Bandit high-severity checks. The new
+host trust-document C files pass strict compilation, Clang static checks and
+ASan/UBSan; the changed CIB1/parser and fake-owner model passed their focused
+sanitizer tests. No GPU, glitch adapter, volatile write, OTP or VBIOS operation
+was accessed in this checkpoint. The optional OTP contract still refuses
+progress and execution with `EOPNOTSUPP`; all unqualified live stages remain
+**NO-GO**. The public release checker is run on the committed tree.
+
+## 2026-12-10 native PCIe, cross-version timestamp and host approval addendum (previous)
 
 The ordered [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md) remains
 active; all hardware acceptance gates remain open. Pinned ffcalc and console

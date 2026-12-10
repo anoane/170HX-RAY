@@ -18,7 +18,7 @@ preimage. The model checks interval, epoch and revocation facts against a
 caller-supplied snapshot; both approval orders are accepted. It clears its
 result on failure and always reports `execution_authorized=0`.
 
-[Eight focused C/Python tests](../../tests/test_cib1_trust_binding.py) passed:
+[Nine focused C/Python tests](../../tests/test_cib1_trust_binding.py) passed:
 signed FF, FPF, IFF-prefix, IFF-retarget and IFF-empty fixtures; reversed
 roles; forged signatures; duplicate signer; ten independently re-signed but
 misbound statements; sampled byte corruption; missing key, expired/revoked
@@ -26,7 +26,10 @@ facts, epoch rollback and noncanonical envelope refusals. An independent
 audit found that the first C model omitted the signed intent's not-before
 time; it accepted a fully signed future-validity intent that Python refused.
 The host model now requires `intent_not_before_utc <= now` and a regression
-checks both sides reject that exact signed case. A host sanitizer
+checks both sides reject that exact signed case. A separate differential
+uses the same signed approvals with a newly pinned trust root/keyset to show
+both models reject a revocation before or exactly at verification time and
+accept one that becomes effective later. A host sanitizer
 harness passed 1,025 malformed-length probes under ASan/UBSan. The C build
 passed `-Wall -Wextra -Werror -pedantic`, Cppcheck, Clang static analysis and
 the pinned Linux v6.12 formatting policy. Inline fixed-size digest and public

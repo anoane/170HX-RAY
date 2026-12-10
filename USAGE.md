@@ -1712,12 +1712,20 @@ all five typed kinds against Python, 90 boundary/grammar cases and a separate
 700-case chronology sweep, all with zero acceptance mismatches. Its 1,134-case
 timestamp grammar sweep now has 486 accept-both, 648 reject-both and zero
 mismatches on real Python 3.9 and 3.15 runtimes:
-`python3 -B -m unittest -q tests.test_cib1_outer_adversarial tests.test_cib1_c_parser tests.test_cib1_chronology_sweep tests.test_cib1_timestamp_parser tests.test_timestamp_cross_version`.
+`python3 -B -m unittest -q tests.test_cib1_outer_adversarial tests.test_cib1_outer_pairwise tests.test_cib1_c_parser tests.test_cib1_chronology_sweep tests.test_cib1_timestamp_parser tests.test_timestamp_cross_version`.
+The additional pairwise regression closes 75 false C accepts for MAIN/RIR
+encoding or word count and agrees on 100 coupled cases. Its accepted cases
+also match fresh native Python encoder output.
 That finite corpus does not validate all v3 proof, identity, timestamp or
 policy semantics. A separate host-only C model tests exact detached two-role
 approval binding with `python3 -B -m unittest -q tests.test_cib1_trust_binding`;
 its trust facts are caller supplied, and neither model consumes approvals in
 the kernel path. Their result flags must not be read as execution permission.
+A separate, host-only root/keyset parser can be regression-tested with
+`python3 -B -m unittest -q tests.test_cib1_trust_docs`. It accepts a narrow
+canonical subset under a caller-supplied root pin, clock and epoch floor; it
+is not linked to the CIB1 parser, approval model or OTP module. A successful
+host parse is not a trusted kernel decision.
 
 ## Offline operational console and headless API
 

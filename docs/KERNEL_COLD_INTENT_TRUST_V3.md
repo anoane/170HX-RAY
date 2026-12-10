@@ -67,6 +67,15 @@ This does not parse or provision the trust root/keyset, independently derive
 expected facts from CIB1, obtain trusted time or persistent rollback state,
 or link into the OTP module. It reports no execution authorization.
 
+A separate [bounded host-only trust-document parser](../R&D/research-evidence/phase2-host-trust-doc-parser-2026-12-10.md)
+now derives copied root/keyset facts from a strict canonical-JSON subset,
+including root/keyset digest binding, SPKI key IDs, epochs, validity and
+revocation timing. It is intentionally not linked to the approval model,
+CIB1 parser or OTP module. Its root pin, clock, epoch floor and hash callback
+are caller supplied; some Python-valid encodings and keysets are explicitly
+refused. Parsing those documents in a host test does not provision trusted
+inputs or produce kernel authorization.
+
 As a first differential fixture, `xray_cold_intent_binary_core.py` emits and
 strictly decodes a fixed 4608-byte **review-only** `XRAYCIF0` record. Its 48-byte
 header declares magic, version zero, zero flags, exact length and SHA-256 of

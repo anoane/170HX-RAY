@@ -11,6 +11,7 @@ electrical column safety, or write authorization.
 from __future__ import annotations
 
 import io
+import hashlib
 import json
 import shutil
 import subprocess
@@ -19,6 +20,7 @@ import tarfile
 import tempfile
 import textwrap
 import unittest
+import zipfile
 from pathlib import Path, PurePosixPath
 
 import xray_console_compat as console
@@ -32,6 +34,10 @@ CONSOLE_SOURCE = (
     ROOT.parent / "research-sources" / "portz3r0-pico-ga100vfi-console-2026-12-10"
 )
 CONSOLE_PIN = "5575e2d93bf345bb3051f6797f1a42cdd97b3e6c"
+CMPGLITCH_ARCHIVE = ROOT.parent / "CMPGlitch.zip"
+CMPGLITCH_DERIVE_SHA256 = (
+    "b564a55e00c6ad5662cd87855548886e0415f4323b1f2cbe3770e43b37ef9dc7"
+)
 
 
 def _pinned_tree(test: unittest.TestCase, source: Path, pin: str, dest: Path) -> Path:
@@ -108,6 +114,35 @@ def _ffcalc_dump(base: list[int]) -> dict:
         "option_words": {},
         "info": {},
     }
+
+
+def _hbm_fixture() -> tuple[list[int], list[int], dict]:
+    """One FF-disabled, hard-defect-free FBP in a full synthetic image.
+
+    The four source words encode the same FBP-0 decision in their 12-bit and
+    24-bit layouts. This is format evidence only: the synthetic hard rows do
+    not demonstrate a populated twelfth HBM partition or a viable 96-GiB SKU.
+    """
+    base, _ = _post_eco_images()
+    base[222:226] = [
+        _record(1, 5, 0x0018),   # FBIO 0x3 at chain-1 bit 83
+        _record(1, 6, 0x1800),   # FBPA 0x3 at chain-1 bit 107
+        _record(1, 19, 0x8008),  # FBP 0x1 and ROP/L2 0x3
+        _record(1, 20, 0x0001),
+    ]
+    post = list(base)
+    post[241:245] = [
+        _record(1, 5, 0), _record(1, 6, 0),
+        _record(1, 19, 0), _record(1, 20, 0),
+    ]
+    dump = _ffcalc_dump(base)
+    dump["option_words"] = {
+        "fbio_disable": 3, "fbpa_disable": 3,
+        "fbp_disable": 1, "rop_l2_disable": 3,
+        "fbio_defective": 0, "fbpa_defective": 0,
+        "fbp_defective": 0, "rop_l2_defective": 0,
+    }
+    return base, post, dump
 
 
 def _columns() -> list[dict]:
@@ -634,6 +669,202 @@ class NativeFfcalcConsoleBundleTests(unittest.TestCase):
         self.assertFalse(ffcalc.validation["declared_target_values_verified"])
         self.assertFalse(ffcalc.authorization["execution_eligible"])
         self.assertFalse(other.validation["execution_eligible"])
+
+    def test_optional_two_native_generators_replay_same_hbm_image(self):
+        """The native HBM plans agree on all four words and 512 physical rows."""
+        base, post, dump = _hbm_fixture()
+        keys = ("fbio_disable", "fbpa_disable", "fbp_disable",
+                "rop_l2_disable")
+        with tempfile.TemporaryDirectory() as temporary:
+            ffcalc_source = _pinned_tree(
+                self, FFCALC_SOURCE, FFCALC_PIN, Path(temporary) / "ffcalc-src"
+            )
+            console_source = _pinned_tree(
+                self, CONSOLE_SOURCE, CONSOLE_PIN,
+                Path(temporary) / "console-src",
+            )
+            dump_path = Path(temporary) / "ffcalc-dump.json"
+            rows_path = Path(temporary) / "rows.json"
+            dump_path.write_text(json.dumps(dump), encoding="utf-8")
+            rows_path.write_text(json.dumps(base), encoding="utf-8")
+            ffcalc_script = textwrap.dedent(
+                """\
+                import json, sys
+                from ffcalc.dump import load_dump
+                from ffcalc.generate import plan
+                from ffcalc.simulate import simulate
+                card = load_dump(sys.argv[1])
+                keys = ('fbio_disable', 'fbpa_disable', 'fbp_disable',
+                        'rop_l2_disable')
+                result = plan(card, only=keys,
+                              overrides=dict.fromkeys(keys, 0))
+                sim = simulate(card, result)
+                print(json.dumps({'plan': result, 'errors': sim['errors'],
+                                  'pending': sim['pending']}))
+                """
+            )
+            ffcalc_run = subprocess.run(
+                [sys.executable, "-B", "-c", ffcalc_script, str(dump_path)],
+                cwd=ffcalc_source,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(ffcalc_run.returncode, 0, ffcalc_run.stderr)
+            native_ffcalc = json.loads(ffcalc_run.stdout)
+            self.assertEqual(native_ffcalc["errors"], [])
+            self.assertEqual(native_ffcalc["plan"]["incomplete"], [])
+            self.assertEqual(
+                set(native_ffcalc["pending"]),
+                {"disable_gen3_speed_bit1", "pcie_magic_gen4_dis",
+                 "pcie_boot_gen23_dis", "pcie_boot_gen3_dis"},
+            )
+
+            console_run = subprocess.run(
+                [sys.executable, "-B", "-c", _native_console_generator_script(),
+                 str(rows_path), json.dumps(["vram"])],
+                cwd=console_source / "host",
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(console_run.returncode, 0, console_run.stderr)
+            native_console = json.loads(console_run.stdout)
+
+        expected = [
+            (241, 1, 5, 0x0018, 0),
+            (242, 1, 6, 0x1800, 0),
+            (243, 1, 19, 0x8008, 0),
+            (244, 1, 20, 0x0001, 0),
+        ]
+        self.assertEqual(
+            [(record["row"], record["chain"], record["block"],
+              int(record["old"], 16), int(record["new"], 16))
+             for record in native_ffcalc["plan"]["burn"]],
+            expected,
+        )
+        self.assertEqual(
+            [(record["row"], record["chain"], record["block"],
+              record["before"], record["after"])
+             for record in native_console["plan"]["records"]],
+            expected,
+        )
+        self.assertEqual(native_console["plan"]["features"], ["vram"])
+        self.assertEqual(native_console["plan"]["targets"],
+                         {"fbp": 0, "fbpa": 0, "fbio": 0, "rop": 0})
+        self.assertEqual(native_console["plan"]["iff_records"], [])
+        self.assertEqual(native_console["plan"]["column_records"], [])
+        self.assertEqual(native_ffcalc["plan"]["analysis"]["fb_gib"], 96)
+        self.assertEqual(native_ffcalc["plan"]["analysis"]["usable_fbp"], 12)
+
+        ffcalc = ir.parse_ffcalc_plan(
+            native_ffcalc["plan"], ir.parse_ffcalc_snapshot(dump), post,
+        )
+        snapshot = console.parse_console_snapshot(native_console["snapshot"])
+        other = console.parse_console_plan(native_console["plan"], snapshot,
+                                           post)
+        self.assertIn("B4", ffcalc.roundtrip_levels)
+        self.assertIn("B4", other.roundtrip_levels)
+        self.assertEqual([ffcalc.post_rows[row] for row in range(512)], post)
+        self.assertEqual(list(other.post_rows), post)
+        for key in keys:
+            target = ffcalc.validation["declared_target_values"][key]
+            self.assertEqual(target["status"], "MATCH")
+            self.assertEqual(target["expected"], "0x0")
+            self.assertEqual(target["replayed"], "0x0")
+        self.assertTrue(ffcalc.validation["fb_disable_consistent_before"])
+        self.assertTrue(ffcalc.validation["fb_disable_consistent_after"])
+        self.assertEqual(ffcalc.validation["non_opt_in_collateral_fields"], ())
+        self.assertEqual(ffcalc.validation["unbound_record_fields"], ())
+        self.assertEqual(
+            set(ffcalc.validation["pending_declared_targets"]),
+            {"disable_gen3_speed_bit1", "pcie_magic_gen4_dis",
+             "pcie_boot_gen23_dis", "pcie_boot_gen3_dis"},
+        )
+        self.assertEqual(ffcalc.validation["contradicted_declared_targets"], ())
+        self.assertFalse(ffcalc.validation["declared_target_values_verified"])
+        self.assertEqual(
+            ffcalc.projection_losses,
+            (
+                "logical target field registry was not supplied",
+                "ffcalc declared targets remain pending after FF replay: "
+                "disable_gen3_speed_bit1, pcie_boot_gen23_dis, "
+                "pcie_boot_gen3_dis, pcie_magic_gen4_dis",
+            ),
+        )
+        self.assertEqual(
+            other.projection_losses,
+            (
+                "feature/target semantics are producer claims, not independently established",
+                "runtime plan rebuild and held-window gates are not serialized",
+            ),
+        )
+        self.assertFalse(ffcalc.authorization["execution_eligible"])
+        self.assertFalse(other.validation["execution_eligible"])
+
+    def test_optional_xpatrik_native_hbm_is_not_four_word_intersection(self):
+        """The retained xPatrik generator omits the ROP/L2 HBM dependency."""
+        if not CMPGLITCH_ARCHIVE.is_file():
+            self.skipTest("retained original CMPGlitch.zip is unavailable")
+        base, _post, _dump = _hbm_fixture()
+        with zipfile.ZipFile(CMPGLITCH_ARCHIVE) as archive:
+            script = archive.read("CMPGlitch/tools/ff_derive.py")
+        if hashlib.sha256(script).hexdigest() != CMPGLITCH_DERIVE_SHA256:
+            self.skipTest("CMPGlitch.zip generator bytes differ from pinned artifact")
+        chains: dict[str, dict[str, str]] = {}
+        for value in base[222:488]:
+            if not value:
+                continue
+            chain = value & 0x3F
+            block = (value >> 6) & 0x3FF
+            data = (value >> 16) & 0xFFFF
+            chains.setdefault(str(chain), {})[str(block)] = f"0x{data:04x}"
+        ff_dump = {
+            "chains": chains,
+            "blank_rows": [row for row in range(222, 488) if base[row] == 0],
+        }
+        defect_names = [
+            "OPT_FBIO_DEFECTIVE", "OPT_FBPA_DEFECTIVE", "OPT_GPC_DEFECTIVE",
+            "OPT_FBP_DEFECTIVE",
+            *(f"OPT_TPC_GPC{index}_DEFECTIVE" for index in range(8)),
+        ]
+        defects = {
+            "registers": [{"name": name, "value": "0x0"}
+                          for name in defect_names],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            script_path = Path(temporary) / "ff_derive.py"
+            ff_path = Path(temporary) / "ff.json"
+            defects_path = Path(temporary) / "defects.json"
+            plan_path = Path(temporary) / "plan.json"
+            script_path.write_bytes(script)
+            ff_path.write_text(json.dumps(ff_dump), encoding="utf-8")
+            defects_path.write_text(json.dumps(defects), encoding="utf-8")
+            run = subprocess.run(
+                [sys.executable, "-B", str(script_path), "--ff", str(ff_path),
+                 "--defects", str(defects_path), "--out", str(plan_path)],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            native = json.loads(plan_path.read_text(encoding="utf-8"))
+        self.assertTrue(native["verified"])
+        self.assertEqual(
+            [(record["row"], record["chain"], record["block"],
+              int(record["old_data"], 16), int(record["new_data"], 16))
+             for record in native["records"]],
+            [(226, 1, 5, 0x0018, 0), (227, 1, 6, 0x1800, 0),
+             (228, 1, 19, 0x8008, 0x8000)],
+        )
+        # It also picks earlier blank holes, whereas the other two native
+        # producers append strictly after the last occupied FF row (240).
+        self.assertEqual(
+            [record["word"] for record in native["word_changes"]],
+            ["OPT_FBIO_DISABLE", "OPT_FBPA_DISABLE", "OPT_FBP_DISABLE"],
+        )
+        self.assertEqual(int(chains["1"]["20"], 16), 1)
+        self.assertNotEqual(native["records"][-1]["new_data"], "0x0000")
 
     def test_optional_current_console_column_allowlist_matches(self):
         script = (

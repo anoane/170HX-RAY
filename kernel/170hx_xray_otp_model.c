@@ -10,6 +10,9 @@
 
 #include "170hx_xray_otp_model.h"
 
+/* PCI COMMAND bit 1 enables memory-space decoding for BAR accesses. */
+#define XRAY_OTP_PCI_COMMAND_MEMORY 0x2U
+
 static bool xray_otp_model_hash_nonzero(const struct xray_otp_sha256 *hash)
 {
 	unsigned int index;
@@ -91,7 +94,10 @@ int xray_otp_model_init(struct xray_otp_model_ctx *model,
 	    !expected->mapping_generation ||
 	    !xray_otp_model_hash_nonzero(&expected->physical_path_sha256) ||
 	    !xray_otp_model_hash_nonzero(&expected->board_identity_sha256) ||
-	    (pci_command_expected & ~pci_command_mask))
+	    (pci_command_expected & ~pci_command_mask) ||
+	    !(pci_command_mask & XRAY_OTP_PCI_COMMAND_MEMORY) ||
+	    !(pci_command_expected & XRAY_OTP_PCI_COMMAND_MEMORY) ||
+	    (expected->pci_command & pci_command_mask) != pci_command_expected)
 		return -EINVAL;
 	memset(model, 0, sizeof(*model));
 	model->policy = policy;
