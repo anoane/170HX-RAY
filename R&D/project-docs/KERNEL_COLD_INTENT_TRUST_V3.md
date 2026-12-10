@@ -44,10 +44,14 @@ kernel parsing, key provisioning, policy consumption, and physical review
 remain absent. No present binary artifact is execution eligible.
 
 The [hardware-inert C parser foundation](CIB1_C_PARSER_FOUNDATION.md) now
-checks the exact wire grammar, source-JSON digest, and selected
-fixed-core/document intersections. It is a structural parser only, with an
-explicit typed-replay differential counterexample; it is not the independent
-semantic or trust consumer above.
+checks the exact wire grammar, source-JSON digest, selected
+fixed-core/document intersections, bounded FF/FPF/IFF MAIN-image replay and
+the five typed storage-result digests. It is still not the independent full-v3
+semantic or trust consumer above: a bounded 947-case synthetic outer-document
+differential now agrees with Python after selected proof, identity, validity
+and policy fixes, while alternate valid encodings, other typed grammars and
+cross-field combinations remain unqualified. Its scoped storage-result
+verdict grants no execution authority.
 
 As a first differential fixture, `xray_cold_intent_binary_core.py` emits and
 strictly decodes a fixed 4608-byte **review-only** `XRAYCIF0` record. Its 48-byte

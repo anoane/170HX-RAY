@@ -46,7 +46,9 @@ enum xray_otp_journal_recovery {
 	XRAY_OTP_J_RECOVERY_NO_RECORD = 0,
 	XRAY_OTP_J_RECOVERY_REFUSE,
 	XRAY_OTP_J_RECOVERY_POISON,
+	XRAY_OTP_J_RECOVERY_PENDING_COLD,
 	XRAY_OTP_J_RECOVERY_COMPLETE,
+	XRAY_OTP_J_RECOVERY_UNCHECKED,
 };
 
 struct xray_otp_journal_ctx {
@@ -83,8 +85,9 @@ int xray_otp_journal_init(struct xray_otp_journal_ctx *ctx,
 int xray_otp_journal_prepare(const struct xray_otp_journal_ctx *ctx,
 			     enum xray_otp_journal_event event,
 			     xray_j_u8 record[XRAY_OTP_JOURNAL_RECORD_BYTES]);
-int xray_otp_journal_accept(struct xray_otp_journal_ctx *ctx,
-			    const xray_j_u8 record[XRAY_OTP_JOURNAL_RECORD_BYTES]);
+int xray_otp_journal_accept(
+	struct xray_otp_journal_ctx *ctx,
+	const xray_j_u8 record[XRAY_OTP_JOURNAL_RECORD_BYTES]);
 int xray_otp_journal_replay(struct xray_otp_journal_ctx *ctx,
 			    const xray_j_u8 *records, size_t length,
 			    xray_j_u64 trusted_minimum_sequence);

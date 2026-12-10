@@ -209,12 +209,15 @@ simulations are specified in
 [`docs/OTP_EXECUTOR_SAFETY_SPEC.md`](./docs/OTP_EXECUTOR_SAFETY_SPEC.md). The
 new [hardware-inert kernel journal model](./docs/KERNEL_JOURNAL_FOUNDATION.md)
 adds record/replay fault tests; it is not wired to the live module or a durable
-storage backend. The [XRAYCIB1 binary cold-intent candidate](./docs/BINARY_COLD_INTENT_V1.md)
+storage backend. It now refuses replay from dirty or failed contexts and
+distinguishes a read-only `PENDING_COLD` classification from poison; neither
+case permits a same-session command. The [XRAYCIB1 binary cold-intent candidate](./docs/BINARY_COLD_INTENT_V1.md)
 adds bounded offline typed encoding and distinct two-person detached-signature
 verification. An [unlinked C parser](./docs/CIB1_C_PARSER_FOUNDATION.md)
 checks structural bytes, canonical source hashing and a bounded subset of
 typed FF/FPF/IFF MAIN-image replay, including the five typed storage-result
-digests. Full Python-v3 outer policy, identity and proof parity, kernel trust
+digests. Its selected outer-v3 checks matched Python on a bounded 947-case
+synthetic differential; full Python-v3 semantic parity, kernel trust
 consumption and execution authority remain absent. The
 workspace CLI `tools/170hx_otp_executor_spec.py` preserves the older inert v1
 oracle. The v3 compiler/reviewer/cold verifier is
@@ -915,6 +918,10 @@ collateral-field or FBP-geometry errors. Its field-overlap check does not prove
 that the plan lists every field a native generator would name; this remains
 explicitly unverified. These results remain separate from physical `B4`
 replay and runtime feature proof.
+A pinned native ffcalc FF-plus-column bundle and a separately constructed
+console typed plan now match one complete synthetic post image; four ffcalc
+PCIe targets remain pending and a missing RIR capture remains an explicit
+collision-gate loss. This verifies a narrow producer-format intersection only.
 GA100DMP inspection preserves exact unknown four-byte tag identities in its
 JSON projection, preventing whitespace-distinct tags from overwriting one
 another. Neither check authenticates defects or a hardware effect.

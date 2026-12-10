@@ -16,6 +16,7 @@ The API is `xray_cib1_parse_structural(bytes, length, sha256_callback, stream_ha
 - Exact v3 schema and canonicalization tags, `execution_authorized=false`, five FF/FPF/IFF transaction-kind and grammar pairings, matching `intent` kind/grammar tags, and the four allowed glitch adapter types.
 - Complete 512-word MAIN and 8-word RIR pre/post arrays; all nine fixed-core image, IDV2, policy, waveform and programming digests; every duplicate pre/post digest in `target.state` and `expected_post_state`; cold-capture size/hash, epoch, and held DSOV/CRC requirements cross-checked against the fixed core. The capture size must also satisfy the Python validator's `1 <= size_bytes <= 1 GiB` bound. This includes `target.state.capture_sha256`, the three `expected_post_state` digests, and every corresponding plane digest.
 - Every fixed-core PCI scalar is cross-checked against both `target.pci` and `runtime_requirements.expected_held_pci`: domain BDF, revision, NVIDIA vendor, cold/held device, subsystem vendor/device, and PCI class. The fixed-core not-before and expiry seconds are cross-checked against the typed validity timestamps. The C timestamp parser accepts a bounded whole-second ISO-8601 subset, including `Z`, explicit offsets, optional seconds, and zero fractional seconds. Some other spellings accepted by Python's `datetime.fromisoformat` fail closed in C; no timezone or timestamp is silently left unbound.
+- The December 10 outer-v3 pass requires exact keys on the root and selected nested maps, independently checks both policy/semantic proof digests, validity and held-age bounds, creation/capture chronology and age, target helper ABI, post-identity equality, two-role approval-policy shape, required runtime true flags, and cold/glitch/programming bindings. It validates nonempty target, helper, card, intent and context fields; all seven required toolchain roles and each typed component; sorted, unique bounded glitch parameters; duplicate identity-change strings; and masked post-condition address, mask, expected bits and uniqueness. These are checks of document bytes, not of a live card, signer or trusted time source.
 
 - FF append: the complete pre-image's IFF boundary and FF frontier, one-hot record grammar, logical no-ops, duplicate logical targets, blank destinations, five hard reserves and optional inert-phase nonzero condition are checked before deriving the complete MAIN post-image.
 - FPF columns: only the six named policies and two typed roles are accepted. Primary/redundant agreement, selected-bit changes, sorted complete `RCHK` closure including neighboring controls, RIR-target collisions and the complete MAIN post-image are checked.
@@ -40,17 +41,15 @@ The parser returns a small structural summary with the selected transaction kind
 
 ## Explicitly missing before any trust consumption
 
-**The C parser is not equivalent to the Python reference validator.** All
-five typed storage-result digests are now checked, including the three IFF
-results. V3 policy, proof, identity, validity and campaign fields outside the
-fixed-core projection remain grammar-checked and source-bound but are not all
-individually semantically checked. An adversarial differential sweep found
-fully rehashed outer-field artifacts that C accepts and Python rejects,
-including empty creation time, zero capture-age limit, zero helper ABI, and
-empty policy/semantic proof digests. The proof-digest counterexamples are
-preserved in a test.
-`storage_result_digest_verified=1` is therefore not a complete cold-intent
-verdict.
+**The C parser is not yet a production Python-v3 trust consumer.** All five
+typed storage-result digests and the selected outer rules above are checked.
+An independent [bounded differential](../research-evidence/cib1-outer-v3-adversarial-parity-2026-12-10.md)
+found zero C/Python disagreements in 947 fully rehashed synthetic single-leaf,
+required-key and list cases. This finite fixture corpus does not cover every
+multi-field relationship, alternative valid timestamp spelling, large-array
+latency, signature/trust-root verification, persistent rollback or live
+identity. A passing `storage_result_digest_verified=1` still means only the
+typed storage-result digest matched. It is not a complete cold-intent verdict.
 
 Before a kernel consumer is even considered, a separately reviewed implementation must close full v3 semantic replay, fuzz the complete parser, and independently compare Python/C acceptance across adversarial corpora. That work still would not supply a trusted root, trusted time, persistent rollback floor, exact current card identity/capture, two-role Ed25519 verification, electrical qualification, durable journal, or physical recovery evidence. No load or execution ioctl is wired here.
 
@@ -59,6 +58,7 @@ Before a kernel consumer is even considered, a separately reviewed implementatio
 ```sh
 make -C kernel cib1-parser-test
 make -C kernel cib1-parser-test HOSTCFLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer'
+python3 -B -m unittest -q tests.test_cib1_outer_adversarial
 ```
 
 The differential host tests generate current Python FF, FPF, and three IFF
@@ -74,7 +74,8 @@ actions, unrelated valid/invalid RIR halves and Unicode IDs. A 36-case IFF
 corpus varies all three typed grammars, suffix positions, extra WRITE/MODIFY/
 POLL records, opcode-zero null markers, empty-stream backtracking, two target
 intents and Unicode IDs. Valid results match independent C digests; fully
-rehashed false result digests for all five kinds are rejected. The 28
+rehashed false result digests for all five kinds are rejected. The 34
 differential host tests pass with Clang ASan/UBSan on this revision. The MAIN-image checks compare against the packed core without a
 512-word stack copy. The `cib1-parser-object` target is compile-only and does
-not link the parser into a module.
+not link the parser into a module. Four additional standing outer-v3
+differential tests cover the exact 947-case corpus above.

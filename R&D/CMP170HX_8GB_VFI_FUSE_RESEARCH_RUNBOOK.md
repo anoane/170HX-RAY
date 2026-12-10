@@ -6,7 +6,7 @@
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-**Research snapshot:** 2026-12-02 (Europe/Rome; sections 1–59 retain their dated evidence context, and Section 60 is the controlling pre-glitch software/publication boundary)
+**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60–80 contain later dated addenda through 2026-12-10. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
 
 **Scope:** CMP 170HX 8 GB (`10de:20c2`), Pico 2 implementation of the GA100 voltage-fault-injection technique, post-glitch state preservation, GA100 fuse reconstruction, and permanent-feature planning
 
@@ -7515,9 +7515,70 @@ found no C-accept/Python-reject result across 924 fully rehashed mutations
 inside those five typed transactions, plus 745 generated IFF layouts and
 Unicode/control-string vectors. This finite corpus supports the *scoped*
 serializer and replay claim only. A fully rehashed document with an empty
-`proofs.storage_policy_sha256` still passes the C structural/typed-result
-check while the Python full validator rejects it; outer proof, identity and
-timestamp semantics remain incomplete. Therefore no C parser result is a
+`proofs.storage_policy_sha256` passed the C structural/typed-result check at
+this historical checkpoint while the Python full validator rejected it. The
+later outer-v3 pass in §80 closes that specific gap, while complete proof,
+identity and timestamp parity remain unestablished. Therefore no C parser result is a
 trusted identity, two-person approval, live eligibility or write command.
 Full-v3 parity, independent wire review and a production trust boundary
 remain Phase-2 gates.
+
+## 78. 2026-12-10 journal replay context and cold-pause correction
+
+The [hardware-inert journal regression](research-evidence/journal-replay-fresh-pending-cold-2026-12-10.md)
+closed a model false recovery: a failed `accept()` could leave `invalid=true`,
+after which an empty replay with a zero declared floor overwrote that flag
+and reported `NO_RECORD`. Replay now requires a fresh initialized context;
+calling it on a dirty or failed one poisons and refuses. An independent
+review also found an exact CRC-correct sequence-zero record that a zeroed
+context had accepted, and an initialized context that reported `NO_RECORD`
+without a storage lookup. Initialization guards and an `UNCHECKED` state
+close those model gaps. A valid
+`PENDING_COLD` journal prefix receives a distinct read-only classification
+matching the Python cold-rebase model, while an ambiguous incomplete setup
+prefix remains poison. Neither classification permits a same-session command
+or automatically advances the next epoch.
+
+The anchor-pair matrix now covers exact prefixes through `COMPLETE` and
+one-sided partial commits through `PENDING_COLD`; the modeled final event
+does not prove an actual cold-power-cycle witness.
+
+Host ASan/UBSan tests and ARM64 kernel-object compile pass for these model
+changes. No real persistent journal, rollback-resistant anchor, measured
+power-loss behavior, PCI ownership or OTP transport was added; Phase 3 and
+the physical gates remain open.
+
+## 79. 2026-12-10 pinned ffcalc/console FF-plus-column intersection
+
+The [synthetic producer differential](research-evidence/ffcalc-console-native-bundle-2026-12-10.md)
+compares a pinned native ffcalc generator output with a separately constructed
+console typed plan against the same complete 512-row baseline and post image.
+The ffcalc output has one conventional NVLink-named FF record and six ordered
+DP-control, ECC and remapper column entries. Its simulator reports no errors,
+while four PCIe targets remain pending and are reported as such. Console
+typed replay requires the selected adjacent RCHK columns. A missing RIR
+capture remains a named collision-gate loss even when the complete physical
+post image reaches `B4`.
+
+This establishes a bounded FF-plus-FPF *format* intersection. The console's
+native generator was not shown to emit that compound plan, and a shared
+label or bit pattern does not prove a feature effect. No NVLink, FP64, ECC,
+remapper, PCIe, silicon-health or irreversible-write claim is promoted.
+
+## 80. 2026-12-10 reproducible outer-v3 C/Python differential
+
+The [retained 947-case corpus](research-evidence/cib1-outer-v3-adversarial-parity-2026-12-10.md)
+rebuilds the source, core and payload digests for every synthetic mutation
+and compares the unlinked C parser with Python's v3 binary decoder. It
+contains 737 outer single-leaf or immediate-key changes, 179 nested-key
+deletions and 31 list or cross-field changes around one FF-append fixture.
+Both implementations rejected 725 and accepted 222; there were zero
+acceptance disagreements. The four standing tests make this claim
+reproducible, and the C source hash is checked during the run.
+
+The bounded result corrects the earlier 313 C-accept/Python-reject cases in
+the first 737 mutations. It is not complete semantic parity across all
+accepted timestamp spellings, all typed storage-plane combinations, signed
+approvals, real captures or a live trust boundary. The parser is still
+unlinked from the OTP module; a digest or parse success remains neither
+execution authorization nor physical validation.

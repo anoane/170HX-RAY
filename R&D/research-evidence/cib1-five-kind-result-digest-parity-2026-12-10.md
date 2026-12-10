@@ -37,25 +37,28 @@ linked to an OTP module, ioctl, PCI or MMIO path.
 
 ## Reproducible checks and limits
 
-- 28 Python/C differential tests pass. Deterministic corpora include 24 FF
+- At the earlier public `c70b481` checkpoint, 28 Python/C differential
+  tests passed. The later outer-v3 pass extends this to 34 host tests;
+  see the linked follow-up evidence. The original deterministic corpora include 24 FF
   cases, 24 FPF cases, and 36 IFF cases across the three IFF grammars. The IFF
   set varies suffix positions, extra WRITE/MODIFY/POLL records, opcode-zero
   null markers, empty-stream backtracking, two typed targets and Unicode IDs.
 - Fully rehashed false result digests are rejected by both C and Python for
   all five typed kinds. This closes the specific result-digest false-accept
   counterexample; it does not prove complete parser equivalence.
-- An independent adversarial review identified other fully rehashed outer-v3
-  fields that C still accepts while Python rejects, including empty
+- At the earlier public `c70b481` baseline, an independent adversarial
+  review identified other fully rehashed outer-v3 fields that C accepted
+  while Python rejected, including empty
   `created_utc`, zero `max_live_capture_age_seconds`, zero
-  `target.helper.abi`, and empty policy/semantic proof digests. The latter
-  fully rehashed counterexamples are retained as a differential test. Those
-  fields are outside the deterministic typed storage
-  result. A broader v3 semantic replay gate remains open.
+  `target.helper.abi`, and empty policy/semantic proof digests. These were
+  outside the deterministic typed storage result. A later
+  [bounded outer-v3 pass](cib1-outer-v3-adversarial-parity-2026-12-10.md)
+  closed those named cases in C while keeping the production trust gate open.
 - Host tests use Clang ASan/UBSan. `cppcheck` warning/performance/portability,
   Clang static analysis and an ARM64 Debian 13 kernel-object compile are
   recorded separately; none links or loads the parser or accesses a GPU.
 
-Next: close the surrounding v3 policy and identity differential cases, then
-review any trust consumer separately. Trusted time, card-owned identity and
+Next: complete the surrounding v3 policy and identity equivalence and review
+any trust consumer separately. Trusted time, card-owned identity and
 capture, two-role signature verification, rollback state, journal semantics,
 electrical qualification and physical recovery evidence remain absent.

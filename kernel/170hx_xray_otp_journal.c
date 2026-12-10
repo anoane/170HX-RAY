@@ -82,8 +82,7 @@ static xray_j_u32 xray_j_crc32c(const xray_j_u8 *bytes, size_t count)
 	for (index = 0; index < count; ++index) {
 		crc ^= bytes[index];
 		for (bit = 0; bit < 8; ++bit)
-			crc = (crc >> 1U) ^
-				((crc & 1U) ? 0x82f63b78U : 0U);
+			crc = (crc >> 1U) ^ ((crc & 1U) ? 0x82f63b78U : 0U);
 	}
 	return ~crc;
 }
@@ -122,7 +121,10 @@ int xray_otp_journal_prepare(const struct xray_otp_journal_ctx *ctx,
 {
 	if (!ctx || !record)
 		return -EINVAL;
-	if (ctx->invalid || ctx->replayed || !ctx->next_sequence)
+	if (ctx->invalid || ctx->replayed || !ctx->next_sequence ||
+	    !ctx->probe_generation || !ctx->device_epoch ||
+	    !xray_j_nonzero(ctx->capsule_sha256, 32) ||
+	    !xray_j_nonzero(ctx->session_nonce, 16))
 		return -EPERM;
 	if (!xray_j_event_allowed(ctx->last_event, event))
 		return -EPROTO;
@@ -135,15 +137,15 @@ int xray_otp_journal_prepare(const struct xray_otp_journal_ctx *ctx,
 	xray_j_put64(record + XRAY_J_OFF_EPOCH, ctx->device_epoch);
 	memcpy(record + XRAY_J_OFF_NONCE, ctx->session_nonce, 16);
 	memcpy(record + XRAY_J_OFF_CAPSULE, ctx->capsule_sha256, 32);
-	xray_j_put32(record + XRAY_J_OFF_PREVIOUS_CRC,
-		     ctx->previous_crc32c);
+	xray_j_put32(record + XRAY_J_OFF_PREVIOUS_CRC, ctx->previous_crc32c);
 	xray_j_put32(record + XRAY_J_OFF_CRC,
 		     xray_j_crc32c(record, XRAY_J_OFF_CRC));
 	return 0;
 }
 
-int xray_otp_journal_accept(struct xray_otp_journal_ctx *ctx,
-			    const xray_j_u8 record[XRAY_OTP_JOURNAL_RECORD_BYTES])
+int xray_otp_journal_accept(
+	struct xray_otp_journal_ctx *ctx,
+	const xray_j_u8 record[XRAY_OTP_JOURNAL_RECORD_BYTES])
 {
 	enum xray_otp_journal_event event;
 	xray_j_u32 crc;
@@ -153,6 +155,14 @@ int xray_otp_journal_accept(struct xray_otp_journal_ctx *ctx,
 		return -EINVAL;
 	if (ctx->invalid || ctx->replayed)
 		return -EPERM;
+	/* A zeroed context could otherwise accept a CRC-correct sequence-zero
+	 * record with all-zero identity fields and then prepare the next event. */
+	if (!ctx->next_sequence || !ctx->probe_generation ||
+	    !ctx->device_epoch || !xray_j_nonzero(ctx->capsule_sha256, 32) ||
+	    !xray_j_nonzero(ctx->session_nonce, 16)) {
+		ctx->invalid = true;
+		return -EPERM;
+	}
 	crc = xray_j_get32(record + XRAY_J_OFF_CRC);
 	if (memcmp(record, XRAY_J_MAGIC, 8) != 0 ||
 	    xray_j_get32(record + XRAY_J_OFF_VERSION) !=
@@ -161,8 +171,7 @@ int xray_otp_journal_accept(struct xray_otp_journal_ctx *ctx,
 	    xray_j_get32(record + XRAY_J_OFF_PREVIOUS_CRC) !=
 		    ctx->previous_crc32c)
 		goto invalid;
-	if (xray_j_get64(record + XRAY_J_OFF_SEQUENCE) !=
-	    ctx->next_sequence) {
+	if (xray_j_get64(record + XRAY_J_OFF_SEQUENCE) != ctx->next_sequence) {
 		ret = -ESTALE;
 		goto invalid;
 	}
@@ -174,8 +183,8 @@ int xray_otp_journal_accept(struct xray_otp_journal_ctx *ctx,
 		ret = -ESTALE;
 		goto invalid;
 	}
-	event = (enum xray_otp_journal_event)
-		xray_j_get32(record + XRAY_J_OFF_EVENT);
+	event = (enum xray_otp_journal_event)xray_j_get32(record +
+							  XRAY_J_OFF_EVENT);
 	if (!xray_j_event_allowed(ctx->last_event, event)) {
 		ret = -EPROTO;
 		goto invalid;
@@ -201,8 +210,17 @@ int xray_otp_journal_replay(struct xray_otp_journal_ctx *ctx,
 
 	if (!ctx || !ctx->next_sequence)
 		return -EINVAL;
-	if (ctx->replayed)
+	/* Replay is valid only on a fresh context. In particular, a failed
+	 * accept must never be laundered into NO_RECORD by an empty replay. */
+	if (ctx->invalid || ctx->replayed || ctx->last_event ||
+	    ctx->next_sequence != 1 || ctx->previous_crc32c ||
+	    !ctx->probe_generation || !ctx->device_epoch ||
+	    !xray_j_nonzero(ctx->capsule_sha256, 32) ||
+	    !xray_j_nonzero(ctx->session_nonce, 16)) {
+		ctx->invalid = true;
+		ctx->replayed = true;
 		return -EPERM;
+	}
 	if (!records || !length) {
 		ctx->invalid = trusted_minimum_sequence != 0 || length != 0;
 		ctx->replayed = true;
@@ -246,8 +264,11 @@ int xray_otp_journal_replay_anchor_model(
 	if (!ctx || !anchor || !ctx->next_sequence)
 		return -EINVAL;
 	if (ctx->invalid || ctx->replayed || ctx->last_event ||
-	    ctx->next_sequence != 1)
+	    ctx->next_sequence != 1 || ctx->previous_crc32c) {
+		ctx->invalid = true;
+		ctx->replayed = true;
 		return -EPERM;
+	}
 	if (!records || !length || !anchor->tail_sequence ||
 	    anchor->tail_sequence > XRAY_OTP_JOURNAL_MAX_RECORDS ||
 	    anchor->tail_sequence < declared_minimum_sequence ||
@@ -262,7 +283,7 @@ int xray_otp_journal_replay_anchor_model(
 		return -ESTALE;
 	}
 	ret = xray_otp_journal_replay(ctx, records, length,
-				     declared_minimum_sequence);
+				      declared_minimum_sequence);
 	if (ret)
 		return ret;
 	if (ctx->next_sequence - 1 != anchor->tail_sequence ||
@@ -277,10 +298,18 @@ int xray_otp_journal_replay_anchor_model(
 enum xray_otp_journal_recovery
 xray_otp_journal_recovery_state(const struct xray_otp_journal_ctx *ctx)
 {
-	if (!ctx || ctx->invalid || ctx->last_event == XRAY_OTP_J_POISON)
+	if (!ctx || ctx->invalid || !ctx->next_sequence ||
+	    !ctx->probe_generation || !ctx->device_epoch ||
+	    !xray_j_nonzero(ctx->capsule_sha256, 32) ||
+	    !xray_j_nonzero(ctx->session_nonce, 16) ||
+	    ctx->last_event == XRAY_OTP_J_POISON)
 		return XRAY_OTP_J_RECOVERY_POISON;
+	if (!ctx->replayed && ctx->last_event == 0)
+		return XRAY_OTP_J_RECOVERY_UNCHECKED;
 	if (ctx->last_event == XRAY_OTP_J_COMPLETE)
 		return XRAY_OTP_J_RECOVERY_COMPLETE;
+	if (ctx->last_event == XRAY_OTP_J_PENDING_COLD)
+		return XRAY_OTP_J_RECOVERY_PENDING_COLD;
 	if (ctx->last_event >= XRAY_OTP_J_SETUP_INTENT)
 		return XRAY_OTP_J_RECOVERY_POISON;
 	if (ctx->last_event != 0)

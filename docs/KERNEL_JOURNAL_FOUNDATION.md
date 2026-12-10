@@ -49,15 +49,25 @@ Version 1 accepts at most 12 records. The model does not yet represent
 multiple commit groups or storage-plane semantics; a later version must bind
 an exact group/op identifier and prove a separate grammar for each plane.
 
-Recovery from a replayed journal is **read-only**. The replay context refuses
-all new records, including a next-stage record. A valid prefix before
-`SETUP_INTENT` is classified as `REFUSE`; an incomplete prefix from
-`SETUP_INTENT` onward, an explicit `POISON`, or any malformed/torn record is
-classified as `POISON`. `COMPLETE` is terminal. A missing file with no trusted
+Recovery from a replayed journal is **read-only**. Replay now requires a fresh
+context: an active or previously failed context cannot call an empty replay
+to clear its invalid state or claim `NO_RECORD`. The anchor-pair replay path
+uses the same fresh-context rule. Such misuse is poisoned. The
+replay context refuses all new records, including a next-stage record. A valid
+prefix before `SETUP_INTENT` is classified as `REFUSE`; an incomplete prefix
+from `SETUP_INTENT` through `POST_VERIFIED`, an explicit `POISON`, or any
+malformed/torn record is classified as `POISON`. `PENDING_COLD` has a distinct
+read-only recovery classification that still permits no same-session command
+or automatic next epoch; it requires genuine cold capture and external
+rebase. `COMPLETE` is terminal. A missing file with no trusted
 external evidence is `NO_RECORD`, which is not evidence that an earlier file
 was never created. Once a physical source may have been asserted, an
 independent electrical source-low proof is required even if the journal says
 `POISON`; this model neither attempts nor authorizes cleanup.
+
+An initialized context before any storage lookup is `UNCHECKED`, not
+`NO_RECORD`. The modeled `PENDING_COLD -> COMPLETE` event does not itself
+prove that a real cold capture or power removal occurred.
 
 The replay function accepts a `trusted_minimum_sequence`. If a separately
 persisted, authenticated high-water value exceeds the journal tail, replay
@@ -91,10 +101,13 @@ every event boundary. It checks the recovery class and inability to advance a
 replayed session. It also
 checks a torn tail, bit flip, duplicate/reordered record, changed session
 nonce, high-water rollback detection, and a modeled failed flush of the
-attempt record. The anchor-pair cut matrix also tests every prefix through
-`ATTEMPT_CONSUMED`, both partial-commit orders, missing journal, altered
-anchor identity/CRC, and the difference between a matching rolled-back pair
-with and without an independent sequence floor. This is a process-crash/replay model; it does **not** simulate
+attempt record. It now also tests replay refusal on dirty or failed contexts,
+including anchor-pair replay, and the separate `PENDING_COLD` classification.
+The anchor-pair cut matrix tests every exact prefix through `COMPLETE` and
+both one-sided partial-commit orders through `PENDING_COLD`, plus a missing
+journal, altered anchor identity/CRC, and the difference between a matching
+rolled-back pair with and without an independent sequence floor. This is a
+process-crash/replay model; it does **not** simulate
 an electrically interrupted write cache, controller firmware, FUA, or actual
 power removal. KUnit has an additional in-memory replay/torn/rollback test.
 

@@ -611,44 +611,81 @@ static void xray_otp_journal_replay_test(struct kunit *test)
 
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_journal_init(&ctx, capsule, nonce, 10, 20), 0);
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_recovery_state(&ctx),
+			XRAY_OTP_J_RECOVERY_UNCHECKED);
 	for (event = XRAY_OTP_J_SESSION_CREATED;
 	     event <= XRAY_OTP_J_SETUP_INTENT; ++event) {
-		__u8 *record = records +
-			(event - 1) * XRAY_OTP_JOURNAL_RECORD_BYTES;
+		__u8 *record =
+			records + (event - 1) * XRAY_OTP_JOURNAL_RECORD_BYTES;
 
-		KUNIT_ASSERT_EQ(test,
-				xray_otp_journal_prepare(&ctx, event, record), 0);
-		KUNIT_ASSERT_EQ(test,
-				xray_otp_journal_accept(&ctx, record), 0);
+		KUNIT_ASSERT_EQ(
+			test, xray_otp_journal_prepare(&ctx, event, record), 0);
+		KUNIT_ASSERT_EQ(test, xray_otp_journal_accept(&ctx, record), 0);
 	}
-	KUNIT_ASSERT_EQ(test,
-			xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
-			0);
+	KUNIT_ASSERT_EQ(
+		test, xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
+		0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_journal_replay(&recovered, records,
-					     sizeof(records), 4), 0);
-	KUNIT_EXPECT_EQ(test,
-			xray_otp_journal_recovery_state(&recovered),
+						sizeof(records), 4),
+			0);
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_recovery_state(&recovered),
 			XRAY_OTP_J_RECOVERY_POISON);
 	KUNIT_EXPECT_EQ(test,
-			xray_otp_journal_prepare(&recovered,
-					 XRAY_OTP_J_WATCHDOG_ARMED,
-					 records), -EPERM);
-	KUNIT_ASSERT_EQ(test,
-			xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
-			0);
-	ret = xray_otp_journal_replay(&recovered, records,
-					  sizeof(records) - 1, 0);
+			xray_otp_journal_prepare(
+				&recovered, XRAY_OTP_J_WATCHDOG_ARMED, records),
+			-EPERM);
+	KUNIT_ASSERT_EQ(
+		test, xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
+		0);
+	ret = xray_otp_journal_replay(&recovered, records, sizeof(records) - 1,
+				      0);
 	KUNIT_EXPECT_EQ(test, ret, -EBADMSG);
-	KUNIT_EXPECT_EQ(test,
-			xray_otp_journal_recovery_state(&recovered),
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_recovery_state(&recovered),
 			XRAY_OTP_J_RECOVERY_POISON);
-	KUNIT_ASSERT_EQ(test,
-			xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
-			0);
+	KUNIT_ASSERT_EQ(
+		test, xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
+		0);
 	KUNIT_EXPECT_EQ(test,
 			xray_otp_journal_replay(&recovered, records,
-					     sizeof(records), 5), -ESTALE);
+						sizeof(records), 5),
+			-ESTALE);
+	KUNIT_ASSERT_EQ(
+		test, xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
+		0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_journal_prepare(&recovered,
+						 XRAY_OTP_J_SESSION_CREATED,
+						 records),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_journal_accept(&recovered, records), 0);
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_replay(&recovered, NULL, 0, 0),
+			-EPERM);
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_recovery_state(&recovered),
+			XRAY_OTP_J_RECOVERY_POISON);
+	/* Independent CRC-correct sequence-zero record, with all-zero identity.
+	 * The pre-guard accept path admitted it on a zeroed context. */
+	memset(&recovered, 0, sizeof(recovered));
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_recovery_state(&recovered),
+			XRAY_OTP_J_RECOVERY_POISON);
+	memset(records, 0, XRAY_OTP_JOURNAL_RECORD_BYTES);
+	memcpy(records, "XRAYJNL1", 8);
+	records[8] = 1;
+	records[12] = 1;
+	records[92] = 0x6a;
+	records[93] = 0x60;
+	records[94] = 0xdd;
+	records[95] = 0xab;
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_accept(&recovered, records),
+			-EPERM);
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_recovery_state(&recovered),
+			XRAY_OTP_J_RECOVERY_POISON);
+	memset(&recovered, 0, sizeof(recovered));
+	recovered.next_sequence = 1;
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_replay(&recovered, NULL, 0, 0),
+			-EPERM);
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_recovery_state(&recovered),
+			XRAY_OTP_J_RECOVERY_POISON);
 }
 
 static struct kunit_case xray_otp_policy_cases[] = {

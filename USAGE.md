@@ -1699,9 +1699,11 @@ pin, time and epoch floor, so even a successful offline verification is not a
 kernel eligibility verdict. See the [binary contract](docs/BINARY_COLD_INTENT_V1.md).
 The separate unlinked C parser can check the five typed FF/FPF/IFF
 storage-result digests against bounded MAIN-image replay in host tests. It
-does not validate all outer v3 proof, identity or policy semantics, nor does
-it consume these approvals in a kernel trust path. Its summary flag must not
-be read as execution permission.
+also has a standing hardware-inert 947-case outer-v3 differential against
+Python: `python3 -B -m unittest -q tests.test_cib1_outer_adversarial`.
+That finite corpus does not validate all v3 proof, identity, timestamp or
+policy semantics, and the parser does not consume approvals in a kernel trust
+path. Its summary flag must not be read as execution permission.
 
 ## Offline operational console and headless API
 

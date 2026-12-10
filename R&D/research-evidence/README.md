@@ -3,7 +3,7 @@
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-Synchronization date: 2026-11-26 (Europe/Rome)
+Synchronization date: 2026-12-10 (Europe/Rome)
 
 This directory contains generated audit products and retained evidence. The
 canonical operational synthesis is
@@ -13,9 +13,15 @@ the immutable third-party commit lock and trust policy is
 This index, the source index and the runbook must be updated together when a source pin, population
 count, field interpretation, or go/no-go conclusion changes.
 
-## Controlling post-4.2 source correction — 2026-11-26
+## Current December 10 bounded evidence
 
-The current working source has 18 candidate profiles: 12 physical/comparison
+- [Pinned ffcalc/console FF-plus-FPF bundle](ffcalc-console-native-bundle-2026-12-10.md): one native ffcalc output and one separately constructed console typed plan replay to the same complete physical post image, with pending targets and a missing-RIR loss retained.
+- [XRAYCIB1 outer-v3 adversarial differential](cib1-outer-v3-adversarial-parity-2026-12-10.md): a standing 947-case synthetic C/Python acceptance comparison, with zero disagreements on its finite FF fixture corpus and no trust or execution claim.
+- [Fresh journal replay and pending-cold correction](journal-replay-fresh-pending-cold-2026-12-10.md): host/KUnit model guards, anchor cut matrix and read-only recovery classification; no durable physical journal or cold witness.
+
+## Historical post-4.2 source correction — 2026-11-26
+
+At this checkpoint the working source had 18 candidate profiles: 12 physical/comparison
 profiles and six zero-operation review-only profiles. Seven FF profile classes
 are independently accepted by both compiler and runtime. Global NVLink is no
 longer execution-admitted: its three option bits are IOCTRL-group controls, not

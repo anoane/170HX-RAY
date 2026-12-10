@@ -3,7 +3,45 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 five-kind storage parity and native-plan replay addendum (current)
+## 2026-12-10 native intersection, outer-v3 differential and journal addendum (current)
+
+This checkpoint advances the [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md)
+without promoting a physical acceptance gate. The third same-day local source
+poll found all 45 broad and nine priority pinned Git refs unchanged; local CMP
+Wiki APIs remained HTTP 403, so no complete current Wiki claim is made.
+
+Phase 1 now retains a pinned native ffcalc FF-plus-FPF bundle: its one FF
+record and six paired columns replay to the same complete post image as a
+separately constructed console typed plan. Four PCIe targets remain pending,
+and missing RIR is an explicit loss. This does not show two native generators
+producing the same target or establish feature effects.
+
+Phase 2 now has selected outer-v3 C checks in addition to five typed
+storage-result digests. A committed, fully rehashed 947-case synthetic
+C/Python corpus found 725 reject-both, 222 accept-both and zero acceptance
+disagreements around one FF fixture. The parser is unlinked from OTP and has
+no trusted root, card, signer, time or execution verdict. Phase 3's hardware-
+inert journal model now refuses dirty/fresh-uninitialized replay and a forged
+sequence-zero record, distinguishes `UNCHECKED` from `NO_RECORD`, and pauses
+read-only at `PENDING_COLD`. The anchor cut matrix reaches modeled `COMPLETE`;
+no real cold witness or durable device-owned journal exists.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 416 | 414 | 1 | `0c94011091056b79c3bed4b60e286537637b59ea2be9e9258a2aa41369855eb3` |
+
+The public R&D archive has 190 Markdown documents; its checksum
+manifest SHA-256 is `5dc31dc68dccfee6d6ac7df854c7a543c96be81269157f6ebbd04a296ee08c68`. The full Python suite passed **910 tests
+with five explicit skips**. The focused changed-code suite passed **41/41**;
+the journal host ASan/UBSan fault tests passed. The unlinked C parser passed
+34 C/Python host cases under Clang ASan/UBSan; Cppcheck, Clang static analysis,
+Debian ARM64 kernel-object `-Werror` builds and the pinned Linux v6.12
+clang-format policy passed. Ruff, Pylint, Bandit and Python 3.9 grammar
+checks passed for changed Python tests. No GPU, glitch adapter, volatile
+write, OTP or VBIOS operation was accessed; all unqualified live stages
+remain **NO-GO**. The public release checker is run on the committed tree.
+
+## 2026-12-10 five-kind storage parity and native-plan replay addendum (previous)
 
 This checkpoint keeps the [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md),
 README, USAGE and public R&D runbook aligned. A second local upstream check

@@ -597,6 +597,21 @@ static int cib1_string_equals(struct cib1_span field, const char *expected)
 	return 0;
 }
 
+static int cib1_nonempty_string(struct cib1_span field)
+{
+	if (field.length < 6 || field.data[0] != 4 ||
+	    cib1_le32(field.data + 1) != field.length - 5)
+		return -EBADMSG;
+	return 0;
+}
+
+static int cib1_nullable_nonempty_string(struct cib1_span field)
+{
+	if (field.length == 1 && field.data[0] == 0)
+		return 0;
+	return cib1_nonempty_string(field);
+}
+
 static int cib1_field_u64(struct cib1_span field, unsigned long long expected)
 {
 	if (field.length != 9 || field.data[0] != 3 ||
@@ -632,8 +647,8 @@ static bool cib1_leap_year(unsigned int year)
 /* A bounded, whole-second ISO-8601 subset. The Python producer accepts more
  * spellings; unsupported spellings fail closed here rather than silently
  * leaving the fixed-core validity seconds unbound. */
-static int cib1_utc_seconds_equals(struct cib1_span field,
-				   unsigned long long expected)
+static int cib1_utc_seconds_parse(struct cib1_span field,
+				  unsigned long long *epoch)
 {
 	static const unsigned int month_days[] = { 31, 28, 31, 30, 31, 30,
 						   31, 31, 30, 31, 30, 31 };
@@ -741,9 +756,19 @@ static int cib1_utc_seconds_equals(struct cib1_span field,
 	days += day - 1;
 	days -= 719162; /* Days before 1970-01-01. */
 	instant = days * 86400 + hour * 3600 + minute * 60 + second - offset;
-	return instant >= 0 && (unsigned long long)instant == expected ?
-		       0 :
-		       -EBADMSG;
+	if (instant < 0)
+		return -EBADMSG;
+	*epoch = (unsigned long long)instant;
+	return 0;
+}
+
+static int cib1_utc_seconds_equals(struct cib1_span field,
+				   unsigned long long expected)
+{
+	unsigned long long actual;
+	int ret = cib1_utc_seconds_parse(field, &actual);
+
+	return ret || actual != expected ? -EBADMSG : 0;
 }
 
 static int cib1_hex(unsigned char character)
@@ -958,6 +983,16 @@ static int cib1_get_u64(struct cib1_span map, const char *key,
 	return 0;
 }
 
+static int cib1_u64_range(struct cib1_span map, const char *key,
+			  unsigned long long minimum,
+			  unsigned long long maximum)
+{
+	unsigned long long value;
+	int ret = cib1_get_u64(map, key, &value);
+
+	return ret || value < minimum || value > maximum ? -EBADMSG : 0;
+}
+
 static int cib1_get_bool(struct cib1_span map, const char *key, bool *value)
 {
 	struct cib1_span field;
@@ -1082,6 +1117,52 @@ static int cib1_array_item(struct cib1_span array, unsigned int sought,
 		}
 	}
 	return -EBADMSG;
+}
+
+/* Compare against preceding canonical array members without a stack-sized
+ * seen table. The 1 MiB document and 2048-item array caps bound this scan;
+ * a future kernel trust consumer still needs independent latency review. */
+static int cib1_unique_prior_value(struct cib1_span array,
+				   unsigned int prior_count,
+				   struct cib1_span value)
+{
+	struct cib1_cursor cursor = { array.data, array.length, 3, 0 };
+	struct cib1_span prior;
+	unsigned int index;
+	size_t start;
+
+	for (index = 0; index < prior_count; ++index) {
+		start = cursor.position;
+		if (cib1_scan_value(&cursor, 0))
+			return -EBADMSG;
+		prior = (struct cib1_span){ array.data + start,
+					    cursor.position - start };
+		if (cib1_spans_equal(prior, value))
+			return -EBADMSG;
+	}
+	return 0;
+}
+
+static int cib1_unique_prior_map_field(struct cib1_span array,
+				       unsigned int prior_count,
+				       const char *key, struct cib1_span value)
+{
+	struct cib1_cursor cursor = { array.data, array.length, 3, 0 };
+	struct cib1_span item, prior;
+	unsigned int index;
+	size_t start;
+
+	for (index = 0; index < prior_count; ++index) {
+		start = cursor.position;
+		if (cib1_scan_value(&cursor, 0))
+			return -EBADMSG;
+		item = (struct cib1_span){ array.data + start,
+					   cursor.position - start };
+		if (cib1_map_get(item, key, &prior) ||
+		    cib1_spans_equal(prior, value))
+			return -EBADMSG;
+	}
+	return 0;
 }
 
 static int cib1_get_array(struct cib1_span map, const char *key,
@@ -3315,6 +3396,442 @@ static int cib1_check_iff_retarget_result_digest(
 	return ret ? ret : cib1_digest_equals(proof, actual);
 }
 
+/* Mirror the reference's exact outer object keys before checking individual
+ * values. This closes missing/extra-key aliases, but is not full v3 replay. */
+static int cib1_check_outer_shapes(struct cib1_span document)
+{
+	struct cib1_span map;
+
+	if (CIB1_EXACT(document, "authorization_policy", "campaign",
+		       "canonicalization", "cold_capture_binding",
+		       "cold_context", "created_utc", "execution_authorized",
+		       "expected_post_state", "glitch_constraints", "intent",
+		       "planes", "programming_binding", "proofs",
+		       "runtime_requirements", "schema", "target", "toolchain",
+		       "transaction", "validity"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "campaign") ||
+	    CIB1_EXACT(map, "campaign_id", "epoch_index",
+		       "prior_cold_receipt_sha256", "route_id"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "intent") ||
+	    CIB1_EXACT(map, "backend_id", "backend_version",
+		       "operation_grammar", "profile_id", "transaction_kind"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "target") ||
+	    CIB1_EXACT(map, "allowed_identity_changes", "card",
+		       "expected_post_identity", "helper", "pci",
+		       "physical_path", "state"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "target", "pci") ||
+	    CIB1_EXACT(map, "device", "domain_bdf", "pci_class", "revision",
+		       "subsystem_device", "subsystem_vendor", "vendor"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "target", "state") ||
+	    CIB1_EXACT(map, "capture_sha256", "captured_utc", "main_idv2",
+		       "main_sha256", "rir_sha256"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "target", "helper") ||
+	    CIB1_EXACT(map, "abi", "build_id", "capture_transaction_id",
+		       "module_generation", "sha256"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "target", "card") ||
+	    CIB1_EXACT(map, "availability", "board_id", "board_revision",
+		       "gpu_uuid", "serial", "spi_rom_sha256", "vbios_sha256",
+		       "vbios_version"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "cold_capture_binding") ||
+	    CIB1_EXACT(map, "media_type", "role", "sha256", "size_bytes"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "cold_context") ||
+	    CIB1_EXACT(map, "boot_id", "power_cycle_id"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "glitch_constraints") ||
+	    CIB1_EXACT(map, "adapter_serial", "adapter_type",
+		       "board_vrm_profile_sha256", "campaign_id",
+		       "firmware_sha256", "hardware_revision",
+		       "parameter_bounds", "waveform_profile_sha256"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "programming_binding") ||
+	    CIB1_EXACT(map, "controller_firmware_sha256",
+		       "electrical_qualification_artifact_sha256",
+		       "hardware_interlock_profile_sha256", "profile_sha256"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "runtime_requirements") ||
+	    CIB1_EXACT(map, "controller_idle", "d0", "double_pass",
+		       "expected_held_pci", "link_present",
+		       "max_held_capture_age_seconds", "required_crc_status",
+		       "required_dsov", "same_boot", "same_power_cycle",
+		       "source_low"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "runtime_requirements",
+		       "expected_held_pci") ||
+	    CIB1_EXACT(map, "device", "domain_bdf", "pci_class", "revision",
+		       "subsystem_device", "subsystem_vendor", "vendor"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "planes") ||
+	    CIB1_EXACT(map, "main", "rir"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "planes", "main") ||
+	    CIB1_EXACT(map, "encoding", "post_idv2", "post_sha256",
+		       "post_words", "pre_idv2", "pre_sha256", "pre_words",
+		       "word_count"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "planes", "rir") ||
+	    CIB1_EXACT(map, "encoding", "post_sha256", "post_words",
+		       "pre_sha256", "pre_words", "required_unchanged",
+		       "word_count"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "expected_post_state") ||
+	    CIB1_EXACT(map, "cold_rebase_required", "expected_identity",
+		       "functional_validation_pending", "main_idv2",
+		       "main_sha256", "masked_runtime_conditions",
+		       "rir_sha256"))
+		return -EBADMSG;
+	if (CIB1_FIELD(document, &map, "authorization_policy") ||
+	    CIB1_EXACT(map, "approvals_required", "minimum_trust_epoch",
+		       "owner_ack_required", "policy_id", "policy_sha256",
+		       "require_distinct_keys", "require_distinct_principals",
+		       "required_roles", "trust_domain"))
+		return -EBADMSG;
+	return 0;
+}
+
+static int cib1_check_toolchain(struct cib1_span document)
+{
+	static const char *const required_roles[] = {
+		"adapter-firmware",    "execution-frontend",
+		"glitch-adapter-host", "kernel-executor",
+		"plan-compiler",       "semantic-verifier",
+		"waveform-compiler",
+	};
+	struct cib1_span array, item, field;
+	struct cib1_cursor cursor;
+	unsigned int count, index, role_index, required_seen = 0;
+	unsigned long long size;
+	size_t start;
+	int ret = CIB1_FIELD(document, &array, "toolchain");
+
+	if (ret || cib1_array_count(array, &count) || !count)
+		return -EBADMSG;
+	cursor = (struct cib1_cursor){ array.data, array.length, 3, 0 };
+	for (index = 0; index < count; ++index) {
+		start = cursor.position;
+		if (cib1_scan_value(&cursor, 0))
+			return -EBADMSG;
+		item = (struct cib1_span){ array.data + start,
+					   cursor.position - start };
+		if (CIB1_EXACT(item, "abi", "build_id", "name", "role",
+			       "sha256", "size_bytes", "version") ||
+		    cib1_map_get(item, "role", &field) ||
+		    cib1_nonempty_string(field) ||
+		    cib1_unique_prior_map_field(array, index, "role", field))
+			return -EBADMSG;
+		for (role_index = 0;
+		     role_index <
+		     sizeof(required_roles) / sizeof(required_roles[0]);
+		     ++role_index) {
+			if (cib1_string_equals(field,
+					       required_roles[role_index]))
+				continue;
+			if (required_seen & (1U << role_index))
+				return -EBADMSG;
+			required_seen |= 1U << role_index;
+		}
+		if (cib1_map_get(item, "name", &field) ||
+		    cib1_nonempty_string(field) ||
+		    cib1_map_get(item, "version", &field) ||
+		    cib1_nonempty_string(field) ||
+		    cib1_map_get(item, "sha256", &field) ||
+		    cib1_digest_format(field) ||
+		    cib1_get_u64(item, "size_bytes", &size) || !size ||
+		    cib1_map_get(item, "abi", &field) ||
+		    cib1_nullable_nonempty_string(field) ||
+		    cib1_map_get(item, "build_id", &field) ||
+		    cib1_nullable_nonempty_string(field))
+			return -EBADMSG;
+	}
+	return cursor.position == array.length &&
+			       required_seen ==
+				       (1U << (sizeof(required_roles) /
+					       sizeof(required_roles[0]))) -
+					       1 ?
+		       0 :
+		       -EBADMSG;
+}
+
+static int cib1_parameter_name(struct cib1_span field)
+{
+	const unsigned char *data;
+	unsigned int index, length;
+
+	if (cib1_nonempty_string(field))
+		return -EBADMSG;
+	length = cib1_le32(field.data + 1);
+	if (length > 32)
+		return -EBADMSG;
+	data = field.data + 5;
+	if (data[0] < 'a' || data[0] > 'z')
+		return -EBADMSG;
+	for (index = 1; index < length; ++index)
+		if (!((data[index] >= 'a' && data[index] <= 'z') ||
+		      (data[index] >= '0' && data[index] <= '9') ||
+		      data[index] == '_'))
+			return -EBADMSG;
+	return 0;
+}
+
+static int cib1_check_parameter_bounds(struct cib1_span glitch)
+{
+	struct cib1_span array, item, name, previous = { NULL, 0 }, unit;
+	unsigned long long minimum, maximum, step;
+	unsigned int count, index;
+	int order, ret = cib1_get_array(glitch, "parameter_bounds", &array,
+					&count);
+
+	if (ret || !count || count > 16)
+		return -EBADMSG;
+	for (index = 0; index < count; ++index) {
+		if (cib1_array_item(array, index, &item) ||
+		    CIB1_EXACT(item, "maximum", "minimum", "name", "step",
+			       "unit") ||
+		    cib1_map_get(item, "name", &name) ||
+		    cib1_parameter_name(name) ||
+		    cib1_map_get(item, "unit", &unit) ||
+		    (cib1_string_equals(unit, "ns") &&
+		     cib1_string_equals(unit, "us") &&
+		     cib1_string_equals(unit, "mv") &&
+		     cib1_string_equals(unit, "count") &&
+		     cib1_string_equals(unit, "raw")) ||
+		    cib1_get_u64(item, "minimum", &minimum) ||
+		    cib1_get_u64(item, "maximum", &maximum) ||
+		    cib1_get_u64(item, "step", &step) || minimum > 0x7fffffff ||
+		    maximum > 0x7fffffff || !step || step > 0x7fffffff ||
+		    maximum < minimum || (maximum - minimum) % step)
+			return -EBADMSG;
+		if (index) {
+			size_t shared = previous.length < name.length ?
+						previous.length :
+						name.length;
+
+			order = memcmp(previous.data + 5, name.data + 5,
+				       shared - 5);
+			if (order > 0 ||
+			    (order == 0 && previous.length >= name.length))
+				return -EBADMSG;
+		}
+		previous = name;
+	}
+	return 0;
+}
+
+static int cib1_check_target_metadata(struct cib1_span document)
+{
+	static const char *const helper_text[] = {
+		"build_id",
+		"capture_transaction_id",
+		"module_generation",
+	};
+	static const char *const card_text[] = {
+		"board_id", "board_revision", "gpu_uuid",
+		"serial",   "vbios_version",
+	};
+	static const char *const intent_text[] = {
+		"backend_id",
+		"backend_version",
+		"profile_id",
+	};
+	struct cib1_span helper, card, intent, context, target, field, array,
+		item;
+	unsigned int index, count;
+	int ret = CIB1_FIELD(document, &target, "target");
+
+	if (ret || cib1_map_get(target, "physical_path", &field) ||
+	    cib1_nonempty_string(field) ||
+	    cib1_map_get(target, "expected_post_identity", &field) ||
+	    field.length < 3 || field.data[0] != 6 ||
+	    cib1_map_get(target, "allowed_identity_changes", &array) ||
+	    cib1_array_count(array, &count))
+		return -EBADMSG;
+	for (index = 0; index < count; ++index)
+		if (cib1_array_item(array, index, &item) ||
+		    cib1_nonempty_string(item) ||
+		    cib1_unique_prior_value(array, index, item))
+			return -EBADMSG;
+	ret = CIB1_FIELD(document, &helper, "target", "helper");
+	if (ret || cib1_map_get(helper, "sha256", &field) ||
+	    cib1_digest_format(field))
+		return -EBADMSG;
+	for (index = 0; index < sizeof(helper_text) / sizeof(helper_text[0]);
+	     ++index)
+		if (cib1_map_get(helper, helper_text[index], &field) ||
+		    cib1_nonempty_string(field))
+			return -EBADMSG;
+	ret = CIB1_FIELD(document, &card, "target", "card");
+	if (ret || cib1_map_get(card, "availability", &field) ||
+	    field.length < 3 || field.data[0] != 6)
+		return -EBADMSG;
+	for (index = 0; index < sizeof(card_text) / sizeof(card_text[0]);
+	     ++index)
+		if (cib1_map_get(card, card_text[index], &field) ||
+		    cib1_nonempty_string(field))
+			return -EBADMSG;
+	if (cib1_map_get(card, "spi_rom_sha256", &field) ||
+	    cib1_digest_format(field) ||
+	    cib1_map_get(card, "vbios_sha256", &field) ||
+	    cib1_digest_format(field))
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &intent, "intent");
+	if (ret)
+		return -EBADMSG;
+	for (index = 0; index < sizeof(intent_text) / sizeof(intent_text[0]);
+	     ++index)
+		if (cib1_map_get(intent, intent_text[index], &field) ||
+		    cib1_nonempty_string(field))
+			return -EBADMSG;
+	ret = CIB1_FIELD(document, &context, "cold_context");
+	if (ret || cib1_map_get(context, "boot_id", &field) ||
+	    cib1_nonempty_string(field) ||
+	    cib1_map_get(context, "power_cycle_id", &field) ||
+	    cib1_nonempty_string(field))
+		return -EBADMSG;
+	return 0;
+}
+
+static int cib1_check_post_conditions(struct cib1_span document)
+{
+	struct cib1_span post, array, item, address_field;
+	unsigned int count, index, address, expected, mask;
+	int ret = CIB1_FIELD(document, &post, "expected_post_state");
+
+	if (ret ||
+	    cib1_get_array(post, "masked_runtime_conditions", &array, &count))
+		return -EBADMSG;
+	for (index = 0; index < count; ++index) {
+		if (cib1_array_item(array, index, &item) ||
+		    CIB1_EXACT(item, "address", "expected", "mask") ||
+		    cib1_get_hex32(item, "address", &address) ||
+		    cib1_get_hex32(item, "expected", &expected) ||
+		    cib1_get_hex32(item, "mask", &mask) || (address & 3) ||
+		    !mask || (expected & ~mask) ||
+		    cib1_map_get(item, "address", &address_field) ||
+		    cib1_unique_prior_map_field(array, index, "address",
+						address_field))
+			return -EBADMSG;
+	}
+	return 0;
+}
+
+static int cib1_check_outer_policy(struct cib1_span document,
+				   const unsigned char *core)
+{
+	static const char *const runtime_true[] = {
+		"controller_idle", "d0",	"double_pass",
+		"link_present",	   "same_boot", "same_power_cycle",
+		"source_low",
+	};
+	static const char *const policy_true[] = {
+		"owner_ack_required",
+		"require_distinct_keys",
+		"require_distinct_principals",
+	};
+	static const char *const programming_digests[] = {
+		"controller_firmware_sha256",
+		"electrical_qualification_artifact_sha256",
+		"hardware_interlock_profile_sha256",
+		"profile_sha256",
+	};
+	struct cib1_span field, other, policy, runtime, glitch, programming;
+	struct cib1_span campaign, roles, role;
+	unsigned long long value;
+	unsigned int index, count;
+	int ret;
+
+	if (cib1_check_toolchain(document) ||
+	    cib1_check_target_metadata(document) ||
+	    cib1_check_post_conditions(document))
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &policy, "authorization_policy");
+	if (ret || cib1_get_u64(policy, "approvals_required", &value) ||
+	    value != 2 || cib1_get_u64(policy, "minimum_trust_epoch", &value))
+		return -EBADMSG;
+	for (index = 0; index < sizeof(policy_true) / sizeof(policy_true[0]);
+	     ++index)
+		if (cib1_true_field(policy, policy_true[index]))
+			return -EBADMSG;
+	ret = cib1_get_array(policy, "required_roles", &roles, &count);
+	if (ret || count != 2 || cib1_array_item(roles, 0, &role) ||
+	    cib1_string_equals(role, "author") ||
+	    cib1_array_item(roles, 1, &role) ||
+	    cib1_string_equals(role, "independent-reviewer"))
+		return -EBADMSG;
+	if (cib1_map_get(policy, "policy_id", &field) ||
+	    cib1_nonempty_string(field) ||
+	    cib1_map_get(policy, "trust_domain", &field) ||
+	    cib1_nonempty_string(field))
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &runtime, "runtime_requirements");
+	if (ret)
+		return -EBADMSG;
+	for (index = 0; index < sizeof(runtime_true) / sizeof(runtime_true[0]);
+	     ++index)
+		if (cib1_true_field(runtime, runtime_true[index]))
+			return -EBADMSG;
+	ret = CIB1_FIELD(document, &campaign, "campaign");
+	if (ret || cib1_map_get(campaign, "campaign_id", &field) ||
+	    cib1_nonempty_string(field) ||
+	    cib1_map_get(campaign, "route_id", &field) ||
+	    cib1_nonempty_string(field) ||
+	    cib1_map_get(campaign, "prior_cold_receipt_sha256", &field))
+		return -EBADMSG;
+	if (cib1_le32(core + 120) == 0) {
+		if (field.length != 1 || field.data[0] != 0)
+			return -EBADMSG;
+	} else if (cib1_digest_format(field)) {
+		return -EBADMSG;
+	}
+	ret = CIB1_FIELD(document, &glitch, "glitch_constraints");
+	if (ret || cib1_check_parameter_bounds(glitch) ||
+	    cib1_map_get(glitch, "campaign_id", &field) ||
+	    cib1_map_get(campaign, "campaign_id", &other) ||
+	    !cib1_spans_equal(field, other))
+		return -EBADMSG;
+	for (index = 0; index < 2; ++index) {
+		const char *key = index ? "hardware_revision" :
+					  "adapter_serial";
+
+		if (cib1_map_get(glitch, key, &field) ||
+		    cib1_nonempty_string(field))
+			return -EBADMSG;
+	}
+	for (index = 0; index < 2; ++index) {
+		const char *key = index ? "board_vrm_profile_sha256" :
+					  "firmware_sha256";
+
+		if (cib1_map_get(glitch, key, &field) ||
+		    cib1_digest_format(field))
+			return -EBADMSG;
+	}
+	ret = CIB1_FIELD(document, &programming, "programming_binding");
+	if (ret)
+		return -EBADMSG;
+	for (index = 0; index < sizeof(programming_digests) /
+					sizeof(programming_digests[0]);
+	     ++index)
+		if (cib1_map_get(programming, programming_digests[index],
+				 &field) ||
+		    cib1_digest_format(field))
+			return -EBADMSG;
+	ret = CIB1_FIELD(document, &field, "cold_capture_binding", "role");
+	if (ret || cib1_string_equals(field, "post-restore-cold-baseline"))
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &field, "cold_capture_binding",
+			 "media_type");
+	if (ret || cib1_nonempty_string(field))
+		return -EBADMSG;
+	return 0;
+}
+
 static int cib1_check_document_fields(struct cib1_span document,
 				      const unsigned char *core,
 				      enum xray_cib1_kind *kind)
@@ -3335,11 +3852,16 @@ static int cib1_check_document_fields(struct cib1_span document,
 		{ "iff-empty-initialize", "xray-typed-iff-replacement-v1",
 		  XRAY_CIB1_KIND_IFF_EMPTY },
 	};
-	struct cib1_span field, proofs, post_state;
+	struct cib1_span field, proofs, post_state, target_identity;
+	struct cib1_span validity, runtime, helper;
 	struct cib1_span transaction_kind, transaction_grammar;
+	unsigned long long created_epoch, captured_epoch, max_age;
 	unsigned int index;
 	int ret;
 
+	if (cib1_check_outer_shapes(document) ||
+	    cib1_check_outer_policy(document, core))
+		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "schema");
 	if (ret || cib1_string_equals(field, "170hx-xray-cold-intent-v3"))
 		return -EBADMSG;
@@ -3392,6 +3914,29 @@ static int cib1_check_document_fields(struct cib1_span document,
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "validity", "expires_utc");
 	if (ret || cib1_utc_seconds_equals(field, cib1_le64(core + 152)))
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &validity, "validity");
+	if (ret ||
+	    CIB1_EXACT(validity, "expires_utc", "max_live_capture_age_seconds",
+		       "not_before_utc") ||
+	    cib1_get_u64(validity, "max_live_capture_age_seconds", &max_age) ||
+	    max_age < 1 || max_age > 3600)
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &field, "created_utc");
+	if (ret || cib1_utc_seconds_parse(field, &created_epoch) ||
+	    created_epoch >= cib1_le64(core + 152))
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &field, "target", "state", "captured_utc");
+	if (ret || cib1_utc_seconds_parse(field, &captured_epoch) ||
+	    captured_epoch > created_epoch ||
+	    created_epoch - captured_epoch > max_age)
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &helper, "target", "helper");
+	if (ret || cib1_u64_range(helper, "abi", 1, ~0ULL))
+		return -EBADMSG;
+	ret = CIB1_FIELD(document, &runtime, "runtime_requirements");
+	if (ret ||
+	    cib1_u64_range(runtime, "max_held_capture_age_seconds", 1, 300))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "authorization_policy",
 			 "policy_sha256");
@@ -3491,10 +4036,22 @@ static int cib1_check_document_fields(struct cib1_span document,
 	    cib1_map_get(proofs, "transaction_result_sha256", &field) ||
 	    cib1_digest_format(field))
 		return -EBADMSG;
+	ret = cib1_map_get(proofs, "storage_policy_sha256", &field);
+	if (ret || cib1_digest_format(field))
+		return -EBADMSG;
+	ret = cib1_map_get(proofs, "semantic_validator_sha256", &field);
+	if (ret || cib1_digest_format(field))
+		return -EBADMSG;
 	ret = CIB1_FIELD(document, &post_state, "expected_post_state");
 	if (ret ||
 	    cib1_true_field(post_state, "functional_validation_pending") ||
 	    cib1_true_field(post_state, "cold_rebase_required"))
+		return -EBADMSG;
+	ret = cib1_map_get(post_state, "expected_identity", &field);
+	if (ret ||
+	    CIB1_FIELD(document, &target_identity, "target",
+		       "expected_post_identity") ||
+	    !cib1_spans_equal(field, target_identity))
 		return -EBADMSG;
 	return 0;
 }

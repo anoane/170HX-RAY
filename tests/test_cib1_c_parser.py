@@ -517,7 +517,11 @@ class Cib1CParserTests(unittest.TestCase):
                         (1, 2, 4, 8, 16)[index % 5],
                         20 + case * 3 + index,
                         rng.randrange(1, 0x10000),
-                        f"case-{case}-μ-{index}" if case % 4 == 0 else f"case-{case}-{index}",
+                        (
+                            f"case-{case}-μ-{index}"
+                            if case % 4 == 0
+                            else f"case-{case}-{index}"
+                        ),
                     )
                     for index in range(1 + case % 3)
                 ]
@@ -594,8 +598,16 @@ class Cib1CParserTests(unittest.TestCase):
                     actions.append(
                         storage.FPFAction(
                             field_id,
-                            "assert-adjacent" if role == "adjacent" else "assert-primary",
-                            f"fpf-{case}-μ-{index}" if case % 4 == 0 else f"fpf-{case}-{index}",
+                            (
+                                "assert-adjacent"
+                                if role == "adjacent"
+                                else "assert-primary"
+                            ),
+                            (
+                                f"fpf-{case}-μ-{index}"
+                                if case % 4 == 0
+                                else f"fpf-{case}-{index}"
+                            ),
                         )
                     )
                 result = storage.plan_fpf_actions(pre, actions, rir)
@@ -638,7 +650,9 @@ class Cib1CParserTests(unittest.TestCase):
                 source = f"IFF source λ-{case}" if case % 2 else f"IFF source {case}"
                 if kind == "iff-prefix":
                     start = 492 + rng.randrange(0, 10)
-                    pre[start : start + 2] = iff_write(0x000D568, rng.randrange(1, 0xFFFF))
+                    pre[start : start + 2] = iff_write(
+                        0x000D568, rng.randrange(1, 0xFFFF)
+                    )
                     active_last = start + 1
                     if case % 2 and start + 4 <= 511:
                         # A distinct existing MODIFY_DW tests generic record decoding.
@@ -1078,22 +1092,198 @@ class Cib1CParserTests(unittest.TestCase):
                 ):
                     binary.decode_binary_intent(forged)
 
-    def test_outer_v3_proof_gap_keeps_storage_digest_out_of_trust(self):
-        # These fully rehashed counterexamples have correct typed storage
-        # results, but fail Python's surrounding v3 policy validation. Keep
-        # the narrow C summary flag distinct from full validator parity.
+    def test_rehashed_outer_proof_formats_match_python_rejection(self):
+        # A storage-result digest match cannot excuse malformed independent
+        # policy/semantic proof digests in the surrounding signed document.
         for field in ("storage_policy_sha256", "semantic_validator_sha256"):
-            with self.subTest(field=field):
+            for invalid in ("", "z" * 64, "A" * 64):
+                with self.subTest(field=field, invalid=invalid):
+                    value = copy.deepcopy(intent_fixture(ff_plan()))
+                    value["proofs"][field] = invalid
+                    forged = self.forge_with_matching_source_hash(
+                        value, self.artifact(ff_plan())
+                    )
+                    self.assertNotEqual(self.check(forged).returncode, 0)
+                    with self.assertRaises(binary.BinaryColdIntentError):
+                        binary.decode_binary_intent(forged)
+
+    def test_rehashed_outer_time_range_helper_and_identity_gates(self):
+        cases = (
+            (("created_utc",), ""),
+            (("created_utc",), "not-a-time"),
+            (("created_utc",), "2026-12-03T09:00:00+00:00"),
+            (("target", "state", "captured_utc"), "not-a-time"),
+            (("target", "state", "captured_utc"), "2026-12-02T09:01:00+00:00"),
+            (("validity", "max_live_capture_age_seconds"), 0),
+            (("validity", "max_live_capture_age_seconds"), 3601),
+            (("runtime_requirements", "max_held_capture_age_seconds"), 0),
+            (("runtime_requirements", "max_held_capture_age_seconds"), 301),
+            (("target", "helper", "abi"), 0),
+            (("expected_post_state", "expected_identity", "device"), "wrong"),
+        )
+        for path, replacement in cases:
+            with self.subTest(path=path, replacement=replacement):
                 value = copy.deepcopy(intent_fixture(ff_plan()))
-                value["proofs"][field] = ""
+                item = value
+                for part in path[:-1]:
+                    item = item[part]
+                item[path[-1]] = replacement
                 forged = self.forge_with_matching_source_hash(
                     value, self.artifact(ff_plan())
                 )
-                checked = self.check(forged)
-                self.assertEqual(checked.returncode, 0, checked.stderr)
-                self.assertIn("storage-result-digest=1", checked.stdout)
+                self.assertNotEqual(self.check(forged).returncode, 0)
                 with self.assertRaises(binary.BinaryColdIntentError):
                     binary.decode_binary_intent(forged)
+
+    def test_rehashed_nondefault_valid_created_timestamp_is_not_overrestricted(self):
+        value = copy.deepcopy(intent_fixture(ff_plan()))
+        value["created_utc"] = "2026-12-02T09:02:00+00:00"
+        forged = self.forge_with_matching_source_hash(value, self.artifact(ff_plan()))
+        checked = self.check(forged)
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        self.assertIn("storage-result-digest=1", checked.stdout)
+        self.assertEqual(binary.decode_binary_intent(forged)["transaction_kind"],
+                         "ff-append")
+
+    def test_rehashed_outer_required_keys_match_python_rejection(self):
+        paths = (
+            ("target", "helper"),
+            ("target", "card"),
+            ("target", "expected_post_identity"),
+            ("target", "helper", "abi"),
+            ("target", "card", "board_id"),
+            ("authorization_policy", "required_roles"),
+            ("authorization_policy", "approvals_required"),
+            ("authorization_policy", "require_distinct_keys"),
+            ("authorization_policy", "owner_ack_required"),
+            ("glitch_constraints", "parameter_bounds"),
+            ("programming_binding", "controller_firmware_sha256"),
+            ("runtime_requirements", "controller_idle"),
+            ("runtime_requirements", "source_low"),
+            ("runtime_requirements", "same_boot"),
+            ("runtime_requirements", "same_power_cycle"),
+        )
+        for path in paths:
+            with self.subTest(path=path):
+                value = copy.deepcopy(intent_fixture(ff_plan()))
+                item = value
+                for part in path[:-1]:
+                    item = item[part]
+                del item[path[-1]]
+                forged = self.forge_with_matching_source_hash(
+                    value, self.artifact(ff_plan())
+                )
+                self.assertNotEqual(self.check(forged).returncode, 0)
+                with self.assertRaises(binary.BinaryColdIntentError):
+                    binary.decode_binary_intent(forged)
+
+    def test_rehashed_outer_policy_values_match_python_rejection(self):
+        cases = (
+            (("authorization_policy", "approvals_required"), 1),
+            (("authorization_policy", "require_distinct_keys"), False),
+            (("authorization_policy", "owner_ack_required"), False),
+            (("authorization_policy", "required_roles"),
+             ["independent-reviewer", "author"]),
+            (("runtime_requirements", "controller_idle"), False),
+            (("runtime_requirements", "source_low"), False),
+            (("glitch_constraints", "campaign_id"), "different-campaign"),
+            (("glitch_constraints", "firmware_sha256"), ""),
+            (("programming_binding", "controller_firmware_sha256"), ""),
+            (("cold_capture_binding", "role"), "held-capture"),
+            (("campaign", "prior_cold_receipt_sha256"), "a" * 64),
+        )
+        for path, replacement in cases:
+            with self.subTest(path=path, replacement=replacement):
+                value = copy.deepcopy(intent_fixture(ff_plan()))
+                item = value
+                for part in path[:-1]:
+                    item = item[part]
+                item[path[-1]] = replacement
+                forged = self.forge_with_matching_source_hash(
+                    value, self.artifact(ff_plan())
+                )
+                self.assertNotEqual(self.check(forged).returncode, 0)
+                with self.assertRaises(binary.BinaryColdIntentError):
+                    binary.decode_binary_intent(forged)
+
+    def test_rehashed_toolchain_and_glitch_value_rules_match_python(self):
+        cases = (
+            (("toolchain", 0, "role"), ""),
+            (("toolchain", 0, "role"), "not-a-required-role"),
+            (("toolchain", 1, "role"), "adapter-firmware"),
+            (("toolchain", 0, "name"), ""),
+            (("toolchain", 0, "version"), ""),
+            (("toolchain", 0, "sha256"), ""),
+            (("toolchain", 0, "size_bytes"), 0),
+            (("toolchain", 0, "abi"), ""),
+            (("toolchain", 0, "build_id"), ""),
+            (("glitch_constraints", "parameter_bounds", 0, "name"), ""),
+            (("glitch_constraints", "parameter_bounds", 0, "name"), "Bad"),
+            (("glitch_constraints", "parameter_bounds", 0, "unit"), "volts"),
+            (("glitch_constraints", "parameter_bounds", 0, "step"), 0),
+            (("glitch_constraints", "parameter_bounds", 0, "maximum"), 89),
+            (("glitch_constraints", "parameter_bounds", 0, "step"), 7),
+            (("target", "physical_path"), ""),
+            (("target", "helper", "build_id"), ""),
+            (("target", "card", "vbios_sha256"), ""),
+            (("intent", "backend_id"), ""),
+            (("cold_context", "boot_id"), ""),
+        )
+        for path, replacement in cases:
+            with self.subTest(path=path, replacement=replacement):
+                value = copy.deepcopy(intent_fixture(ff_plan()))
+                item = value
+                for part in path[:-1]:
+                    item = item[part]
+                item[path[-1]] = replacement
+                forged = self.forge_with_matching_source_hash(
+                    value, self.artifact(ff_plan())
+                )
+                self.assertNotEqual(self.check(forged).returncode, 0)
+                with self.assertRaises(binary.BinaryColdIntentError):
+                    binary.decode_binary_intent(forged)
+
+    def test_rehashed_outer_lists_and_masked_conditions_match_python(self):
+        invalid_condition = {
+            "address": "0x00820224",
+            "expected": "0x00000000",
+            "mask": "0x00000001",
+        }
+        cases = (
+            ("allowed_identity_changes", ["device", "device"]),
+            ("allowed_identity_changes", [""]),
+            ("allowed_identity_changes", [None]),
+            ("masked_runtime_conditions", [None]),
+            ("masked_runtime_conditions", [""]),
+            ("masked_runtime_conditions", [{**invalid_condition,
+                                              "mask": "0x00000000"}]),
+            ("masked_runtime_conditions", [{**invalid_condition,
+                                              "address": "0x00820225"}]),
+            ("masked_runtime_conditions", [invalid_condition,
+                                              invalid_condition]),
+        )
+        for field, replacement in cases:
+            with self.subTest(field=field, replacement=replacement):
+                value = copy.deepcopy(intent_fixture(ff_plan()))
+                if field == "allowed_identity_changes":
+                    value["target"][field] = replacement
+                else:
+                    value["expected_post_state"][field] = replacement
+                forged = self.forge_with_matching_source_hash(
+                    value, self.artifact(ff_plan())
+                )
+                self.assertNotEqual(self.check(forged).returncode, 0)
+                with self.assertRaises(binary.BinaryColdIntentError):
+                    binary.decode_binary_intent(forged)
+
+        valid = copy.deepcopy(intent_fixture(ff_plan()))
+        valid["expected_post_state"]["masked_runtime_conditions"] = [
+            invalid_condition
+        ]
+        forged = self.forge_with_matching_source_hash(valid, self.artifact(ff_plan()))
+        self.assertEqual(self.check(forged).returncode, 0)
+        self.assertEqual(binary.decode_binary_intent(forged)["transaction_kind"],
+                         "ff-append")
 
     def test_rehashed_proof_and_post_review_gates_cannot_be_weakened(self):
         for path in (
