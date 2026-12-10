@@ -28,6 +28,15 @@ match the sealed preconditions exactly. Any mismatch requires stopping and
 replanning/reapproving outside the held window. Reusing the first window's
 manifest or capture as burn authority is invalid.
 
+This is not yet a representable authenticated native v1/v2 transaction. Those
+schemas require the held-capture digest in the signed waveform binding, but
+the future second-window digest cannot be known when the cold-baseline intent
+is approved. A production route needs a signed cold-baseline intent plus a
+separate, narrowly constrained runtime held-state attestation, with both
+checked inside the kernel. The userspace v3 manifest separates these inputs
+but is not a trusted production executor. Until the split is implemented and
+qualified, the second-window irreversible stage remains **NO-GO**.
+
 Repeat Stages 1–5 for each **independent** SW-IFF hypothesis. After one trial,
 restore and cold-recapture before testing another field; each new held trial
 needs its own qualified glitch and baseline. This keeps HBM, SM, media, ECC
@@ -43,7 +52,7 @@ and other effects from being attributed to a compound override.
 | 3. Reversible SW-IFF | Strict offline save/apply-model/readback/restore transcript for the exact SS0 and SS1 words. | Independently reviewed live transport, ownership, real save/apply/readback/restore, reset behavior and recovery on the exact board. HBM, SM topology, PCIe, media, MIG, ECC and NVLink are not current SW-IFF sandbox targets. |
 | 4. Functional A/B | Bounded diagnostics and ArchBench; offline validator for externally produced 22-family **cold-epoch** evidence. | Feature-specific live test runners and a separate volatile A/B evidence contract. Existing diagnostics are not a full-range HBM or per-SM-ID qualification suite; the cold-epoch validator cannot certify an in-window SW-IFF trial. |
 | 5. Restore and review | Offline image/hash replay detects modeled mismatches. | Physical readback, controller/driver state recovery, cold recapture, negative controls and independent review of raw same-die evidence. Any ambiguous write or restore ends the trial. |
-| 6. Second Goldilocks and irreversible stage | Exact-current candidate/manifest logic and a narrow experimental **userspace** v3 blank-FF append backend; offline kernel sealed-capsule contract. | Cold-baseline candidate/rebase and signed independent approval **before** the new window; then fresh held capture and exact sealed-precondition re-attestation, electrical programming qualification, kernel-owned transaction/journal/poison path, fault-injected power-loss recovery and plane-specific cold proof. The kernel executor still refuses with `EOPNOTSUPP`; FPF/IFF/RIR permanent execution is unavailable. The userspace backend's ownership race remains unresolved. |
+| 6. Second Goldilocks and irreversible stage | Exact-current candidate/manifest logic and a narrow experimental **userspace** v3 blank-FF append backend; offline kernel sealed-capsule contract. | A new authenticated schema must split preapproved cold-baseline intent from runtime held-state attestation; then fresh held capture, exact precondition re-attestation, electrical programming qualification, kernel-owned transaction/journal/poison path, fault-injected power-loss recovery and plane-specific cold proof. The kernel executor still refuses with `EOPNOTSUPP`; FPF/IFF/RIR permanent execution is unavailable. The userspace backend's ownership race remains unresolved. |
 | 7. Post-change cold validation | Cold receipt, route tracker and offline functional-evidence verifier. | Actual complete power removal, same-die MAIN/RIR capture, no-op/rebase confirmation, full affected-feature tests, repeated cold boots and independent reproduction. |
 
 `full-dump` reports completion relative to its requested access level and
@@ -141,7 +150,11 @@ IFF, RIR, privilege gates and expected post-state, and review/approve that
 exact sealed proposal outside a held window. Only then start a new measured
 Goldilocks window and obtain a fresh exact-current native Level-3 held capture.
 Re-attest every sealed precondition without changing the approved bytes; a
-mismatch requires a new plan and review. The first window's result informs
+mismatch requires a new plan and review. The native v1/v2 signed waveform
+binding currently requires a held-capture digest before signing, so it cannot
+encode this preapproved future-window sequence; the signed-intent/runtime-
+attestation split and trusted kernel consumption must be implemented first.
+The first window's result informs
 the hypothesis, not currentness or authorization.
 
 The existing [v3 append instructions](../README.md#experimental-v3-blank-ff-append-lifecycle)

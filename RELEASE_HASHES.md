@@ -3,7 +3,28 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 upstream and wiki reconciliation source update (current)
+## 2026-12-10 extended roadmap documentation seal (current)
+
+The ordered ten-phase roadmap now has explicit recurring-upstream and
+two-window reversible/permanent completion gates. An independent review found
+that native v1/v2 signed plans bind a held-capture digest before signing, so
+the proposed preapproved second-window sequence still requires a signed
+cold-intent/runtime-attestation split. The roadmap, staged workflow, public
+R&D mirror, runbook, README and usage index state this as unfinished work;
+no executor or hardware authority changed.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 336 | 334 | 1 | `d9781966817c015c3a7830758c2507f3a33e2fdb0a9f87a4580ef21cfee186ed` |
+
+The public R&D archive has 167 Markdown documents; its 167-entry checksum
+manifest SHA-256 is `6579ed8444c812df695daaee43061df07848314b4bd1fcfb14d714787bff7a0e`.
+Both checksum manifests passed, the six current project-document mirrors had
+no missing local links, 18 public-release tests passed, and `git diff --check`
+passed. This was a documentation-only audit; no GPU or live controller was
+accessed.
+
+## 2026-12-10 upstream and wiki reconciliation source update (previous)
 
 The December 10 refresh adds a strict read-only parser for the console's
 timing-build replies, fixes non-`0x55` glitch CRC classification to stop as

@@ -37,6 +37,7 @@ private provenance labels or an absolute local path were replaced.
 | `project-docs/RELEASE_VALIDATION_2026-11-26.md` | `public-tree/docs/RELEASE_VALIDATION_2026-11-26.md` | `no` |
 | `project-docs/RELEASE_VALIDATION_2026-11-28.md` | `public-tree/docs/RELEASE_VALIDATION_2026-11-28.md` | `no` |
 | `project-docs/RELEASE_VALIDATION_2026-12-02.md` | `public-tree/docs/RELEASE_VALIDATION_2026-12-02.md` | `no` |
+| `project-docs/ROADMAP_COMPLETION_2026-12-10.md` | `public-tree/docs/ROADMAP_COMPLETION_2026-12-10.md` | `no` |
 | `project-docs/SEALED_CAPSULE_BRIDGE.md` | `public-tree/docs/SEALED_CAPSULE_BRIDGE.md` | `no` |
 | `project-docs/SEALED_CAPSULE_BRIDGE_V2.md` | `public-tree/docs/SEALED_CAPSULE_BRIDGE_V2.md` | `no` |
 | `project-docs/STATIC_AND_KERNEL_VALIDATION_2026-11-26.md` | `public-tree/docs/STATIC_AND_KERNEL_VALIDATION_2026-11-26.md` | `no` |

@@ -32,7 +32,7 @@
 
 **[Usage](./USAGE.md) · [R&D archive](./R&D/README.md) · [unlock-plan contract](./UNLOCK_PLAN.md) · [public-tool comparison](./docs/TOOL_COMPARISON.md) · [plan models](./docs/PLAN_MODELS.md) · [credits](./docs/CREDITS.md) · [contributing and release gates](./PR.md)**
 
-**[Staged unlock workflow and completion gates](./docs/STAGED_UNLOCK_WORKFLOW.md)**
+**[Staged unlock workflow and completion gates](./docs/STAGED_UNLOCK_WORKFLOW.md) · [Extended roadmap and remaining work](./docs/ROADMAP_COMPLETION_2026-12-10.md)**
 
 Clone with the pinned ArchBench dependency:
 

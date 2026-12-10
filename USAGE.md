@@ -217,6 +217,9 @@ Any mismatch is a failed acquisition, not a row to repair by hand.
 The [staged unlock workflow](docs/STAGED_UNLOCK_WORKFLOW.md) explains why a
 verified bundle is only the first gate, and why a later SW-IFF experiment and
 second Goldilocks window need separate, fresh captures.
+The [extended roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md) tracks which
+later stages have code, which are offline models, and which require physical
+qualification.
 
 Capture passive, BAR and semantic levels separately into one create-only bundle:
 

@@ -7123,3 +7123,33 @@ v3 blank-FF append backend exists, but kernel ownership and electrical,
 power-loss, cold-recovery and independent-reproduction gates remain absent;
 the kernel sealed executor refuses execution. Therefore no complete
 **physically qualified** end-to-end unlock sequence is available today.
+
+## 66. 2026-12-10 extended roadmap and completion criteria
+
+The [extended roadmap](../docs/ROADMAP_COMPLETION_2026-12-10.md) retains the
+original ordered ten phases and adds two explicit integration phases:
+reversible end-to-end qualification and conditional permanent convergence in
+a second Goldilocks window. It records current implementation, remaining
+software work, physical blockers and per-phase acceptance conditions. The
+phase numbering is a work order, not a claim that later-looking offline
+artifacts satisfy earlier physical gates.
+
+The immediate software gap is Phase 1: the format-differential fixtures still
+exercise older ffcalc/console revisions even though their newer source tips
+were reviewed on December 10. The missing original correction-author signed
+DMP/PLN/key pair and broader same-target producer fixtures remain external
+evidence. The kernel sealed module stops at `CAPSULE_LOADED`, live glitch and
+SW-IFF transports are absent, functional runners are incomplete, and the
+physical campaigns have not been independently closed. These open conditions
+must stay explicit in plans, reports and release descriptions.
+
+One specific authentication gap changes the order's implementability. Native
+v1/v2 plans bind `waveform_binding.glitch.held_capture_sha256` inside the
+signed payload. A future second-window held-capture digest is unknowable when
+the post-restore cold-baseline intent is approved. The experimental userspace
+v3 manifest separates a pre-reviewed baseline from the execution-time held
+capture, but it does not supply kernel trust or production authorization. The
+native design must separate signed cold-baseline intent from a tightly
+constrained fresh held-state attestation, and the kernel must verify both.
+Until then, the proposed preapprove-then-re-glitch route is a design target,
+not an executable authenticated sequence.

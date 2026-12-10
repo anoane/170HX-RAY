@@ -1,0 +1,298 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
+# Extended 170HX-XRAY roadmap: remaining work and acceptance gates
+
+Status: **2026-12-10, audited baseline `6900900`**. This extends the original ordered
+ten-phase goal with a recurring source-refresh gate and two explicit end-to-end
+qualification phases. The status of a tested offline model is never promoted
+to a working or safe hardware operation. See the [staged workflow](STAGED_UNLOCK_WORKFLOW.md)
+for the per-card two-window sequence.
+
+## Executive status
+
+| Phase | Current state | Main remaining acceptance gate |
+|---:|---|---|
+| 0. Recurring upstream reconciliation | December 10 inventory attempted 57 Git trees (56 accessible remote tips, one historical local-only copy) and indexed all 138 CMP Wiki search pages | Continue date-pinned differential review, obtain missing original artifacts, and audit newly linked sources without treating recency as truth |
+| 1. Binary and plan compatibility | Strong strict codecs and byte-preserving replay for the retained corpus | Producer-native correction-author DMP/PLN/key pair and broader same-target cross-producer fixtures; update compatibility tests beyond older ffcalc/console pins |
+| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges | Trusted kernel consumption of exact v2 semantics, signatures, revocation and rollback policy; split preapproved cold-baseline intent from fresh runtime held-state attestation; independently held signing keys |
+| 3. Kernel-owned executor | Sealed-memory byte admission and fake owner/fault model; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
+| 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier | Live bounded Pico 2/Pico/ESP32/PMBus transports, raw waveform/reply integrity, source-low and board-specific measured qualification |
+| 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
+| 6. Planner feature coverage | Non-skippable 22-feature evidence matrix and 26 candidate profiles | Resolve unknown coordinates/relationships with per-die evidence; promote each feature only through explicit stage and functional gates |
+| 7. Multi-epoch routes | Signed offline retain-`20c2`/convert-`20b5` state machines and cold-rebase checks | Authoritative receipts, actual cold captures, automatic safe advancement, trust rotation and tested VBIOS/EFI/driver continuation |
+| 8. Functional validation | Content-closed 22-family **cold-epoch** verifier and bounded diagnostics | Run full-range/per-SM/media/MIG/ECC/NVLink suites; add a separate volatile A/B contract and evidence runners |
+| 9. Operational UX | Authenticated loopback API/web, offline preflight/history/support and read-only VBIOS inventory | Integrate approved read/glitch/SW-IFF/route operations with ownership, recovery and hardware controls; no generic write surface |
+| 10. Physical evidence | Eight strict evidence-package grammars | Actual held `2080` and converted `20b5` specimens, electrical/power-loss/plane-cold/feature/NVLink evidence and independent reproduction |
+| 11. Reversible qualification route **(extension)** | The order and coverage are specified; live route is absent | Normal full dump → first Goldilocks → held capture → one SW-IFF hypothesis → feature A/B → physical restore → genuine cold recapture |
+| 12. Permanent convergence **(extension)** | Offline planning and experimental userspace blank-FF backend exist | Preapprove cold-rebased plan → second Goldilocks → fresh held attestation → qualified typed operation only if needed → cold functional validation and rebase |
+
+## Phase 0 — keep sources current without losing provenance
+
+The December 10 [reconciliation](UPSTREAM_RECONCILIATION_2026-12-10.md)
+records recent ffcalc, CiMP, console, driver and wiki claims with exact commit
+dates and contradictions. The [repository ledger](../research-evidence/repository-refresh-ledger-2026-12-10.md)
+records fetched origins; the [wiki index](../research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md)
+covers every page returned by the requested search. A fetched tip is not an
+audited behavior, and a newer post is not automatically more correct.
+
+Remaining work: rerun on each material upstream change, preserve old revisions,
+diff executable code as well as guides, independently reproduce parser/plan
+behavior, record negative claims and raw-artifact availability, and update the
+planner, generated contract and runbook together. The wider Wiki outbound-root
+inventory has not been line-by-line analyzed.
+
+**Acceptance:** one immutable source inventory, dated contradiction matrix,
+reproducible tests, and explicit `supported`, `review-only`, or `unverified`
+disposition for every imported claim. No source revision silently changes a
+physical coordinate or an execution allowlist.
+
+## Phase 1 — finish format and plan compatibility
+
+The [compatibility contract](FORMAT_COMPATIBILITY.md) has strict GA100DMP and
+signed GA100PLN parsers, byte-preserving re-emission, source-shaped codecs and
+a conventional-FF cross-producer `B4` differential. Its ffcalc and console
+compatibility-test pins are still older than the December 10 source tips.
+
+Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
+verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
+`RCHK` adjacency and signature independently against original bytes; extend
+producer-native fixtures for HBM, SM, PCIe, global/per-link NVLink, media,
+MIG, ECC, identity and rate selectors; fuzz missing/unknown blocks, shifted
+IFF, failed reads, duplicate keys and loss reports. Keep a valid signature
+separate from plan correctness and permission.
+
+**Acceptance:** exact binary round trips and semantic equivalence for every
+*representable* producer/plane intersection, with explicit loss for anything
+not representable; no missing-to-zero or fixed-FF-window assumption.
+
+## Phase 2 — make native authentication an execution-time fact
+
+Offline [native v2 planning](AUTHENTICATED_NATIVE_PLANS_V2.md) supports
+detached author/reviewer signatures and typed storage-plane payloads. Its
+capsule bridge does not turn an offline approval into kernel authorization.
+
+Remaining work: kernel parsing and Ed25519 verification of the signed canonical
+v2 payload; distinct author and reviewer identities; offline/HSM-held private
+keys; key rotation, revocation and a persistent highest-seen trust epoch;
+trusted time or an equivalent bounded-expiry mechanism; exact binding of
+complete images, card/PCI identity, tool/helper/firmware and waveform profile;
+and a separately checked eligibility verdict for this live device generation.
+The current native v1/v2 schema requires a non-null held-capture digest inside
+the signed waveform binding, so it cannot approve the *future* second-window
+capture before that window exists. Split a signed cold-baseline intent from a
+strictly constrained runtime held-state attestation, with both checked by the
+kernel. The distinct userspace v3 manifest already separates those inputs,
+but it supplies no production authentication or kernel authority.
+
+**Acceptance:** forged, revoked, expired, replayed, wrong-card or semantically
+changed plans fail before a controller command. A valid signature alone never
+sets `execution_authorized`.
+
+## Phase 3 — finish the kernel-owned irreversible boundary
+
+The [kernel contract](KERNEL_SEALED_EXECUTOR.md) admits sealed capsule bytes
+only through `CAPSULE_LOADED`; progress and execution ioctls return
+`EOPNOTSUPP`. The distinct userspace v3 blank-FF writer is experimental and
+does not close the kernel bind/remove race.
+
+Remaining work: a per-device PCI owner across bind, hotplug, reset, AER and
+runtime-PM; D0/BAR/identity/generation revalidation around each command;
+sealed typed-operation policy; persistent journal-before-command and poison
+state across reboot; independent source-low watchdog; no retry after an
+ambiguous pulse; hardware-free KUnit/fake-PCI, KASAN/KCSAN/lockdep and
+power-loss fault campaigns; then electrical qualification for each exact
+board/VRM/adapter/plane. Never expose a generic BAR/row writer.
+
+**Acceptance:** only an approved sealed commit group can cross one command
+boundary, and every uncertainty halts durably without cleanup writes or
+automatic retry. The kernel contract must remain refusing until this passes.
+
+## Phase 4 — qualify real Goldilocks campaigns
+
+The [glitch framework](GLITCH_BENCH.md) implements inert fixed, adaptive-grid
+and reset-overlap models and an artifact-only DSOV handoff. No XRAY adapter
+currently sends a live pulse.
+
+Remaining work: exact-board Pico 2/Pico/ESP32/PMBus transports, flashed
+firmware identity, boot/device-generation and expiry binding, bounded
+electrical parameter profiles, ground/contact and VRM ownership checks, raw
+NVVDD/reset/adapter-reply traces rehashed against samples, physical source-low
+proof, and stop-on-Goldilocks/partial/timeout/link/controller uncertainty.
+Compare CiMP's trough hunter, CRC-guided narrowing, first-shot handling and
+Gen1/reset suggestions through measured same-card A/B campaigns before
+claiming a faster or safer search.
+
+**Acceptance:** an independently retained real held `2080`/DSOV0/CRC-`0x55`
+sample with stable double-pass MAIN/RIR/register capture and scope-qualified
+waveform. Goldilocks remains distinct from burn eligibility.
+
+## Phase 5 — complete each storage plane separately
+
+The [typed-plane contracts](TYPED_STORAGE_PLANES.md) represent FF, FPF, IFF,
+SW-IFF and RIR independently. The [SW-IFF sandbox](SW_IFF_SANDBOX.md) is
+offline and currently names only SS0/SS1; it has no live save/apply/restore.
+
+Remaining work: typed live SW-IFF transport with exact save/readback/restore,
+FLR/driver-rebind witness and cold recovery; separately allocated and
+qualified blank-FF append, FPF primary/redundant/control, and IFF operations;
+live IFF boundary/suffix and reserve policies; and isolated RIR polarity,
+precedence, exhaustion and recovery evidence before any RIR executor. An
+inert-then-arm FF strategy remains trace-only until its two irreversible
+pulses and interrupted states are independently qualified.
+
+**Acceptance:** each executable plane has its own grammar, allowlist,
+allocator where applicable, relevant electrical or reset/transport profile,
+journal/fault tests, recovery evidence and independent review. An unresolved
+plane such as RIR stays explicitly non-executable until its required physical
+properties are proven. A plan for one plane cannot be coerced into another.
+
+## Phase 6 — close feature-level planner uncertainty
+
+The [feature-stage engine](FEATURE_EVIDENCE_STAGES.md) covers HBM, SM,
+PCIe, A100 identity, global/per-link NVLink, MIG, NVDEC/NVJPG/OFA, SS0/SS1,
+DP, ECC, RECONFIG, speed selectors, remapper, VGX, OpenGL, TTU, SR-IOV and
+OC. The matrix is recomputed in plan/full-dump/full-report; many fields remain
+review-only and no physical evidence stage is automatically attained.
+
+Remaining work: specimen-specific 64/80/96-GiB HBM and up-to-128-SM ceilings
+with defect/disable/RECONFIG and routing constraints; isolate uncertain
+columns, media bits, per-link NVLink and A100 DEVID alternatives; encode
+PCIe root/endpoint, VBIOS/InfoROM and software continuation dependencies;
+make unsupported coordinates explicitly unplannable. Record a 0–100%
+certainty and evidence reason for each newly promoted coordinate/claim.
+
+**Acceptance:** every requested feature has an explicit supported or
+review-only disposition, complete pre/post images and independent rationale;
+no specimen's target becomes portable by pattern matching alone.
+
+## Phase 7 — advance routes from real cold evidence
+
+The [route tracker](MULTI_EPOCH_ROUTES.md) models retain-`20c2` and
+convert-`20b5` paths, signed captures and cold rebases. It still relies on
+external receipts, measurements and operator-run transitions.
+
+Remaining work: automate only verified epoch advancement from kernel receipts
+and fresh cold captures; bind real power removal, external SPI recovery and
+exact VBIOS bytes/board compatibility; rebase after topology and PCIe before
+optional identity; test EFI/driver continuation, recoverable EFI/driver/VBIOS
+checkpoints (without claiming OTP erasure or rollback),
+trust-key rotation and a converted-`20b5` specimen. Never make a later epoch
+manifest from a prior cold state.
+
+**Acceptance:** no route can skip capture, validation, reapproval or cold
+rebase; identity/VBIOS migration happens only on an exact compatible board.
+
+## Phase 8 — produce the actual functional evidence
+
+The [cold-epoch validator](FUNCTIONAL_VALIDATION.md) checks complete external
+evidence but runs no workloads. Current diagnostics are bounded and do not
+prove whole-HBM or per-SM-ID health.
+
+Remaining work: separate volatile A/B and cold-epoch schemas; executable,
+independently reviewed runners for full-range 64/80/96-GiB address/anti-alias/
+data/retention/ECC tests when a capacity is reachable; per-SM-ID correctness
+and FP/INT/tensor stress; PCIe effective transfer, P2P/GDS integrity;
+per-link NVLink traffic; MIG lifecycle; NVDEC/NVJPG/OFA known answers; ECC
+injection/counters; clocks, power limits/draw, all available calibrated relevant
+thermal sensors, long-duration
+stability and repeated genuine cold boots. Record skips/absent engines as
+`NOT_SUPPORTED`, not `PASS`; a feature-specific pass need not imply the
+universal 22-family suite passed.
+
+**Acceptance:** raw outputs, exact commands/input hashes, device state and
+sampled requested/observed power limits and draw close under a typed manifest.
+No finite suite proves zero future failures; report bounded coverage.
+
+## Phase 9 — connect UX without bypassing authority
+
+The [local console](OPERATIONAL_UX.md) supports authenticated loopback API,
+offline preflight/history/support bundles and read-only VBIOS inventory.
+
+Remaining work: authorized read capture/report launch, ownership-aware driver
+and power management, Pico firmware flashing, glitch campaign history,
+physical-evidence intake, SW-IFF recovery wizard, exact-board VBIOS backup/
+restore/flash UI, and a separate review interface for each commit group.
+Every live action must call the same kernel policy and refuse unsupported
+operations; the UI must not invent a second writer.
+
+**Acceptance:** headless and web clients produce the same typed decisions,
+with durable tamper-evident audit history and an explicit trust boundary,
+tested failure recovery and no privilege bypass. The current filesystem
+history is API no-overwrite only; its owner can remove it.
+
+## Phase 10 — obtain and independently review physical evidence
+
+The [evidence intake](PHYSICAL_EVIDENCE_PROGRAM.md) checks canonical bytes,
+identities and declared conditions for eight campaign types. `REVIEW_READY`
+does not establish that the laboratory statement is true.
+
+Remaining work: same-die held `2080` and converted `20b5` pre/post/cold native
+MAIN/RIR/register artifacts; measured glitch and programming waveforms;
+controlled power loss at every transaction boundary; FF/FPF/IFF post-burn
+cold persistence and recovery; separate volatile SW-IFF save/apply/readback/
+restore and cold baseline restoration; isolated feature A/B and per-link
+NVLink mapping; repeated cold
+boots; and independent reproduction by another team. Preserve negative and
+partial results with the same fidelity as successes.
+
+**Acceptance:** a reviewer can independently rehash raw measurements, match
+each stage to the same die and board, reproduce the claims and explain every
+failure. This remains an external physical gate, not a software checkbox.
+
+## Phase 11 — new reversible end-to-end route
+
+The [staged workflow](STAGED_UNLOCK_WORKFLOW.md) specifies: exact normal-state
+Level-3 full dump; first qualified Goldilocks; held-state Level-3 capture; one
+allowlisted SW-IFF hypothesis; immediate and post-FLR/rebind readback; one
+feature-specific A/B suite; physical restoration; complete cold recapture;
+and independent disposition. Repeat with a **new** first-window campaign for
+each separate hypothesis. The current software models several of these
+artifacts, but cannot execute this route.
+
+**Acceptance:** each tested field has same-die before/applied/restored/cold
+bytes, exact workload evidence and an independently reviewable conclusion.
+If the reversible result meets the user's goal, permanent programming stops.
+
+## Phase 12 — new permanent convergence route, only if needed
+
+From the post-restore cold baseline, create and independently approve a
+specimen-specific, typed plan before the second window. Obtain a fresh
+Goldilocks and complete held capture, re-attest every approved precondition,
+then execute only the separately qualified plane's sealed commit group.
+This sequencing is a design target: native v1/v2 plans presently bind the
+held-capture digest at signing time. They cannot represent preapproval before
+the second held capture without a new signed cold-intent/runtime-attestation
+split and trusted kernel checks. No current XRAY path executes this sequence.
+Any mismatch or uncertain pulse stops without retry. After complete power
+removal, recapture, verify the intended prefix and rebase before another
+operation, identity migration or VBIOS change. Run the full affected-feature
+suite and independent stability review.
+
+**Acceptance:** the kernel-owned executor, exact electrical profile, durable
+journal, cold recovery and all applicable physical evidence from Phases 2–10
+pass for the selected operation, plane, specimen and affected feature. The
+present experimental userspace v3 FF append path does **not** satisfy this
+acceptance condition.
+
+## Immediate work order
+
+1. **Software-only:** update Phase-1 compatibility tests to current pinned
+   ffcalc/console formats; acquire original signed artifacts if available;
+   make glitch raw-reply/trace binding and volatile A/B evidence schemas
+   independently testable; implement full-range/per-SM/media/MIG/ECC/NVLink
+   runners where safe to run on ordinary cards.
+2. **Before live glitch:** kernel policy/owner/journal foundations; exact
+   board/VRM/adapter electrical profiles and calibrated source-low/rail/reset
+   measurement; physical experiment and external recovery procedures.
+3. **First held specimen:** characterize `2080` read behavior, then qualify one
+   typed SW-IFF save/apply/readback/restore path with one isolated feature
+   test and a genuine cold restoration.
+4. **Only after physical gates:** independently approved cold-rebased plan,
+   second Goldilocks, kernel-owned typed operation if still needed, cold
+   validation and route advancement.
+
+There is no defensible date or percentage estimate for the hardware-dependent
+phases. Their blockers are measured electrical behavior, real same-die
+specimens, fault recovery and independent reproduction, not a missing prose
+assertion or a passing simulator test.

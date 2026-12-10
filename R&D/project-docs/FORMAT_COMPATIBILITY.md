@@ -41,6 +41,15 @@ post image at `B4`; that does not make the plan portable or authorized.
 
 The compatibility pass is pinned to these locally retained revisions:
 
+These are the revisions exercised by the existing cross-producer fixtures,
+**not** the latest fetched upstream tips. The December 10 refresh found ffcalc
+`30f46ff663fe6d631a70b42d0399926aab06b943` and console
+`5575e2d93bf345bb3051f6797f1a42cdd97b3e6c`; their newer field and
+planner changes are reviewed in
+[the dated reconciliation](UPSTREAM_RECONCILIATION_2026-12-10.md), but are not
+yet covered by a complete new same-target `B4` differential corpus. Updating
+those fixtures is an open [roadmap gate](ROADMAP_COMPLETION_2026-12-10.md).
+
 | Producer | Revision used by the tests |
 |---|---|
 | `cmp170hx-ffcalc` | `2a438ba1a09ea310453a2f92233aabcc57a1c7e8` |
