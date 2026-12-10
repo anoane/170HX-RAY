@@ -48,6 +48,7 @@ private provenance labels or an absolute local path were replaced.
 | `project-docs/TYPED_STORAGE_PLANES.md` | `public-tree/docs/TYPED_STORAGE_PLANES.md` | `no` |
 | `project-docs/UPSTREAM_RECONCILIATION_2026-11-27.md` | `public-tree/docs/UPSTREAM_RECONCILIATION_2026-11-27.md` | `no` |
 | `project-docs/UPSTREAM_RECONCILIATION_2026-12-02.md` | `public-tree/docs/UPSTREAM_RECONCILIATION_2026-12-02.md` | `no` |
+| `project-docs/UPSTREAM_RECONCILIATION_2026-12-10.md` | `public-tree/docs/UPSTREAM_RECONCILIATION_2026-12-10.md` | `no` |
 | `research-evidence/170hx-ray-3.3.0-validation-2026-11-23.md` | `research-evidence/170hx-ray-3.3.0-validation-2026-11-23.md` | `no` |
 | `research-evidence/170hx-ray-3.4.0-validation-2026-11-23.md` | `research-evidence/170hx-ray-3.4.0-validation-2026-11-23.md` | `no` |
 | `research-evidence/170hx-ray-3.6.1-validation-2026-11-23.md` | `research-evidence/170hx-ray-3.6.1-validation-2026-11-23.md` | `no` |
@@ -118,6 +119,8 @@ private provenance labels or an absolute local path were replaced.
 | `research-evidence/170hx-xray-otp-v2-manifests-exact-current-v4.0.0-2026-11-23/README.md` | `research-evidence/170hx-xray-otp-v2-manifests-exact-current-v4.0.0-2026-11-23/README.md` | `no` |
 | `research-evidence/README.md` | `research-evidence/README.md` | `yes` |
 | `research-evidence/archives-oc-vix-audit-2026-11-23.md` | `research-evidence/archives-oc-vix-audit-2026-11-23.md` | `no` |
+| `research-evidence/cmp-wiki-prioritized-findings-2026-12-10.md` | `public-safe CMP Wiki search findings` | `yes` |
+| `research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md` | `public-safe CMP Wiki revision/hash inventory` | `yes` |
 | `research-evidence/cmpglitch-xpatrik-comparison-2026-11-17.md` | `research-evidence/cmpglitch-xpatrik-comparison-2026-11-17.md` | `yes` |
 | `research-evidence/consensus-protocol-wiki-audit-2026-11-17.md` | `research-evidence/consensus-protocol-wiki-audit-2026-11-17.md` | `yes` |
 | `research-evidence/credits-attachment-provenance-2026-11-23.md` | `research-evidence/credits-attachment-provenance-2026-11-23.md` | `no` |
@@ -155,6 +158,7 @@ private provenance labels or an absolute local path were replaced.
 | `research-evidence/ga100-public-rnd-contradictions-iff-live-audit-2026-11-17.md` | `research-evidence/ga100-public-rnd-contradictions-iff-live-audit-2026-11-17.md` | `yes` |
 | `research-evidence/ga100-topology-capacity-formula-audit-2026-11-23.md` | `research-evidence/ga100-topology-capacity-formula-audit-2026-11-23.md` | `yes` |
 | `research-evidence/goals_a100_conversion_sm_unlock.md` | `research-evidence/goals_a100_conversion_sm_unlock.md` | `no` |
+| `research-evidence/glitch-upstream-refresh-2026-12-10.md` | `public-safe dated glitch source audit` | `yes` |
 | `research-evidence/goals_glitch_tuning.md` | `research-evidence/goals_glitch_tuning.md` | `no` |
 | `research-evidence/goals_permanent_unlock_planning.md` | `research-evidence/goals_permanent_unlock_planning.md` | `no` |
 | `research-evidence/goals_persistent_dsov0.md` | `research-evidence/goals_persistent_dsov0.md` | `no` |
@@ -166,4 +170,6 @@ private provenance labels or an absolute local path were replaced.
 | `research-evidence/non-destructive-recoverable-write-test-plan-2026-11-23.md` | `research-evidence/non-destructive-recoverable-write-test-plan-2026-11-23.md` | `no` |
 | `research-evidence/portz3r0-latest-burn-backend-audit-2026-11-23.md` | `research-evidence/portz3r0-latest-burn-backend-audit-2026-11-23.md` | `no` |
 | `research-evidence/release-source-delta-2026-11-26.md` | `research-evidence/release-source-delta-2026-11-26.md` | `no` |
+| `research-evidence/repository-refresh-ledger-2026-12-10.md` | `public-safe fetched repository checkout ledger` | `yes` |
+| `research-evidence/repository-refresh-review-2026-12-10.md` | `public-safe dated repository source audit` | `yes` |
 | `research-evidence/xray-followup-planner-nvlink-nvenc-report-2026-11-26.md` | `research-evidence/xray-followup-planner-nvlink-nvenc-report-2026-11-26.md` | `no` |

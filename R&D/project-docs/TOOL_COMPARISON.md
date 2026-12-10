@@ -13,13 +13,27 @@ equivalent or stricter way to represent and verify the useful behavior. It does
 not mean that every proposed fuse semantic is proven, or that an XRAY candidate
 plan is permission to program OTP.
 
-## CiMP revision audit (2026-12-06)
+## December 10 controlling refresh
 
-The current CiMP revision is [`6cd58076c8e44c5baa9253470d5d86ab6814ac7d`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/tree/6cd58076c8e44c5baa9253470d5d86ab6814ac7d). The full [CiMP reconciliation](CIMP_RECONCILIATION_2026-12-06.md) supersedes the older CiMP rows below where the implementation changed. Its useful additions are read-only identity alternatives, bounded speed-selector and RECONFIG comparisons, cross-field defect checks, and independent Python/JS plan comparison. Its writer is not imported: journal failures can precede continued PROGRAM, a partial-row retry can follow an ambiguous pulse, and userspace `resource0` lacks exclusive kernel ownership. Its eight-card ECC/media conversion claims lack tracked same-die physical and functional evidence in the repository.
+The [December 10 source and wiki reconciliation](UPSTREAM_RECONCILIATION_2026-12-10.md)
+supersedes the current-pin cells below where upstream moved. ffcalc now offers
+experimental FP64/ECC/remapper columns and RECONFIG candidates, while still
+using a fixed 222–487 FF allocation range. CiMP now blocks a remapper/ECC
+control combination after a reported one-die regression and has a six-site
+HBM inventory and bounded trough-hunter heuristics. The console gained shot
+receipts and software timing but still uses a fixed-range, bit-5-inferred
+boundary, not authoritative live `IFF.start−1`; skipped row reads and reserve
+checks remain. XRAY keeps those disputed actions review-only, preserves the
+live-boundary rule, and now treats any non-`0x55` readable glitch CRC as a
+partial stop. No new public writer was imported.
 
-## Controlling current reconciliation (2026-12-02)
+## Historical CiMP revision audit (2026-12-06)
 
-The detailed current audit is
+The December 6 CiMP revision was [`6cd58076c8e44c5baa9253470d5d86ab6814ac7d`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/tree/6cd58076c8e44c5baa9253470d5d86ab6814ac7d). The full [CiMP reconciliation](CIMP_RECONCILIATION_2026-12-06.md) supersedes the older CiMP rows below where the implementation changed. Its useful additions are read-only identity alternatives, bounded speed-selector and RECONFIG comparisons, cross-field defect checks, and independent Python/JS plan comparison. Its writer is not imported: journal failures can precede continued PROGRAM, a partial-row retry can follow an ambiguous pulse, and userspace `resource0` lacks exclusive kernel ownership. Its eight-card ECC/media conversion claims lack tracked same-die physical and functional evidence in the repository.
+
+## Historical reconciliation (2026-12-02)
+
+The December 2 audit is
 [UPSTREAM_RECONCILIATION_2026-12-02.md](UPSTREAM_RECONCILIATION_2026-12-02.md).
 It supersedes older revision-ledger conclusions where upstream changed; older
 sections below remain dated comparison evidence.

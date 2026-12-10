@@ -8,6 +8,24 @@
 > that a separately qualified volatile mechanism would be expected to expose.
 > A successful transcript is artifact-consistency evidence only.
 
+## December 2026 experimental boundary
+
+A [December 6 one-card report](https://cmp.wiki/wiki/Fuses_and_floorsweep_maps)
+describes volatile SW-IFF overrides of both HBM `DISABLE` and `DEFECTIVE`
+fields on a `20c2` card whose fifth stack was defect-marked. After FLR, the
+owner reported 80 GiB and a large error-free memory test with zero OTP burns.
+The underlying raw MAIN/RIR capture and independent reproduction are not
+available here. This is a reason to model a separate **volatile diagnostic**
+branch, not to clear a hard-defect target in a permanent fuse plan.
+
+In a [December 6 sequencing report](https://cmp.wiki/wiki/Unlock_without_bricking),
+setting `EN_PROGRAM=1` through `CMD_SENSE_CTRL` reportedly prevented later
+SW-IFF writes from landing until a cold reboot. This was one member's
+observation, not a proven GA100-wide rule. A future live SW-IFF experiment
+must be isolated from OTP arming, record the exact program/sense state, and
+verify readback before interpreting an apparent no-effect result. The current
+XRAY sandbox remains entirely offline and never sets `EN_PROGRAM`.
+
 `xray_sw_iff_sandbox.py` extends the typed in-memory `SWIFFSandbox` with a
 canonical, replayable transaction artifact. The command-line entry point is
 `tools/170hx_sw_iff_sandbox.py`.

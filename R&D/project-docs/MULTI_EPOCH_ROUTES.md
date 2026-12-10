@@ -44,6 +44,16 @@ caller-provided list.
 9. A100 EFI/driver continuation, cold capture and final functional validation,
    with immutable MAIN/RIR/device/VBIOS state.
 
+This final software epoch is a **measurement and conditional continuation**,
+not an instruction to patch every converted card. A [December 2 community
+report](https://cmp.wiki/wiki/Voltage-glitch_unlock:_the_A100_identity_route)
+says fully fused SM/GPC/TPC/PES masks can expose the intended SM count under
+the A100 VBIOS without an extra SM patch. XRAY still requires a bound final
+validation artifact; apply EFI or driver changes only if the post-cold measured
+topology is below the defect-preserving target and the exact missing policy is
+identified. The report lacks independent per-SM-ID functional validation and
+does not prove a universal no-patch route.
+
 The state machine represents sequencing and evidence continuity only. It does
 not assert that any proposed fuse field, programming waveform, VBIOS image, or
 software patch is physically correct.

@@ -1286,6 +1286,15 @@ python3 tools/170hx_glitch_campaign.py parse-native \
   --output "$XRAY_OUT/retained-esp32-observation.json"
 ```
 
+For `portz3r0`, this read-only command accepts the original two-line reply
+and the December 6 timing build. The output names either
+`portz3r0-glitch-done-vcurrent` or `portz3r0-timing1-line-v1`. A timing-build
+observation needs an adapter profile with
+`protocol.family=portz3r0-timing1-observation-v1` and
+`protocol.version=lab-psr1-timing1` for bound replay. Its timestamps measure
+software calls, not the physical NVVDD or reset edges. Truncated, reordered
+or duplicate timing lines are refused.
+
 There is no live pulse or adapter transport command. Every mandatory stop is
 replay-checked, malformed or out-of-order input fails closed, and a Goldilocks
 classification never changes `eligible_to_burn` or `execution_authorized` from

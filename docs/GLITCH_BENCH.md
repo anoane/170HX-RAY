@@ -42,7 +42,7 @@ The compatibility matrix is deliberately narrow:
 
 | Campaign adapter | Allowed protocol families |
 |---|---|
-| `pico2` | XRAY canonical v1; retained portz3r0 line observations |
+| `pico2` | XRAY canonical v1; retained portz3r0 two-line and timing1 observations |
 | `pico` | XRAY canonical v1; retained RP2040 Wire Protocol 3 replies |
 | `esp32` | XRAY canonical v1; retained `esp32-ga100vfi` 0.5.11 observations |
 | `pmbus` | XRAY canonical v1 only |
@@ -77,6 +77,52 @@ same-frame DSOV/CRC/PLM/FUSECTRL/controller classification. A zero sentinel
 alone is not poison proof. The current strategy remains hardware-inert and
 still stops at the first partial state. See the [dated tuning recheck](../R&D/research-evidence/goals_glitch_tuning.md).
 
+### December 10 source recheck
+
+The December 6 [console revision](https://github.com/portz3r0/pico-ga100vfi-console/tree/5575e2d93bf3)
+adds per-shot VRM receipt checks, a `0xfffffefe` near-miss sentinel, a
+boot-keyed shot ledger, and software timing stamps. The receipt proves that a
+register reply was observed, not that the physical rail dipped; the timing
+stamps do not measure the reset edge or NVVDD waveform. The ledger is not
+durable per-card authority: it is keyed by host boot ID, can mix cards, and
+continues after persistence failures. Its tolerance of five consecutive BADF
+reads and continued shots after a near miss are not imported into XRAY's
+fail-stop classifier. The console's push2/push3 hardware-alarm port is still
+documented as unqualified in that revision.
+
+A [December 6 single-card report](https://cmp.wiki/wiki/Voltage-glitch_unlock:_practical_tips)
+describes shortening a requested pulse from 137 to 120 microseconds to avoid
+PMBus command collisions, followed by a shallower voltage sweep. The result
+is a useful hypothesis for that VRM and firmware build, not a transferable
+timing tuple. `esp32-ga100vfi`'s December 5 Gen1 link selection may reduce
+retrain time, but its own guide says the speedup has not been measured. A
+repeatable contact jig such as [CMP-Pogo](https://github.com/Sacha-FALL/CMP-Pogo)
+may reduce fixture variability; its repository provides no timing traces or
+success-rate measurement. Keep exact card/fixture/VRM/firmware and measured
+rail/reset telemetry bound to every candidate point.
+
+The December 6 console timing build adds `timing i=...` lines between the echo
+and the newline-terminated completion. `parse-native --format portz3r0`
+recognizes the original two-line reply as `portz3r0-glitch-done-vcurrent` and
+the timing build as `portz3r0-timing1-line-v1`. The latter requires one echo,
+9–42 contiguous ordered timing steps, one scheduled reset assertion and
+release, and one complete final line. It rejects blank, duplicate, malformed,
+and truncated lines. The timing fields are **software-call timestamps** in
+microseconds. They are never substituted for electrical edge or rail data.
+The separately bound `portz3r0-timing1-observation-v1` adapter profile requires
+`protocol.version=lab-psr1-timing1`; the older profile continues to accept
+only the older reply shape. Both parsers are read-only and preserve the raw
+reply digest. Source: [console protocol at `5575e2d`](https://github.com/portz3r0/pico-ga100vfi-console/blob/5575e2d93bf345bb3051f6797f1a42cdd97b3e6c/docs/PROTOCOL.md#L38-L62).
+
+A [December 8 ground-fault report](https://cmp.wiki/wiki/Voltage-glitch_unlock:_practical_tips)
+traced one unusually difficult card to a bad common ground. Earlier reports
+say I2C traffic can still appear with an unreliable ground, so a responding
+controller is not a continuity test. A future live preflight should record
+fixture and ground continuity before attributing repeated misses to pulse
+parameters. The wiki also reports a slow single-pulse ramp and partial-CRC
+guided sweeps on a few cards; these are candidate search priors with no
+portable success-rate estimate.
+
 ## Mandatory stop semantics
 
 The exact stop list is:
@@ -92,6 +138,9 @@ controller-uncertain
 No additional sample is accepted after any of these outcomes. A campaign also
 stops after its configured consecutive-ordinary limit. The classifier gives
 link/controller uncertainty precedence over phenotype classification.
+Any readable CRC status other than `0x55` is a `partial` stop even if DSOV
+remains one and the device still enumerates as `20c2`. This covers the reported
+`0x57`/`0x75` partial-block reads without calling them ordinary misses.
 
 A `goldilocks` sample currently requires a present link, certain/idle
 controller, complete adapter telemetry, DSOV=0, CRC `0x55`, device ID `0x2080`,
@@ -232,7 +281,8 @@ sources:
 
 - `portz3r0/pico-ga100vfi-console` commit
   `2a07acca721723a2a29f0f014e54d250db41a9ee`,
-  `docs/PROTOCOL.md` and `firmware/pwmvid.c`;
+  `docs/PROTOCOL.md` and `firmware/pwmvid.c` for the legacy reply; commit
+  `5575e2d93bf345bb3051f6797f1a42cdd97b3e6c` for the timing-build reply;
 - `JosiahWhite/rp2040-glitch-tool` commit
   `09f26ef2021dcc65792ff0bc074b07f55e3f378e`,
   `docs/protocol.md` and `protocol.c`;

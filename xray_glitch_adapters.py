@@ -42,6 +42,7 @@ PROTOCOL_FAMILIES = {
     "pico2": (
         "xray-pico2-canonical-v1",
         "portz3r0-line-observation-v1",
+        "portz3r0-timing1-observation-v1",
     ),
     "pico": (
         "xray-pico-canonical-v1",
@@ -57,6 +58,7 @@ NATIVE_OBSERVATION_FORMATS = frozenset(
     (
         "xray-loopback-v1",
         "portz3r0-glitch-done-vcurrent",
+        "portz3r0-timing1-line-v1",
         "rp2040-wire3-json-v3",
         "esp32-ga100vfi-line-v0.5.11",
         "pmbus-capture-v1",
@@ -67,12 +69,19 @@ NATIVE_FORMATS_BY_FAMILY = {
         (
             "xray-loopback-v1",
             "portz3r0-glitch-done-vcurrent",
+            "portz3r0-timing1-line-v1",
         )
     ),
     "portz3r0-line-observation-v1": frozenset(
         (
             "xray-loopback-v1",
             "portz3r0-glitch-done-vcurrent",
+        )
+    ),
+    "portz3r0-timing1-observation-v1": frozenset(
+        (
+            "xray-loopback-v1",
+            "portz3r0-timing1-line-v1",
         )
     ),
     "xray-pico-canonical-v1": frozenset(
@@ -123,6 +132,10 @@ PORTZ_DONE_RE = re.compile(
     r"^glitch done pwd=([01]) e1=0x([0-9a-fA-F]{4})"
     r"(?: nvvdd=(-?[0-9]+(?:\.[0-9]+)?))? writes_failed=([0-9]+)$"
 )
+PORTZ_TIMING_RE = re.compile(
+    r"^timing i=(\d+) scheduled=(-?\d+) act=(\d+) arg=(-?\d+) "
+    r"start=(-?\d+) end=(-?\d+) ok=([01])$"
+)
 ESP32_ECHO_RE = re.compile(
     r"^glitch vd=(-?\d+) td=(-?\d+) vr=(-?\d+) tr=(-?\d+) tv=(-?\d+) "
     r"fast=(-?\d+) hold=(-?\d+) pulses=(-?\d+) pw=(-?\d+) gap=(-?\d+) "
@@ -150,6 +163,12 @@ PUBLIC_PROTOCOL_EVIDENCE = {
         "commit": "2a07acca721723a2a29f0f014e54d250db41a9ee",
         "paths": ["docs/PROTOCOL.md", "firmware/pwmvid.c"],
         "role": "observation-only parser; no command emitter",
+    },
+    "portz3r0-timing1-line-v1": {
+        "project": "portz3r0/pico-ga100vfi-console",
+        "commit": "5575e2d93bf345bb3051f6797f1a42cdd97b3e6c",
+        "paths": ["docs/PROTOCOL.md", "docs/TIMING_DIAGNOSTIC.md", "firmware/pwmvid.c"],
+        "role": "observation-only software-call timing parser; no electrical proof or command emitter",
     },
     "rp2040-wire3-json-v3": {
         "project": "JosiahWhite/rp2040-glitch-tool",
@@ -339,6 +358,15 @@ def parse_profile(value: Any, campaign: Any) -> AdapterProfile:
     ):
         raise GlitchAdapterError(
             "RP2040 Wire Protocol 3 requires version=3 and limits 4096/32768"
+        )
+    if family == "portz3r0-timing1-observation-v1" and (
+        protocol.get("version") != "lab-psr1-timing1"
+        or request_limit != 4096
+        or response_limit != 32768
+    ):
+        raise GlitchAdapterError(
+            "portz3r0 timing1 observation requires version=lab-psr1-timing1 "
+            "and limits 4096/32768"
         )
     if family == "esp32-ga100vfi-line-observation-v0.5.11" and (
         protocol.get("version") != "0.5.11" or request_limit != 255
@@ -1156,8 +1184,15 @@ def _decimal_volts_to_mv(value: str) -> int:
 
 
 def parse_portz3r0_observation(data: Any) -> Mapping[str, Any]:
-    """Parse retained RP2350 echo/done text without emitting a command."""
+    """Parse either retained RP2350 reply version without emitting a command."""
     raw = _text_bytes(data, "portz3r0 observation")
+    if b"timing " in raw:
+        return parse_portz3r0_timing_observation(raw)
+    return _parse_portz3r0_legacy(raw)
+
+
+def _parse_portz3r0_legacy(raw: bytes) -> Mapping[str, Any]:
+    """Keep the original two-line grammar and format identifier unchanged."""
     try:
         lines = raw.decode("ascii").splitlines()
     except UnicodeError as exc:
@@ -1217,6 +1252,95 @@ def parse_portz3r0_observation(data: Any) -> Mapping[str, Any]:
         "format": "portz3r0-glitch-done-vcurrent",
         "raw_sha256": hashlib.sha256(raw).hexdigest(),
         "parsed": {"echo": echo, "completion": done},
+    }
+
+
+def parse_portz3r0_timing_observation(data: Any) -> Mapping[str, Any]:
+    """Parse the Dec 6 timing1 reply; timestamps are software calls only."""
+    raw = _text_bytes(data, "portz3r0 timing1 observation")
+    if not raw.endswith(b"\n") or b"\r" in raw.replace(b"\r\n", b""):
+        raise GlitchAdapterError("timing1 observation needs complete LF/CRLF lines")
+    try:
+        lines = [
+            line.removesuffix("\r") for line in raw.decode("ascii").split("\n")[:-1]
+        ]
+    except UnicodeError as exc:
+        raise GlitchAdapterError("portz3r0 timing1 observation must be ASCII") from exc
+    if not 11 <= len(lines) <= 44 or any(not line for line in lines):
+        raise GlitchAdapterError(
+            "timing1 observation needs echo, 9-42 steps, and completion"
+        )
+    if not PORTZ_ECHO_RE.fullmatch(lines[0]) or not PORTZ_DONE_RE.fullmatch(lines[-1]):
+        raise GlitchAdapterError("timing1 echo or completion is malformed")
+    try:
+        legacy = _parse_portz3r0_legacy(
+            (lines[0] + "\n" + lines[-1] + "\n").encode("ascii")
+        )
+    except ValueError as exc:
+        raise GlitchAdapterError(
+            "timing1 echo or completion number is invalid"
+        ) from exc
+    timing = []
+    previous_scheduled = -(1 << 31)
+    previous_end = -(1 << 63)
+    reset_low = reset_release = 0
+    for index, line in enumerate(lines[1:-1]):
+        match = PORTZ_TIMING_RE.fullmatch(line)
+        if match is None:
+            raise GlitchAdapterError("unrecognized portz3r0 timing1 step")
+        try:
+            step_index, scheduled, action, argument, start, end, ok = (
+                int(item) for item in match.groups()
+            )
+        except ValueError as exc:
+            raise GlitchAdapterError("timing1 step number is invalid") from exc
+        if step_index != index:
+            raise GlitchAdapterError("timing1 indexes are not contiguous")
+        _integer(scheduled, "timing1 scheduled microseconds", -(1 << 31), (1 << 31) - 1)
+        _integer(argument, "timing1 action argument", -(1 << 31), (1 << 31) - 1)
+        _integer(start, "timing1 start microseconds", -(1 << 63), (1 << 63) - 1)
+        _integer(end, "timing1 end microseconds", -(1 << 63), (1 << 63) - 1)
+        if not 1 <= action <= 8:
+            raise GlitchAdapterError("timing1 action is unknown")
+        if (
+            scheduled < previous_scheduled
+            or start < scheduled
+            or start < previous_end
+            or end < start
+        ):
+            raise GlitchAdapterError("timing1 software-call order is invalid")
+        previous_scheduled = scheduled
+        previous_end = end
+        if action == 3:
+            if scheduled != -1000:
+                raise GlitchAdapterError("timing1 reset assertion schedule differs")
+            reset_low += 1
+        elif action == 4:
+            if scheduled != 0:
+                raise GlitchAdapterError("timing1 reset release schedule differs")
+            reset_release += 1
+        timing.append(
+            {
+                "index": step_index,
+                "scheduled_us": scheduled,
+                "action": action,
+                "argument": argument,
+                "start_us": start,
+                "end_us": end,
+                "ok": bool(ok),
+            }
+        )
+    if reset_low != 1 or reset_release != 1:
+        raise GlitchAdapterError("timing1 needs one reset assertion and release")
+    return {
+        "format": "portz3r0-timing1-line-v1",
+        "raw_sha256": hashlib.sha256(raw).hexdigest(),
+        "parsed": {
+            "echo": legacy["parsed"]["echo"],
+            "timing_basis": "software-call-microseconds",
+            "timing": timing,
+            "completion": legacy["parsed"]["completion"],
+        },
     }
 
 

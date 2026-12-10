@@ -152,6 +152,17 @@ def sample(parsed, attempt, outcome="ordinary", parameters=None):
 
 
 class CampaignTests(unittest.TestCase):
+    def test_partial_crc_stops_even_when_dsov_remains_one(self):
+        parsed = BENCH.parse_campaign(campaign(kind="adaptive-3d"))
+        for crc in (0x57, 0x75, 0x77, 0x44):
+            with self.subTest(crc=crc):
+                first = sample(parsed, 1, "ordinary")
+                first["observation"]["crc_status"] = crc
+                first["outcome"] = "partial"
+                result = BENCH.simulate_campaign(parsed, [first])
+                self.assertEqual(result["stop_reason"], "partial")
+                self.assertFalse(result["successful_glitch"])
+
     def test_bench_imports_no_live_transport_modules(self):
         tree = ast.parse((ROOT / "xray_glitch_bench.py").read_text(encoding="utf-8"))
         imported = set()

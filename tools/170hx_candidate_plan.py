@@ -957,9 +957,45 @@ PROFILE_SPECS = [
             "reported_word": "0x00000681",
             "reported_effect": "one Allspark specimen cleared its GPC3/GPC4 RECONFIG pair and gained four SMs",
             "source_revision": "darkmaniac7-cmp170hx-8gb-vfi-tools@f422f80:docs/FUSES.md:150-153,280",
+            "newer_map_source_revision": (
+                "sayhellotojungle-cmp170hx-ffcalc@"
+                "30f46ff663fe6d631a70b42d0399926aab06b943:"
+                "ffcalc/optionmap.py:29-71"
+            ),
+            "newer_map_status_equation_claim": (
+                "STATUS = DISABLE | DEFECTIVE | CTRL_OPT | "
+                "(RECONFIG & ~RECONFIG_OVR); independently unverified"
+            ),
+            "newer_map_bytes": [
+                {
+                    "gpc": gpc,
+                    "chain": 1,
+                    "block": (392 + 8 * gpc) // 16,
+                    "shift": (392 + 8 * gpc) % 16,
+                    "width": 8,
+                    "evidence": (
+                        "reported specimen correlation"
+                        if gpc in (3, 4, 5, 7)
+                        else "stride extrapolation"
+                    ),
+                    "coordinate_certainty_percent": (
+                        70 if gpc in (3, 4, 5, 7) else 35
+                    ),
+                }
+                for gpc in range(8)
+            ],
+            "newer_map_certainty_reason": (
+                "GPC3/4/5/7 have source-reported FF/register correlations "
+                "without independent retained raw captures; GPC0/1/2/6 "
+                "are only contiguous-byte extrapolations"
+            ),
             "reported_coordinate_certainty_percent": 80,
             "portable_target_certainty_percent": 0,
-            "blocker": "the affected GPC pair differs by card, the report is not independently reproduced, and no specimen-derived RECONFIG allocator exists",
+            "blocker": (
+                "the affected GPC pair differs by card; complete defect, "
+                "status, override, FF replay and cold evidence are absent; "
+                "no specimen-derived RECONFIG allocator exists"
+            ),
         }],
     ),
     review_only_profile(
@@ -987,7 +1023,20 @@ PROFILE_SPECS = [
             "source_revision": "darkmaniac7-cmp170hx-8gb-vfi-tools@f422f80:docs/FUSES.md:324",
             "coordinate_certainty_percent": 60,
             "feature_sufficiency_certainty_percent": 20,
-            "blocker": "primary/redundant sense, RIR interaction, polarity, remap data and isolated cold validation are unresolved",
+            "interaction_source_revision": (
+                "darkmaniac7-cmp170hx-8gb-vfi-tools@6c58aca70456092f92300653a72050bb2a1f7f43:"
+                "docs/FUSES.md:364-377"
+            ),
+            "reported_adverse_interaction": (
+                "CiMP 2026-12-08 reports one converted die where a "
+                "remapper action with ECC control set broke runtime ECC/GSP "
+                "boot; raw same-die evidence is not retained here"
+            ),
+            "blocker": (
+                "primary/redundant sense, RIR interaction, polarity, remap "
+                "data, ECC enable/control dependencies and isolated cold "
+                "validation are unresolved"
+            ),
         }],
     ),
     review_only_profile(
@@ -2086,6 +2135,15 @@ def specimen_ceiling_projection(xray, live_card, gib_per_subpartition=None,
             "limitations": [
                 "the selected HBM density is specimen-qualified and must not be inferred from 20b5 identity alone",
                 "FBPA/FBIO/ROP-L2 masks, training, VBIOS and memory test remain independent gates",
+                "the defect-preserving permanent target is not a bound on "
+                "volatile SW-IFF experiments: one December 6 card reportedly "
+                "reached 80 GiB after overriding defect-marked HBM fields; "
+                "the raw capture and permanent safety are unverified",
+                "a December 8 one-card report warns that FBP crossbar routing "
+                "may require paired activation; FBP-to-FBPA defect closure "
+                "does not validate those crossbar pairs, so test the proposed "
+                "topology through a volatile per-card path before any "
+                "irreversible review",
             ],
         },
         "nvlink": {
@@ -2529,6 +2587,11 @@ def profile_blockers(profile, stage_errors, operations, prefixes, recovery,
                 "this legacy paired-0x20b5 model has an unavoidable one-record A/B mismatch prefix; numeric equality does not prove a native A100 pair",
                 "JRex's comparative native A100 PCIe 80-GB table reports A=0x20b5/B=0x20f5, but its underlying raw capture is not retained here; A-only and native-table-pair alternatives remain review-only",
                 "signed VBIOS compatibility, flash sequencing and hardware recovery are separate prerequisites",
+                "host firmware PCIe retraining, BAR1/MMIO aperture capacity "
+                "and external SPI recovery must be preflighted for the exact "
+                "board; December 7-8 reports show differing successful "
+                "apertures and one Gen1 recovery, not a universal 128-GiB "
+                "requirement",
                 "post-conversion 0x20b5 read support is statically implemented but not live-validated on a converted specimen",
             ]
         )

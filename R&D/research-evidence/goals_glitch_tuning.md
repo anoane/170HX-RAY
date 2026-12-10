@@ -1,5 +1,36 @@
 # Goal: evidence-driven, per-card voltage-glitch tuning
 
+## 2026-12-10 source and wiki refresh
+
+The [dated source review](../../docs/UPSTREAM_RECONCILIATION_2026-12-10.md)
+and [complete 138-page wiki index](cmp-wiki-voltage-search-index-2026-12-10.md)
+supersede the old *current pin* statements below. New CiMP `ac5d30e` cycles
+a narrow slow-edge timing neighborhood, prunes reset-overlap stalls and caps
+hot-partial retries; its tests are deterministic simulator tests, not measured
+reboot savings. Console `5575e2d` adds VRM receipt checks and software timing,
+but its hardware-alarm push2/push3 is still only a port plan, its boot ledger
+is not per-card durable authority, and its tolerance of repeated poison is
+not XRAY policy. ESP32's Gen1 retrain-time suggestion is explicitly
+unmeasured. Dalzyu's implementation has not changed since December 1.
+
+The wiki's newest underlying reports emphasize fixture and waveform
+measurement: a December 8 bad-ground diagnosis, a December 6 width reduction
+that avoided PMBus collisions on one card, a slow single-pulse ramp on another,
+and partial CRC `0x57`/`0x75` as a bounded search clue. A responding I2C device
+does not prove a good common ground. Candidate strategies should be compared
+only on the same card/fixture/VRM/firmware, with per-shot measured NVVDD trough,
+reset edge, actual applied width, boot/first-shot state, link/controller and
+full CRC/DSOV/PLM status. XRAY now stops on any readable non-`0x55` CRC even
+when DSOV remains one; it does not automatically keep probing a partial state.
+
+Priorities for the next physical campaign are: verify ground and fixture
+continuity; measure requested versus applied waveform; run a bounded fixed
+baseline; compare center-out/adaptive, trough-hunter and single-pulse
+heuristics on immutable per-card traces; then conduct a randomized,
+budget-bound same-card A/B trial. Report attempts, wall time, reset/link loss,
+partial states and held Goldilocks separately. No current source establishes
+a universally faster mV, delay or width tuple.
+
 ## 2026-12-06 live wiki recheck
 
 The [lab-results page at revision 2685](https://cmp.wiki/w/index.php?title=Voltage-glitch_unlock:_lab_results_and_fuse_findings&oldid=2685)

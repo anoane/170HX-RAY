@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: 689e548036c8e838704a3509c5335f37c6c7731bc5fee1a40e4ee5ea559537b4 -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: c2b90fc3981d4a858405bf6d757bca13dceaa18567cafeda30fcec85bbcf581a -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -202,6 +202,23 @@ match the two-bits-per-FBP expansion and the decoder's HALF_FBPA/density
 invariants. The exact supported classes for this package are 64, 80 and 96 GiB.
 An A100 `20b5` device ID alone does not distinguish package density; converted
 or native A100 input needs an explicit specimen-qualified density.
+
+This is the **defect-preserving permanent candidate**, not an absolute bound
+on a reversible experiment. A [December 6 owner report](https://cmp.wiki/wiki/Fuses_and_floorsweep_maps)
+describes one `0x852` defect-marked card reaching 80 GiB after volatile SW-IFF
+overrode both disable and defective HBM fields, followed by FLR and extensive
+memory testing. The raw capture is not independently retained here. XRAY does
+not promote that override to an OTP target or claim that all `0x852` dies are
+healthy. It should be investigated as a separate, restorable SW-IFF hypothesis.
+
+The paired-bit expansion above maps each FBP to its two FBPA/FBIO/ROP-L2
+subpartitions. It does **not** establish physical crossbar-pair routing. A
+[December 8 card report](https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI))
+warns against activating one member of reported FBP pairs `(0,3)`, `(2,5)`,
+`(7,8)` and `(9,10)` without a volatile topology trial. Those pairs are
+specimen-reported and incomplete as a global map. XRAY now surfaces the
+distinction in its HBM projection limitations, while retaining the existing
+defect-preserving arithmetic and exact companion-plane checks.
 
 ### SM ceiling
 
@@ -565,14 +582,23 @@ The alias `specimen-hbm-to-defect-ceiling` resolves to `specimen-80gb-hbm`.
 - `review-reconfig-last-sm-ff`: reported Chain-1/block-26 word `0x00000681`
   cleared a specimen-specific GPC RECONFIG pair and reportedly exposed four
   SMs. Reported-coordinate certainty is 80%; portable-target certainty is 0%
-  because the affected GPC pair differs by card and no allocator exists.
+  because the affected GPC pair differs by card and no allocator exists. The
+  December 7 ffcalc map is also represented here as **review-only** Chain-1
+  bytes: GPC0=(24,8), GPC1=(25,0), GPC2=(25,8), GPC3=(26,0),
+  GPC4=(26,8), GPC5=(27,0), GPC6=(27,8), GPC7=(28,0), where each pair is
+  (block, shift). GPC3/4/5/7 have source-reported correlations (70% coordinate
+  confidence without independent raw captures); GPC0/1/2/6 are stride
+  extrapolations (35%). No byte is eligible for a target or writer.
 - `review-speed-select-ff`: reported Chain-2/block-78 word `0x00001382` and
   block-79 word `0x2e0013c2` are inventoried at 75% coordinate and 50%
   semantic confidence. Portable-target certainty is 0%; nonzero specimen words
   are not a field encoder or cold validation.
 - `review-row-remapper-conventional`: proposed primary/redundant rows 48/49
   bit 5 (`OPT_ROW_REMAPPER_EN`) are 60% coordinate / 20% sufficiency evidence.
-  Polarity, RIR, remap payload and isolated cold behavior are unresolved.
+  Polarity, RIR, remap payload and isolated cold behavior are unresolved. CiMP
+  reports one converted die where a remapper action with ECC control set broke
+  runtime ECC/GSP boot; that adverse interaction is represented in the
+  review-only profile, without treating it as a universal law or an OTP target.
 - `review-vgx-conventional`: proposed rows 22/23 bit 19 (`OPT_VGX_EN`) are 60%
   coordinate / 10% sufficiency evidence. Signed software, licensing and
   firmware policy remain separate dependencies.
@@ -2563,8 +2589,85 @@ release/PR gate.
         "runtime_eligible": false,
         "subjects": [
           {
-            "blocker": "the affected GPC pair differs by card, the report is not independently reproduced, and no specimen-derived RECONFIG allocator exists",
+            "blocker": "the affected GPC pair differs by card; complete defect, status, override, FF replay and cold evidence are absent; no specimen-derived RECONFIG allocator exists",
             "feature": "TPC RECONFIG / last SMs",
+            "newer_map_bytes": [
+              {
+                "block": 24,
+                "chain": 1,
+                "coordinate_certainty_percent": 35,
+                "evidence": "stride extrapolation",
+                "gpc": 0,
+                "shift": 8,
+                "width": 8
+              },
+              {
+                "block": 25,
+                "chain": 1,
+                "coordinate_certainty_percent": 35,
+                "evidence": "stride extrapolation",
+                "gpc": 1,
+                "shift": 0,
+                "width": 8
+              },
+              {
+                "block": 25,
+                "chain": 1,
+                "coordinate_certainty_percent": 35,
+                "evidence": "stride extrapolation",
+                "gpc": 2,
+                "shift": 8,
+                "width": 8
+              },
+              {
+                "block": 26,
+                "chain": 1,
+                "coordinate_certainty_percent": 70,
+                "evidence": "reported specimen correlation",
+                "gpc": 3,
+                "shift": 0,
+                "width": 8
+              },
+              {
+                "block": 26,
+                "chain": 1,
+                "coordinate_certainty_percent": 70,
+                "evidence": "reported specimen correlation",
+                "gpc": 4,
+                "shift": 8,
+                "width": 8
+              },
+              {
+                "block": 27,
+                "chain": 1,
+                "coordinate_certainty_percent": 70,
+                "evidence": "reported specimen correlation",
+                "gpc": 5,
+                "shift": 0,
+                "width": 8
+              },
+              {
+                "block": 27,
+                "chain": 1,
+                "coordinate_certainty_percent": 35,
+                "evidence": "stride extrapolation",
+                "gpc": 6,
+                "shift": 8,
+                "width": 8
+              },
+              {
+                "block": 28,
+                "chain": 1,
+                "coordinate_certainty_percent": 70,
+                "evidence": "reported specimen correlation",
+                "gpc": 7,
+                "shift": 0,
+                "width": 8
+              }
+            ],
+            "newer_map_certainty_reason": "GPC3/4/5/7 have source-reported FF/register correlations without independent retained raw captures; GPC0/1/2/6 are only contiguous-byte extrapolations",
+            "newer_map_source_revision": "sayhellotojungle-cmp170hx-ffcalc@30f46ff663fe6d631a70b42d0399926aab06b943:ffcalc/optionmap.py:29-71",
+            "newer_map_status_equation_claim": "STATUS = DISABLE | DEFECTIVE | CTRL_OPT | (RECONFIG & ~RECONFIG_OVR); independently unverified",
             "plane": "FF",
             "portable_target_certainty_percent": 0,
             "reported_block": 26,
@@ -2623,11 +2726,13 @@ release/PR gate.
         "subjects": [
           {
             "bit": 5,
-            "blocker": "primary/redundant sense, RIR interaction, polarity, remap data and isolated cold validation are unresolved",
+            "blocker": "primary/redundant sense, RIR interaction, polarity, remap data, ECC enable/control dependencies and isolated cold validation are unresolved",
             "coordinate_certainty_percent": 60,
             "feature": "row remapper",
             "feature_sufficiency_certainty_percent": 20,
+            "interaction_source_revision": "darkmaniac7-cmp170hx-8gb-vfi-tools@6c58aca70456092f92300653a72050bb2a1f7f43:docs/FUSES.md:364-377",
             "plane": "conventional-primary-redundant",
+            "reported_adverse_interaction": "CiMP 2026-12-08 reports one converted die where a remapper action with ECC control set broke runtime ECC/GSP boot; raw same-die evidence is not retained here",
             "reported_name": "OPT_ROW_REMAPPER_EN",
             "rows": [
               48,

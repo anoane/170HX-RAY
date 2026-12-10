@@ -13,6 +13,25 @@ candidate remains `executable=false`. A separate v3 compiler may transform only
 independently provable append operations into a distinct sealed manifest; that
 does not reinterpret or execute the candidate itself.
 
+## December 10 interpretation update
+
+The [source refresh](UPSTREAM_RECONCILIATION_2026-12-10.md) adds evidence
+without enlarging the seven-profile compiler/runtime allowlist. ffcalc's
+new FP64/ECC/remapper column targets conflict with CiMP's reported one-die
+ECC/remapper contraindication and remain conventional-fuse reviews. Its
+per-GPC RECONFIG map contains both observed positions and stride-inferred
+positions; the zero-operation `review-reconfig-last-sm-ff` profile now carries
+all eight proposed Chain-1 byte coordinates and labels GPC0/1/2/6 as stride
+extrapolations. No byte target is promoted by a pattern alone. A one-card volatile
+SW-IFF experiment reportedly reached 80 GiB despite an HBM defect mark. That
+supports an experimental reversible diagnostic path, while the permanent
+candidate remains defect-preserving. FBP crossbar routing is a separate
+preflight from the two-subpartition expansion used in the capacity formula.
+The planner now exposes these two HBM qualifications in its projection
+limitations and adds board-specific BAR1/MMIO and SPI recovery to identity
+blockers. The exact numeric ceiling remains a candidate, not a functional
+memory test.
+
 ## Model types
 
 | Model | Purpose | May correct the source? | Required output |

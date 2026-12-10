@@ -12,11 +12,11 @@ A100-class device.
 
 - `CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md` — current consolidated runbook.
 - `core/` — the runbook plus current correction, fuse-map, BAR1, and synthesis notes.
-- `project-docs/` — 33 current design, safety, compatibility, validation, and
-  generated unlock-contract documents. The CiMP code/claim/test reconciliation
-  and the current identity/RECONFIG caveats are included.
-- `research-evidence/` — 119 authored Markdown evidence and audit notes,
-  with their useful source-relative hierarchy retained.
+- `project-docs/` — 34 design, safety, compatibility, validation, and
+  generated unlock-contract documents. The December 10 upstream/wiki
+  reconciliation, CiMP code audit and identity/RECONFIG caveats are included.
+- `research-evidence/` — 124 authored Markdown evidence and audit notes,
+  including the 138-page wiki revision index and dated source refreshes.
 
 Generated full hardware reports, raw dumps, binaries, third-party source mirrors, and
 machine-output bundles are intentionally excluded. They are not authored R&D prose and
@@ -35,7 +35,8 @@ Where one of those citations supported a conclusion, the public copy says
 and confidence wording remain; the public archive does not pretend that a generic
 label is independently reproducible provenance.
 
-Files carrying a provenance note were mechanically sanitized. Sanitized files: 24.
+Files carrying a provenance note were mechanically sanitized or compiled from
+public metadata. `SOURCE_MANIFEST.md` marks 29 such files.
 
 ## Integrity
 

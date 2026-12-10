@@ -3,9 +3,33 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-06 CiMP reconciliation source update (current)
+## 2026-12-10 upstream and wiki reconciliation source update (current)
 
-This addendum supersedes the version, inventory, and seal counts in the
+The December 10 refresh adds a strict read-only parser for the console's
+timing-build replies, fixes non-`0x55` glitch CRC classification to stop as
+partial, and adds review-only HBM/crossbar, ECC/remapper and A100 board/BAR1
+qualifications. It also records ffcalc's eight proposed per-GPC RECONFIG bytes
+in a zero-operation review profile, separating source-reported coordinates
+from stride extrapolations. It changes no live pulse or OTP executor policy. The
+[dated reconciliation](docs/UPSTREAM_RECONCILIATION_2026-12-10.md) and public
+R&D index cover all 138 distinct pages returned by the 169-result CMP Wiki
+search. The local raw wiki capture is kept outside this public source tree.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 332 | 330 | 1 | `ed74bb9bba62c2aeade02b1347a3de0003500a1f0275050d74db3308066a713a` |
+
+The public R&D archive has 165 Markdown documents. Its 165-entry checksum
+manifest SHA-256 is `2d282d5bb2a2d554ddfd5077e0704420ed5c7e09d00a0f18b1ff90846efe1929`.
+The current offline Python suite passed **686 tests with five explicit skips**.
+The touched code passed targeted Ruff critical rules (excluding two pre-existing
+test-import E402 warnings), Ruff formatting for the new adapter parser/tests,
+Pylint error checks, Bandit high-severity checks, the generated unlock-plan
+contract check, AST parsing and `git diff --check`. No GPU was accessed.
+
+## 2026-12-06 CiMP reconciliation source update (historical)
+
+This dated addendum superseded the version, inventory, and seal counts in the
 December 4 candidate record below; that record remains a dated historical
 validation. The frontend remains 4.5.0. The candidate planner is 0.6.2 and
 the complete-release bundler is 0.6.1 with implementation-dependency schema

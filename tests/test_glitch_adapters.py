@@ -121,6 +121,8 @@ def profile_document(campaign, family=None, adc=True, reset=True):
         version = "3"
     elif family == "portz3r0-line-observation-v1":
         version = "lab-psr1"
+    elif family == "portz3r0-timing1-observation-v1":
+        version = "lab-psr1-timing1"
     elif family == "esp32-ga100vfi-line-observation-v0.5.11":
         version, request_limit = "0.5.11", 255
     return {
@@ -336,6 +338,21 @@ class TranscriptTests(unittest.TestCase):
 
 
 class PublicObservationParserTests(unittest.TestCase):
+    PORTZ_TIMING1_SAMPLE = (
+        "glitch vd=354 td=-100 vr=750 tr=-20 tv=0 fast=1 hold=0 "
+        "pw=198 gap=150 delay=75 revert=0\n"
+        "timing i=0 scheduled=-1300 act=8 arg=32 start=-1300 end=-1264 ok=1\n"
+        "timing i=1 scheduled=-1200 act=7 arg=0 start=-1200 end=-1164 ok=1\n"
+        "timing i=2 scheduled=-1000 act=3 arg=0 start=-1000 end=-999 ok=1\n"
+        "timing i=3 scheduled=-1000 act=1 arg=96 start=-999 end=-952 ok=1\n"
+        "timing i=4 scheduled=-175 act=1 arg=57 start=-175 end=-128 ok=1\n"
+        "timing i=5 scheduled=0 act=4 arg=0 start=0 end=1 ok=1\n"
+        "timing i=6 scheduled=23 act=1 arg=120 start=23 end=70 ok=1\n"
+        "timing i=7 scheduled=183 act=1 arg=126 start=183 end=230 ok=1\n"
+        "timing i=8 scheduled=233 act=8 arg=48 start=233 end=269 ok=1\n"
+        "glitch done pwd=1 e1=0xc2fa nvvdd=0.3540 writes_failed=0\n"
+    )
+
     def test_portz3r0_current_echo_and_completion(self):
         raw = (
             "glitch vd=354 td=-60 vr=750 tr=-20 tv=0 fast=1 hold=0 "
@@ -347,6 +364,95 @@ class PublicObservationParserTests(unittest.TestCase):
         self.assertEqual(result["parsed"]["completion"]["nvvdd_mv"], 354)
         with self.assertRaisesRegex(ADAPTERS.GlitchAdapterError, "exactly"):
             ADAPTERS.parse_portz3r0_observation("noise\n" + raw)
+
+    def test_portz3r0_timing1_reply_is_versioned_and_software_only(self):
+        raw = self.PORTZ_TIMING1_SAMPLE
+        result = ADAPTERS.parse_portz3r0_observation(raw)
+        direct = ADAPTERS.parse_portz3r0_timing_observation(raw.encode("ascii"))
+        self.assertEqual(result, direct)
+        self.assertEqual(result["format"], "portz3r0-timing1-line-v1")
+        self.assertEqual(result["parsed"]["echo"]["td"], -100)
+        self.assertEqual(result["parsed"]["completion"]["nvvdd_mv"], 354)
+        self.assertEqual(result["parsed"]["timing_basis"], "software-call-microseconds")
+        self.assertEqual(len(result["parsed"]["timing"]), 9)
+        self.assertEqual(result["parsed"]["timing"][5]["action"], 4)
+        self.assertEqual(result["parsed"]["timing"][5]["scheduled_us"], 0)
+        self.assertTrue(result["parsed"]["timing"][5]["ok"])
+        crlf = ADAPTERS.parse_portz3r0_observation(raw.replace("\n", "\r\n"))
+        self.assertEqual(crlf["parsed"], result["parsed"])
+        self.assertNotEqual(crlf["raw_sha256"], result["raw_sha256"])
+
+    def test_portz3r0_timing1_rejects_malformed_and_truncated_replies(self):
+        raw = self.PORTZ_TIMING1_SAMPLE
+        variants = {
+            "truncated completion": raw.rstrip("\n"),
+            "blank line": raw.replace("timing i=1", "\ntiming i=1", 1),
+            "unknown line": raw.replace("timing i=1", "unknown i=1", 1),
+            "duplicate index": raw.replace("timing i=1", "timing i=0", 1),
+            "index gap": raw.replace("timing i=1", "timing i=2", 1),
+            "unknown action": raw.replace("act=7 arg=0", "act=9 arg=0", 1),
+            "bad success flag": raw.replace("end=-1164 ok=1", "end=-1164 ok=2", 1),
+            "time inversion": raw.replace(
+                "start=-175 end=-128", "start=-175 end=-176", 1
+            ),
+            "early action": raw.replace(
+                "start=-175 end=-128", "start=-176 end=-128", 1
+            ),
+            "overlapping software calls": raw.replace(
+                "start=-999 end=-952", "start=-999 end=-100", 1
+            ),
+            "wrong release schedule": raw.replace(
+                "scheduled=0 act=4", "scheduled=1 act=4", 1
+            ),
+            "duplicate completion": raw + raw.splitlines()[-1] + "\n",
+            "bare carriage return": raw.replace("timing i=1", "\rtiming i=1", 1),
+            "leading echo whitespace": " " + raw,
+            "trailing completion whitespace": raw[:-1] + " \n",
+        }
+        for label, bad in variants.items():
+            with (
+                self.subTest(label=label),
+                self.assertRaises(ADAPTERS.GlitchAdapterError),
+            ):
+                ADAPTERS.parse_portz3r0_observation(bad)
+
+    def test_portz3r0_timing1_profile_binding_and_cli(self):
+        campaign, profile = parsed_pair(family="portz3r0-timing1-observation-v1")
+        native = ADAPTERS.parse_portz3r0_observation(self.PORTZ_TIMING1_SAMPLE)
+        self.assertEqual(ADAPTERS._validate_native_observation(native, profile), native)
+        _, legacy_profile = parsed_pair(family="portz3r0-line-observation-v1")
+        with self.assertRaisesRegex(ADAPTERS.GlitchAdapterError, "incompatible"):
+            ADAPTERS._validate_native_observation(native, legacy_profile)
+        wrong_version = profile_document(campaign, "portz3r0-timing1-observation-v1")
+        wrong_version["protocol"]["version"] = "lab-psr1"
+        with self.assertRaisesRegex(ADAPTERS.GlitchAdapterError, "timing1"):
+            ADAPTERS.parse_profile(wrong_version, campaign)
+        pico_campaign = BENCH.parse_campaign(campaign_document(adapter="pico"))
+        with self.assertRaisesRegex(ADAPTERS.GlitchAdapterError, "allowlisted"):
+            ADAPTERS.parse_profile(
+                profile_document(pico_campaign, "portz3r0-timing1-observation-v1"),
+                pico_campaign,
+            )
+        script = ROOT / "tools" / "170hx_glitch_campaign.py"
+        with tempfile.TemporaryDirectory() as directory:
+            inp = Path(directory) / "timing.txt"
+            inp.write_text(self.PORTZ_TIMING1_SAMPLE, encoding="ascii")
+            done = subprocess.run(
+                [
+                    sys.executable,
+                    str(script),
+                    "parse-native",
+                    "--format",
+                    "portz3r0",
+                    str(inp),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout)["format"], "portz3r0-timing1-line-v1")
 
     def test_rp2040_wire3_success_error_and_duplicate_keys(self):
         success = ADAPTERS.parse_rp2040_wire3_reply(

@@ -551,7 +551,7 @@ def classify_outcome(adapter_status, observation):
     capture = observation.get("capture_sha256")
     if dsov == 0 and crc == 0x55 and device == 0x2080 and capture is not None:
         return "goldilocks"
-    if dsov == 0 or device == 0x2080 or crc == 0x55 and "state-changed" in notes:
+    if dsov == 0 or device == 0x2080 or crc != 0x55 or "state-changed" in notes:
         return "partial"
     return "ordinary"
 

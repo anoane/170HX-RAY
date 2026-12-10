@@ -257,6 +257,24 @@ class CandidateBundleTests(unittest.TestCase):
             (1, 26, "0x00000681"),
         )
         self.assertEqual(reconfig["portable_target_certainty_percent"], 0)
+        self.assertEqual(
+            [
+                (item["gpc"], item["chain"], item["block"], item["shift"])
+                for item in reconfig["newer_map_bytes"]
+            ],
+            [
+                (0, 1, 24, 8), (1, 1, 25, 0), (2, 1, 25, 8),
+                (3, 1, 26, 0), (4, 1, 26, 8), (5, 1, 27, 0),
+                (6, 1, 27, 8), (7, 1, 28, 0),
+            ],
+        )
+        self.assertEqual(
+            {
+                item["gpc"] for item in reconfig["newer_map_bytes"]
+                if item["evidence"] == "stride extrapolation"
+            },
+            {0, 1, 2, 6},
+        )
 
         speed = profiles["review-speed-select-ff"]["review_only"][
             "subjects"

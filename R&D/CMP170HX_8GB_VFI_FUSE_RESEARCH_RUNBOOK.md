@@ -6931,20 +6931,24 @@ A-only, paired-`20b5` and native-pair-`20f5` must be separate, same-die
 review branches; the current XRAY emitted identity target must not be used as
 an authoritative OTP plan. Code and canonical-plan correction remain open.
 
-The latest portz3r0 console now reads live IFF bounds and detects a shifted
-bit-5 boundary, correcting an older comparison criticism. Its remaining
-reserve and fixed-start assumptions still need individual audit. The
-darkmaniac7 current code implements opt-in Red column actions and synthetic
-tests, while its same-HEAD fuse guide says the columns are contested and not
-burned by its lab. Its README's eight-card full-conversion/ECC claims lack
-tracked same-die raw pre/post/cold, journals and ECC injection artifacts.
+The portz3r0 console derives a shifted bit-5 terminator inside its fixed
+222–487 scan, but does **not** read authoritative live `IFF_RECORD.start−1`
+for allocation. Its normal known-value path also bypasses buffer and reserve
+checks, while row-read errors can be skipped. The
+darkmaniac7 December 4 snapshot (`6cd5807`) implements opt-in Red
+column actions and synthetic tests, while that snapshot's guide says the
+columns were contested and not burned by its lab. The December 9
+`ac5d30e` guide later claims lab column burns and reports a remapper/ECC
+adverse interaction; its raw same-die artifacts are not retained here. The
+README's eight-card full-conversion/ECC claims still lack tracked same-die
+raw pre/post/cold, journals and ECC injection artifacts.
 Keep ECC/DP/remapper columns and uncertain media/NVLink identity targets
 review-only until their physical evidence gates close. Do not retry an
 ambiguous OTP pulse on the basis of a plausible journal alone.
 
 ## 62. 2026-12-06 CiMP full source reconciliation
 
-The current CiMP `main` pin is
+The CiMP snapshot reviewed on December 6 was
 [`6cd58076c8e44c5baa9253470d5d86ab6814ac7d`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/tree/6cd58076c8e44c5baa9253470d5d86ab6814ac7d),
 authored December 4. A detailed, public-safe code/claim/test matrix is in
 [`../docs/CIMP_RECONCILIATION_2026-12-06.md`](../docs/CIMP_RECONCILIATION_2026-12-06.md).
@@ -6967,10 +6971,13 @@ stock-window-only scope must not be generalized to shifted IFF specimens.
 
 The December 4 README claims eight complete A100 conversions with ECC, MIG
 and media; tracked source lacks same-die native before/after/cold MAIN/RIR,
-journals and ECC injection/media workload artifacts. The older fuse guide
-says no lab column burn was done and CiMP does not offer one, while current
-code does; the later CiMP guide itself calls media proven and unproven in
-adjacent paragraphs. These are provenance/claim conflicts, not evidence
+journals and ECC injection/media workload artifacts. The December 4 fuse guide
+claimed no lab column burn was done and that CiMP did not offer one, while
+that revision's code already offered opt-in Red column actions. The December 9
+`ac5d30e` guide instead claims lab column burns and records a one-die
+remapper/ECC adverse interaction; the underlying raw same-die artifacts are
+not retained here. The earlier guide also called media proven and unproven
+in adjacent paragraphs. These are provenance/claim conflicts, not evidence
 that the author's hardware results did not occur. CiMP's InfoROM EEN/ECC
 edit is an enable request, not proof of correction. The A100 ROM hash pin
 matches our known image bytes, but does not prove card compatibility.
@@ -7017,3 +7024,69 @@ strategy remains hardware-inert; any live adapter needs exact profile binding,
 qualified rail measurement and independent state validation. The lab's choice
 to continue after partial frames is not imported into XRAY's stop-and-preserve
 campaign policy.
+
+## 64. 2026-12-10 complete reference and wiki search refresh
+
+The controlling [December 10 source reconciliation](../docs/UPSTREAM_RECONCILIATION_2026-12-10.md)
+records exact Git revisions, source-code contradictions, claim dates and
+confidence limits. The requested [CMP Wiki search](https://cmp.wiki/w/index.php?title=Special:Search&limit=500&offset=0&profile=default&search=Voltage-glitch+unlock)
+had 169 entries representing 138 distinct pages; all 138 latest revisions
+were captured with IDs, UTC edit times and verified SHA-256. The
+[public-safe page index](research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md)
+covers every page. December 8 page edits often import older Discord reports;
+this section uses the underlying post date wherever available.
+
+### Fuse, topology and software conclusions
+
+1. New ffcalc `30f46ff` (Dec 7) adds FP64-control, ECC-enable and remapper
+   column proposals and per-GPC RECONFIG bytes. Its columns are author-labeled
+   unburned; its FF allocator still assumes 222–487 while live IFF can start
+   earlier. RECONFIG GPC0/1/2/6 are stride inference, and missing defect reads
+   can become zero in the upstream module. These are reviewable field models,
+   not row or column write authority.
+2. CiMP `ac5d30e` (Dec 9) reports a converted die whose remapper burn with
+   ECC control set broke runtime ECC/GSP boot. Its new checker requires ECC
+   enable or same-plan ECC and refuses that control state; ffcalc lacks this
+   condition. This one-specimen contraindication leaves remapper and ECC
+   conventional columns review-only. CiMP's corrected SYS_PIPE-to-defect
+   target already matches XRAY's target, while its site-map and `PARTIAL_STACK`
+   reporting offer a useful future read-only cross-check.
+3. A Dec 6 wiki-indexed `20c2` owner report says a card marked with HBM defect
+   mask `0x852` reached 80 GiB through **volatile** SW-IFF overrides of both
+   disable and defective fields, with a large memory test and no OTP. Raw
+   captures are absent here. XRAY's 64-GiB target for that mask is the
+   conservative *defect-preserving permanent candidate*, not a theorem that
+   the physical fifth stack cannot work. Do not copy the volatile defect
+   override into an irreversible plan.
+4. A Dec 8 report separates physical crossbar FBP pairs from the FF decoder's
+   FBP-to-two-subpartition expansion. Reported pairs `(0,3)`, `(2,5)`,
+   `(7,8)`, `(9,10)` are incomplete as a global map. XRAY records a
+   per-plan caution and calls for exact-card volatile topology and memory
+   tests before review of any pair-changing permanent target.
+5. New `a100-unlock-lite` and `cmpunlocker` December software paths are useful
+   for converted `20b5` review: one reports 122 SM and volatile RECONFIG,
+   SS0/SS1/ECC/P2P readback, while the combined driver path explicitly has
+   no live card test. Neither proves FP64 rate, P2P traffic, ECC correction,
+   or a permanent fuse coordinate.
+
+### Glitch and migration conclusions
+
+CiMP's December 9 trough hunter adds slow-edge timing variation and bounded
+stall/hot-wall pruning. The tests validate deterministic state-machine
+behavior, not a measured reduction in real attempts. A December 6 one-card
+report found a pulse-width collision workaround, while ESP32's Gen1 link
+speedup remains unmeasured. Use these as card/VRM/firmware-specific candidate
+heuristics and compare bounded A/B traces with measured NVVDD and reset
+edges. Console's December 6 receipt and software timing additions do not
+prove a rail dip. XRAY's classifier now stops on a non-`0x55` CRC even with
+DSOV still one, covering reported `0x57`/`0x75` partial-block reads.
+
+A Dec 6 SW-IFF report says setting `EN_PROGRAM=1` made later volatile writes
+stop landing until cold reboot. This remains a one-member sequence warning:
+perform SW-IFF before and isolated from OTP arming, with same-session
+readback and complete restoration. December 7–8 A100 reports show differing
+BAR1/MMIO host requirements, one Gen1 recovery after a disappeared `20b5`
+endpoint, and both working and nonworking NVLink after apparently similar
+fuse/board preparation. These are preflight and functional-validation gates,
+not universal recovery or NVLink recipes. No tested 96-GiB 8-GB card was
+found in this wiki snapshot.
