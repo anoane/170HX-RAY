@@ -89,14 +89,16 @@ python3 -B tools/check_all_upstream_tips.py --timeout 20 --workers 4
 python3 -B tools/check_cmp_wiki_revisions.py --validate-only
 python3 -B tools/check_cmp_wiki_revisions.py --timeout 20
 
-# Supplemental API-search discovery. Bootstrap emits a candidate exact-hit
-# baseline without claiming the query is complete. After that set is reviewed
-# and pinned, the normal command detects missing prior hits and new pages.
+# Supplemental API-search discovery. The reviewed 31-hit baseline is pinned
+# in tools/cmp_wiki_api_search_pins.json. The normal command detects missing
+# prior hits and new candidates. Bootstrap emits a candidate only; it does
+# not update the baseline or claim the query is complete.
 # This API query still cannot prove the original Special:Search result or the
-# whole Wiki is complete. Exit 1 means search drift needs review.
+# whole Wiki is complete. --validate-only checks both local inventory and
+# pinned API baseline, without network. Exit 1 means search drift needs review.
 python3 -B tools/check_cmp_wiki_discovery.py --validate-only
-python3 -B tools/check_cmp_wiki_discovery.py --bootstrap --timeout 20
 python3 -B tools/check_cmp_wiki_discovery.py --timeout 20
+python3 -B tools/check_cmp_wiki_discovery.py --bootstrap --timeout 20
 
 make -C kernel abi-test
 make -C kernel -f Makefile.therm abi-test

@@ -265,17 +265,32 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 1 <= args.timeout <= 120:
         parser.error("--timeout must be 1..120")
+    if args.validate_only and args.bootstrap:
+        parser.error("--validate-only and --bootstrap cannot be combined")
     try:
         pages = revisions.load_inventory(args.inventory)
     except revisions.InventoryError as exc:
         print(json.dumps({"schema": SCHEMA, "decision": "INVENTORY_ERROR", "error": str(exc)}))
         return 3
     if args.validate_only:
+        try:
+            baseline = load_baseline(args.baseline, pages)
+        except SearchError as exc:
+            print(json.dumps({
+                "schema": SCHEMA,
+                "decision": "BASELINE_ERROR",
+                "error": str(exc),
+            }, sort_keys=True))
+            return 3
         report = {
             "schema": SCHEMA,
             "source": revisions.SOURCE,
-            "decision": "INVENTORY_VALIDATED_ONLY",
-            "summary": {"inventory_pages": len(pages), "remote_queries": 0},
+            "decision": "LOCAL_INPUTS_VALIDATED_ONLY",
+            "summary": {
+                "inventory_pages": len(pages),
+                "baseline_api_hits": len(baseline["hits"]),
+                "remote_queries": 0,
+            },
             "authority": {"updated_pins": False, "imported_claims": False,
                           "imported_coordinates": False, "execution_authorized": False},
         }

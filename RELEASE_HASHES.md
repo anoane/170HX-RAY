@@ -3,7 +3,34 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 parser, parity and journal foundation addendum (current)
+## 2026-12-10 hosted Wiki discovery baseline addendum (current)
+
+The [hosted manual bootstrap run](https://github.com/anoane/170HX-RAY/actions/runs/48590242050)
+on exact public commit `41f334721e06c580c546c57ff3278f9e66f3116d`
+returned 31 exact namespace-0 title/page-ID pairs at
+`2026-12-10T16:14:42Z`. All 31 were already in the 138-page inventory; the
+other 107 inventory pages were absent from this narrower API query. The
+reviewed pair set is pinned and a weekly/manual normal comparison is
+configured. Its first normal hosted and scheduled runs remain unobserved.
+This supplements, and does not replace, the 138-page revision watch or
+establish source completeness. No planner, kernel policy or hardware
+capability changes in this addendum.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 397 | 395 | 1 | `c5090510979295c7a4fff1056b09120b0214d3f6e647a9e3097bd0271af8bb80` |
+
+The public R&D archive remains at 179 Markdown documents; its checksum
+manifest SHA-256 is `0d7d2a43a14bad50dc0128c4b2b8b02353f9bab6222a81a2de388f6568bb8dc1`.
+The full Python suite passed **852 tests with five explicit skips**; the
+sanitizer-tested C host suites from the preceding addendum remain valid for
+the unchanged parser and journal. The 31-hit baseline passed offline
+inventory/baseline validation and ten discovery unit tests. The normal live
+comparison awaits its first hosted run. No GPU was
+accessed; all unqualified live glitch, volatile-write and OTP operations
+remain **NO-GO**.
+
+## 2026-12-10 parser, parity and journal foundation addendum (previous)
 
 This software-only update adds a fail-closed CMP Wiki API-search discovery
 adjunct with a manual baseline-candidate workflow. No clean remote-discovery

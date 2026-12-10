@@ -7366,6 +7366,14 @@ on public commit `d3f22c6` subsequently returned `NO_CHANGE` for all 138 pages
 with zero transport errors. The scheduled trigger and a real drift/error alert
 remain unobserved.
 
+A separate [API-search discovery adjunct](research-evidence/cmp-wiki-api-discovery-2026-12-10.md)
+received a hosted baseline candidate on exact public commit `41f3347`: 31
+namespace-0 title/page-ID pairs, all already in the 138-page inventory. The
+other 107 inventory pages were absent from this narrower API query. The 31
+pairs are pinned for weekly/manual exact-set comparison; the first normal
+hosted and scheduled runs remain unobserved. Neither a matching API set nor a
+missing API hit proves the original HTML search or the entire Wiki is complete.
+
 A pinned native ffcalc replay check found a concrete compatibility boundary:
 ffcalc rejects a baseline FF row with the IFF bit set, including an all-ones
 word. XRAY had previously accepted such an image and could produce a false
@@ -7375,10 +7383,11 @@ contains the source pin and synthetic differential. Its native-source fixture
 is skipped in a fresh public checkout lacking the external reference tree;
 this is locally verified parity, not a public-CI proof.
 
-A separate pinned ga100-ff-tools comparison closed four producer-shape gaps:
+A separate pinned ga100-ff-tools comparison closed five producer-shape gaps:
 fixed mode/order and consecutive row grammar, raw-only dump admission at `B2`,
 the native forbidden device-ID and mode-specific field/PCIe record sets, and
-native occupancy refusal for any bit-5 row in 222–487. The
+native occupancy refusal for any bit-5 row in 222–487, plus a no-op gate that
+requires baseline chain-1 block 7 to exist. The
 [dated differential](research-evidence/ga100-ff-tools-mode-raw-2026-12-10.md)
 states the exact source pin and synthetic counterexamples. A matching complete
 post image can justify physical-row replay `B4`; it does not prove that native

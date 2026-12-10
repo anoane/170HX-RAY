@@ -1,0 +1,132 @@
+{
+  "captured_utc": "2026-12-10T16:14:42Z",
+  "hits": [
+    {
+      "pageid": 539,
+      "title": "Voltage-glitch unlock (GA100VFI)"
+    },
+    {
+      "pageid": 546,
+      "title": "Voltage-glitch unlock: lab method on a Pico 2 W"
+    },
+    {
+      "pageid": 547,
+      "title": "Voltage-glitch unlock: lab results and fuse findings"
+    },
+    {
+      "pageid": 570,
+      "title": "Voltage-glitch unlock: finding the sweet spot"
+    },
+    {
+      "pageid": 629,
+      "title": "Voltage-glitch unlock: brick and failure reports"
+    },
+    {
+      "pageid": 630,
+      "title": "Voltage-glitch unlock: glitcher builds and tools"
+    },
+    {
+      "pageid": 631,
+      "title": "Voltage-glitch unlock: practical tips"
+    },
+    {
+      "pageid": 632,
+      "title": "Voltage-glitch unlock: results and finished cards"
+    },
+    {
+      "pageid": 633,
+      "title": "Voltage-glitch unlock: the A100 identity route"
+    },
+    {
+      "pageid": 564,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 1"
+    },
+    {
+      "pageid": 565,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 2"
+    },
+    {
+      "pageid": 566,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 3"
+    },
+    {
+      "pageid": 575,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 4"
+    },
+    {
+      "pageid": 576,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 5"
+    },
+    {
+      "pageid": 577,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 6"
+    },
+    {
+      "pageid": 578,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 7"
+    },
+    {
+      "pageid": 583,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 8"
+    },
+    {
+      "pageid": 607,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 10"
+    },
+    {
+      "pageid": 608,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 11"
+    },
+    {
+      "pageid": 609,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 9"
+    },
+    {
+      "pageid": 624,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 12"
+    },
+    {
+      "pageid": 625,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 13"
+    },
+    {
+      "pageid": 636,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 14"
+    },
+    {
+      "pageid": 637,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 15"
+    },
+    {
+      "pageid": 638,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 16"
+    },
+    {
+      "pageid": 639,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 17"
+    },
+    {
+      "pageid": 640,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 18"
+    },
+    {
+      "pageid": 665,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 19"
+    },
+    {
+      "pageid": 666,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 20"
+    },
+    {
+      "pageid": 667,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 21"
+    },
+    {
+      "pageid": 668,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 22"
+    }
+  ],
+  "query": "Voltage-glitch unlock",
+  "schema": "170hx-xray-cmp-wiki-api-search-pins-v1",
+  "source": "R&D/research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md"
+}

@@ -155,7 +155,19 @@ class CmpWikiDiscoveryTests(unittest.TestCase):
         ):
             code = discovery.main(["--validate-only"])
         self.assertEqual(code, 0)
-        self.assertIn("INVENTORY_VALIDATED_ONLY", output.getvalue())
+        self.assertIn("LOCAL_INPUTS_VALIDATED_ONLY", output.getvalue())
+        self.assertIn('"baseline_api_hits": 31', output.getvalue())
+
+    def test_validate_only_requires_baseline_without_network(self):
+        output = io.StringIO()
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.object(
+            discovery, "fetch_search", side_effect=AssertionError("network")
+        ), redirect_stdout(output):
+            code = discovery.main([
+                "--validate-only", "--baseline", str(Path(temporary) / "absent.json")
+            ])
+        self.assertEqual(code, 3)
+        self.assertIn("BASELINE_ERROR", output.getvalue())
 
     def test_normal_mode_requires_pinned_baseline_before_network(self):
         output = io.StringIO()

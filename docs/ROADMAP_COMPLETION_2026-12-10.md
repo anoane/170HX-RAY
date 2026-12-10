@@ -17,7 +17,7 @@ not promote that later phase or permit a live irreversible operation.
 
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
-| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs, and the hosted Wiki watch found 138/138 current | Review every detected change adversarially; verify scheduled watches and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
+| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs, the hosted Wiki revision watch found 138/138 current, and a distinct 31-hit API-search baseline is pinned | Review every detected change adversarially; verify scheduled watches, the new normal API comparison and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
 | 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, pinned native-policy Danylo validation, an inspect-only RECONFIG gate, and native ffcalc IFF-bit baseline refusal replace older overclaims | Producer-native correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
 | 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation, bounded XRAYCIB1 two-role offline signatures and an unlinked C structural/source-hash parser pass tests | Independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor partial-commit replay tests; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
@@ -77,10 +77,14 @@ on commit `d3f22c6` also returned `NO_CHANGE` on all 138 pages. Its scheduled
 trigger and a real drift/error alert remain unobserved. The Wiki checker
 does not discover newly added pages, Discord or nongit material.
 A separate [API-search discovery adjunct](../tools/check_cmp_wiki_discovery.py)
-is collecting an exact dated hit-set baseline through a manual-only bootstrap
-workflow. Its [scope and local HTTP 403 result](../R&D/research-evidence/cmp-wiki-api-discovery-2026-12-10.md)
-are documented; recurring comparison remains pending baseline review and
-pinning. It cannot prove the original Special:Search result is exhaustive.
+pins the exact 31-title/page-ID set returned by a
+[hosted bootstrap run](https://github.com/anoane/170HX-RAY/actions/runs/48590242050)
+on commit `41f3347`; all 31 were in the 138-page inventory, while 107
+inventory pages did not appear in this API query. Its
+[scope and local HTTP 403 result](../R&D/research-evidence/cmp-wiki-api-discovery-2026-12-10.md)
+are documented. A weekly/manual normal comparison is configured but its
+first hosted and scheduled runs are pending. It cannot prove the original
+Special:Search result is exhaustive.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan

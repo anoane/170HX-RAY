@@ -2501,9 +2501,11 @@ current, and its [first hosted manual run](https://github.com/anoane/170HX-RAY/a
 also found 138/138 current, without importing technical claims or authorizing
 hardware actions.
 An [API-search discovery adjunct](R&D/research-evidence/cmp-wiki-api-discovery-2026-12-10.md)
-is collecting a dated hit-set baseline before it can flag missing prior hits
-or new pages. Its narrower API query cannot establish that every relevant
-Wiki page has been found.
+pins 31 exact API-search title/page-ID pairs from a
+[hosted bootstrap run](https://github.com/anoane/170HX-RAY/actions/runs/48590242050)
+and checks them weekly for missing prior hits or new candidates. That API
+query omitted 107 pages in the larger inventory, so it cannot establish that
+every relevant Wiki page has been found.
 
 | Source | Pin used here | Contribution / boundary |
 |---|---|---|

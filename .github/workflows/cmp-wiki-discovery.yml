@@ -4,6 +4,8 @@ name: CMP Wiki API search discovery
 
 "on":
   workflow_dispatch:
+  schedule:
+    - cron: "37 4 * * 1"
 
 permissions:
   contents: read
@@ -27,9 +29,10 @@ jobs:
           git -C "$RUNNER_TEMP/170hx-xray-wiki-discovery" checkout --detach FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/170hx-xray-wiki-discovery" rev-parse HEAD)" = "$REVISION"
 
-      - name: Collect baseline candidate without a clean-result claim
+      - name: Compare exact API search hits with the reviewed baseline
         run: |
           set -euo pipefail
           python3 -B "$RUNNER_TEMP/170hx-xray-wiki-discovery/tools/check_cmp_wiki_discovery.py" \
             --inventory "$RUNNER_TEMP/170hx-xray-wiki-discovery/R&D/research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md" \
-            --timeout 20 --bootstrap
+            --baseline "$RUNNER_TEMP/170hx-xray-wiki-discovery/tools/cmp_wiki_api_search_pins.json" \
+            --timeout 20
