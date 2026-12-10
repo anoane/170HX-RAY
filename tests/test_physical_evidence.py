@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import datetime
 import importlib.util
 import json
 import os
@@ -89,6 +90,25 @@ CLAIMS = {
         "a_b_difference_observed": True,
         "cold_persistence_observed": True,
     },
+    "swiff-volatile-ab": {
+        "hypothesis_id": "hbm-stack-5-volatile",
+        "feature_id": "HBM_CAPACITY",
+        "target_ids": ["FBP_DISABLE", "FBP_DEFECTIVE"],
+        "transition": "flr",
+        "same_die_all_epochs": True,
+        "held_goldilocks_observed": True,
+        "held_main_rir_double_pass_equal": True,
+        "only_intended_swiff_difference": True,
+        "saved_image_complete": True,
+        "applied_readback_equal": True,
+        "post_transition_readback_equal": True,
+        "a_b_workloads_passed": True,
+        "restored_readback_equal": True,
+        "post_cold_main_rir_equal_to_normal": True,
+        "cold_power_removed": True,
+        "permanent_burn_count": 0,
+        "controller_uncertainty_observed": False,
+    },
     "nvlink-routing": {
         "expected_links": 4,
         "mapped_links": 4,
@@ -114,7 +134,10 @@ CLAIMS = {
 
 def build_fixture(root, campaign_type):
     artifacts = []
-    for index, role in enumerate(EVIDENCE.CAMPAIGN_REQUIRED_ROLES[campaign_type]):
+    roles = list(EVIDENCE.CAMPAIGN_REQUIRED_ROLES[campaign_type])
+    if campaign_type == "swiff-volatile-ab":
+        roles.insert(roles.index("post-transition-readback"), "swiff-transition-log")
+    for index, role in enumerate(roles):
         path = "%02d-%s.bin" % (index, role.replace("/", "-"))
         payload = (campaign_type + ":" + role).encode("ascii")
         (root / path).write_bytes(payload)
@@ -128,7 +151,15 @@ def build_fixture(root, campaign_type):
                 "reviewer-1" if role == "independent-review" else
                 ("operator-1" if index % 2 == 0 else "witness-1")
             ),
-            "capture_utc": "2026-12-02T12:01:00+00:00",
+            "capture_utc": (
+                (
+                    datetime.datetime(
+                        2026, 12, 2, 12, 0, tzinfo=datetime.timezone.utc
+                    ) + datetime.timedelta(seconds=index + 1)
+                ).isoformat()
+                if campaign_type == "swiff-volatile-ab"
+                else "2026-12-02T12:01:00+00:00"
+            ),
         })
     hash_fields = (
         "host_boot_id_sha256", "kernel_sha256", "driver_sha256",
@@ -192,7 +223,7 @@ class PhysicalEvidenceTests(unittest.TestCase):
             manifest, raw_bytes=raw, evidence_root=self.root
         )
 
-    def test_all_eight_campaign_types_reach_review_ready_only(self):
+    def test_all_campaign_types_reach_review_ready_only(self):
         self.assertEqual(set(CLAIMS), set(EVIDENCE.CAMPAIGN_REQUIRED_ROLES))
         for campaign_type in EVIDENCE.CAMPAIGN_REQUIRED_ROLES:
             with self.subTest(campaign_type=campaign_type):
@@ -231,6 +262,77 @@ class PhysicalEvidenceTests(unittest.TestCase):
         self.assertEqual(report["overall_status"], "INCOMPLETE")
         self.assertTrue(report["package_complete"])
         self.assertFalse(report["claimed_conditions_complete"])
+
+    def test_volatile_ab_requires_restoration_and_no_permanent_burn(self):
+        for field, value in (
+            ("restored_readback_equal", False),
+            ("post_cold_main_rir_equal_to_normal", False),
+            ("permanent_burn_count", 1),
+            ("controller_uncertainty_observed", True),
+        ):
+            with self.subTest(field=field):
+                manifest = build_fixture(self.root, "swiff-volatile-ab")
+                manifest["claims"][field] = value
+                report = EVIDENCE.assess_manifest(
+                    manifest,
+                    raw_bytes=EVIDENCE.canonical_json(manifest),
+                    evidence_root=self.root,
+                )
+                self.assertEqual(report["overall_status"], "INCOMPLETE")
+                self.assertFalse(report["eligible_for_independent_physical_review"])
+
+    def test_volatile_ab_refuses_missing_transition_capture(self):
+        for missing in (
+            "post-transition-readback", "swiff-transition-log",
+            "swiff-apply-command", "swiff-restore-command",
+            "swiff-command-transcript",
+        ):
+            with self.subTest(missing=missing):
+                manifest = build_fixture(self.root, "swiff-volatile-ab")
+                manifest["artifacts"] = [
+                    item for item in manifest["artifacts"]
+                    if item["role"] != missing
+                ]
+                with self.assertRaisesRegex(EVIDENCE.PhysicalEvidenceError, "missing required"):
+                    EVIDENCE.validate_manifest(manifest)
+
+    def test_volatile_ab_without_transition_can_omit_transition_log(self):
+        manifest = build_fixture(self.root, "swiff-volatile-ab")
+        manifest["claims"]["transition"] = "none"
+        manifest["artifacts"] = [
+            item for item in manifest["artifacts"]
+            if item["role"] != "swiff-transition-log"
+        ]
+        self.assertTrue(EVIDENCE.validate_manifest(manifest)["claims_complete"])
+
+    def test_volatile_ab_malformed_claims_reports_schema_error(self):
+        manifest = build_fixture(self.root, "swiff-volatile-ab")
+        manifest["claims"] = []
+        with self.assertRaises(EVIDENCE.PhysicalEvidenceError):
+            EVIDENCE.validate_manifest(manifest)
+
+    def test_volatile_ab_refuses_inverted_transition_log_timestamp(self):
+        manifest = build_fixture(self.root, "swiff-volatile-ab")
+        role = {item["role"]: item for item in manifest["artifacts"]}
+        role["swiff-transition-log"]["capture_utc"] = "2026-12-02T12:00:01+00:00"
+        with self.assertRaisesRegex(EVIDENCE.PhysicalEvidenceError, "chronology"):
+            EVIDENCE.validate_manifest(manifest)
+
+    def test_volatile_ab_refuses_post_cold_timestamp_before_normal_capture(self):
+        manifest = build_fixture(self.root, "swiff-volatile-ab")
+        role = {item["role"]: item for item in manifest["artifacts"]}
+        role["post-cold-main-rir-pass-1"]["capture_utc"] = (
+            "2026-12-02T12:00:01+00:00"
+        )
+        with self.assertRaisesRegex(EVIDENCE.PhysicalEvidenceError, "chronology"):
+            EVIDENCE.validate_manifest(manifest)
+
+    def test_volatile_ab_refuses_intent_timestamp_after_held_capture(self):
+        manifest = build_fixture(self.root, "swiff-volatile-ab")
+        role = {item["role"]: item for item in manifest["artifacts"]}
+        role["swiff-intent"]["capture_utc"] = "2026-12-02T12:01:59+00:00"
+        with self.assertRaisesRegex(EVIDENCE.PhysicalEvidenceError, "chronology"):
+            EVIDENCE.validate_manifest(manifest)
 
     def test_missing_required_role_is_rejected(self):
         manifest = build_fixture(self.root, "held-2080")
@@ -385,6 +487,18 @@ class PhysicalEvidenceTests(unittest.TestCase):
             check=True, capture_output=True, text=True,
         )
         self.assertFalse(json.loads(template.stdout)["execution_authorized"])
+        volatile_template = subprocess.run(
+            [sys.executable, str(cli), "template", "--campaign-type", "swiff-volatile-ab"],
+            check=True, capture_output=True, text=True,
+        )
+        self.assertIn(
+            "post-transition-readback",
+            json.loads(volatile_template.stdout)["required_artifact_roles"],
+        )
+        self.assertEqual(
+            json.loads(volatile_template.stdout)["conditional_artifact_roles"]["flr"],
+            ["swiff-transition-log"],
+        )
         manifest = build_fixture(self.root, "held-2080")
         manifest_path = self.root.parent / "manifest.json"
         manifest_path.write_bytes(EVIDENCE.canonical_json(manifest))

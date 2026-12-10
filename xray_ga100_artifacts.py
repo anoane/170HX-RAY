@@ -15,12 +15,13 @@ from __future__ import print_function
 import datetime
 import hashlib
 import os
-from pathlib import Path
 import re
 import shutil
+import stat
 import struct
 import subprocess
 import tempfile
+from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 
@@ -36,6 +37,7 @@ U32 = struct.Struct("<I")
 MAIN_ROWS = 512
 RIR_ROWS = 8
 PLAN_SIGNATURE_BYTES = 64
+MAX_PUBLIC_KEY_PEM_BYTES = 1024 * 1024
 IDV2_DOMAIN = b"GA100-OTP-state-v2\0"
 MAX_FRAME_PAYLOAD = 64 * 1024 * 1024
 GA100DMP_REGISTER_ADDRESSES = frozenset(
@@ -463,21 +465,41 @@ def _rchk_analysis(rchk_values, direct_delta_coordinates):
 
 def _verify_ed25519(message, signature, public_key, openssl="openssl"):
     key_path = Path(public_key)
-    if not key_path.is_file():
-        raise ArtifactError("Ed25519 public key does not exist: %s" % key_path)
+    try:
+        descriptor = os.open(
+            key_path,
+            os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NONBLOCK", 0),
+        )
+    except OSError as exc:
+        raise ArtifactError("Ed25519 public key is unreadable: %s" % key_path) from exc
+    with os.fdopen(descriptor, "rb") as key_stream:
+        key_stat = os.fstat(key_stream.fileno())
+        if not stat.S_ISREG(key_stat.st_mode):
+            raise ArtifactError("Ed25519 public key must be a regular file")
+        if not 0 < key_stat.st_size <= MAX_PUBLIC_KEY_PEM_BYTES:
+            raise ArtifactError("Ed25519 public key is empty or exceeds 1 MiB")
+        key_bytes = key_stream.read(MAX_PUBLIC_KEY_PEM_BYTES + 1)
+        if (
+            len(key_bytes) != key_stat.st_size
+            or os.fstat(key_stream.fileno()).st_size != key_stat.st_size
+        ):
+            raise ArtifactError("Ed25519 public key changed size during capture")
     executable = shutil.which(openssl) if os.path.sep not in openssl else openssl
     if not executable or not Path(executable).is_file():
         raise ArtifactError("OpenSSL executable is unavailable: %s" % openssl)
     with tempfile.TemporaryDirectory(prefix="xray-ed25519-") as directory:
         message_path = Path(directory) / "message.bin"
         signature_path = Path(directory) / "signature.bin"
+        key_copy_path = Path(directory) / "public.pem"
         message_path.write_bytes(message)
         signature_path.write_bytes(signature)
+        key_copy_path.write_bytes(key_bytes)
+        key_copy_path.chmod(0o600)
         try:
             completed = subprocess.run(
                 [
                     executable, "pkeyutl", "-verify", "-pubin", "-rawin",
-                    "-inkey", str(key_path), "-in", str(message_path),
+                    "-inkey", str(key_copy_path), "-in", str(message_path),
                     "-sigfile", str(signature_path),
                 ],
                 stdin=subprocess.DEVNULL,
@@ -493,7 +515,8 @@ def _verify_ed25519(message, signature, public_key, openssl="openssl"):
         "verified": completed.returncode == 0,
         "returncode": completed.returncode,
         "public_key": str(key_path),
-        "public_key_sha256": hashlib.sha256(key_path.read_bytes()).hexdigest(),
+        "public_key_sha256": hashlib.sha256(key_bytes).hexdigest(),
+        "public_key_source_label_only": True,
         "openssl": str(executable),
         "diagnostic": completed.stderr.decode("utf-8", errors="replace").strip()[:1000],
     }

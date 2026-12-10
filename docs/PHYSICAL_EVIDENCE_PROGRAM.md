@@ -66,7 +66,26 @@ recovery are isolated. Each plane needs blank/no-op/partial/complete controls
 and repeated cold boots. The intake schema's permanent
 `plane-cold-recovery` class covers `FF`, `FPF`, or `IFF`; volatile SW-IFF
 save/apply/readback/restore evidence uses the separate SW-IFF sandbox contract
-and must not be relabeled as permanent cold persistence.
+and the `swiff-volatile-ab` evidence envelope. It must not be relabeled as
+permanent cold persistence. The envelope requires normal/held double-pass
+MAIN/RIR, held registers and waveform, a claimed SW-IFF intent/saved image,
+apply-command evidence, applied and post-transition readback, baseline/applied
+workloads, restore-command evidence, a full save/apply/restore command
+transcript (register/ioctl operands, timestamps, responses, owner and device
+epoch), restored readback, a declared cold-power event and
+post-cold recapture, and an independent review. It checks a partial order of
+declared capture timestamps. It rejects
+any declared permanent burn or controller uncertainty as a review-ready
+reversible trial. The intake does not parse the claimed SW-IFF intent, validate
+its target IDs against a write allowlist, compare underlying image contents,
+parse the command transcript, observe actual time order or prove physical
+restoration by itself. A claimed FLR or driver rebind additionally requires a
+`swiff-transition-log` artifact; a `none` transition may omit it.
+For waveform, controller, apply/restore command, transition and cold-power
+artifacts, `capture_utc` must denote
+the measured acquisition/event time, rather than a later file-export time.
+The checker can compare only those declarations; trusted clocks and raw trace
+timestamps still need independent review.
 
 ### Feature A/B isolation
 
@@ -123,6 +142,7 @@ The manifest types are:
 | `power-loss` | Complete boundary catalog, fault index, raw events, journals, poison persistence and cold recovery |
 | `plane-cold-recovery` | Separately selected `FF`, `FPF` or `IFF` plane with blank/no-op/partial/complete controls and repeated cold boots |
 | `feature-ab` | Isolated coordinate difference, explicit workloads, A/B results and post-cold result |
+| `swiff-volatile-ab` | One claimed reversible hypothesis with normal/held/applied/restored/cold artifacts, declared timestamp order, apply/restore commands and full command transcript, conditional transition log, workloads, zero declared OTP burns and independent review |
 | `nvlink-routing` | Global/per-link map, board and bridge/power routing, training, bidirectional traffic and counters |
 | `independent-reproduction` | Published inputs, independently generated run/raw results, negative/partial results and independent review |
 

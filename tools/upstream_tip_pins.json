@@ -1,0 +1,61 @@
+{
+  "schema": "170hx-xray-upstream-tip-pins-v1",
+  "observed_utc": "2026-12-10T14:06:00Z",
+  "source": "R&D/research-evidence/repository-refresh-ledger-2026-12-10.md",
+  "remotes": [
+    {
+      "name": "cmp170hx-ffcalc",
+      "url": "https://github.com/sayhellotojungle/cmp170hx-ffcalc.git",
+      "ref": "HEAD",
+      "commit": "30f46ff663fe6d631a70b42d0399926aab06b943"
+    },
+    {
+      "name": "pico-ga100vfi",
+      "url": "https://github.com/dalzyu/pico-ga100vfi.git",
+      "ref": "HEAD",
+      "commit": "f342d996c02b63a09430febb7a725c271ef13591"
+    },
+    {
+      "name": "pico-ga100vfi-console",
+      "url": "https://github.com/portz3r0/pico-ga100vfi-console.git",
+      "ref": "HEAD",
+      "commit": "5575e2d93bf345bb3051f6797f1a42cdd97b3e6c"
+    },
+    {
+      "name": "JRex286-fuse-gist",
+      "url": "https://gist.github.com/0480d2b2b35ad594e57b6543952be307.git",
+      "ref": "HEAD",
+      "commit": "0db3baa71954009c4e2269544b6b74a67f1fa08e"
+    },
+    {
+      "name": "cmpunlocker_fused",
+      "url": "https://github.com/scrameta/cmpunlocker_fused.git",
+      "ref": "HEAD",
+      "commit": "d3dad998c85fe7e253ab15c176bd51a3a86916f4"
+    },
+    {
+      "name": "cmp170hx-8gb-vfi-tools",
+      "url": "https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools.git",
+      "ref": "HEAD",
+      "commit": "ac5d30e912cceeda93278911acbbc1ca9b7b99c1"
+    },
+    {
+      "name": "ga100-ff-tools",
+      "url": "https://github.com/kprinssu/ga100-ff-tools.git",
+      "ref": "HEAD",
+      "commit": "594e83ddd336469aea303d466d0c1d2a1edb2d05"
+    },
+    {
+      "name": "gpcprobe",
+      "url": "https://github.com/matstatman/gpcprobe.git",
+      "ref": "HEAD",
+      "commit": "c68e7fc05df6fba27e2ee8c5caad82bc70adf03b"
+    },
+    {
+      "name": "gpu-unlock-3.0.0-beta",
+      "url": "https://github.com/Zagitta/gpu-unlock.git",
+      "ref": "refs/heads/3.0.0-beta",
+      "commit": "9c121fc27ff3f1df7f624fba2abf4d2bb7048e49"
+    }
+  ]
+}

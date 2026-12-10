@@ -3,17 +3,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Independent binary-format, signature and replay regression tests."""
 
+import argparse
 import hashlib
 import importlib.util
 import json
-import argparse
-from pathlib import Path
+import os
 import struct
 import subprocess
 import tempfile
 import unittest
 import uuid
-
+from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -174,6 +175,49 @@ class Ga100ArtifactTests(unittest.TestCase):
         self.assertFalse(parsed["authority"]["plan_correct"])
         self.assertFalse(parsed["authority"]["authorized"])
         self.assertFalse(parsed["authority"]["execution_eligible"])
+
+    def test_signature_reports_the_exact_verified_key_bytes(self):
+        value = sign_plan(plan_unsigned(), self.private_key)
+        original_key = self.public_key.read_bytes()
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "mutable-public.pem"
+            source.write_bytes(original_key)
+            real_run = subprocess.run
+
+            def replace_source_before_openssl(argv, **kwargs):
+                self.assertNotEqual(argv[argv.index("-inkey") + 1], str(source))
+                source.write_bytes(b"replaced after verification key capture")
+                return real_run(argv, **kwargs)
+
+            with mock.patch.object(
+                ART.subprocess, "run", side_effect=replace_source_before_openssl
+            ):
+                parsed = ART.parse_ga100pln(
+                    value, public_key=source, require_valid_signature=True
+                )
+            self.assertTrue(parsed["signature"]["verified"])
+            self.assertEqual(
+                parsed["signature"]["public_key_sha256"],
+                hashlib.sha256(original_key).hexdigest(),
+            )
+            self.assertNotEqual(source.read_bytes(), original_key)
+
+    def test_signature_rejects_nonregular_or_oversized_public_key(self):
+        value = sign_plan(plan_unsigned(), self.private_key)
+        with tempfile.TemporaryDirectory() as directory:
+            oversized = Path(directory) / "oversized.pem"
+            oversized.write_bytes(b"A" * (ART.MAX_PUBLIC_KEY_PEM_BYTES + 1))
+            with self.assertRaisesRegex(ART.ArtifactError, "exceeds 1 MiB"):
+                ART.parse_ga100pln(
+                    value, public_key=oversized, require_valid_signature=True
+                )
+            if hasattr(os, "mkfifo"):
+                fifo = Path(directory) / "public-key-fifo"
+                os.mkfifo(fifo)
+                with self.assertRaisesRegex(ART.ArtifactError, "regular file"):
+                    ART.parse_ga100pln(
+                        value, public_key=fifo, require_valid_signature=True
+                    )
 
     def test_inspection_frontend_reports_signature_without_authority(self):
         value = sign_plan(plan_unsigned(), self.private_key)

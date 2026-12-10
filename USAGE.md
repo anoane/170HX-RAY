@@ -70,6 +70,10 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 tools/170hx_public_release.py restore-and-check
 python3 tools/170hx_public_release.py check
 
+# Read-only network probe of nine dated public source pins. Exit 0 means no
+# change, 1 requires source review, 2 is a remote error, 3 is a bad pin file.
+python3 -B tools/check_upstream_tips.py
+
 make -C kernel abi-test
 make -C kernel -f Makefile.therm abi-test
 make -C kernel -f Makefile.otp-spec test
@@ -1549,6 +1553,9 @@ python3 tools/170hx_physical_evidence.py schema \
 python3 tools/170hx_physical_evidence.py template \
   --campaign-type held-2080 \
   --output "$XRAY_OUT/held-2080-template.json"
+python3 tools/170hx_physical_evidence.py template \
+  --campaign-type swiff-volatile-ab \
+  --output "$XRAY_OUT/swiff-volatile-ab-template.json"
 python3 tools/170hx_physical_evidence.py inspect manifest.json \
   --output "$XRAY_OUT/physical-evidence-inspection.json"
 python3 tools/170hx_physical_evidence.py verify manifest.json \
@@ -1561,6 +1568,37 @@ close. The verifier never authenticates the actors, establishes laboratory
 truth, promotes a plan, or grants execution/physical-validation authority. See
 `docs/PHYSICAL_EVIDENCE_PROGRAM.md` and the ordered
 `docs/PRE_GLITCH_RESEARCH_SEQUENCE.md`.
+For `swiff-volatile-ab`, retain apply and restore commands, the complete
+save/apply/restore command transcript, and a transition log when FLR or driver
+rebind is claimed. The verifier checks declared ordering and file hashes; it
+does not parse or authenticate those command contents.
+
+## Offline cold-intent v3 preparation
+
+The v3 CLI prepares and checks a cold-baseline intent before a later held
+capture exists. It accepts no private key and opens no GPU or controller:
+
+```sh
+python3 tools/170hx_cold_intent_v3.py build \
+  --input cold-intent-draft.json --output cold-intent-v3.json
+python3 tools/170hx_cold_intent_v3.py inspect \
+  --intent cold-intent-v3.json --output cold-intent-inspection.json
+python3 tools/170hx_cold_intent_v3.py request-approval \
+  --intent cold-intent-v3.json --role author \
+  --principal-id AUTHOR_ID --key-id AUTHOR_KEY_ID \
+  --signed-at-utc 2026-12-10T12:00:00+00:00 \
+  --approval-expires-utc 2026-12-11T12:00:00+00:00 \
+  --review-evidence reviewed-notes.txt --output author-statement.json
+python3 tools/170hx_cold_intent_v3.py emit-signing-preimage \
+  --statement author-statement.json --output author-preimage.bin
+```
+
+An independent reviewer creates a second statement using
+`--role independent-reviewer`, and both preimages must be signed outside the
+GPU/glitch host. See [the v3 contract](docs/COLD_INTENT_RUNTIME_ATTESTATION_V3.md)
+for `assemble-approval`, `verify` and `bind-held` examples. A successful
+offline check cannot authorize OTP; cold-capture bytes and waveform source
+provenance remain unverified by this CLI.
 
 ## Offline operational console and headless API
 

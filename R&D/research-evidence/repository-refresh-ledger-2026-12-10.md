@@ -35,6 +35,33 @@ Generated 2026-12-10 08:18 UTC. `HEAD` is the pre-existing working-tree commit; 
 | `repeaterdroid-cmp170hx-mig-nvdec-nvjpg-ofa-unlock` | `https://github.com/repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock.git` | `e3826fee3958` (2026-11-22) | `origin/main` `e3826fee3958` (2026-11-22) | same | clean |
 | `scrameta-cmpunlocker_fused` | `https://github.com/scrameta/cmpunlocker_fused.git` | `8d28f2f88abd` (2026-12-02) | `origin/master` `d3dad998c85f` (2026-12-05) | behind 6 | clean |
 
+## Read-only remote-tip recheck — 2026-12-10 14:06 UTC
+
+The following `git ls-remote` queries rechecked the named active sources
+without fetching, checking out, or changing their local snapshots. Each tip
+equals the tip recorded earlier above; this is a **no-delta observation**, not
+a new code audit or evidence that any fuse, glitch, or burn claim is correct.
+
+| Queried remote | Ref | Exact result |
+|---|---|---|
+| `https://github.com/sayhellotojungle/cmp170hx-ffcalc.git` | `HEAD` | `30f46ff663fe6d631a70b42d0399926aab06b943` |
+| `https://github.com/dalzyu/pico-ga100vfi.git` | `HEAD` | `f342d996c02b63a09430febb7a725c271ef13591` |
+| `https://github.com/portz3r0/pico-ga100vfi-console.git` | `HEAD` | `5575e2d93bf345bb3051f6797f1a42cdd97b3e6c` |
+| `https://gist.github.com/0480d2b2b35ad594e57b6543952be307.git` | `HEAD` | `0db3baa71954009c4e2269544b6b74a67f1fa08e` |
+| `https://github.com/scrameta/cmpunlocker_fused.git` | `HEAD` | `d3dad998c85fe7e253ab15c176bd51a3a86916f4` |
+| `https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools.git` | `HEAD` | `ac5d30e912cceeda93278911acbbc1ca9b7b99c1` |
+| `https://github.com/kprinssu/ga100-ff-tools.git` | `HEAD` | `594e83ddd336469aea303d466d0c1d2a1edb2d05` |
+| `https://github.com/matstatman/gpcprobe.git` | `HEAD` | `c68e7fc05df6fba27e2ee8c5caad82bc70adf03b` |
+| `https://github.com/Zagitta/gpu-unlock.git` | `refs/heads/3.0.0-beta` | `9c121fc27ff3f1df7f624fba2abf4d2bb7048e49` |
+
+An additional `--heads --tags` survey found the previously documented
+`kprinssu/ga100-ff-tools` `allspark` branch at `0ef0cc98ce7169beebfa2b5d6011b3a638f13c54`
+(2026-12-02) and the existing unmerged scrameta feature branches; neither
+alters the default-tip result. The Danylo materials remain local dated
+archives with no verified git origin. A guessed
+`https://github.com/dstoro/ga100-unlock-tools.git` returned “repository not
+found”; this does **not** establish that the author has no other public source.
+
 ## Interpretation
 
 - A newer remote commit is a source change to inspect, not validation of a fuse coordinate, physical effect, or irreversible procedure.

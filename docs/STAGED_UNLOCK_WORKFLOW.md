@@ -151,8 +151,10 @@ exact sealed proposal outside a held window. Only then start a new measured
 Goldilocks window and obtain a fresh exact-current native Level-3 held capture.
 Re-attest every sealed precondition without changing the approved bytes; a
 mismatch requires a new plan and review. The native v1/v2 signed waveform
-binding currently requires a held-capture digest before signing, so it cannot
-encode this preapproved future-window sequence; the signed-intent/runtime-
+binding currently requires a held-capture digest, telemetry digest, exact
+shot parameters and outcome before signing; its capture bindings can also
+include the held artifact. It cannot encode this preapproved future-window
+sequence; the signed-intent/runtime-
 attestation split and trusted kernel consumption must be implemented first.
 The first window's result informs
 the hypothesis, not currentness or authorization.

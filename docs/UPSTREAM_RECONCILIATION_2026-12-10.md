@@ -10,6 +10,12 @@ feature. The source refresh preserved historical worktrees and fetched remote
 tips without resetting them. One old `ggualerz/cmp170hx10g-to-80g` remote was
 unavailable; its local historical checkout remains readable.
 
+A read-only 14:06 UTC recheck of nine high-priority remotes found no tip
+change since the pins used below. The exact URLs, refs and hashes are in the
+[dated repository ledger](../R&D/research-evidence/repository-refresh-ledger-2026-12-10.md).
+This observation does not add physical evidence or promote any plan or
+execution path.
+
 The exact [CMP Wiki search](https://cmp.wiki/w/index.php?title=Special:Search&limit=500&offset=0&profile=default&search=Voltage-glitch+unlock)
 returned **169 entries and 138 distinct pages**. All 138 latest revisions were
 captured with page ID, revision ID, UTC edit time and verified SHA-256. The

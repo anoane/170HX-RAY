@@ -3,7 +3,33 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 producer-policy Phase-1 audit seal (current)
+## 2026-12-10 extended-roadmap offline tranche seal (current)
+
+This source update adds a read-only daily nine-tip upstream drift sentinel and
+dated no-change observations, direct-column ffcalc/console physical replay
+fixtures, a bounded negative search for original GA100DMP/GA100PLN/key files,
+and a public-key capture fix that hashes the same bytes OpenSSL verifies.
+It also adds an offline v3 signed cold-intent and later held-attestation
+contract with two detached approval roles, a bounded offline CLI, and a
+review-only volatile SW-IFF A/B evidence envelope requiring command and
+transition artifacts. The B4 guarantee is now precisely physical replay;
+feature-target semantics remain a separate gate. None of these changes
+qualifies a live glitch, SW-IFF write, OTP operation or physical claim.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 356 | 354 | 1 | `842534923c28e20b6c85830f1d5f372b29086e29493866774cb6bde681d19671` |
+
+The public R&D archive has 169 Markdown documents; its checksum manifest
+SHA-256 is `88f4a3cdf753c3ee3e632281b66366b17146f85e37c09fa94386bc1840970a6b`.
+The full offline suite passed **764 tests with five explicit skips**. Focused
+Ruff critical/new-file E/F/I/format checks, Pylint error checks, Bandit
+high-severity checks, the generated unlock-plan contract, documentation
+mirrors and R&D sanitization passed. No GPU was accessed. The first scheduled
+GitHub watch run and original correction-author binary/key pair remain
+unverified external gates.
+
+## 2026-12-10 producer-policy Phase-1 audit seal (previous)
 
 This revision withdraws the invalid synthetic five-way FF parity claim,
 compares four producers on representative HBM/SM/PCIe/NVLink FF blocks, and

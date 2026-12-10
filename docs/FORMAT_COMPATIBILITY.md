@@ -15,7 +15,7 @@ producer-shaped JSON object is not a verified plan.
 | `B1` | Lossless producer container: all typed and unknown members, passes, errors and metadata survive; JSON whitespace may change. |
 | `B2` | Physical-state equivalence: known/unknown MAIN rows, RIR, registers and failed-read state survive. |
 | `B3` | Decoded-state equivalence: dynamic FF/IFF replay and logical fields are equal. |
-| `B4` | Plan equivalence: complete BASE/POST, ordered operations, conditions, protected columns and intended targets are equal. |
+| `B4` | Representable physical-plan equivalence: complete BASE/POST and ordered operations/conditions/protected columns replay to the same full post image. Feature names and intended effects require a separate validated target registry. |
 | `P` | Projection only. The artifact carries an explicit loss report and creates no authority. |
 
 The levels are cumulative only when explicitly stated. A `B2` capture does not
@@ -47,6 +47,15 @@ refuses repeated chain/block records and checks the declared resource
 prediction. Matching results on the tested fixture do not imply that every
 native-accepted JSON has the same acceptance result.
 
+When a GA100PLN public key is supplied, the verifier captures its bounded
+regular-file bytes once, verifies against a private copy, and reports the
+SHA-256 of those same bytes. The original pathname is a source label only;
+its later contents are not the key used by the verifier. Synthetic corruption
+sweeps reject sampled GA100DMP envelope mutations and a one-bit (LSB)
+mutation at every byte offset in a GA100PLN signed region. The final 64
+signature bytes need an actual
+public-key verification: structural parsing alone cannot authenticate them.
+
 ## Current JSON and console compatibility
 
 The original common-FF fixture used the older pins below. Its former synthetic
@@ -58,8 +67,8 @@ Additional December 10 tests now exercise ffcalc
 `5575e2d93bf345bb3051f6797f1a42cdd97b3e6c` for its unchanged typed
 plan dataclasses. The console's new `/api/hbm` output is telemetry, not a fuse
 snapshot. The [dated reconciliation](UPSTREAM_RECONCILIATION_2026-12-10.md)
-and [roadmap](ROADMAP_COMPLETION_2026-12-10.md) retain the wider same-target
-`B4` and original binary-artifact gates.
+and [roadmap](ROADMAP_COMPLETION_2026-12-10.md) retain the wider producer-native
+target-semantics gate beyond `B4` and the original binary-artifact gate.
 
 | Producer | Revision used by the tests |
 |---|---|
@@ -137,6 +146,12 @@ their disjoint row union to obtain the final four-block image without claiming
 that producer emits one compound plan. Danylo requires its own fixed policy
 and complete change ledger, so an arbitrary common synthetic row plan is
 refused. Its retained real plan has a separate native-versus-XRAY `B4` check.
+Another self-contained fixture compares current ffcalc and console formats on
+the same complete synthetic image after paired DP-control and ECC factory
+columns. Both reach the same physical post words and refuse an incomplete
+redundancy pair; the console also requires its typed adjacent RCHK columns.
+This establishes a two-producer **format intersection**, not native-generated
+same-target agreement, actual DP/ECC behavior or electrical safety.
 
 This common intersection is deliberately small:
 
@@ -227,7 +242,9 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
   dispatcher; this is not a claim that all Phase-1 producer formats or
   physical semantics are complete.
 - No correction-author native GA100DMP/GA100PLN file/public-key pair was
-  supplied, so those historical signature/execution claims remain untested.
+  supplied. A [bounded local corpus audit](../R&D/research-evidence/ga100-native-corpus-audit-2026-12-10.md)
+  found none in its searched standalone files and archive members. Original
+  byte/signature parity and those historical execution claims remain untested.
 - Cross-producer `B4` is proven only for the four-producer conventional FF
   intersection, with ga100-ff-tools represented as separate mode plans.
   Danylo's strict-policy `B4` is separately established on its retained real

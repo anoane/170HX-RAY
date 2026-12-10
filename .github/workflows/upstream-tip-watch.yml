@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Reviewed upstream tip watch
+
+"on":
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      # Use runner Git/Python only. There is no checkout action, write token,
+      # automatic pin change, downstream parser update, or fuse-plan promotion.
+      - name: Fetch this exact public revision
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/170hx-xray-tip-watch"
+          git -C "$RUNNER_TEMP/170hx-xray-tip-watch" remote add origin "https://github.com/${REPOSITORY}.git"
+          git -C "$RUNNER_TEMP/170hx-xray-tip-watch" fetch --no-tags --depth=1 origin "$REVISION"
+          git -C "$RUNNER_TEMP/170hx-xray-tip-watch" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/170hx-xray-tip-watch" rev-parse HEAD)" = "$REVISION"
+
+      - name: Report exact upstream drift or transport error
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/170hx-xray-tip-watch/tools/check_upstream_tips.py" \
+            --manifest "$RUNNER_TEMP/170hx-xray-tip-watch/tools/upstream_tip_pins.json"

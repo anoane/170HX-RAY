@@ -17,9 +17,9 @@ not promote that later phase or permit a live irreversible operation.
 
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
-| 0. Recurring upstream reconciliation | December 10 inventory attempted 57 Git trees (56 accessible remote tips, one historical local-only copy) and indexed all 138 CMP Wiki search pages | Continue date-pinned differential review, obtain missing original artifacts, and audit newly linked sources without treating recency as truth |
+| 0. Recurring upstream reconciliation | December 10 inventory attempted 57 Git trees (56 accessible remote tips, one historical local-only copy), indexed 138 CMP Wiki pages, and configured a read-only daily nine-tip drift sentinel | Review every detected change adversarially; verify the first scheduled alert path; obtain missing original artifacts and audit linked sources without treating recency as truth |
 | 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, and pinned native-policy Danylo validation replace the old invalid synthetic five-way claim | Producer-native correction-author DMP/PLN/key pair and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
-| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges | Trusted kernel consumption of exact v2 semantics, signatures, revocation and rollback policy; split preapproved cold-baseline intent from fresh runtime held-state attestation; independently held signing keys |
+| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; an offline v3 cold-intent/held-attestation split is under test | Trusted kernel consumption of exact signed intent, signatures, revocation and rollback policy; real cold/held bytes and source provenance; independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission and fake owner/fault model; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier | Live bounded Pico 2/Pico/ESP32/PMBus transports, raw waveform/reply integrity, source-low and board-specific measured qualification |
 | 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
@@ -27,9 +27,20 @@ not promote that later phase or permit a live irreversible operation.
 | 7. Multi-epoch routes | Signed offline retain-`20c2`/convert-`20b5` state machines and cold-rebase checks | Authoritative receipts, actual cold captures, automatic safe advancement, trust rotation and tested VBIOS/EFI/driver continuation |
 | 8. Functional validation | Content-closed 22-family **cold-epoch** verifier and bounded diagnostics | Run full-range/per-SM/media/MIG/ECC/NVLink suites; add a separate volatile A/B contract and evidence runners |
 | 9. Operational UX | Authenticated loopback API/web, offline preflight/history/support and read-only VBIOS inventory | Integrate approved read/glitch/SW-IFF/route operations with ownership, recovery and hardware controls; no generic write surface |
-| 10. Physical evidence | Eight strict evidence-package grammars | Actual held `2080` and converted `20b5` specimens, electrical/power-loss/plane-cold/feature/NVLink evidence and independent reproduction |
+| 10. Physical evidence | Nine strict evidence-package grammars, including a volatile SW-IFF A/B envelope with claimed commands and conditional transition log | Actual held `2080` and converted `20b5` specimens, electrical/power-loss/plane-cold/feature/NVLink evidence and independent reproduction |
 | 11. Reversible qualification route **(extension)** | The order and coverage are specified; live route is absent | Normal full dump → first Goldilocks → held capture → one SW-IFF hypothesis → feature A/B → physical restore → genuine cold recapture |
 | 12. Permanent convergence **(extension)** | Offline planning and experimental userspace blank-FF backend exist | Preapprove cold-rebased plan → second Goldilocks → fresh held attestation → qualified typed operation only if needed → cold functional validation and rebase |
+
+## Extension of the original ten-phase goal
+
+The original order remains intact. Phase 0 makes upstream changes a recurring,
+dated input instead of a one-time refresh. Phases 1–9 retain the compatibility,
+authentication, ownership, glitch, storage-plane, planner, route, validation
+and UX gates. Phase 10 treats physical observations as a separate evidence
+program. Phases 11 and 12 make the requested **two-window experiment** explicit:
+one reversible, one conditional. Each phase has a testable acceptance rule
+below; a passing model, structural evidence package or signed plan never
+promotes a physical stage by itself.
 
 ## Phase 0 — keep sources current without losing provenance
 
@@ -39,6 +50,11 @@ dates and contradictions. The [repository ledger](../research-evidence/repositor
 records fetched origins; the [wiki index](../research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md)
 covers every page returned by the requested search. A fetched tip is not an
 audited behavior, and a newer post is not automatically more correct.
+The [pinned tip checker](../tools/check_upstream_tips.py) and daily
+[workflow](../.github/workflows/upstream-tip-watch.yml) report drift or remote
+failure without updating source, planner or execution policy. Its first
+scheduled GitHub run remains to be observed; it covers nine priority refs,
+not the entire 57-tree inventory or wiki content.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
@@ -61,11 +77,17 @@ typed plan format. A four-block fixture checks ffcalc, CMPGlitch, console and
 three separate ga100-ff-tools mode plans, while Danylo's fixed-policy plan is
 validated separately against its retained native implementation. The former
 synthetic five-way claim was withdrawn because that Danylo member had no valid
-change ledger. The newer console HBM endpoint is read telemetry, not a
-plan or passive fuse snapshot. A duplicate-BDF native DMP ambiguity and a
+change ledger. A separate ffcalc/console synthetic fixture now compares two
+paired direct-column groups and their complete post image, without claiming
+native same-target or feature-effect proof. The newer console HBM endpoint is
+read telemetry, not a plan or passive fuse snapshot. A duplicate-BDF native
+DMP ambiguity and a
 state-digest-versus-die-identity conflation, plus a public-FF-dump missing-row
-inference, were fixed, but no original correction-
+inference and a public-key pathname race, were fixed, but no original correction-
 author binary artifact has been supplied.
+The [bounded corpus search](../research-evidence/ga100-native-corpus-audit-2026-12-10.md)
+found no original binary/key pair; it cannot establish that none exists
+outside the searched material.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
@@ -91,12 +113,18 @@ keys; key rotation, revocation and a persistent highest-seen trust epoch;
 trusted time or an equivalent bounded-expiry mechanism; exact binding of
 complete images, card/PCI identity, tool/helper/firmware and waveform profile;
 and a separately checked eligibility verdict for this live device generation.
-The current native v1/v2 schema requires a non-null held-capture digest inside
-the signed waveform binding, so it cannot approve the *future* second-window
-capture before that window exists. Split a signed cold-baseline intent from a
-strictly constrained runtime held-state attestation, with both checked by the
-kernel. The distinct userspace v3 manifest already separates those inputs,
-but it supplies no production authentication or kernel authority.
+The current native v1/v2 schema signs a non-null held-capture digest,
+telemetry-artifact digest, exact shot parameters and outcome inside its
+waveform binding. Its capture-binding list can also include a held-capture
+artifact. None of those observed second-window values is available for
+preapproval before that window exists. Split a signed cold-baseline intent,
+including bounded allowed waveform parameters, from a strictly constrained
+runtime held-state attestation; the kernel must check both. The distinct
+offline [v3 cold intent](COLD_INTENT_RUNTIME_ATTESTATION_V3.md) separates
+some of these inputs, but its trust root, rollback floor, time, cold-capture
+bytes and held observations are caller supplied. It supplies no production
+authentication or kernel authority; waveform bytes alone do not prove a fresh
+trace from this die/session.
 
 **Acceptance:** forged, revoked, expired, replayed, wrong-card or semantically
 changed plans fail before a controller command. A valid signature alone never
@@ -237,7 +265,10 @@ history is API no-overwrite only; its owner can remove it.
 ## Phase 10 — obtain and independently review physical evidence
 
 The [evidence intake](PHYSICAL_EVIDENCE_PROGRAM.md) checks canonical bytes,
-identities and declared conditions for eight campaign types. `REVIEW_READY`
+identities and declared conditions for nine campaign types. Its SW-IFF A/B
+envelope now requires apply and restore commands, a complete command
+transcript and a transition log when FLR or rebind is claimed. These artifact
+contents are retained but unparsed. `REVIEW_READY`
 does not establish that the laboratory statement is true.
 
 Remaining work: same-die held `2080` and converted `20b5` pre/post/cold native
@@ -273,9 +304,10 @@ From the post-restore cold baseline, create and independently approve a
 specimen-specific, typed plan before the second window. Obtain a fresh
 Goldilocks and complete held capture, re-attest every approved precondition,
 then execute only the separately qualified plane's sealed commit group.
-This sequencing is a design target: native v1/v2 plans presently bind the
-held-capture digest at signing time. They cannot represent preapproval before
-the second held capture without a new signed cold-intent/runtime-attestation
+This sequencing is a design target: native v1/v2 plans presently sign future
+shot/capture observations as well as a held-capture digest. They cannot
+represent preapproval before the second held capture without a new signed
+cold-intent/runtime-attestation
 split and trusted kernel checks. No current XRAY path executes this sequence.
 Any mismatch or uncertain pulse stops without retry. After complete power
 removal, recapture, verify the intended prefix and rebase before another

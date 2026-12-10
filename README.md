@@ -64,6 +64,12 @@ root/R&D manifests, public provenance boundary, and the locked ArchBench
 origin, commit, tree, mode, and 104-file content manifest. See
 [Public-tree rebuild](docs/PUBLIC_RELEASE_REBUILD.md).
 
+A read-only [upstream tip watch](./tools/check_upstream_tips.py) compares nine
+dated source pins with their public Git refs. A scheduled workflow reports
+changes or transport failures for review; it never updates pins, imports fuse
+coordinates, or changes execution policy. The first scheduled GitHub run is
+not yet evidence of a working alert path.
+
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to
 answer *what this exact card contains* before anyone proposes an irreversible
@@ -1037,6 +1043,12 @@ steps, exact replay, and fail-closed restore uncertainty at every modeled fault
 boundary. Its CLI has only `compile` and `replay`; neither command accesses a
 GPU or applies a volatile state.
 
+An experimental [offline v3 cold-intent and held-attestation contract](docs/COLD_INTENT_RUNTIME_ATTESTATION_V3.md)
+separates what can be approved after a cold restore from observations that
+exist only after a later glitch. Its signatures and binder verify submitted
+bytes under caller-supplied trust inputs; neither can authorize hardware
+execution, and no kernel path consumes v3.
+
 See [Typed storage planes](docs/TYPED_STORAGE_PLANES.md) for the base API and
 [Offline SW-IFF sandbox](docs/SW_IFF_SANDBOX.md) for the complete request,
 replay, fault and physical-limit contract.
@@ -1049,7 +1061,8 @@ it into a synthetic pass.
 
 `tools/170hx_physical_evidence.py` makes that boundary machine-checkable for
 held-`2080`, converted-`20b5`, electrical, power-loss, FF/FPF/IFF cold-recovery,
-feature A/B, NVLink-routing, and independent-reproduction packages. It checks
+feature A/B, reversible SW-IFF A/B, NVLink-routing, and independent-reproduction
+packages. It checks
 canonical manifests, exact file closure, identities, roles, hashes, sizes, and
 typed declarations. Even a `REVIEW_READY` package stops at structural
 `observed`; it never becomes physical truth or execution authority

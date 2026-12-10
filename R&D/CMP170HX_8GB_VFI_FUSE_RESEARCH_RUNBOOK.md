@@ -6556,7 +6556,8 @@ now uses six explicit guarantees:
 - `B1`: lossless producer container, including unknown members and errors;
 - `B2`: physical MAIN/RIR/register/unknown-row equivalence;
 - `B3`: independently replayed decoded FF/IFF state equivalence;
-- `B4`: complete BASE/POST and intended-target equivalence;
+- `B4`: complete physical BASE/POST replay under the codec's supported
+  ordered operations and conditions; target semantics are a separate gate;
 - `P`: projection only, with enumerated losses.
 
 A row projection is not a producer container, and an encoded record is not a
@@ -6849,7 +6850,8 @@ descriptor-relative tree captures, verifies manifest closure and all bytes,
 recomputes component/status/skip invariants and stores an immutable summary.
 The API can list admitted records only.
 
-A separate machine-checkable physical-evidence tool covers eight campaigns:
+A separate machine-checkable physical-evidence tool covered eight campaigns
+at this point (the later volatile ninth is documented in §68):
 held `2080`, same-die converted `20b5`, electrical programming waveforms,
 fault-injected power loss, FF/FPF/IFF cold recovery, isolated feature A/B,
 per-link NVLink mapping/routing and independent reproduction. It validates
@@ -7146,8 +7148,10 @@ physical campaigns have not been independently closed. These open conditions
 must stay explicit in plans, reports and release descriptions.
 
 One specific authentication gap changes the order's implementability. Native
-v1/v2 plans bind `waveform_binding.glitch.held_capture_sha256` inside the
-signed payload. A future second-window held-capture digest is unknowable when
+v1/v2 plans bind `waveform_binding.glitch.held_capture_sha256`, the telemetry
+artifact digest, exact shot parameters and outcome inside the signed payload;
+the capture-binding list can also include the held artifact. These
+future second-window observations are unknowable when
 the post-restore cold-baseline intent is approved. The experimental userspace
 v3 manifest separates a pre-reviewed baseline from the execution-time held
 capture, but it does not supply kernel trust or production authorization. The
@@ -7206,3 +7210,63 @@ one. XRAY's validator is stricter than the pinned native validator on repeated
 chain/block records and prediction fields. The native differential uses
 retained sources and specimen artifacts outside the public tree and skips
 in a standalone public clone without them.
+An additional synthetic current ffcalc/console comparison reaches the same
+complete post image for paired DP-control and ECC factory-column writes and
+rejects an incomplete pair in both formats. The console's typed adjacent
+RCHK list is checked. These are source-format relationships; no physical DP
+rate, ECC correction or programming result follows from this fixture.
+GA100PLN public-key verification now captures one bounded regular-file PEM
+image, verifies against a private copy and reports the hash of the same bytes;
+the caller's path is only a source label. A deterministic test replaces that
+path before OpenSSL runs and checks the reported digest remains bound to the
+verified key. Synthetic one-bit (LSB) corruption sweeps cover sampled GA100DMP
+envelope offsets and every byte offset of the GA100PLN signed region. This is parser
+integrity evidence, not an original correction-author signature test.
+
+## 68. 2026-12-10 volatile SW-IFF A/B evidence envelope
+
+The physical-evidence intake now has a ninth, separate `swiff-volatile-ab`
+campaign type. It requires content-addressed normal and held double-pass
+MAIN/RIR, held registers, waveform/controller output, a claimed SW-IFF intent
+and saved image, apply-command evidence, applied and post-FLR/rebind/dwell
+readback, baseline and applied workloads, restore-command evidence, a full
+save/apply/restore command transcript, restored readback, two post-cold captures, a cold
+power attestation and independent review. Its claim grammar requires exactly
+one hypothesis ID, a named feature and target set, same-die continuity,
+zero permanent burns, no controller uncertainty and equal restored/cold
+states. A negative or missing claim remains `INCOMPLETE`; missing required
+artifacts are refused. `REVIEW_READY` checks role presence, a partial order of
+declared timestamps, declared conditions and artifact hashes. A claimed FLR or
+driver rebind also requires a transition log; `none` may omit it. The intake
+does not parse the SW-IFF intent, target IDs or command transcript, establish physical chronology or
+compare images. A separate byte-semantic volatile A/B validator and actual
+test runners remain required before Phase 11 can pass.
+
+## 69. 2026-12-10 preapproved cold intent and held evidence, offline v3
+
+The new [cold-intent v3 design](../docs/COLD_INTENT_RUNTIME_ATTESTATION_V3.md)
+splits pre-reviewed `20c2` cold intent from later caller-supplied `2080` held
+evidence. The signed canonical intent preserves typed native-v2 replay over
+complete 512-word MAIN and eight-word RIR pre/post images, card/PCI identity,
+VBIOS and SPI hashes, exact cold-capture digest declaration, campaign, expiry,
+adapter/VRM/firmware and bounded waveform profile. Only plannable typed MAIN
+FF/FPF/IFF OTP grammars enter this second-window contract; RIR, SW-IFF and
+VBIOS actions have separate evidence routes. Detached author and independent
+reviewer Ed25519 approvals use a v3-only domain and the existing pinned
+trust-root/keyset grammar. Later held binding checks both signatures, exact
+intent hash, full double-pass preimages, card/helper/PCI identities, claimed
+DSOV0/CRC `0x55`/idle/D0/link/source-low conditions, freshness, Goldilocks
+outcome and discrete waveform bounds without changing signed bytes.
+
+`tools/170hx_cold_intent_v3.py` exposes offline `build`, `inspect`,
+`request-approval`, `emit-signing-preimage`, `assemble-approval`, `verify` and
+`bind-held`; it never reads private keys or hardware and refuses output-file
+overwrite. `verify` reports offline approval consistency, **not** execution
+authorization. The underlying cold-capture bytes are not supplied to this
+module; its hash is a signed declaration. Held bytes, current time, rollback
+floor, prior nonce history and raw waveform bytes are also caller supplied.
+An old trace can be paired with a fabricated new session. No result proves
+the physical card, electrical waveform, trusted clock, persistent anti-replay
+state, programming profile or a safe fuse sequence. Every execution,
+eligibility and physical-verdict flag remains false. A kernel-owned trusted
+capture and electrically qualified per-plane executor are still missing.

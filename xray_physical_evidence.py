@@ -62,6 +62,17 @@ CAMPAIGN_REQUIRED_ROLES = {
         "a-state", "b-state", "coordinate-diff", "workload-definition",
         "a-result", "b-result", "post-cold-result",
     ),
+    "swiff-volatile-ab": (
+        "normal-main-rir-pass-1", "normal-main-rir-pass-2",
+        "baseline-workload", "swiff-intent", "waveform-raw", "controller-log",
+        "held-main-rir-pass-1", "held-main-rir-pass-2", "held-registers",
+        "swiff-saved-image", "swiff-apply-command", "swiff-applied-readback",
+        "post-transition-readback", "applied-workload",
+        "swiff-restore-command", "swiff-restored-readback",
+        "swiff-command-transcript",
+        "cold-power-attestation", "post-cold-main-rir-pass-1",
+        "post-cold-main-rir-pass-2",
+    ),
     "nvlink-routing": (
         "logical-physical-map", "board-routing", "bridge-power-routing",
         "training-results", "bidirectional-traffic", "per-link-counters",
@@ -81,6 +92,33 @@ CAMPAIGN_REQUIRED_ROLES = {
 PLANES = ("FF", "FPF", "IFF")
 CONTROL_CLASSES = ("ordinary", "partial", "link-loss")
 COLD_CONTROLS = ("blank", "noop", "partial", "complete")
+SWIFF_DECLARED_TIME_ORDER = (
+    ("normal-main-rir-pass-1", "normal-main-rir-pass-2", False),
+    ("normal-main-rir-pass-2", "baseline-workload", False),
+    ("baseline-workload", "held-main-rir-pass-1", True),
+    ("swiff-intent", "waveform-raw", False),
+    ("swiff-intent", "held-main-rir-pass-1", False),
+    ("waveform-raw", "held-main-rir-pass-2", False),
+    ("controller-log", "held-main-rir-pass-2", False),
+    ("held-main-rir-pass-1", "held-main-rir-pass-2", False),
+    ("held-main-rir-pass-2", "held-registers", False),
+    ("held-registers", "swiff-saved-image", True),
+    ("swiff-intent", "swiff-applied-readback", False),
+    ("swiff-saved-image", "swiff-apply-command", True),
+    ("swiff-apply-command", "swiff-applied-readback", False),
+    ("swiff-applied-readback", "swiff-transition-log", False),
+    ("swiff-transition-log", "post-transition-readback", False),
+    ("swiff-applied-readback", "post-transition-readback", False),
+    ("post-transition-readback", "applied-workload", False),
+    ("applied-workload", "swiff-restore-command", True),
+    ("swiff-restore-command", "swiff-restored-readback", True),
+    ("swiff-restored-readback", "swiff-command-transcript", False),
+    ("swiff-command-transcript", "cold-power-attestation", False),
+    ("swiff-restored-readback", "cold-power-attestation", True),
+    ("cold-power-attestation", "post-cold-main-rir-pass-1", True),
+    ("post-cold-main-rir-pass-1", "post-cold-main-rir-pass-2", False),
+    ("post-cold-main-rir-pass-2", "independent-review", True),
+)
 
 
 class PhysicalEvidenceError(ValueError):
@@ -327,6 +365,21 @@ def _validate_artifacts(items, actors, interval_start, interval_end):
     return paths, roles
 
 
+def _validate_swiff_declared_chronology(roles):
+    """Check only timestamp claims; artifact contents remain unparsed here."""
+    for earlier, later, strict in SWIFF_DECLARED_TIME_ORDER:
+        if earlier not in roles or later not in roles:
+            continue  # The transition log is conditional on a declared transition.
+        left = _timestamp(roles[earlier]["capture_utc"], earlier + ".capture_utc")
+        right = _timestamp(roles[later]["capture_utc"], later + ".capture_utc")
+        inverted = left >= right if strict else left > right
+        if inverted:
+            raise PhysicalEvidenceError(
+                "SW-IFF declared chronology is inverted: %s before %s"
+                % (earlier, later)
+            )
+
+
 def _claim_keys(claims, required, campaign_type):
     _exact_keys(claims, required, (), "claims[%s]" % campaign_type)
 
@@ -441,6 +494,33 @@ def _validate_claims(campaign_type, value, actors):
             _boolean(claims["a_b_difference_observed"], "claims.a_b_difference_observed"),
             _boolean(claims["cold_persistence_observed"], "claims.cold_persistence_observed"),
         ))
+    elif campaign_type == "swiff-volatile-ab":
+        required = (
+            "hypothesis_id", "feature_id", "target_ids", "transition",
+            "same_die_all_epochs", "held_goldilocks_observed",
+            "held_main_rir_double_pass_equal", "only_intended_swiff_difference",
+            "saved_image_complete", "applied_readback_equal",
+            "post_transition_readback_equal", "a_b_workloads_passed",
+            "restored_readback_equal", "post_cold_main_rir_equal_to_normal",
+            "cold_power_removed", "permanent_burn_count",
+            "controller_uncertainty_observed",
+        )
+        _claim_keys(claims, required, campaign_type)
+        _identifier(claims["hypothesis_id"], "claims.hypothesis_id")
+        _identifier(claims["feature_id"], "claims.feature_id")
+        targets = _string_list(claims["target_ids"], "claims.target_ids")
+        if not targets or len(set(targets)) != len(targets):
+            raise PhysicalEvidenceError("claims.target_ids must be unique and nonempty")
+        if claims["transition"] not in ("none", "flr", "driver-rebind"):
+            raise PhysicalEvidenceError("claims.transition is unsupported")
+        conditions.extend(
+            _boolean(claims[key], "claims.%s" % key)
+            for key in required[4:15]
+        )
+        conditions.extend((
+            _integer(claims["permanent_burn_count"], "claims.permanent_burn_count", 0, 100000) == 0,
+            not _boolean(claims["controller_uncertainty_observed"], "claims.controller_uncertainty_observed"),
+        ))
     elif campaign_type == "nvlink-routing":
         required = (
             "expected_links", "mapped_links", "global_and_per_link_distinguished",
@@ -515,6 +595,13 @@ def validate_manifest(value):
     claims_complete, condition_count, passed_conditions = _validate_claims(
         campaign_type, value["claims"], actors
     )
+    if campaign_type == "swiff-volatile-ab":
+        if value["claims"]["transition"] in ("flr", "driver-rebind"):
+            if "swiff-transition-log" not in roles:
+                raise PhysicalEvidenceError(
+                    "missing required artifact roles: ['swiff-transition-log']"
+                )
+        _validate_swiff_declared_chronology(roles)
     execution = _mapping(value["execution"], "execution")
     _exact_keys(
         execution,
@@ -740,14 +827,19 @@ def load_manifest(data):
 
 
 def schema_document():
+    campaign_types = {
+        key: {"required_artifact_roles": list(value)}
+        for key, value in sorted(CAMPAIGN_REQUIRED_ROLES.items())
+    }
+    campaign_types["swiff-volatile-ab"]["conditional_artifact_roles"] = {
+        "flr": ["swiff-transition-log"],
+        "driver-rebind": ["swiff-transition-log"],
+    }
     return {
         "schema": CATALOG_SCHEMA,
         "manifest_schema": MANIFEST_SCHEMA,
         "canonicalization": CANONICALIZATION,
-        "campaign_types": {
-            key: {"required_artifact_roles": list(value)}
-            for key, value in sorted(CAMPAIGN_REQUIRED_ROLES.items())
-        },
+        "campaign_types": campaign_types,
         "planes": list(PLANES),
         "manifest_closure_required": True,
         "actor_identity_and_team_separation_required": True,
@@ -765,6 +857,11 @@ def template_document(campaign_type):
         "manifest_schema": MANIFEST_SCHEMA,
         "campaign_type": campaign_type,
         "required_artifact_roles": list(CAMPAIGN_REQUIRED_ROLES[campaign_type]),
+        "conditional_artifact_roles": (
+            {"flr": ["swiff-transition-log"],
+             "driver-rebind": ["swiff-transition-log"]}
+            if campaign_type == "swiff-volatile-ab" else {}
+        ),
         "instructions": [
             "replace every placeholder and emit canonical ASCII integer-only JSON",
             "manifest every regular file and no other file under the evidence root",
