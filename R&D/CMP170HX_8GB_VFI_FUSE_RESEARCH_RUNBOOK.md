@@ -7227,8 +7227,8 @@ integrity evidence, not an original correction-author signature test.
 
 The physical-evidence intake now has a ninth, separate `swiff-volatile-ab`
 campaign type. It requires content-addressed normal and held double-pass
-MAIN/RIR, held registers, waveform/controller output, a claimed SW-IFF intent
-and saved image, apply-command evidence, applied and post-FLR/rebind/dwell
+MAIN/RIR, held registers, waveform/controller output, a claimed pre-held
+SW-IFF hypothesis (`swiff-intent`) and a later saved image, apply-command evidence, applied and post-FLR/rebind/dwell
 readback, baseline and applied workloads, restore-command evidence, a full
 save/apply/restore command transcript, restored readback, two post-cold captures, a cold
 power attestation and independent review. Its claim grammar requires exactly
@@ -7238,9 +7238,12 @@ states. A negative or missing claim remains `INCOMPLETE`; missing required
 artifacts are refused. `REVIEW_READY` checks role presence, a partial order of
 declared timestamps, declared conditions and artifact hashes. A claimed FLR or
 driver rebind also requires a transition log; `none` may omit it. The intake
-does not parse the SW-IFF intent, target IDs or command transcript, establish physical chronology or
+does not parse the SW-IFF hypothesis, target IDs or command transcript, establish physical chronology or
 compare images. A separate byte-semantic volatile A/B validator and actual
 test runners remain required before Phase 11 can pass.
+The current SW-IFF sandbox request binds held capture and later
+readback/restore observations. It is a retrospective replay input, not a
+pre-held hypothesis artifact.
 
 ## 69. 2026-12-10 preapproved cold intent and held evidence, offline v3
 
@@ -7270,3 +7273,79 @@ the physical card, electrical waveform, trusted clock, persistent anti-replay
 state, programming profile or a safe fuse sequence. Every execution,
 eligibility and physical-verdict flag remains false. A kernel-owned trusted
 capture and electrically qualified per-plane executor are still missing.
+
+## 70. 2026-12-10 ffcalc RECONFIG plan compatibility correction
+
+The current ffcalc simulator at pinned `30f46ff663fe6d631a70b42d0399926aab06b943`
+special-cases Chain-1 blocks 24–28: for each such burn record it re-derives a
+per-die justified clear mask from the snapshot's RECONFIG, TPC status,
+disable, defective and override readouts. XRAY's generic FF row replay did
+not implement that producer-specific eligibility check. It could therefore
+report complete physical post-image equality (`B4`) on a syntactically valid
+record that ffcalc itself would refuse. A synthetic block-24 plan with no
+RECONFIG readout demonstrates the divergence against the pinned native
+simulator.
+
+XRAY now retains `B0/B1` preservation and inspect-only physical replay for
+such plans, but emits an explicit unsupported-grammar loss and withholds
+`B4` for every Chain-1 block-24–28 record, even when a caller supplies a
+matching complete post image. It does not infer a 0 mask or accept a copied
+record. This is a conservative compatibility boundary, not a proof that a
+particular RECONFIG bit cannot be cleared. An independent implementation of
+the per-card mask and native differential on complete real readouts remains
+needed before the producer grammar can be promoted.
+
+## 71. 2026-12-10 offline volatile SW-IFF A/B byte semantics
+
+`xray_sw_iff_ab_semantics.py` and its CLI read a canonical, byte-closed
+`swiff-volatile-ab` package. The `swiff-intent` role is a typed **pre-held
+hypothesis** with target IDs and desired words. The existing SW-IFF sandbox
+request binds held capture and later readback/restore observations, so the
+verifier constructs that request retrospectively after reading the submitted
+normal, held, saved, applied, post-transition, restored and post-cold roles.
+It requires complete 512-word MAIN and eight-word RIR images, double-pass
+equality, declared normal `20c2` → held `2080` → post-cold `20c2` identity,
+distinct device epochs, a distinct post-cold power epoch, exact SW-IFF visible
+words and modeled restoration. A typed command transcript binds save, apply,
+optional transition and restore events to declared raw transport bytes,
+timestamps, owner generation and observation hashes. Only the existing
+SS0/SS1 sandbox target policy is model-accepted.
+
+`OFFLINE_SEMANTIC_MATCH` means only that retained normalized bytes agree. The
+verifier does not authenticate the card, waveform, command transport or
+workloads, and it does not prove a feature effect or physical restoration.
+Every execution, eligibility and physical-validation flag remains false. See
+[the exact normalized schema](project-docs/SW_IFF_AB_SEMANTICS.md). A live
+typed SW-IFF transport, real same-die held specimen, genuine cold restore,
+feature-specific workloads and independent review remain Phase-11 gates.
+
+## 72. 2026-12-10 binary cold-intent trust boundary
+
+The kernel trust-consumption design chooses a separately signed binary
+production profile. Existing v3 JSON signatures cannot authorize a translated
+binary. The new `XRAYCIF0` fixed binary-core codec is a **review-only fixture**:
+it carries complete MAIN/RIR pre/post images and selected cold, PCI, epoch,
+time, policy, waveform and programming-profile digests, with a bounded exact
+layout and internal hash checks. It omits typed operation grammar, detached
+approval statements, trust root, rollback floor, kernel owner, live captures
+and measured electrical evidence. Its source-JSON digest is a declaration
+until those source bytes are independently supplied and checked. It is not a
+signable or executable production format. The current kernel remains at
+`CAPSULE_LOADED` and refuses progress and execute ioctls with `EOPNOTSUPP`.
+See [the trust design](project-docs/KERNEL_COLD_INTENT_TRUST_V3.md).
+
+## 73. 2026-12-10 broad recurring source watch
+
+The December 10 refresh ledger's 57 checkout rows now have an explicit
+read-only watch: 56 aliases map to 45 unique checkable Git URL/refs and one
+historical checkout remains local-only because its remote was unavailable.
+The exact pin manifest uses full 40-digit cached origin hashes, validated
+against each ledger abbreviation and configured URL; that construction was
+not itself a fresh remote observation. A local live recheck at 14:55 UTC
+reported 45 current refs, zero changed and zero remote errors. The earlier
+nine-priority-ref public manual Actions run on commit `6a38b24` also returned
+`NO_CHANGE`; scheduled runs and actual drift/error notifications remain
+unobserved. See [the broad watch evidence](research-evidence/all-upstream-tip-watch-2026-12-10.md).
+Neither watcher imports a fuse coordinate or establishes physical truth.
+Wiki, Discord, nongit pages and later-discovered refs need separate dated
+review.

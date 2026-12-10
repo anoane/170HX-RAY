@@ -67,8 +67,14 @@ origin, commit, tree, mode, and 104-file content manifest. See
 A read-only [upstream tip watch](./tools/check_upstream_tips.py) compares nine
 dated source pins with their public Git refs. A scheduled workflow reports
 changes or transport failures for review; it never updates pins, imports fuse
-coordinates, or changes execution policy. The first scheduled GitHub run is
-not yet evidence of a working alert path.
+coordinates, or changes execution policy. Its first
+[manual GitHub run](https://github.com/anoane/170HX-RAY/actions/runs/48570107574)
+passed with nine unchanged tips. The scheduled trigger and an actual drift/error
+notification remain to be observed.
+A separate [broad source watch](./tools/check_all_upstream_tips.py) covers
+all 57 dated checkout rows through 45 unique checkable Git refs and one
+explicitly local-only historical source. Its local 2026-12-10 check found no
+changed or failed refs; its weekly hosted workflow has not yet been observed.
 
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to
@@ -1042,6 +1048,13 @@ baseline/restore images, card/board/capture and toolchain hashes, hash-chained
 steps, exact replay, and fail-closed restore uncertainty at every modeled fault
 boundary. Its CLI has only `compile` and `replay`; neither command accesses a
 GPU or applies a volatile state.
+
+The [offline SW-IFF A/B semantic verifier](docs/SW_IFF_AB_SEMANTICS.md)
+checks a retained normal/held/restored/cold package at byte and typed-model
+level. It separates a pre-held hypothesis from the retrospective sandbox
+request and checks declared command order, exact images and modeled restore.
+It neither authenticates the GPU source nor proves a functional effect or
+physical restoration.
 
 An experimental [offline v3 cold-intent and held-attestation contract](docs/COLD_INTENT_RUNTIME_ATTESTATION_V3.md)
 separates what can be approved after a cold restore from observations that

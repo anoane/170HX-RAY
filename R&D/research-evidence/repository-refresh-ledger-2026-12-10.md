@@ -54,6 +54,18 @@ a new code audit or evidence that any fuse, glitch, or burn claim is correct.
 | `https://github.com/matstatman/gpcprobe.git` | `HEAD` | `c68e7fc05df6fba27e2ee8c5caad82bc70adf03b` |
 | `https://github.com/Zagitta/gpu-unlock.git` | `refs/heads/3.0.0-beta` | `9c121fc27ff3f1df7f624fba2abf4d2bb7048e49` |
 
+## Public workflow verification — 2026-12-10 14:37 UTC
+
+The public [manual workflow run](https://github.com/anoane/170HX-RAY/actions/runs/48570107574)
+completed successfully on exact source commit
+`6a38b249903fe6baf2ce19f1e95cbb93353b3d36`. Its read-only GitHub
+Actions job fetched that exact revision and reported `NO_CHANGE`: nine current
+tips, zero changed tips, zero transport errors. The workflow token had
+`contents: read` permission. This verifies the manual dispatch path and
+the checker on a hosted runner; the first scheduled invocation and its
+drift/error alert behavior remain unobserved. It did not import an upstream
+coordinate or change any execution policy.
+
 An additional `--heads --tags` survey found the previously documented
 `kprinssu/ga100-ff-tools` `allspark` branch at `0ef0cc98ce7169beebfa2b5d6011b3a638f13c54`
 (2026-12-02) and the existing unmerged scrameta feature branches; neither

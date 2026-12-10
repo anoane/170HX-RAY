@@ -17,6 +17,7 @@ from pathlib import Path
 import xray_cold_intent_v3 as cold
 import xray_crypto as crypto
 import xray_native_plan_v2 as native_v2
+import xray_sealed_capsule_v2 as bridge_v2
 from tests.test_native_plan_auth import (
     key_material,
     signed_approval,
@@ -362,6 +363,20 @@ class ColdIntentV3Tests(unittest.TestCase):
                 + b'","schema":"'
                 + cold.INTENT_SCHEMA.encode()
                 + b'"}'
+            )
+
+    def test_old_v2_capsule_bridge_refuses_v3_intent_and_approvals(self):
+        with self.assertRaisesRegex(
+            bridge_v2.CapsuleV2Error, "native-plan-v2 authentication failed"
+        ):
+            bridge_v2.compile_authenticated_capsule_v2(
+                self.intent_bytes,
+                self.approvals,
+                self.root,
+                self.keyset,
+                self.pin,
+                now=NOW,
+                minimum_seen_epoch=3,
             )
 
     def test_signed_intent_mutation_root_pin_revocation_and_rollback_refuse(self):

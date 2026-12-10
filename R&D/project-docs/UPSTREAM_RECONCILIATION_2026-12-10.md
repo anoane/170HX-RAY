@@ -15,6 +15,16 @@ change since the pins used below. The exact URLs, refs and hashes are in the
 [dated repository ledger](../research-evidence/repository-refresh-ledger-2026-12-10.md).
 This observation does not add physical evidence or promote any plan or
 execution path.
+The first [manual public Actions run](https://github.com/anoane/170HX-RAY/actions/runs/48570107574)
+on exact commit `6a38b249903fe6baf2ce19f1e95cbb93353b3d36`
+completed at 14:37 UTC with `NO_CHANGE` on all nine refs and no transport
+errors. The scheduled trigger and a real drift/error notification remain
+unobserved.
+A separate [broad source watch](../research-evidence/all-upstream-tip-watch-2026-12-10.md)
+maps all 57 ledger checkout rows to 45 unique checkable Git refs and one
+historical local-only source. Its 14:55 UTC local run found no changed or
+failed refs; the broad hosted workflow remains unobserved. Neither Git watch
+audits the indexed Wiki pages or nongit material.
 
 The exact [CMP Wiki search](https://cmp.wiki/w/index.php?title=Special:Search&limit=500&offset=0&profile=default&search=Voltage-glitch+unlock)
 returned **169 entries and 138 distinct pages**. All 138 latest revisions were

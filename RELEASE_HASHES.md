@@ -3,7 +3,34 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 extended-roadmap offline tranche seal (current)
+## 2026-12-10 source-watch and offline-semantics tranche seal (current)
+
+This source update adds a 57-checkout read-only source watch (45 unique
+checkable refs, one historical local-only source), records the successful
+manual nine-tip GitHub Actions run and the local broad no-change check, and
+withholds B4 physical plan parity for ffcalc Chain-1 RECONFIG blocks 24–28
+until producer-specific card readouts are independently checked. It adds a
+review-only fixed binary cold-intent core and an offline SW-IFF A/B verifier
+for normalized complete images, typed SS0/SS1 hypotheses and causal command
+transcripts. The binary core has no production signature or kernel authority;
+the SW-IFF result cannot authenticate a card or prove a physical effect.
+Live glitch, volatile write, OTP and physical validation remain NO-GO.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 370 | 368 | 1 | `6603b0f6d4654892d2385bddf16d52c93c2bfa3aa7518fe8e3264807e55ff924` |
+
+The public R&D archive has 172 Markdown documents; its checksum manifest
+SHA-256 is `ee0f869ea28be5e99615a1c202a41de4a4e2840ece2bd7e231e4550d2977aeae`.
+The full offline suite passed **796 tests with five explicit skips**. The
+host-only OTP state machine test, Ruff critical and new-file format checks,
+Pylint error checks, Bandit high-severity checks, the generated unlock-plan
+contract, documentation mirrors and R&D sanitization passed. An independent
+source review approved offline release only. No GPU was accessed. The first
+hosted broad watch, real held-state specimen and electrical qualification
+remain unverified.
+
+## 2026-12-10 extended-roadmap offline tranche seal (previous)
 
 This source update adds a read-only daily nine-tip upstream drift sentinel and
 dated no-change observations, direct-column ffcalc/console physical replay

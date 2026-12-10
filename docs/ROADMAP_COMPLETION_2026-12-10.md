@@ -17,18 +17,18 @@ not promote that later phase or permit a live irreversible operation.
 
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
-| 0. Recurring upstream reconciliation | December 10 inventory attempted 57 Git trees (56 accessible remote tips, one historical local-only copy), indexed 138 CMP Wiki pages, and configured a read-only daily nine-tip drift sentinel | Review every detected change adversarially; verify the first scheduled alert path; obtain missing original artifacts and audit linked sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, and pinned native-policy Danylo validation replace the old invalid synthetic five-way claim | Producer-native correction-author DMP/PLN/key pair and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
-| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; an offline v3 cold-intent/held-attestation split is under test | Trusted kernel consumption of exact signed intent, signatures, revocation and rollback policy; real cold/held bytes and source provenance; independently held signing keys |
+| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows, indexed 138 CMP Wiki pages, verified a manual nine-tip Actions run, and locally checked 45 unique refs across all checkable source aliases | Review every detected change adversarially; verify scheduled broad/daily runs and drift/error alerts; audit Wiki and nongit sources without treating recency as truth |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, pinned native-policy Danylo validation, and an inspect-only RECONFIG gate replace older overclaims | Producer-native correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
+| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation and a review-only binary core pass offline tests | Complete separately signed production binary grammar, trusted kernel consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission and fake owner/fault model; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier | Live bounded Pico 2/Pico/ESP32/PMBus transports, raw waveform/reply integrity, source-low and board-specific measured qualification |
 | 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
 | 6. Planner feature coverage | Non-skippable 22-feature evidence matrix and 26 candidate profiles | Resolve unknown coordinates/relationships with per-die evidence; promote each feature only through explicit stage and functional gates |
 | 7. Multi-epoch routes | Signed offline retain-`20c2`/convert-`20b5` state machines and cold-rebase checks | Authoritative receipts, actual cold captures, automatic safe advancement, trust rotation and tested VBIOS/EFI/driver continuation |
-| 8. Functional validation | Content-closed 22-family **cold-epoch** verifier and bounded diagnostics | Run full-range/per-SM/media/MIG/ECC/NVLink suites; add a separate volatile A/B contract and evidence runners |
+| 8. Functional validation | Content-closed 22-family **cold-epoch** verifier, bounded diagnostics and an offline volatile A/B byte-semantic check | Run full-range/per-SM/media/MIG/ECC/NVLink and live volatile A/B suites with independent evidence |
 | 9. Operational UX | Authenticated loopback API/web, offline preflight/history/support and read-only VBIOS inventory | Integrate approved read/glitch/SW-IFF/route operations with ownership, recovery and hardware controls; no generic write surface |
 | 10. Physical evidence | Nine strict evidence-package grammars, including a volatile SW-IFF A/B envelope with claimed commands and conditional transition log | Actual held `2080` and converted `20b5` specimens, electrical/power-loss/plane-cold/feature/NVLink evidence and independent reproduction |
-| 11. Reversible qualification route **(extension)** | The order and coverage are specified; live route is absent | Normal full dump → first Goldilocks → held capture → one SW-IFF hypothesis → feature A/B → physical restore → genuine cold recapture |
+| 11. Reversible qualification route **(extension)** | The order and coverage are specified; offline retained-byte semantic verifier exists; live route is absent | Normal full dump → first Goldilocks → held capture → one SW-IFF hypothesis → feature A/B → physical restore → genuine cold recapture |
 | 12. Permanent convergence **(extension)** | Offline planning and experimental userspace blank-FF backend exist | Preapprove cold-rebased plan → second Goldilocks → fresh held attestation → qualified typed operation only if needed → cold functional validation and rebase |
 
 ## Extension of the original ten-phase goal
@@ -52,9 +52,18 @@ covers every page returned by the requested search. A fetched tip is not an
 audited behavior, and a newer post is not automatically more correct.
 The [pinned tip checker](../tools/check_upstream_tips.py) and daily
 [workflow](../.github/workflows/upstream-tip-watch.yml) report drift or remote
-failure without updating source, planner or execution policy. Its first
-scheduled GitHub run remains to be observed; it covers nine priority refs,
-not the entire 57-tree inventory or wiki content.
+failure without updating source, planner or execution policy. A
+[manual GitHub run](https://github.com/anoane/170HX-RAY/actions/runs/48570107574)
+on exact commit `6a38b249903fe6baf2ce19f1e95cbb93353b3d36`
+finished with nine current tips and zero changes or transport errors. The
+first scheduled run and a real drift/error notification remain to be observed;
+the daily watch covers nine priority refs. A separate
+[broad checker](../tools/check_all_upstream_tips.py) and
+[weekly/manual workflow](../.github/workflows/all-upstream-tip-watch.yml)
+cover 45 unique checkable Git URL/refs across 56 ledger aliases, plus one
+explicit historical local-only row. Its [dated local observation](../R&D/research-evidence/all-upstream-tip-watch-2026-12-10.md)
+found no changed or failed refs. Its first hosted run and scheduled trigger
+remain unobserved, and neither watch covers Wiki/Discord/non-Git material.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
@@ -88,6 +97,10 @@ author binary artifact has been supplied.
 The [bounded corpus search](../R&D/research-evidence/ga100-native-corpus-audit-2026-12-10.md)
 found no original binary/key pair; it cannot establish that none exists
 outside the searched material.
+Pinned ffcalc `simulate` also rejects a synthetic Chain-1 RECONFIG block-24
+plan that generic row replay could match physically. XRAY now withholds `B4`
+for RECONFIG blocks 24–28 until the card-specific eligibility mask is
+independently re-derived from complete real readouts.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
@@ -124,7 +137,13 @@ offline [v3 cold intent](COLD_INTENT_RUNTIME_ATTESTATION_V3.md) separates
 some of these inputs, but its trust root, rollback floor, time, cold-capture
 bytes and held observations are caller supplied. It supplies no production
 authentication or kernel authority; waveform bytes alone do not prove a fresh
-trace from this die/session.
+trace from this die/session. The
+[kernel trust-consumption design](KERNEL_COLD_INTENT_TRUST_V3.md) lists the
+representation, trusted-input and power-loss gates before v3 can cross that
+boundary; the old v2 capsule bridge explicitly rejects v3 documents. A
+fixed binary core fixture demonstrates deterministic representation of
+complete images and selected bindings, but it contains no typed operation
+grammar, independent signatures or kernel trust verdict.
 
 **Acceptance:** forged, revoked, expired, replayed, wrong-card or semantically
 changed plans fail before a controller command. A valid signature alone never
@@ -227,10 +246,14 @@ rebase; identity/VBIOS migration happens only on an exact compatible board.
 ## Phase 8 — produce the actual functional evidence
 
 The [cold-epoch validator](FUNCTIONAL_VALIDATION.md) checks complete external
-evidence but runs no workloads. Current diagnostics are bounded and do not
-prove whole-HBM or per-SM-ID health.
+evidence but runs no workloads. A separate
+[SW-IFF A/B verifier](SW_IFF_AB_SEMANTICS.md) now checks retained normalized
+images and declared command events at byte/model level; it cannot establish
+their physical source or a workload effect. Current diagnostics are bounded
+and do not prove whole-HBM or per-SM-ID health.
 
-Remaining work: separate volatile A/B and cold-epoch schemas; executable,
+Remaining work: physical-source-validated volatile A/B and cold-epoch evidence;
+executable,
 independently reviewed runners for full-range 64/80/96-GiB address/anti-alias/
 data/retention/ECC tests when a capacity is reachable; per-SM-ID correctness
 and FP/INT/tensor stress; PCIe effective transfer, P2P/GDS integrity;
@@ -287,12 +310,14 @@ failure. This remains an external physical gate, not a software checkbox.
 ## Phase 11 — new reversible end-to-end route
 
 The [staged workflow](STAGED_UNLOCK_WORKFLOW.md) specifies: exact normal-state
-Level-3 full dump; first qualified Goldilocks; held-state Level-3 capture; one
-allowlisted SW-IFF hypothesis; immediate and post-FLR/rebind readback; one
+Level-3 full dump and one pre-held typed hypothesis; first qualified
+Goldilocks; held-state Level-3 capture; one allowlisted SW-IFF trial; immediate
+and post-FLR/rebind readback; one
 feature-specific A/B suite; physical restoration; complete cold recapture;
 and independent disposition. Repeat with a **new** first-window campaign for
 each separate hypothesis. The current software models several of these
-artifacts, but cannot execute this route.
+artifacts and can check a normalized retained package offline, but cannot
+execute this route or prove physical restoration.
 
 **Acceptance:** each tested field has same-die before/applied/restored/cold
 bytes, exact workload evidence and an independently reviewable conclusion.

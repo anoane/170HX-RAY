@@ -190,3 +190,9 @@ FF/FPF/IFF replay, v1/v2 signature isolation, root-pin/revocation/rollback
 failures, changed signed bytes, malformed inputs, wrong card/PCI/image,
 Goldilocks failures, out-of-range shots, stale captures, waveform-byte drift
 and caller-known nonce reuse. They test **software checks only**.
+
+The [kernel trust-consumption design](KERNEL_COLD_INTENT_TRUST_V3.md) chooses a
+separately signed binary profile for eventual execution. Its current
+`XRAYCIF0` binary-core fixture and differential tests are review-only and
+omit typed operation semantics. V3 JSON approvals do not authorize a binary
+translation.

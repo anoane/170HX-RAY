@@ -74,6 +74,12 @@ python3 tools/170hx_public_release.py check
 # change, 1 requires source review, 2 is a remote error, 3 is a bad pin file.
 python3 -B tools/check_upstream_tips.py
 
+# Broader read-only weekly/manual probe: 57 checkout rows, 45 unique refs,
+# and one explicit historical local-only source. Validate the static pins
+# without network first; the live check uses hardened Git subprocesses.
+python3 -B tools/check_all_upstream_tips.py --validate-only
+python3 -B tools/check_all_upstream_tips.py --timeout 20 --workers 4
+
 make -C kernel abi-test
 make -C kernel -f Makefile.therm abi-test
 make -C kernel -f Makefile.otp-spec test
@@ -1572,6 +1578,20 @@ For `swiff-volatile-ab`, retain apply and restore commands, the complete
 save/apply/restore command transcript, and a transition log when FLR or driver
 rebind is claimed. The verifier checks declared ordering and file hashes; it
 does not parse or authenticate those command contents.
+
+For a normalized `swiff-volatile-ab` package, check the retained complete
+images, typed SS0/SS1 hypothesis and command events against the offline model:
+
+```sh
+python3 tools/170hx_sw_iff_ab_semantics.py \
+  --manifest volatile-ab-manifest.json \
+  --evidence-root volatile-ab-files \
+  --output volatile-ab-semantic-report.json
+```
+
+`OFFLINE_SEMANTIC_MATCH` establishes submitted-byte consistency only. The
+verifier cannot authenticate source provenance, rail behavior, a workload's
+effect or physical restoration. See [the SW-IFF A/B schema](docs/SW_IFF_AB_SEMANTICS.md).
 
 ## Offline cold-intent v3 preparation
 

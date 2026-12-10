@@ -72,6 +72,9 @@ trusted keyring, revocation logic or approval promotion. A digest match is not
 a signature check. Likewise, the validity interval is evaluated against the
 kernel real-time clock only for structural expiry handling; that clock is not
 promoted to trustworthy authorization time.
+The newer offline cold-intent v3 schema has a separate, still unimplemented
+[kernel trust-consumption design](KERNEL_COLD_INTENT_TRUST_V3.md). It cannot be
+loaded as an authenticated v2 capsule or treated as authority by this ABI.
 
 The load path preserves typed failures:
 

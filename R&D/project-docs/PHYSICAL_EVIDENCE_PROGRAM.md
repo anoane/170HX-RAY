@@ -68,7 +68,8 @@ and repeated cold boots. The intake schema's permanent
 save/apply/readback/restore evidence uses the separate SW-IFF sandbox contract
 and the `swiff-volatile-ab` evidence envelope. It must not be relabeled as
 permanent cold persistence. The envelope requires normal/held double-pass
-MAIN/RIR, held registers and waveform, a claimed SW-IFF intent/saved image,
+MAIN/RIR, held registers and waveform, a claimed pre-held SW-IFF hypothesis
+(`swiff-intent`) and a later saved image,
 apply-command evidence, applied and post-transition readback, baseline/applied
 workloads, restore-command evidence, a full save/apply/restore command
 transcript (register/ioctl operands, timestamps, responses, owner and device
@@ -79,7 +80,10 @@ any declared permanent burn or controller uncertainty as a review-ready
 reversible trial. The intake does not parse the claimed SW-IFF intent, validate
 its target IDs against a write allowlist, compare underlying image contents,
 parse the command transcript, observe actual time order or prove physical
-restoration by itself. A claimed FLR or driver rebind additionally requires a
+restoration by itself. The current SW-IFF sandbox request binds held capture
+and later readback/restore observations, so it is constructed retrospectively
+for replay and cannot serve as this pre-held hypothesis. A claimed FLR or
+driver rebind additionally requires a
 `swiff-transition-log` artifact; a `none` transition may omit it.
 For waveform, controller, apply/restore command, transition and cold-power
 artifacts, `capture_utc` must denote

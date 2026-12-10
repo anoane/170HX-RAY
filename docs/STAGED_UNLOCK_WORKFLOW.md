@@ -85,9 +85,14 @@ artifact-only and always reports burn eligibility false.
 
 ## Stages 3–5: one SW-IFF hypothesis and actual functional proof
 
-Before a future live trial, retain the exact normal and held MAIN/RIR images,
-SW-IFF interval, card/board/boot identity, controller and `EN_PROGRAM`/`EN_SW`
-state. Compile and replay one typed intent offline. A qualified live transport
+Before the first glitch, record one typed, pre-held hypothesis with target
+IDs and desired values. The physical-evidence `swiff-intent` role names that
+hypothesis; it cannot be the current SW-IFF sandbox request, which needs held
+capture bytes and later readback/restore observations. After the held capture,
+retain the exact normal and held MAIN/RIR images, SW-IFF interval,
+card/board/boot identity, controller and `EN_PROGRAM`/`EN_SW` state. Build the
+post-held sandbox request from those observations for offline replay. A
+qualified live transport
 would then save, apply, independently read back, run an isolated workload,
 restore, reread, and cold recapture. Do not mix an OTP-arming sequence into an
 SW-IFF trial; one December 6 report found that setting `EN_PROGRAM` stopped

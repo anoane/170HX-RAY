@@ -15,13 +15,14 @@ Compatibility levels used here are:
 ``B1`` lossless producer container (typed and unknown members preserved);
 ``B2`` physical-state equivalence, including explicit unknown/failed rows;
 ``B3`` decoded FF/IFF state equivalence after independently replayed records;
-``B4`` complete intended post-image equivalence against caller-supplied truth;
+``B4`` complete physical post-image replay against caller-supplied truth for
+       the supported operation grammar; target effects are separate;
 ``P``  projection only, with explicit losses.
 
 The caller must supply a matching baseline for every plan parser.  The optional
 ``expected_post`` argument is intentionally the only way these generic codecs
-claim B4: public plan metadata alone does not establish a complete intended
-post-state.
+claim B4: public plan metadata alone does not establish a complete expected
+physical post-state.
 """
 
 from __future__ import annotations
@@ -58,6 +59,11 @@ COMPATIBILITY_LEVELS = ("B0", "B1", "B2", "B3", "B4", "P")
 FF_FIRST = 222
 FF_LAST = 487
 MAIN_ROWS = 512
+# The current ffcalc producer treats Chain-1 blocks 24..28 as a separate,
+# specimen-specific RECONFIG family. Its native simulator re-derives a justified
+# clear mask from per-GPC readouts. This generic physical replay does not yet
+# implement that check, so such records cannot receive a B4 compatibility claim.
+FFCALC_RECONFIG_BLOCKS = frozenset(range(24, 29))
 
 
 def _no_duplicate_object(pairs):
@@ -735,7 +741,8 @@ def _parse_ffcalc_columns(value, base_rows):
 
 def _finish_plan(producer, variant, document, source_bytes, records, base_rows,
                  expected_post, losses, extra_validation=None, *,
-                 column_writes=(), incomplete=(), ff_last=FF_LAST):
+                 column_writes=(), incomplete=(), ff_last=FF_LAST,
+                 unsupported_operation_grammar=False):
     post = _replay_plan_records(base_rows, records, FF_FIRST, ff_last)
     for write in column_writes:
         post[write.row] = write.after
@@ -757,9 +764,10 @@ def _finish_plan(producer, variant, document, source_bytes, records, base_rows,
                 % differing[:16]
             )
         losses = tuple(
-            loss for loss in losses if loss != "complete intended post-image was not supplied"
+            loss for loss in losses
+            if loss != "complete expected physical post-image was not supplied"
         )
-        if not incomplete:
+        if not incomplete and not unsupported_operation_grammar:
             levels.append("B4")
     validation = {
         "record_encoding": True,
@@ -768,6 +776,7 @@ def _finish_plan(producer, variant, document, source_bytes, records, base_rows,
         "ordered_replay": True,
         "complete_expected_post_match": complete_match,
         "producer_declared_incomplete": bool(incomplete),
+        "unsupported_operation_grammar": bool(unsupported_operation_grammar),
         "valid_signature_implies_authority": False,
     }
     if extra_validation:
@@ -834,7 +843,7 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
     ):
         raise FormatIRError("ffcalc incomplete must be a nonblank string list")
     losses = [
-        "complete intended post-image was not supplied",
+        "complete expected physical post-image was not supplied",
         "logical target field registry was not supplied",
     ]
     if not all(bound_identity.values()):
@@ -842,6 +851,15 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
     if incomplete:
         losses.append(
             "producer declared incomplete families: %s" % "; ".join(incomplete)
+        )
+    has_reconfig = any(
+        record.chain == 1 and record.block in FFCALC_RECONFIG_BLOCKS
+        for record in records
+    )
+    if has_reconfig:
+        losses.append(
+            "ffcalc RECONFIG card-specific readout eligibility was not "
+            "independently re-derived; physical row replay is inspect-only"
         )
     return _finish_plan(
         "cmp170hx-ffcalc", "ffcalc-plan-vcurrent", document, source_bytes,
@@ -852,9 +870,12 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
             "targets_syntax": True,
             "column_static": True,
             "column_pair_complete": True,
+            "reconfig_record_present": has_reconfig,
+            "reconfig_card_specific_eligibility_checked": False,
         },
         column_writes=columns,
         incomplete=tuple(incomplete),
+        unsupported_operation_grammar=has_reconfig,
     )
 
 
@@ -883,7 +904,7 @@ def parse_cmpglitch_plan(value, baseline, expected_post=None):
     return _finish_plan(
         "CMPGlitch", "cmpglitch-plan-v1", document, source_bytes, records,
         base_rows, expected_post,
-        ("complete intended post-image was not supplied", "mode-specific logical targets were not independently supplied"),
+        ("complete expected physical post-image was not supplied", "mode-specific logical targets were not independently supplied"),
         {"mode": mode},
     )
 
@@ -935,7 +956,7 @@ def parse_ga100_ff_tools_plan(value, baseline, expected_post=None):
     return _finish_plan(
         "ga100-ff-tools", "ga100-ff-tools-plan-vcurrent", document, source_bytes,
         records, base_rows, expected_post,
-        ("complete intended post-image was not supplied", "expect/unchanged field coordinates were not independently supplied"),
+        ("complete expected physical post-image was not supplied", "expect/unchanged field coordinates were not independently supplied"),
         {
             "baseline_fingerprint": True,
             "order": order,
@@ -1074,7 +1095,7 @@ def parse_dstoro_plan(value, backup, expected_post=None):
         "dstoro-ga100-unlock-tools", "dstoro-plan-v1", document, source_bytes,
         records, dict(baseline.rows), expected_post,
         (
-            "complete intended post-image was not supplied",
+            "complete expected physical post-image was not supplied",
             "physical feature effects and electrical safety remain unverified",
         ),
         {
@@ -1110,7 +1131,10 @@ def compatibility_schema():
             "B1": "lossless producer container preservation",
             "B2": "physical-state equivalence including explicit unknown rows",
             "B3": "independently replayed decoded-state equivalence",
-            "B4": "complete intended post-image equivalence",
+            "B4": (
+                "complete physical post-image replay for supported operations; "
+                "feature-target effects need separate validation"
+            ),
             "P": "projection only with enumerated losses",
         },
         "dump_variants": [

@@ -146,6 +146,22 @@ def _expected_post(baseline: ir.DumpIR) -> dict[int, int]:
     return expected
 
 
+def _unqualified_reconfig_plan() -> dict:
+    plan = _plan()
+    plan["burn"] = [{
+        "row": 241,
+        "chain": 1,
+        "block": 24,
+        "old": "0x0000",
+        "new": "0x0001",
+        "record": f"0x{_record(1, 24, 1):08x}",
+        "fields": ["tpc_reconfig_gpc0"],
+    }]
+    plan["column"] = []
+    plan["targets"] = {}
+    return plan
+
+
 class FfcalcCurrentCompatibilityTests(unittest.TestCase):
     def test_optional_pinned_native_generator_and_simulator_differential(self):
         if not FFCALC_EXTERNAL.is_dir():
@@ -323,6 +339,57 @@ class FfcalcCurrentCompatibilityTests(unittest.TestCase):
         self.assertNotIn("B4", parsed.roundtrip_levels)
         self.assertIn("incomplete", " ".join(parsed.projection_losses).lower())
         self.assertEqual(parsed.original["incomplete"], candidate["incomplete"])
+
+    def test_unqualified_reconfig_record_keeps_physical_replay_inspect_only(self):
+        baseline = _baseline()
+        expected = dict(baseline.rows)
+        expected[241] = _record(1, 24, 1)
+        parsed = ir.parse_ffcalc_plan(_unqualified_reconfig_plan(), baseline, expected)
+        self.assertTrue(parsed.validation["complete_expected_post_match"])
+        self.assertTrue(parsed.validation["unsupported_operation_grammar"])
+        self.assertTrue(parsed.validation["reconfig_record_present"])
+        self.assertFalse(parsed.validation["reconfig_card_specific_eligibility_checked"])
+        self.assertNotIn("B4", parsed.roundtrip_levels)
+        self.assertIn("RECONFIG", " ".join(parsed.projection_losses))
+        self.assertFalse(parsed.authorization["execution_eligible"])
+
+    def test_optional_native_simulator_rejects_unqualified_reconfig_record(self):
+        if not FFCALC_EXTERNAL.is_dir():
+            self.skipTest("pinned external ffcalc source is absent")
+        revision = subprocess.run(
+            ["git", "-C", str(FFCALC_EXTERNAL), "rev-parse", "HEAD"],
+            check=False, capture_output=True, text=True,
+        )
+        if revision.returncode or revision.stdout.strip() != FFCALC_REVISION:
+            self.skipTest("external ffcalc source is not at the pinned revision")
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            snapshot = directory / "snapshot.json"
+            plan_file = directory / "plan.json"
+            snapshot.write_text(json.dumps(_baseline().original), encoding="utf-8")
+            plan_file.write_text(
+                json.dumps(_unqualified_reconfig_plan()), encoding="utf-8"
+            )
+            script = (
+                "import json,sys\n"
+                "from ffcalc.dump import load_dump\n"
+                "from ffcalc.simulate import simulate\n"
+                "card=load_dump(sys.argv[1])\n"
+                "with open(sys.argv[2],encoding='utf-8') as f: plan=json.load(f)\n"
+                "print(json.dumps(simulate(card,plan)['errors']))\n"
+            )
+            native = subprocess.run(
+                [sys.executable, "-B", "-c", script, str(snapshot), str(plan_file)],
+                cwd=FFCALC_EXTERNAL, check=False, capture_output=True, text=True,
+            )
+        self.assertEqual(native.returncode, 0, native.stderr)
+        self.assertTrue(
+            any(
+                "RECONFIG" in error and "snapshot cannot check it" in error
+                for error in json.loads(native.stdout)
+            ),
+            native.stdout,
+        )
 
 
 if __name__ == "__main__":
