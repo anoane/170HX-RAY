@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: CMP Wiki API search discovery
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      # This job only compares exact API search hits with a static inventory.
+      # It never updates pins, imports claims or grants hardware authority.
+      - name: Fetch this exact public revision
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/170hx-xray-wiki-discovery"
+          git -C "$RUNNER_TEMP/170hx-xray-wiki-discovery" remote add origin "https://github.com/${REPOSITORY}.git"
+          git -C "$RUNNER_TEMP/170hx-xray-wiki-discovery" fetch --no-tags --depth=1 origin "$REVISION"
+          git -C "$RUNNER_TEMP/170hx-xray-wiki-discovery" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/170hx-xray-wiki-discovery" rev-parse HEAD)" = "$REVISION"
+
+      - name: Collect baseline candidate without a clean-result claim
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/170hx-xray-wiki-discovery/tools/check_cmp_wiki_discovery.py" \
+            --inventory "$RUNNER_TEMP/170hx-xray-wiki-discovery/R&D/research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md" \
+            --timeout 20 --bootstrap

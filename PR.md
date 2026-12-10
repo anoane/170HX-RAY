@@ -150,6 +150,8 @@ make -C kernel otp-abi-test
 make -C kernel otp-model-test
 make -C kernel otp-journal-test
 make -C kernel otp-journal-object
+make -C kernel cib1-parser-test
+make -C kernel cib1-parser-object
 make -C kernel otp-kunit-objects
 make -C kernel otp-contract
 ```

@@ -89,10 +89,20 @@ python3 -B tools/check_all_upstream_tips.py --timeout 20 --workers 4
 python3 -B tools/check_cmp_wiki_revisions.py --validate-only
 python3 -B tools/check_cmp_wiki_revisions.py --timeout 20
 
+# Supplemental API-search discovery. Bootstrap emits a candidate exact-hit
+# baseline without claiming the query is complete. After that set is reviewed
+# and pinned, the normal command detects missing prior hits and new pages.
+# This API query still cannot prove the original Special:Search result or the
+# whole Wiki is complete. Exit 1 means search drift needs review.
+python3 -B tools/check_cmp_wiki_discovery.py --validate-only
+python3 -B tools/check_cmp_wiki_discovery.py --bootstrap --timeout 20
+python3 -B tools/check_cmp_wiki_discovery.py --timeout 20
+
 make -C kernel abi-test
 make -C kernel -f Makefile.therm abi-test
 make -C kernel -f Makefile.otp-spec test
 make -C kernel otp-journal-test
+make -C kernel cib1-parser-test
 ```
 
 `helper-info` is not classified as offline when a controller-helper device is

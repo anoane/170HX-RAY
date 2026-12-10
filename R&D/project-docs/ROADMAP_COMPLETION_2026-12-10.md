@@ -19,8 +19,8 @@ not promote that later phase or permit a live irreversible operation.
 |---:|---|---|
 | 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs, and the hosted Wiki watch found 138/138 current | Review every detected change adversarially; verify scheduled watches and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
 | 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, pinned native-policy Danylo validation, an inspect-only RECONFIG gate, and native ffcalc IFF-bit baseline refusal replace older overclaims | Producer-native correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
-| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation and a bounded XRAYCIB1 complete-field binary candidate with distinct two-role signatures pass offline tests | Independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
-| 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal replay/fault model; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
+| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation, bounded XRAYCIB1 two-role offline signatures and an unlinked C structural/source-hash parser pass tests | Independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
+| 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor partial-commit replay tests; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier | Live bounded Pico 2/Pico/ESP32/PMBus transports, raw waveform/reply integrity, source-low and board-specific measured qualification |
 | 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
 | 6. Planner feature coverage | Non-skippable 22-feature evidence matrix and 26 candidate profiles | Resolve unknown coordinates/relationships with per-die evidence; promote each feature only through explicit stage and functional gates |
@@ -76,6 +76,11 @@ found 138/138 current; the first
 on commit `d3f22c6` also returned `NO_CHANGE` on all 138 pages. Its scheduled
 trigger and a real drift/error alert remain unobserved. The Wiki checker
 does not discover newly added pages, Discord or nongit material.
+A separate [API-search discovery adjunct](../../tools/check_cmp_wiki_discovery.py)
+is collecting an exact dated hit-set baseline through a manual-only bootstrap
+workflow. Its [scope and local HTTP 403 result](../research-evidence/cmp-wiki-api-discovery-2026-12-10.md)
+are documented; recurring comparison remains pending baseline review and
+pinning. It cannot prove the original Special:Search result is exhaustive.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
@@ -162,8 +167,12 @@ boundary; the old v2 capsule bridge explicitly rejects v3 documents.
 The earlier fixed binary core remains a review fixture. A separate bounded
 XRAYCIB1 offline candidate carries all fields of accepted v3 intents, the
 4608-byte image core, typed replay, and detached Ed25519 approvals in a
-distinct binary domain. It still has no independent kernel parser, trusted
-root/time/rollback state, live capture binding or execution verdict.
+distinct binary domain. A separate
+[C structural parser](CIB1_C_PARSER_FOUNDATION.md) now checks the header,
+complete images and a streamed canonical source hash, but it does not replay
+all typed FF/FPF/IFF semantics and is not linked into the OTP module. There
+remains no trusted root/time/rollback state, live capture binding or
+execution verdict.
 
 **Acceptance:** forged, revoked, expired, replayed, wrong-card or semantically
 changed plans fail before a controller command. A valid signature alone never
@@ -175,7 +184,8 @@ The [kernel contract](KERNEL_SEALED_EXECUTOR.md) admits sealed capsule bytes
 only through `CAPSULE_LOADED`; progress and execution ioctls return
 `EOPNOTSUPP`. The distinct userspace v3 blank-FF writer is experimental and
 does not close the kernel bind/remove race. A new
-[96-byte journal record/replay model](KERNEL_JOURNAL_FOUNDATION.md) has host and KUnit fault tests but no production persistent sink or
+[96-byte journal record/replay model](KERNEL_JOURNAL_FOUNDATION.md) has host and KUnit fault tests, plus a declared anchor-pair cut matrix for
+partial commits and paired rollback. It has no production persistent sink or
 rollback-resistant high-water anchor; the live OTP module does not call it.
 
 Remaining work: a per-device PCI owner across bind, hotplug, reset, AER and

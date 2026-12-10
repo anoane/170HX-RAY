@@ -109,7 +109,7 @@ has no GPU, MMIO, programming, semantic rewrite or execution command.
 |---|---|---|
 | ffcalc snapshot/plan | Unknown JSON members and source bytes survive at `B0/B1`; all uncaptured rows remain unknown at `B2`; conventional FF replay reaches `B3`; the current three opt-in redundant column groups are also applied to the physical post image, which can reach `B4` only with a caller-supplied complete match and empty `incomplete` | The current native ffcalc replay rejects any IFF-bit word in rows 222–487, including `0xffffffff`; XRAY now refuses such ffcalc plans rather than reporting false `B4` parity. Chain-1 RECONFIG blocks 24–28 remain inspect-only because native card-specific eligibility is not independently re-derived; logical target names and feature effects are not independently validated |
 | xPatrik/CMPGlitch dump/plan | Unknowns/source survive; timeout rows remain unknown; conventional records are independently decoded/replayed; complete expected post can reach `B4` | The retained tool has no standalone strict plan-loader API; its native replay helper is exercised, and mode-specific targets remain a declared loss |
-| ga100-ff-tools dump/plan | Producer occupancy/fingerprint is independently recomputed and compared with the current loader; record replay and complete-post `B4` are supported | Its contiguous-prefix/fixed-range assumptions are producer-format constraints, not GA100 facts |
+| ga100-ff-tools dump/plan | Native occupancy/fingerprint is independently recomputed; complete raw-only rows import at `B2`, while any occupied bit-5 word in rows 222–487 (including all-ones) withholds `B3` regardless of a matching generic replay claim. Plan mode/order, forbidden device-ID blocks, mode-specific coordinate and mask grammar, exact PCIe tuple sequence, contiguous rows and noop shape (including an existing chain-1 block-7 operand) are checked before complete-post `B4` | Native `load_rows()` also accepts sparse hand-transcribed rows completed by `blank_rows`; XRAY intentionally rejects their uncaptured zero rows, so this subset does not enter typed physical `B2`. Producer grammar is not GA100 authority; `B4` proves a caller-supplied physical post image, not native defect-target derivation, feature effects or write eligibility |
 | Danylo backup/plan | Pinned map hash and complete backup, exact selected fields/change coordinates, record masks, defect/identity invariants, independent replay and complete-post `B4`; retained real plan also passes native `validate_plan()` | The 2026-11-21 fixed policy and 80-GiB geometry ceiling are specimen/revision specific; native differential needs an external retained fixture; no physical feature or burn proof follows |
 | Console typed `Snapshot` | Exact 512 MAIN and optional eight RIR words, dynamic physical/live IFF geometry, operand-aware IFF decoding, FF replay, `B0`–`B3` | Named option readouts are preserved but their hardware meaning is not re-proven by the codec |
 | Console typed `Plan` | Four distinct planes, exact executor order, dynamic free interval, complete IFF suffix preservation, sequential multi-bit rows, complete primary/redundant column pairs, typed adjacent RCHK columns, RIR collision refusal when rows are supplied, exact paired P2P retarget and optional complete-post `B4` | Feature/target names are producer claims; live held-window and runtime rebuild gates are not serialized. A missing RIR image remains an explicit unresolved loss |
@@ -137,13 +137,14 @@ The console typed codec models adjacent RCHK columns by field relation:
 ## B4 differential result
 
 The test suite constructs complete physical baselines, including an existing
-IFF suffix. A one-block fixture and a newer four-block fixture independently
+IFF suffix. A one-block fixture and a newer seven-block fixture independently
 compare producer-shaped ffcalc, xPatrik/CMPGlitch, ga100-ff-tools and console
-plans. The four-block case covers representative HBM, SM, PCIe and NVLink
-**block values**, not independently proven feature effects. ga100-ff-tools
-uses three separately validated mode plans against the same base; XRAY checks
-their disjoint row union to obtain the final four-block image without claiming
-that producer emits one compound plan. Danylo requires its own fixed policy
+plans. The seven-block case covers representative HBM, SM, the producer's exact
+four-record PCIe sequence and NVLink **block values**, not independently proven
+feature effects or native defect-target derivation. ga100-ff-tools uses three
+separately validated mode plans against the same base; XRAY checks their
+disjoint row union to obtain the final seven-block image without claiming that
+the producer emits one compound plan. Danylo requires its own fixed policy
 and complete change ledger, so an arbitrary common synthetic row plan is
 refused. Its retained real plan has a separate native-versus-XRAY `B4` check.
 Another self-contained fixture compares current ffcalc and console formats on
@@ -264,6 +265,26 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
   so the ffcalc plan importer now enforces this producer-specific gate before
   any `B3` or `B4` claim. The [dated differential evidence](../R&D/research-evidence/ffcalc-native-iff-boundary-2026-12-10.md)
   records the exact source revision and regression.
+- The pinned `ga100-ff-tools` producer emits four fixed mode/order pairs and
+  assigns each nonempty mode plan consecutive rows. The prior codec could
+  label a synthetic `mode="bogus", order=777` plan `B4` if its physical post
+  matched. It now rejects non-native mode/order, empty, gapped and false-noop
+  plans, including a noop whose chain-1 block 7 does not exist in the baseline.
+  It also rejects forbidden device-ID blocks 2/37–38, non-native
+  SM/HBM or NVLink coordinates, out-of-field bits and altered PCIe tuples.
+  Its native loader accepts a hand-transcribed raw-only dump with no per-row
+  `record` objects; XRAY imports that subset at `B2` when every raw row is
+  present and requires both a
+  complete decoded claim and native occupancy before `B3`. In particular,
+  native occupancy refuses a bit-5 word or all-ones in rows 222–487, even
+  when XRAY's generic IFF-stop replay agrees with an empty chain claim.
+  Native `load_rows()` also fills omitted rows from `blank_rows`, but XRAY
+  does not treat an asserted blank as a physically captured zero. Such a
+  sparse hand-transcribed dump is preserved outside the typed physical
+  importer until its missing raw rows are independently captured.
+  The [dated native-code
+  comparison](../R&D/research-evidence/ga100-ff-tools-mode-raw-2026-12-10.md)
+  records exact source references and tests.
 - A separate fixture feeds a synthetic Chain-1 block-24 RECONFIG record to
   pinned ffcalc `30f46ff` and XRAY. Native `simulate` refuses it because the
   snapshot lacks the per-GPC RECONFIG readouts. XRAY can still show the exact

@@ -65,6 +65,18 @@ rejects rollback. With zero as that input, an older intact prefix remains
 parseable. No such trusted anchor exists in the contract module, so this
 function must not be interpreted as rollback protection in production.
 
+An additional **hardware-inert anchor-pair model** accepts an in-memory
+anchor containing the same capsule, nonce, probe generation and device epoch,
+plus the exact journal-tail sequence, event and CRC32C. It requires exact
+anchor/journal tail equality. A journal append without its matching anchor,
+an anchor update without its matching journal, or a missing journal when an
+anchor exists becomes `POISON`. A separately supplied minimum sequence also
+rejects a matching older pair when a trusted high-water value survives. If
+both stores are restored to the same old snapshot and that external floor is
+absent, the pair is still internally coherent: the model **cannot detect the
+rollback**. Neither the anchor nor the floor is authenticated or persisted by
+this code; the helper cannot authorize execution.
+
 ## Fault tests and limits
 
 Run the portable host test with:
@@ -79,7 +91,10 @@ every event boundary. It checks the recovery class and inability to advance a
 replayed session. It also
 checks a torn tail, bit flip, duplicate/reordered record, changed session
 nonce, high-water rollback detection, and a modeled failed flush of the
-attempt record. This is a process-crash/replay model; it does **not** simulate
+attempt record. The anchor-pair cut matrix also tests every prefix through
+`ATTEMPT_CONSUMED`, both partial-commit orders, missing journal, altered
+anchor identity/CRC, and the difference between a matching rolled-back pair
+with and without an independent sequence floor. This is a process-crash/replay model; it does **not** simulate
 an electrically interrupted write cache, controller firmware, FUA, or actual
 power removal. KUnit has an additional in-memory replay/torn/rollback test.
 

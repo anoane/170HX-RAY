@@ -31,6 +31,23 @@ static struct xray_otp_journal_ctx new_ctx(void)
 	return ctx;
 }
 
+static struct xray_otp_journal_anchor_model
+anchor_from_ctx(const struct xray_otp_journal_ctx *ctx)
+{
+	struct xray_otp_journal_anchor_model anchor = { 0 };
+
+	memcpy(anchor.capsule_sha256, ctx->capsule_sha256,
+	       sizeof(anchor.capsule_sha256));
+	memcpy(anchor.session_nonce, ctx->session_nonce,
+	       sizeof(anchor.session_nonce));
+	anchor.probe_generation = ctx->probe_generation;
+	anchor.device_epoch = ctx->device_epoch;
+	anchor.tail_sequence = ctx->next_sequence - 1U;
+	anchor.tail_crc32c = ctx->previous_crc32c;
+	anchor.tail_event = ctx->last_event;
+	return anchor;
+}
+
 static void write_all(int fd, const uint8_t *bytes, size_t length)
 {
 	size_t done = 0;
@@ -234,6 +251,100 @@ static void test_empty_and_oversized_replay(void)
 	       XRAY_OTP_J_RECOVERY_POISON);
 }
 
+static void test_anchor_journal_cut_matrix(void)
+{
+	struct xray_otp_journal_ctx writer = new_ctx();
+	struct xray_otp_journal_ctx replayed;
+	struct xray_otp_journal_anchor_model anchors[7];
+	struct xray_otp_journal_anchor_model changed;
+	uint8_t records[7U * XRAY_OTP_JOURNAL_RECORD_BYTES];
+	uint8_t candidate[XRAY_OTP_JOURNAL_RECORD_BYTES];
+	unsigned int event;
+
+	for (event = XRAY_OTP_J_SESSION_CREATED;
+	     event <= XRAY_OTP_J_ATTEMPT_CONSUMED; ++event) {
+		uint8_t *record = records +
+			(size_t)(event - 1U) *
+				XRAY_OTP_JOURNAL_RECORD_BYTES;
+
+		assert(xray_otp_journal_prepare(
+			       &writer, (enum xray_otp_journal_event)event,
+			       record) == 0);
+		assert(xray_otp_journal_accept(&writer, record) == 0);
+		anchors[event - 1U] = anchor_from_ctx(&writer);
+	}
+	for (event = XRAY_OTP_J_SESSION_CREATED;
+	     event <= XRAY_OTP_J_ATTEMPT_CONSUMED; ++event) {
+		size_t length = (size_t)event *
+				XRAY_OTP_JOURNAL_RECORD_BYTES;
+
+		/* Exact pair is internally coherent. It is not authenticated. */
+		replayed = new_ctx();
+		assert(xray_otp_journal_replay_anchor_model(
+			       &replayed, records, length, &anchors[event - 1U],
+			       event) == 0);
+		assert(replayed.replayed);
+		assert(xray_otp_journal_prepare(&replayed,
+					 XRAY_OTP_J_POISON,
+					 candidate) == -EPERM);
+		if (event >= XRAY_OTP_J_SETUP_INTENT)
+			assert(xray_otp_journal_recovery_state(&replayed) ==
+			       XRAY_OTP_J_RECOVERY_POISON);
+		else
+			assert(xray_otp_journal_recovery_state(&replayed) ==
+			       XRAY_OTP_J_RECOVERY_REFUSE);
+		if (event == XRAY_OTP_J_ATTEMPT_CONSUMED)
+			continue;
+		/* Journal append persisted but anchor update did not. */
+		replayed = new_ctx();
+		assert(xray_otp_journal_replay_anchor_model(
+			       &replayed, records,
+			       length + XRAY_OTP_JOURNAL_RECORD_BYTES,
+			       &anchors[event - 1U], event) == -ESTALE);
+		assert(xray_otp_journal_recovery_state(&replayed) ==
+		       XRAY_OTP_J_RECOVERY_POISON);
+		/* Anchor advanced but journal append did not. */
+		replayed = new_ctx();
+		assert(xray_otp_journal_replay_anchor_model(
+			       &replayed, records, length, &anchors[event],
+			       event) == -ESTALE);
+		assert(xray_otp_journal_recovery_state(&replayed) ==
+		       XRAY_OTP_J_RECOVERY_POISON);
+	}
+	/* A snapshot of both stores is undetectable without an independently
+	 * retained monotonic floor; the model refuses it when one is supplied. */
+	replayed = new_ctx();
+	assert(xray_otp_journal_replay_anchor_model(
+		       &replayed, records,
+		       3U * XRAY_OTP_JOURNAL_RECORD_BYTES,
+		       &anchors[2], 0) == 0);
+	replayed = new_ctx();
+	assert(xray_otp_journal_replay_anchor_model(
+		       &replayed, records,
+		       3U * XRAY_OTP_JOURNAL_RECORD_BYTES,
+		       &anchors[2], 7) == -ESTALE);
+	assert(xray_otp_journal_recovery_state(&replayed) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+	changed = anchors[6];
+	changed.tail_crc32c ^= 1U;
+	replayed = new_ctx();
+	assert(xray_otp_journal_replay_anchor_model(
+		       &replayed, records, sizeof(records), &changed,
+		       7) == -ESTALE);
+	changed = anchors[6];
+	changed.session_nonce[0] ^= 1U;
+	replayed = new_ctx();
+	assert(xray_otp_journal_replay_anchor_model(
+		       &replayed, records, sizeof(records), &changed,
+		       7) == -ESTALE);
+	replayed = new_ctx();
+	assert(xray_otp_journal_replay_anchor_model(
+		       &replayed, NULL, 0, &anchors[6], 0) ==
+	       -ESTALE);
+	assert(xray_otp_journal_recovery_state(&replayed) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+}
+
 int main(void)
 {
 	unsigned int index;
@@ -245,6 +356,7 @@ int main(void)
 	test_each_cut_and_replay();
 	test_failed_flush_and_poison_record();
 	test_empty_and_oversized_replay();
+	test_anchor_journal_cut_matrix();
 	puts("hardware-inert OTP journal host fault tests: pass");
 	return 0;
 }

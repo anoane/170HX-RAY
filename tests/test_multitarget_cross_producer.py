@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Self-contained multi-target B4 intersection and a fifth strict refusal.
 
-The four records resemble HBM, SM, PCIe and NVLink option blocks. Their field
+The seven records resemble HBM, SM, PCIe and NVLink option blocks. Their field
 names and effects are *not* established here. This proves only that distinct
 producer containers encode the same conventional FF row append and final
 chain/block values against one complete synthetic image. Danylo's native plan
@@ -27,7 +27,10 @@ def _record(chain, block, data):
 TARGETS = (
     ("synthetic_hbm", 1, 6, 0xF000, 0xE000),
     ("synthetic_sm", 1, 12, 0x00FF, 0x00FE),
-    ("synthetic_pcie", 2, 39, 0x0202, 0x0002),
+    ("synthetic_pcie_39", 2, 39, 0x0782, 0x0580),
+    ("synthetic_pcie_49", 2, 49, 0x00E4, 0x0024),
+    ("synthetic_pcie_47", 2, 47, 0x0059, 0x0000),
+    ("synthetic_pcie_46", 2, 46, 0xA000, 0x8000),
     ("synthetic_nvlink", 1, 23, 0x002F, 0x0028),
 )
 
@@ -40,7 +43,7 @@ def _images():
     base[489] = console.TRAP13_DATA
     post = list(base)
     for ordinal, (_name, chain, block, _before, after) in enumerate(TARGETS):
-        post[226 + ordinal] = _record(chain, block, after)
+        post[222 + len(TARGETS) + ordinal] = _record(chain, block, after)
     return base, post
 
 
@@ -63,7 +66,7 @@ def _ffcalc_plan():
         "fingerprint": "synthetic",
         "burn": [
             {
-                "row": 226 + ordinal,
+                "row": 222 + len(TARGETS) + ordinal,
                 "chain": chain,
                 "block": block,
                 "old": f"0x{before:04x}",
@@ -109,7 +112,7 @@ def _shared_dump(base):
 def _shared_records():
     return [
         {
-            "row": 226 + ordinal,
+            "row": 222 + len(TARGETS) + ordinal,
             "chain": chain,
             "block": block,
             "old_data": f"0x{before:04x}",
@@ -178,7 +181,7 @@ def _console_plan(snapshot):
         "targets": {name: after for name, _chain, _block, _before, after in TARGETS},
         "records": [
             {
-                "row": 226 + ordinal,
+                "row": 222 + len(TARGETS) + ordinal,
                 "chain": chain,
                 "block": block,
                 "before": before,
@@ -186,7 +189,7 @@ def _console_plan(snapshot):
             }
             for ordinal, (_name, chain, block, before, after) in enumerate(TARGETS)
         ],
-        "free_before": 262,
+        "free_before": 488 - (222 + len(TARGETS)),
         "gen3_bit": 9,
         "iff_records": [],
         "iff_start_after": 488,
@@ -215,8 +218,8 @@ class MultiTargetCrossProducerTests(unittest.TestCase):
         shared_records = _shared_records()
         for mode, order, selected in (
             ("sm_hbm", 1, shared_records[:2]),
-            ("pcie_gen3_gen4", 2, shared_records[2:3]),
-            ("nvlink", 3, shared_records[3:]),
+            ("pcie_gen3_gen4", 2, shared_records[2:6]),
+            ("nvlink", 3, shared_records[6:]),
         ):
             stage_post = list(base)
             for entry in selected:
@@ -259,7 +262,7 @@ class MultiTargetCrossProducerTests(unittest.TestCase):
         with self.assertRaises(ir.FormatIRError):
             ir.parse_dstoro_plan(_danylo_plan(backup), backup, post)
 
-    def test_four_block_final_image_matches_with_staged_ga100_tools(self):
+    def test_seven_block_final_image_matches_with_staged_ga100_tools(self):
         base, expected, plans = self._plans()
         self.assertNotEqual(base, expected)
         expected_state = {
@@ -280,7 +283,7 @@ class MultiTargetCrossProducerTests(unittest.TestCase):
                             marker in losses
                             for marker in (
                                 "logical target",
-                                "field coordinates",
+                                "feature effects",
                                 "producer claims",
                             )
                         ),
@@ -308,7 +311,7 @@ class MultiTargetCrossProducerTests(unittest.TestCase):
     def test_ffcalc_expected_post_mismatch_is_refused(self):
         _base, expected, _plans = self._plans()
         incorrect = list(expected)
-        incorrect[229] ^= 0x10000
+        incorrect[235] ^= 0x10000
         ffcalc_base = ir.parse_ffcalc_snapshot(_ffcalc_dump(_images()[0]))
         with self.assertRaises(ir.FormatIRError):
             ir.parse_ffcalc_plan(_ffcalc_plan(), ffcalc_base, incorrect)

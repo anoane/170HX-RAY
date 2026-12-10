@@ -25,11 +25,13 @@ OTP_UAPI_TEST := .170hx_xray_otp_uapi_abi_test
 OTP_CAPSULE_ABI_TEST := .170hx_xray_otp_capsule_abi_probe
 OTP_MODEL_TEST := .170hx_xray_otp_model_host_test
 OTP_JOURNAL_TEST := .170hx_xray_otp_journal_host_test
+XRAY_CIB1_HOST_TEST := .170hx_xray_cib1_host_test
 OTP_LIVE_IOCTL_TEST := .170hx_xray_otp_live_ioctl_test
 
 .PHONY: all abi-test otp-abi-test otp-contract otp-kunit \
 	otp-kunit-objects otp-kunit-module otp-model-test \
 	otp-journal-test otp-journal-object \
+	cib1-parser-host cib1-parser-test cib1-parser-object \
 	otp-live-ioctl-probe otp-live-ioctl-test clean
 
 all:
@@ -69,6 +71,23 @@ otp-journal-test:
 
 otp-journal-object:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) 170hx_xray_otp_journal.o
+
+# XRAYCIB1 remains a structural-only parser. This build cannot touch PCI,
+# load a capsule into the OTP owner, verify authorizations, or advance state.
+cib1-parser-host:
+	$(HOSTCC) $(HOSTCFLAGS) -DXRAY_CIB1_HOST_TEST -std=c11 \
+		-Wall -Wextra -Werror -pedantic -I$(CURDIR) \
+		$(shell pkg-config --cflags openssl) \
+		170hx_xray_cib1.c 170hx_xray_cib1_host_test.c \
+		-o $(XRAY_CIB1_HOST_TEST) $(shell pkg-config --libs openssl)
+
+cib1-parser-test: cib1-parser-host
+	cd .. && XRAY_CIB1_CHECKER=$(CURDIR)/$(XRAY_CIB1_HOST_TEST) \
+		python3 -m unittest tests.test_cib1_c_parser -v
+	$(RM) $(XRAY_CIB1_HOST_TEST)
+
+cib1-parser-object:
+	$(MAKE) -C $(KDIR) M=$(CURDIR) 170hx_xray_cib1.o
 
 # Builds the userspace side of the live, hardware-inert misc-device probe.
 otp-live-ioctl-probe:
@@ -111,4 +130,5 @@ otp-kunit-module:
 clean:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) clean
 	$(RM) $(UAPI_TEST) $(OTP_UAPI_TEST) $(OTP_CAPSULE_ABI_TEST) \
-		$(OTP_MODEL_TEST) $(OTP_JOURNAL_TEST) $(OTP_LIVE_IOCTL_TEST)
+		$(OTP_MODEL_TEST) $(OTP_JOURNAL_TEST) $(XRAY_CIB1_HOST_TEST) \
+		$(OTP_LIVE_IOCTL_TEST)

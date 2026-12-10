@@ -5,6 +5,8 @@
 
 `xray_cold_intent_binary_v1.py` is an **offline reference codec and signature verifier**. It is a candidate wire contract for a future separately reviewed kernel trust consumer. For v3 intents accepted by its explicit size and type bounds, it carries every cold-intent field and has its own Ed25519 signature domain. No XRAY kernel module consumes it, and a successful offline verdict does not permit a glitch, OTP pulse, volatile write, or VBIOS flash.
 
+The [hardware-inert C parser foundation](CIB1_C_PARSER_FOUNDATION.md) checks the wire grammar, reconstructed canonical source-intent digest, and selected image/binding intersections against Python vectors. It is structural only; it does not replay every typed semantic.
+
 The older `XRAYCIF0` fixed core remains a review fixture. An `XRAYCIB1` payload embeds the exact 4608-byte `XRAYCIF0` image core, then carries a canonical typed binary map of every v3 cold-intent field. The latter includes the typed FF, FPF, or IFF transaction, allocator/reserve policy, complete MAIN and RIR pre/post images, expected post-state, exact PCI/card/physical-path identity, cold capture and boot/power-cycle bindings, tool/helper hashes, waveform and programming profiles, validity, and approval policy. The decoder independently reconstructs canonical JSON, runs the v3 typed replay validator, regenerates the core, and requires byte equality. The source JSON's v3 approval is never accepted as a binary approval.
 
 ## Wire grammar

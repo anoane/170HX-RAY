@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from copy import deepcopy
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,6 +136,7 @@ class DumpIRTests(unittest.TestCase):
         self.assertIn(300, parsed.unknown_rows)
         self.assertEqual(parsed.to_source_document(), source)
         self.assertEqual(parsed.metadata["read_error_rows"], [300])
+        self.assertFalse(parsed.metadata["producer_decoded_state_verified"])
 
     def test_cmpglitch_refuses_error_list_or_decoded_record_mismatch(self):
         source = cmp_dump(timeout=300)
@@ -157,6 +159,105 @@ class DumpIRTests(unittest.TestCase):
         self.assertIn("B3", parsed.roundtrip_levels)
         self.assertEqual(IR.replay_ff(parsed.rows)[(1, 7)], 0x1234)
 
+    def test_ga100_ff_tools_raw_only_loader_subset_is_b2_until_decoded(self):
+        raw_only = cmp_dump()
+        raw_only.pop("chains")
+        for entry in raw_only["rows"]:
+            entry.pop("record")
+        parsed = IR.parse_cmpglitch_dump(raw_only, "ga100-ff-tools")
+        self.assertIn("B2", parsed.roundtrip_levels)
+        self.assertNotIn("B3", parsed.roundtrip_levels)
+        self.assertEqual(parsed.metadata["missing_decoded_record_rows"], [222])
+        self.assertFalse(parsed.metadata["producer_decoded_state_verified"])
+        self.assertIn("lack producer decoded", " ".join(parsed.projection_losses))
+        self.assertEqual(parsed.to_source_document(), raw_only)
+
+        with self.assertRaisesRegex(IR.FormatIRError, "lacks a decoded record"):
+            IR.parse_cmpglitch_dump(raw_only, "CMPGlitch")
+        claimed = deepcopy(raw_only)
+        claimed["rows"][0]["record"] = None
+        with self.assertRaisesRegex(IR.FormatIRError, "record is null"):
+            IR.parse_cmpglitch_dump(claimed, "ga100-ff-tools")
+
+        with_chains = deepcopy(raw_only)
+        with_chains["chains"] = {"1": {"7": "0x1234"}}
+        verified = IR.parse_cmpglitch_dump(with_chains, "ga100-ff-tools")
+        self.assertIn("B3", verified.roundtrip_levels)
+        self.assertTrue(verified.metadata["producer_decoded_state_verified"])
+
+    def test_ga100_ff_tools_iff_bit_pool_withholds_native_b3(self):
+        for value in (0x00000020, 0xFFFFFFFF):
+            with self.subTest(value=f"0x{value:08x}"):
+                source = cmp_dump()
+                source["rows"][0]["raw"] = f"0x{value:08X}"
+                source["rows"][0].pop("record")
+                source["chains"] = {}
+                parsed = IR.parse_cmpglitch_dump(source, "ga100-ff-tools")
+                self.assertIn("B2", parsed.roundtrip_levels)
+                self.assertNotIn("B3", parsed.roundtrip_levels)
+                self.assertFalse(parsed.metadata["native_occupancy_verified"])
+                self.assertFalse(parsed.metadata["producer_decoded_state_verified"])
+                self.assertIn("native occupancy refuses", " ".join(parsed.projection_losses))
+                self.assertEqual(parsed.to_source_document(), source)
+
+    def test_optional_native_ga100_ff_tools_occupancy_rejects_iff_bit_pool(self):
+        external = ROOT.parent / "research-sources" / "kprinssu-ga100-ff-tools"
+        if not external.is_dir():
+            self.skipTest("pinned ga100-ff-tools source is absent")
+        revision = subprocess.run(
+            ["git", "-C", str(external), "rev-parse", "HEAD"],
+            check=False, capture_output=True, text=True,
+        )
+        if revision.returncode or revision.stdout.strip() != (
+            "594e83ddd336469aea303d466d0c1d2a1edb2d05"
+        ):
+            self.skipTest("external ga100-ff-tools source is not at pinned revision")
+        script = (
+            "import sys\n"
+            "from planner.ffcard import occupancy\n"
+            "rows={i:0 for i in range(222,488)}\n"
+            "rows[222]=int(sys.argv[1],0)\n"
+            "occupancy(rows)\n"
+        )
+        for value in (0x00000020, 0xFFFFFFFF):
+            native = subprocess.run(
+                [sys.executable, "-B", "-c", script, f"0x{value:08x}"],
+                cwd=external, check=False, capture_output=True, text=True,
+            )
+            self.assertNotEqual(native.returncode, 0)
+            self.assertIn("rows with the IFF bit", native.stderr)
+
+    def test_optional_native_ga100_ff_tools_accepts_raw_only_rows(self):
+        external = ROOT.parent / "research-sources" / "kprinssu-ga100-ff-tools"
+        if not external.is_dir():
+            self.skipTest("pinned ga100-ff-tools source is absent")
+        revision = subprocess.run(
+            ["git", "-C", str(external), "rev-parse", "HEAD"],
+            check=False, capture_output=True, text=True,
+        )
+        if revision.returncode or revision.stdout.strip() != (
+            "594e83ddd336469aea303d466d0c1d2a1edb2d05"
+        ):
+            self.skipTest("external ga100-ff-tools source is not at pinned revision")
+        raw_only = cmp_dump()
+        raw_only.pop("chains")
+        for entry in raw_only["rows"]:
+            entry.pop("record")
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "raw-only.json"
+            path.write_text(json.dumps(raw_only), encoding="utf-8")
+            script = (
+                "import json,sys\n"
+                "from planner.ffcard import load_rows\n"
+                "print(len(load_rows(json.load(open(sys.argv[1])))))\n"
+            )
+            native = subprocess.run(
+                [sys.executable, "-B", "-c", script, str(path)],
+                cwd=external, check=False, capture_output=True, text=True,
+            )
+        self.assertEqual(native.returncode, 0, native.stderr)
+        self.assertEqual(native.stdout.strip(), "266")
+
     def test_blank_list_never_invents_an_uncaptured_physical_row(self):
         source = cmp_dump()
         source["rows"] = [entry for entry in source["rows"] if entry["row"] != 300]
@@ -165,6 +266,36 @@ class DumpIRTests(unittest.TestCase):
             IR.FormatIRError, "without a captured raw word"
         ):
             IR.parse_cmpglitch_dump(source)
+
+    def test_ga100_ff_tools_sparse_blank_list_stays_outside_physical_b2(self):
+        source = cmp_dump()
+        source["rows"] = source["rows"][:1]
+        with self.assertRaisesRegex(
+            IR.FormatIRError, "without a captured raw word"
+        ):
+            IR.parse_cmpglitch_dump(source, "ga100-ff-tools")
+
+        external = ROOT.parent / "research-sources" / "kprinssu-ga100-ff-tools"
+        revision = subprocess.run(
+            ["git", "-C", str(external), "rev-parse", "HEAD"],
+            check=False, capture_output=True, text=True,
+        ) if external.is_dir() else None
+        if revision is None or revision.returncode or revision.stdout.strip() != (
+            "594e83ddd336469aea303d466d0c1d2a1edb2d05"
+        ):
+            return
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "sparse.json"
+            path.write_text(json.dumps(source), encoding="utf-8")
+            native = subprocess.run(
+                [sys.executable, "-B", "-c",
+                 "import json,sys; from planner.ffcard import load_rows; "
+                 "print(len(load_rows(json.load(open(sys.argv[1])))))",
+                 str(path)],
+                cwd=external, check=False, capture_output=True, text=True,
+            )
+        self.assertEqual(native.returncode, 0, native.stderr)
+        self.assertEqual(native.stdout.strip(), "266")
 
     def test_console_partial_and_bound_variants_never_fill_absent_rows(self):
         unbound = {
@@ -306,6 +437,254 @@ class PlanIRTests(unittest.TestCase):
         plan["baseline"]["fingerprint"] = "bad"
         with self.assertRaises(IR.FormatIRError):
             IR.parse_ga100_ff_tools_plan(plan, baseline)
+
+    def test_ga100_ff_tools_rejects_non_native_mode_order_and_row_shape(self):
+        source = cmp_dump()
+        source["rows"].extend(
+            {"row": row, "raw": "0x00000000", "record": None}
+            for row in list(range(222)) + list(range(488, 512))
+        )
+        baseline = IR.parse_cmpglitch_dump(source, "ga100-ff-tools")
+        last, fingerprint = IR._ga100_ff_tools_fingerprint(dict(baseline.rows))
+        plan = {
+            "mode": "sm_hbm", "order": 1,
+            "baseline": {"last_row": last, "fingerprint": fingerprint},
+            "records": [
+                {"row": 223, "chain": 1, "block": 7, "old_data": "0x1234",
+                 "new_data": "0x5678", "encoded": "0x%08X" % word(1, 7, 0x5678)},
+                {"row": 224, "chain": 1, "block": 8, "old_data": "0x0000",
+                 "new_data": "0x03BC", "encoded": "0x%08X" % word(1, 8, 0x03BC)},
+            ],
+        }
+        expected = dict(baseline.rows)
+        expected[223] = word(1, 7, 0x5678)
+        expected[224] = word(1, 8, 0x03BC)
+        self.assertIn(
+            "B4", IR.parse_ga100_ff_tools_plan(plan, baseline, expected).roundtrip_levels
+        )
+        for change, message in (
+            ({"mode": "invented"}, "mode/order"),
+            ({"mode": "nvlink"}, "mode/order"),
+            ({"mode": []}, "mode/order"),
+            ({"order": 777}, "mode/order"),
+            ({"records": []}, "empty mode"),
+        ):
+            with self.subTest(change=change):
+                candidate = deepcopy(plan)
+                candidate.update(change)
+                with self.assertRaisesRegex(IR.FormatIRError, message):
+                    IR.parse_ga100_ff_tools_plan(candidate, baseline, expected)
+        gapped = deepcopy(plan)
+        gapped["records"][1]["row"] = 225
+        with self.assertRaisesRegex(IR.FormatIRError, "contiguous rows"):
+            IR.parse_ga100_ff_tools_plan(gapped, baseline)
+        false_noop = deepcopy(plan)
+        false_noop["mode"] = "noop"
+        false_noop["order"] = 0
+        false_noop["records"] = false_noop["records"][:1]
+        with self.assertRaisesRegex(IR.FormatIRError, "noop must repeat"):
+            IR.parse_ga100_ff_tools_plan(false_noop, baseline)
+
+    def test_ga100_ff_tools_noop_requires_existing_block_seven(self):
+        source = cmp_dump()
+        source["rows"][0]["raw"] = f"0x{word(1, 5, 0x1234):08X}"
+        source["rows"][0]["record"]["block"] = 5
+        source["chains"] = {"1": {"5": "0x1234"}}
+        source["rows"].extend(
+            {"row": row, "raw": "0x00000000", "record": None}
+            for row in list(range(222)) + list(range(488, 512))
+        )
+        baseline = IR.parse_cmpglitch_dump(source, "ga100-ff-tools")
+        last, fingerprint = IR._ga100_ff_tools_fingerprint(dict(baseline.rows))
+        plan = {
+            "mode": "noop", "order": 0,
+            "baseline": {"last_row": last, "fingerprint": fingerprint},
+            "records": [{
+                "row": 223, "chain": 1, "block": 7,
+                "old_data": "0x0000", "new_data": "0x0000",
+                "encoded": f"0x{word(1, 7, 0):08X}",
+            }],
+        }
+        expected = dict(baseline.rows)
+        expected[223] = word(1, 7, 0)
+        with self.assertRaisesRegex(IR.FormatIRError, "existing chain 1 block 7"):
+            IR.parse_ga100_ff_tools_plan(plan, baseline, expected)
+
+        external = ROOT.parent / "research-sources" / "kprinssu-ga100-ff-tools"
+        revision = subprocess.run(
+            ["git", "-C", str(external), "rev-parse", "HEAD"],
+            check=False, capture_output=True, text=True,
+        ) if external.is_dir() else None
+        if revision is None or revision.returncode or revision.stdout.strip() != (
+            "594e83ddd336469aea303d466d0c1d2a1edb2d05"
+        ):
+            return
+        with tempfile.TemporaryDirectory() as temporary:
+            dump_path = Path(temporary) / "dump.json"
+            defects_path = Path(temporary) / "defects.json"
+            dump_path.write_text(json.dumps(source), encoding="utf-8")
+            script = (
+                "import json,sys,types\n"
+                "from planner.ffcard import derive,SM_HBM,NVLINK\n"
+                "json.dump({'registers':[{'name':f[4],'value':'0x0'} "
+                "for f in SM_HBM+NVLINK]},open(sys.argv[2],'w'))\n"
+                "derive(types.SimpleNamespace(dump=sys.argv[1],defects=sys.argv[2],"
+                "card='test',plans=['noop'],skip_rows=0,out_dir=sys.argv[3],force=False))\n"
+            )
+            native = subprocess.run(
+                [sys.executable, "-B", "-c", script, str(dump_path),
+                 str(defects_path), temporary],
+                cwd=external, check=False, capture_output=True, text=True,
+            )
+        self.assertNotEqual(native.returncode, 0)
+        self.assertIn("KeyError: 7", native.stderr)
+
+    def test_ga100_ff_tools_rejects_forbidden_and_non_native_mode_coordinates(self):
+        baseline = IR.parse_cmpglitch_dump(cmp_dump(), "ga100-ff-tools")
+        last, fingerprint = IR._ga100_ff_tools_fingerprint(dict(baseline.rows))
+        plan = {
+            "mode": "sm_hbm", "order": 1,
+            "baseline": {"last_row": last, "fingerprint": fingerprint},
+            "records": [{
+                "row": 223, "chain": 1, "block": 7,
+                "old_data": "0x1234", "new_data": "0x5678",
+                "encoded": "0x%08X" % word(1, 7, 0x5678),
+            }],
+        }
+        self.assertTrue(
+            IR.parse_ga100_ff_tools_plan(plan, baseline)
+            .validation["native_mode_shape_verified"]
+        )
+        for chain, block, new, message in (
+            (2, 37, 1, "forbids device-ID"),
+            (2, 38, 1, "forbids device-ID"),
+            (1, 23, 1, "non-native chain/block"),
+            (1, 8, 0x8000, "outside its field"),
+        ):
+            with self.subTest(chain=chain, block=block):
+                changed = deepcopy(plan)
+                record = changed["records"][0]
+                record.update(chain=chain, block=block,
+                              old_data="0x0000", new_data=f"0x{new:04X}",
+                              encoded=f"0x{word(chain, block, new):08X}")
+                with self.assertRaisesRegex(IR.FormatIRError, message):
+                    IR.parse_ga100_ff_tools_plan(changed, baseline)
+        unchanged = deepcopy(plan)
+        unchanged["records"][0].update(new_data="0x1234", encoded=f"0x{word(1, 7, 0x1234):08X}")
+        with self.assertRaisesRegex(IR.FormatIRError, "changes no field"):
+            IR.parse_ga100_ff_tools_plan(unchanged, baseline)
+
+        nvlink = deepcopy(plan)
+        nvlink.update(mode="nvlink", order=3)
+        nvlink["records"][0].update(block=23, old_data="0x0000", new_data="0x0001",
+                                     encoded=f"0x{word(1, 23, 1):08X}")
+        self.assertTrue(IR.parse_ga100_ff_tools_plan(nvlink, baseline)
+                        .validation["native_mode_shape_verified"])
+        outside = deepcopy(nvlink)
+        outside["records"][0].update(new_data="0x0008", encoded=f"0x{word(1, 23, 8):08X}")
+        with self.assertRaisesRegex(IR.FormatIRError, "outside its field"):
+            IR.parse_ga100_ff_tools_plan(outside, baseline)
+
+    def test_ga100_ff_tools_pcie_requires_exact_native_sequence(self):
+        source = cmp_dump()
+        source["rows"] = [entry for entry in source["rows"] if entry["row"] >= 226]
+        source["rows"] = [
+            {"row": 222 + index, "raw": f"0x{word(chain, block, old):08X}",
+             "record": {"chain": chain, "iff": 0, "block": block, "data": old}}
+            for index, (chain, block, old, _new) in enumerate(IR.GA100_FF_TOOLS_PCIE)
+        ] + source["rows"]
+        source["rows"].extend(
+            {"row": row, "raw": "0x00000000", "record": None}
+            for row in list(range(222)) + list(range(488, 512))
+        )
+        source["blank_rows"] = [row for row in source["blank_rows"] if row >= 226]
+        source["chains"] = {"2": {str(block): f"0x{old:04X}"
+                                  for chain, block, old, _new in IR.GA100_FF_TOOLS_PCIE}}
+        baseline = IR.parse_cmpglitch_dump(source, "ga100-ff-tools")
+        last, fingerprint = IR._ga100_ff_tools_fingerprint(dict(baseline.rows))
+        records = [
+            {"row": 226 + index, "chain": chain, "block": block,
+             "old_data": f"0x{old:04X}", "new_data": f"0x{new:04X}",
+             "encoded": f"0x{word(chain, block, new):08X}"}
+            for index, (chain, block, old, new) in enumerate(IR.GA100_FF_TOOLS_PCIE)
+        ]
+        plan = {"mode": "pcie_gen3_gen4", "order": 2,
+                "baseline": {"last_row": last, "fingerprint": fingerprint},
+                "records": records}
+        expected = dict(baseline.rows)
+        expected.update({record["row"]: int(record["encoded"], 16) for record in records})
+        parsed = IR.parse_ga100_ff_tools_plan(plan, baseline, expected)
+        self.assertIn("B4", parsed.roundtrip_levels)
+        self.assertFalse(parsed.validation["native_derivation_targets_verified"])
+        for variant in ("short", "reordered", "changed_value"):
+            with self.subTest(variant=variant):
+                candidate = deepcopy(plan)
+                if variant == "short":
+                    candidate["records"].pop()
+                elif variant == "reordered":
+                    candidate["records"][0], candidate["records"][1] = (
+                        candidate["records"][1], candidate["records"][0]
+                    )
+                    for index, record in enumerate(candidate["records"]):
+                        record["row"] = 226 + index
+                else:
+                    candidate["records"][0]["new_data"] = "0x0582"
+                    candidate["records"][0]["encoded"] = f"0x{word(2, 39, 0x0582):08X}"
+                with self.assertRaisesRegex(IR.FormatIRError, "four-record sequence"):
+                    IR.parse_ga100_ff_tools_plan(candidate, baseline)
+
+    def test_optional_native_ga100_ff_tools_forbids_device_id_records(self):
+        external = ROOT.parent / "research-sources" / "kprinssu-ga100-ff-tools"
+        if not external.is_dir():
+            self.skipTest("pinned ga100-ff-tools source is absent")
+        revision = subprocess.run(["git", "-C", str(external), "rev-parse", "HEAD"],
+                                  check=False, capture_output=True, text=True)
+        if revision.returncode or revision.stdout.strip() != (
+            "594e83ddd336469aea303d466d0c1d2a1edb2d05"
+        ):
+            self.skipTest("external ga100-ff-tools source is not at pinned revision")
+        script = (
+            "import sys\n"
+            "from planner.ffcard import FORBIDDEN, record\n"
+            "assert (2,int(sys.argv[1])) in FORBIDDEN\n"
+            "record(2,int(sys.argv[1]),0,1)\n"
+        )
+        for block in (37, 38):
+            native = subprocess.run([sys.executable, "-B", "-c", script, str(block)],
+                                    cwd=external, check=False, capture_output=True,
+                                    text=True)
+            self.assertNotEqual(native.returncode, 0)
+            self.assertIn("device-ID block", native.stderr)
+
+    def test_optional_native_ga100_ff_tools_mode_constants_match(self):
+        external = ROOT.parent / "research-sources" / "kprinssu-ga100-ff-tools"
+        if not external.is_dir():
+            self.skipTest("pinned ga100-ff-tools source is absent")
+        revision = subprocess.run(["git", "-C", str(external), "rev-parse", "HEAD"],
+                                  check=False, capture_output=True, text=True)
+        if revision.returncode or revision.stdout.strip() != (
+            "594e83ddd336469aea303d466d0c1d2a1edb2d05"
+        ):
+            self.skipTest("external ga100-ff-tools source is not at pinned revision")
+        script = (
+            "import json\n"
+            "from planner.ffcard import FORBIDDEN,SM_HBM,NVLINK,PCIE,PLAN_ORDER\n"
+            "print(json.dumps({'forbidden':sorted(FORBIDDEN),"
+            "'sm_hbm':[(f[2],f[3]) for f in SM_HBM],"
+            "'nvlink':[(f[2],f[3]) for f in NVLINK],"
+            "'pcie':[list(p[:4]) for p in PCIE],"
+            "'order':PLAN_ORDER}))\n"
+        )
+        native = subprocess.run([sys.executable, "-B", "-c", script],
+                                cwd=external, check=False, capture_output=True,
+                                text=True)
+        self.assertEqual(native.returncode, 0, native.stderr)
+        values = json.loads(native.stdout)
+        self.assertEqual(values["forbidden"], [list(item) for item in sorted(IR.GA100_FF_TOOLS_FORBIDDEN)])
+        self.assertEqual(values["sm_hbm"], [list(item) for item in IR.GA100_FF_TOOLS_SM_HBM_RANGES])
+        self.assertEqual(values["nvlink"], [list(item) for item in IR.GA100_FF_TOOLS_NVLINK_RANGES])
+        self.assertEqual(values["pcie"], [list(item) for item in IR.GA100_FF_TOOLS_PCIE])
+        self.assertEqual(values["order"], ["0_noop", "sm_hbm", "pcie", "nvlink"])
 
     def test_dstoro_plan_rejects_undeclared_change_and_stale_backup(self):
         rows = [main_rows()[index] for index in range(512)]

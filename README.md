@@ -211,7 +211,9 @@ new [hardware-inert kernel journal model](./docs/KERNEL_JOURNAL_FOUNDATION.md)
 adds record/replay fault tests; it is not wired to the live module or a durable
 storage backend. The [XRAYCIB1 binary cold-intent candidate](./docs/BINARY_COLD_INTENT_V1.md)
 adds bounded offline typed encoding and distinct two-person detached-signature
-verification, without kernel trust consumption or execution authority. The
+verification. An [unlinked C parser](./docs/CIB1_C_PARSER_FOUNDATION.md)
+checks structural bytes and canonical source hashing, but still lacks full
+typed replay, kernel trust consumption and execution authority. The
 workspace CLI `tools/170hx_otp_executor_spec.py` preserves the older inert v1
 oracle. The v3 compiler/reviewer/cold verifier is
 `tools/170hx_vfi_append_manifest.py`; the only live v3 transport is the
@@ -2498,6 +2500,10 @@ checks those pinned pages for changes; its first local check found 138/138
 current, and its [first hosted manual run](https://github.com/anoane/170HX-RAY/actions/runs/48581950511)
 also found 138/138 current, without importing technical claims or authorizing
 hardware actions.
+An [API-search discovery adjunct](R&D/research-evidence/cmp-wiki-api-discovery-2026-12-10.md)
+is collecting a dated hit-set baseline before it can flag missing prior hits
+or new pages. Its narrower API query cannot establish that every relevant
+Wiki page has been found.
 
 | Source | Pin used here | Contribution / boundary |
 |---|---|---|

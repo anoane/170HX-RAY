@@ -7375,19 +7375,33 @@ contains the source pin and synthetic differential. Its native-source fixture
 is skipped in a fresh public checkout lacking the external reference tree;
 this is locally verified parity, not a public-CI proof.
 
+A separate pinned ga100-ff-tools comparison closed four producer-shape gaps:
+fixed mode/order and consecutive row grammar, raw-only dump admission at `B2`,
+the native forbidden device-ID and mode-specific field/PCIe record sets, and
+native occupancy refusal for any bit-5 row in 222–487. The
+[dated differential](research-evidence/ga100-ff-tools-mode-raw-2026-12-10.md)
+states the exact source pin and synthetic counterexamples. A matching complete
+post image can justify physical-row replay `B4`; it does not prove that native
+defect-target derivation, a feature effect or a burn is valid.
+
 The [XRAYCIB1 candidate](project-docs/BINARY_COLD_INTENT_V1.md) supersedes
 the fixed-core-only representation gap described in §72 **for accepted bounded
 v3 inputs**. It embeds the same complete-image core and a typed FF/FPF/IFF
 intent, rejects ambiguous NUL strings, and verifies two detached Ed25519
 approvals in a new binary-only domain. It is an offline reference, with
 caller-supplied root pin/time/epoch floor. There is still no independent
-kernel parser, immutable trust root, rollback-resistant floor, card-owned
-cold/held bytes, or execution authority.
+kernel **trust consumer**, immutable trust root, rollback-resistant floor,
+card-owned cold/held bytes, or execution authority. A separate
+[hardware-inert C structural parser](project-docs/CIB1_C_PARSER_FOUNDATION.md)
+checks exact binary/image shape and canonical source hashing, but does not
+yet replay full typed FF/FPF/IFF semantics. A differential test preserves
+this counterexample, so structural success cannot become a trust verdict.
 
 The [kernel journal foundation](project-docs/KERNEL_JOURNAL_FOUNDATION.md)
-adds a fixed 96-byte record/replay grammar and host/KUnit fault models. It is
+adds a fixed 96-byte record/replay grammar, a declared anchor-pair cut matrix
+for partial commits and paired rollback, and host/KUnit fault models. It is
 not connected to the live OTP module and has no qualified persistent sink or
-anti-rollback anchor. `ATTEMPT_FLUSHED` remains a modeled assertion; no real
+authenticated anti-rollback anchor. `ATTEMPT_FLUSHED` remains a modeled assertion; no real
 command can be admitted on that basis. The module still refuses progress and
 execution with `EOPNOTSUPP`, and all unqualified physical operations remain
 **NO-GO**.

@@ -438,6 +438,7 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
     rows = {}
     unknown = set()
     observed_errors = set()
+    missing_record_claims = set()
     for offset, entry in enumerate(rows_value):
         if not isinstance(entry, Mapping) or "row" not in entry:
             raise FormatIRError("public FF dump row entry %d is malformed" % offset)
@@ -452,7 +453,15 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
             observed_errors.add(row)
             continue
         parsed = _u32(raw, "public FF row %d raw" % row)
-        _validate_public_record_claim(entry.get("record"), parsed, "row %d" % row)
+        if "record" in entry:
+            _validate_public_record_claim(entry["record"], parsed, "row %d" % row)
+        elif parsed:
+            # ffcard.load_rows() accepts hand-transcribed raw-only rows, while
+            # ff_dump.py emits a decoded record. Preserve the loader subset
+            # without fabricating a producer decode claim or a B3 guarantee.
+            if producer != "ga100-ff-tools":
+                raise FormatIRError("row %d lacks a decoded record claim" % row)
+            missing_record_claims.add(row)
         rows[row] = parsed
     blank_rows = document.get("blank_rows", [])
     if not isinstance(blank_rows, list):
@@ -479,6 +488,7 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
             % (sorted(observed_errors), sorted(declared_errors))
         )
     chains = document.get("chains")
+    has_verified_chains = chains is not None
     if chains is not None:
         chains = _mapping(chains, "chains")
         claimed = {}
@@ -497,6 +507,34 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
         if row not in rows and row not in unknown
     )
     complete_default = not missing_default and not observed_errors
+    native_occupancy_problem = None
+    if producer == "ga100-ff-tools" and complete_default:
+        # Native ffcard.occupancy() refuses a blank hole, an empty pool, or
+        # any occupied bit-5 row. Generic XRAY replay stops at IFF instead;
+        # matching a declared chain under that different rule is not B3.
+        try:
+            _ga100_ff_tools_fingerprint(rows)
+        except FormatIRError as exc:
+            native_occupancy_problem = str(exc)
+    decoded_state_verified = complete_default and (
+        has_verified_chains or not missing_record_claims
+    ) and native_occupancy_problem is None
+    losses = []
+    if missing_default:
+        losses.append(
+            "default producer interval 222..487 is incomplete (%d absent rows)"
+            % len(missing_default)
+        )
+    if missing_record_claims and not has_verified_chains:
+        losses.append(
+            "%d nonzero row(s) lack producer decoded record/chain claims; "
+            "raw rows remain available at B2" % len(missing_record_claims)
+        )
+    if native_occupancy_problem is not None:
+        losses.append(
+            "ga100-ff-tools native occupancy refuses this FF pool: %s; "
+            "raw rows remain available at B2" % native_occupancy_problem
+        )
     return DumpIR(
         producer=producer,
         variant="cmpglitch-ga100-ff-tools-dump-vcurrent",
@@ -504,15 +542,20 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
         unknown_rows=tuple(sorted(unknown | set(missing_default))),
         original=document,
         roundtrip_levels=_levels(
-            source_bytes, "B2", *(["B3"] if complete_default else [])
+            source_bytes, "B2",
+            *(["B3"] if decoded_state_verified else [])
         ),
-        projection_losses=(
-            ("default producer interval 222..487 is incomplete (%d absent rows)" % len(missing_default)),
-        ) if missing_default else (),
+        projection_losses=tuple(losses),
         metadata={
             "shadow_only": shadow_only,
             "default_interval_complete": complete_default,
             "read_error_rows": sorted(observed_errors),
+            "missing_decoded_record_rows": sorted(missing_record_claims),
+            "native_occupancy_verified": (
+                None if producer != "ga100-ff-tools" or not complete_default
+                else native_occupancy_problem is None
+            ),
+            "producer_decoded_state_verified": decoded_state_verified,
         },
         source_bytes=source_bytes,
     )
@@ -937,6 +980,86 @@ def _ga100_ff_tools_fingerprint(rows):
     return last, hashlib.sha256(text.encode("ascii")).hexdigest()[:16]
 
 
+GA100_FF_TOOLS_MODE_ORDER = {
+    # planner/ffcard.py at 594e83d: PLAN_ORDER and derive() assignments.
+    "noop": 0,
+    "sm_hbm": 1,
+    "pcie_gen3_gen4": 2,
+    "nvlink": 3,
+}
+
+# These are producer grammar constraints from pinned ffcard.py, not a GA100
+# field map or evidence that the requested feature effect will occur.
+GA100_FF_TOOLS_FORBIDDEN = frozenset({(2, 37), (2, 38)})
+GA100_FF_TOOLS_SM_HBM_RANGES = (
+    (83, 106), (107, 130), (131, 138), (251, 274),
+    (307, 318), (319, 342),
+) + tuple((187 + 8 * index, 194 + 8 * index) for index in range(8))
+GA100_FF_TOOLS_NVLINK_RANGES = ((368, 370),)
+GA100_FF_TOOLS_PCIE = (
+    (2, 39, 0x0782, 0x0580),
+    (2, 49, 0x00E4, 0x0024),
+    (2, 47, 0x0059, 0x0000),
+    (2, 46, 0xA000, 0x8000),
+)
+
+
+def _ga100_ff_tools_field_masks(ranges):
+    masks = {}
+    for first, last in ranges:
+        for bit_index in range(first, last + 1):
+            block, bit = divmod(bit_index, 16)
+            masks[block] = masks.get(block, 0) | (1 << bit)
+    return masks
+
+
+GA100_FF_TOOLS_SM_HBM_MASKS = _ga100_ff_tools_field_masks(
+    GA100_FF_TOOLS_SM_HBM_RANGES
+)
+GA100_FF_TOOLS_NVLINK_MASKS = _ga100_ff_tools_field_masks(
+    GA100_FF_TOOLS_NVLINK_RANGES
+)
+
+
+def _validate_ga100_ff_tools_mode_shape(mode, records):
+    if any((record.chain, record.block) in GA100_FF_TOOLS_FORBIDDEN
+           for record in records):
+        raise FormatIRError("ga100-ff-tools producer forbids device-ID blocks 2/37 and 2/38")
+    if mode == "noop":
+        return
+    if mode == "pcie_gen3_gen4":
+        actual = tuple(
+            (record.chain, record.block, record.before, record.after)
+            for record in records
+        )
+        if actual != GA100_FF_TOOLS_PCIE:
+            raise FormatIRError(
+                "ga100-ff-tools PCIe mode differs from pinned four-record sequence"
+            )
+        return
+    masks = (GA100_FF_TOOLS_SM_HBM_MASKS if mode == "sm_hbm"
+             else GA100_FF_TOOLS_NVLINK_MASKS)
+    previous_block = -1
+    for record in records:
+        mask = masks.get(record.block, 0) if record.chain == 1 else 0
+        if mask == 0:
+            raise FormatIRError(
+                "ga100-ff-tools %s mode has non-native chain/block %d/%d"
+                % (mode, record.chain, record.block)
+            )
+        if record.block <= previous_block:
+            raise FormatIRError(
+                "ga100-ff-tools %s mode blocks are not unique and ascending"
+                % mode
+            )
+        if record.before == record.after or (record.before ^ record.after) & ~mask:
+            raise FormatIRError(
+                "ga100-ff-tools %s mode changes no field or bits outside its field"
+                % mode
+            )
+        previous_block = record.block
+
+
 def parse_ga100_ff_tools_plan(value, baseline, expected_post=None):
     document, source_bytes = _document_and_bytes(value)
     records_value = document.get("records")
@@ -951,14 +1074,37 @@ def parse_ga100_ff_tools_plan(value, baseline, expected_post=None):
         raise FormatIRError("ga100-ff-tools baseline fingerprint mismatch")
     order = _u32(document.get("order"), "ga100-ff-tools order")
     mode = document.get("mode")
-    if not isinstance(mode, str) or not mode:
-        raise FormatIRError("ga100-ff-tools mode must be a string")
+    if (
+        not isinstance(mode, str)
+        or mode not in GA100_FF_TOOLS_MODE_ORDER
+        or order != GA100_FF_TOOLS_MODE_ORDER[mode]
+    ):
+        raise FormatIRError("ga100-ff-tools mode/order differs from pinned producer")
     records = [
         _normalize_plan_record(entry, "ga100-ff-tools", "ga100-ff-tools records[%d]" % index)
         for index, entry in enumerate(records_value)
     ]
+    if not records:
+        raise FormatIRError("ga100-ff-tools producer omits empty mode plans")
+    if [record.row for record in records] != list(
+        range(records[0].row, records[0].row + len(records))
+    ):
+        raise FormatIRError("ga100-ff-tools producer assigns contiguous rows per mode")
     if any(record.before is None for record in records):
         raise FormatIRError("ga100-ff-tools records require old_data")
+    if mode == "noop" and (
+        len(records) != 1
+        or (records[0].chain, records[0].block) != (1, 7)
+        or records[0].before != records[0].after
+    ):
+        raise FormatIRError("ga100-ff-tools noop must repeat chain 1 block 7 unchanged")
+    if mode == "noop" and (1, 7) not in replay_ff(base_rows):
+        # Native derive() reads chains[1][7] when constructing its noop.
+        # An absent block is not equivalent to a present block holding zero.
+        raise FormatIRError(
+            "ga100-ff-tools noop requires an existing chain 1 block 7"
+        )
+    _validate_ga100_ff_tools_mode_shape(mode, records)
     if any(record.row <= last for record in records):
         raise FormatIRError(
             "ga100-ff-tools plan record is not after the occupied prefix"
@@ -969,11 +1115,13 @@ def parse_ga100_ff_tools_plan(value, baseline, expected_post=None):
     return _finish_plan(
         "ga100-ff-tools", "ga100-ff-tools-plan-vcurrent", document, source_bytes,
         records, base_rows, expected_post,
-        ("complete expected physical post-image was not supplied", "expect/unchanged field coordinates were not independently supplied"),
+        ("complete expected physical post-image was not supplied", "native defect targets and feature effects were not independently validated"),
         {
             "baseline_fingerprint": True,
             "order": order,
             "mode": mode,
+            "native_mode_shape_verified": True,
+            "native_derivation_targets_verified": False,
             "declared_expectations_syntax": True,
         },
     )

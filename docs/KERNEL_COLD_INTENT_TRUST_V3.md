@@ -43,6 +43,12 @@ complete candidate and a disjoint detached approval domain. Independent
 kernel parsing, key provisioning, policy consumption, and physical review
 remain absent. No present binary artifact is execution eligible.
 
+The [hardware-inert C parser foundation](CIB1_C_PARSER_FOUNDATION.md) now
+checks the exact wire grammar, source-JSON digest, and selected
+fixed-core/document intersections. It is a structural parser only, with an
+explicit typed-replay differential counterexample; it is not the independent
+semantic or trust consumer above.
+
 As a first differential fixture, `xray_cold_intent_binary_core.py` emits and
 strictly decodes a fixed 4608-byte **review-only** `XRAYCIF0` record. Its 48-byte
 header declares magic, version zero, zero flags, exact length and SHA-256 of

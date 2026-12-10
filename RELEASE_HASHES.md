@@ -3,7 +3,36 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 hosted Wiki-watch evidence addendum (current)
+## 2026-12-10 parser, parity and journal foundation addendum (current)
+
+This software-only update adds a fail-closed CMP Wiki API-search discovery
+adjunct with a manual baseline-candidate workflow. No clean remote-discovery
+claim is made until a hosted result is reviewed and pinned. It corrects
+`ga100-ff-tools` native mode, row, occupancy and no-op parity claims while
+explicitly refusing sparse uncaptured zero rows at the physical-import gate.
+It adds a hardware-inert `XRAYCIB1` C parser with tested fixed-core PCI,
+image, digest and capture-size cross-bindings, and extends the host journal
+model for anchor-pair partial commits. The C parser does not replay complete
+typed operations and is not linked to the OTP module. No source change
+qualifies a live glitch, volatile SW-IFF write or OTP operation.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 396 | 394 | 1 | `57be45d6d1eb8158bb76f05dca7b5b4f9da2b3faf6fc23439ce3b24cabc361ac` |
+
+The public R&D archive has 179 Markdown documents; its checksum manifest
+SHA-256 is `ccd3d3ade1e9c7868249fbd443532ed804ab931fe5d18fc66de968b128ee5561`.
+The full Python suite passed **851 tests with five explicit skips**. Both
+hardware-inert C host suites passed under Clang ASan/UBSan; the parser's 15
+Python/C differential tests include fully rehashed fixed-core mismatch and
+1 GiB capture-bound cases. Ruff critical checks, Pylint errors-only and
+Bandit checks for the new discovery tool passed. The local Wiki API returned
+HTTP 403 on a repeat query, so no remote-discovery inference is made here.
+The Mac host lacks Linux headers; a standalone parser object compiled against
+disposable Debian 13 ARM64 headers, without linking an OTP module. No GPU was
+accessed. All physically unqualified operations remain **NO-GO**.
+
+## 2026-12-10 hosted Wiki-watch evidence addendum (previous)
 
 This documentation-only addendum records the first
 [public manual CMP Wiki revision-watch run](https://github.com/anoane/170HX-RAY/actions/runs/48581950511)
