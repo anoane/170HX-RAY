@@ -32,6 +32,8 @@
 
 **[Usage](./USAGE.md) · [R&D archive](./R&D/README.md) · [unlock-plan contract](./UNLOCK_PLAN.md) · [public-tool comparison](./docs/TOOL_COMPARISON.md) · [plan models](./docs/PLAN_MODELS.md) · [credits](./docs/CREDITS.md) · [contributing and release gates](./PR.md)**
 
+**[Staged unlock workflow and completion gates](./docs/STAGED_UNLOCK_WORKFLOW.md)**
+
 Clone with the pinned ArchBench dependency:
 
 ```sh
@@ -68,6 +70,13 @@ answer *what this exact card contains* before anyone proposes an irreversible
 change. It is not a turnkey unlock recipe. Version 4.5.0 retains one deliberately
 narrow experimental fuse backend: it can append only a reviewed, hash-sealed
 record to a verified blank GA100 FF row. It is not a generic fuse/MMIO writer.
+
+**End-to-end unlock status:** full capture and offline planning are implemented;
+XRAY does not yet provide a live glitch controller, a live SW-IFF
+save/apply/restore transport, a complete functional workload suite, or a
+physically qualified permanent writer. The experimental userspace v3 FF
+backend does not close those gates. The intended two-window order and exact
+missing evidence are in the [staged workflow](docs/STAGED_UNLOCK_WORKFLOW.md).
 
 The current tool is version 4.5.0. Its Python entry point is
 [`170HX-XRAY.py`](./170HX-XRAY.py), and its integrated Linux observation helper is
@@ -1037,6 +1046,11 @@ automatically. The ordered continuation—public freeze, upstream reconciliation
 DSOV-only glitch, read-only held-state capture, SW-IFF, isolated A/B promotion,
 and only then permanent programming if still needed—is in
 [Pre-glitch research sequence](docs/PRE_GLITCH_RESEARCH_SEQUENCE.md).
+The [staged workflow audit](docs/STAGED_UNLOCK_WORKFLOW.md) distinguishes the
+implemented capture/offline models from missing live glitch, SW-IFF, full
+functional and physically qualified OTP stages. A reversible SW-IFF trial
+requires restoration and cold recapture; any later OTP attempt needs a new
+Goldilocks window and exact-current plan rebase.
 
 Every unlock feature is also classified independently through
 `observed → representable → plannable → execution-eligible → physically

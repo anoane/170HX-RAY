@@ -214,6 +214,10 @@ Any mismatch is a failed acquisition, not a row to repair by hand.
 
 ## Complete dump bundles and formats
 
+The [staged unlock workflow](docs/STAGED_UNLOCK_WORKFLOW.md) explains why a
+verified bundle is only the first gate, and why a later SW-IFF experiment and
+second Goldilocks window need separate, fresh captures.
+
 Capture passive, BAR and semantic levels separately into one create-only bundle:
 
 ```sh

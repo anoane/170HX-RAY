@@ -94,7 +94,10 @@ experiment must:
 
 Ambiguous apply or restore means stop and preserve evidence. Do not chain
 several guessed fields into one trial. Offline `artifact_restoration_verified`
-is not physical restoration proof.
+is not physical restoration proof. The current SW-IFF sandbox supports only
+SS0/SS1 as offline modeled targets; it has no live transport or functional
+test runner. See the [complete staged workflow](STAGED_UNLOCK_WORKFLOW.md) for
+the per-feature A/B coverage required before claiming a reversible unlock.
 
 ## 5. Promote field knowledge one hypothesis at a time
 
@@ -111,7 +114,15 @@ documentation together so they cannot drift.
 ## 6. Permanent programming only if still necessary
 
 Fuse programming remains the last resort, after the same desired result has
-been explored through held-state observation and reversible SW-IFF. A future
+been explored through held-state observation and reversible SW-IFF. First
+restore physically, perform a genuine cold recapture, and independently review
+the paired A/B evidence. Rebase, independently review and approve the proposed
+candidate and sealed manifest from the post-restore cold image **before**
+obtaining a new Goldilocks window. In that second window, capture the complete
+exact-current held MAIN/RIR/register state and re-attest every approved
+precondition. If any byte differs, stop and replan/reapprove; never revise a
+signed plan in-window. The first window's capture or manifest is not current
+authorization for the second. A future
 permanent path additionally requires:
 
 - an exact-current, complete-image plan with a typed storage-plane grammar;
@@ -123,8 +134,11 @@ permanent path additionally requires:
 - external recovery and plane-specific repeated cold recovery; and
 - an independently reproduced physical qualification bundle.
 
-XRAY's present public software intentionally has no eligible irreversible
-execution path. The existence of a plan or a `20b5` goal does not change that.
+XRAY has an experimental userspace v3 blank-FF append backend, but it does not
+meet the kernel-owned or physical-qualification conditions above. The kernel
+sealed executor remains contract-only and refuses execution. Thus the staged
+workflow has no **physically qualified** irreversible execution path. The
+existence of a plan or a `20b5` goal does not change that.
 
 ## Current boundary
 

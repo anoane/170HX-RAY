@@ -7090,3 +7090,36 @@ endpoint, and both working and nonworking NVLink after apparently similar
 fuse/board preparation. These are preflight and functional-validation gates,
 not universal recovery or NVLink recipes. No tested 96-GiB 8-GB card was
 found in this wiki snapshot.
+
+## 65. 2026-12-10 end-to-end stage-completeness audit
+
+The [staged workflow](../docs/STAGED_UNLOCK_WORKFLOW.md) now distinguishes
+normal full dump, first Goldilocks, held-state capture, one reversible SW-IFF
+hypothesis, functional A/B and restoration, cold recapture, **a second fresh
+Goldilocks**, irreversible review, and post-cold validation. The first held
+window is not a reusable authorization for the later burn window.
+
+The implementation audit found that `full-dump` and `verify-full-dump` are
+substantial and offline-tested, but `COMPLETE` is relative to requested levels;
+the default is passive. A physical full baseline must explicitly request
+semantic Level-3 reads for every selected card and verify two coherent full
+MAIN/RIR passes. Only four ordinary `20c2` specimens have retained live
+Level-3 evidence; held `2080` and converted `20b5` equivalents remain open.
+
+The glitch compiler/classifier and DSOV handoff are hardware-inert. The newer
+timing and trough-search ideas have no measured same-card speedup. Native
+reply and electrical trace digests in inert transcripts are metadata: the
+verifier does not rehash retained raw reply/trace bytes or bind them to a
+physical shot. A real adapter needs exact boot/device generation, measured
+rail/reset, source-low and controller/partial-state interlocks.
+
+The SW-IFF transcript has **no live apply/restore transport** and its named
+targets are SS0/SS1 only. It cannot yet stage 64/80/96-GiB HBM, SM topology,
+PCIe, media, MIG, ECC or NVLink trials. The 22-family cold-epoch validator
+checks external evidence; it does not run full-range memory, per-SM-ID,
+media/OFA, MIG, ECC-injection or NVLink workloads, and its cold receipt model
+does not certify a volatile held-window A/B test. The experimental userspace
+v3 blank-FF append backend exists, but kernel ownership and electrical,
+power-loss, cold-recovery and independent-reproduction gates remain absent;
+the kernel sealed executor refuses execution. Therefore no complete
+**physically qualified** end-to-end unlock sequence is available today.

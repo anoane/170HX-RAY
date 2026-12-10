@@ -42,6 +42,7 @@ private provenance labels or an absolute local path were replaced.
 | `project-docs/STATIC_AND_KERNEL_VALIDATION_2026-11-26.md` | `public-tree/docs/STATIC_AND_KERNEL_VALIDATION_2026-11-26.md` | `no` |
 | `project-docs/STATIC_AND_KERNEL_VALIDATION_2026-11-28.md` | `public-tree/docs/STATIC_AND_KERNEL_VALIDATION_2026-11-28.md` | `no` |
 | `project-docs/STATIC_AND_KERNEL_VALIDATION_2026-12-02.md` | `public-tree/docs/STATIC_AND_KERNEL_VALIDATION_2026-12-02.md` | `no` |
+| `project-docs/STAGED_UNLOCK_WORKFLOW.md` | `public-tree/docs/STAGED_UNLOCK_WORKFLOW.md` | `no` |
 | `project-docs/SW_IFF_SANDBOX.md` | `public-tree/docs/SW_IFF_SANDBOX.md` | `no` |
 | `project-docs/TOOL_COMPARISON.md` | `public-tree/docs/TOOL_COMPARISON.md` | `no` |
 | `project-docs/UNLOCK_PLAN.md` | `public-tree/UNLOCK_PLAN.md` | `no` |
