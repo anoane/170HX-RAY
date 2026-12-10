@@ -254,8 +254,36 @@ matches a one-TPC FF change and all 512 synthetic post words. ffcalc prints
 128 SMs for the zero-defect fixture but also says `reconfig.read=false` and
 has no observed `sm_now`; no physical core ceiling or per-SM health result
 follows. Four unrelated PCIe declarations remain pending. The optional
-source-native tests require the exact pinned upstream checkouts outside this
-public tree and skip in a fresh clone until those checkouts are supplied.
+source-native HBM and SM tests require the exact pinned upstream checkouts
+outside this public tree and skip in a fresh clone until supplied.
+
+A [global NVLink three-generator differential](../R&D/research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md)
+matches one FF record and all 512 post words from pinned ffcalc, console and
+ga100-ff-tools native generators. A retained 44,994-byte synthetic fixture
+allows public-clone importer replay without those checkouts; an optional
+exact-pin test regenerates and compares every normalized producer output.
+It covers the global disable field only, not per-link mapping or link traffic.
+
+A [media/MIG differential](../R&D/research-evidence/phase1-native-media-mig-intersections-2026-12-10.md)
+does the same for SYS_PIPE, NVDEC and the unordered NVJPG/OFA pair from pinned
+ffcalc and console generators. Its retained fixture supports public-clone
+replay. ffcalc's status-key gate checks **presence**, not equality or
+zero-defect provenance; all-ones disable masks can hide any physical defect
+mask in a STATUS=OPT observation. No individual NVJPG/OFA bit attribution,
+working engine or MIG lifecycle follows from the equal row images.
+
+An [identity-route differential](../R&D/research-evidence/phase1-native-identity-route-divergence-2026-12-10.md)
+matches ffcalc and console on the explicitly selected legacy
+`DEVIDA/DEVIDB=20b5/20b5` pair. ffcalc's default A100 table instead emits
+`20b5/20f5`, while an A-only selection leaves B at `20c2`. The three full
+post images differ and crossed plan/image pairs are refused. A retained
+fixture and exact-pin rerun make this distinction reproducible in a public
+clone. None of the three routes is a qualified physical identity conversion
+or a permission to flash a VBIOS.
+Fixture-import tests can pass when optional pinned-generator tests skip on a
+fresh clone or Python 3.9. A source-provenance claim therefore requires a
+separate zero-skip run against the exact upstream pins; the fixture hash is
+only an integrity check for bytes already retained in this tree.
 
 This common intersection is deliberately small:
 

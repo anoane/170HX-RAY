@@ -214,9 +214,12 @@ applicable; this table records path lineage only.
 | `research-evidence/journal-replay-fresh-pending-cold-2026-12-10.md` | `public-tree/R&D/research-evidence/journal-replay-fresh-pending-cold-2026-12-10.md` | `no` |
 | `research-evidence/otp-model-pci-mse-audit-2026-12-10.md` | `public-tree/R&D/research-evidence/otp-model-pci-mse-audit-2026-12-10.md` | `no` |
 | `research-evidence/phase1-native-hbm-intersection-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-hbm-intersection-2026-12-10.md` | `no` |
+| `research-evidence/phase1-native-identity-route-divergence-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-identity-route-divergence-2026-12-10.md` | `no` |
+| `research-evidence/phase1-native-media-mig-intersections-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-media-mig-intersections-2026-12-10.md` | `no` |
 | `research-evidence/phase1-native-pcie-intersection-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-pcie-intersection-2026-12-10.md` | `no` |
 | `research-evidence/phase1-native-sm-intersection-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-sm-intersection-2026-12-10.md` | `no` |
 | `research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md` | `no` |
+| `research-evidence/phase2-cib1-outer-scalar-edge-parity-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-cib1-outer-scalar-edge-parity-2026-12-10.md` | `no` |
 | `research-evidence/phase2-cib1-plane-outer-pairwise-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-cib1-plane-outer-pairwise-2026-12-10.md` | `no` |
 | `research-evidence/phase2-host-integrated-admission-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-host-integrated-admission-2026-12-10.md` | `no` |
 | `research-evidence/phase2-host-trust-doc-parser-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-host-trust-doc-parser-2026-12-10.md` | `no` |

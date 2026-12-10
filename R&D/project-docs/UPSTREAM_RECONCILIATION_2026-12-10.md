@@ -162,13 +162,27 @@ The BAR note proposes a 128-GiB BAR1/MMIO explanation for a failed post-A100
 flash. Its filename says 128 MB; no raw PCI config or kernel log came with
 it. CiMP's `flash-vbios` code runs its 128-GiB-window and Physical ReBAR
 preflight, but that cannot reserve a future BAR placement or explain every
-`EIO`. A full-word PCI COMMAND write and InfoROM patch are state-changing
+`EIO`. Its separate `20b5` UI probe calls BAR1 below 100 GiB “recovery” and
+100 GiB or above “active”; reported deliberately reduced BAR1 configurations
+make that threshold an unreliable firmware-health classifier. A full-word PCI COMMAND write and InfoROM patch are state-changing
 proposals, not passive diagnoses. The ECC note reports one `(1,1)`
 ECC-control die and booter `0x57` after twelve simultaneous OTP changes.
 That is a strong contraindication for similarly graded remapper plans, but
 the runtime-write bisection does not isolate a particular fuse. Neither
 note has original message metadata or raw same-die captures; ECC and
 remapper remain review-only/NO-GO.
+
+A same-day source recheck found CiMP `main` still at
+[`ac5d30e`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/tree/ac5d30e912cceeda93278911acbbc1ca9b7b99c1)
+(December 9, 23:34 -06:00). Relative to the local December 4 snapshot
+`6cd5807`, eight commits add an HBM topology/test runner, Observer v2,
+auto die-ID, media/OFA testing, Pico flashing, bounded hunt heuristics,
+opt-in telemetry and the ECC/remapper guard. The final commit changes the
+trough-hunter timing/pruning model; its tests are offline and do not measure
+a live success-rate gain. The [dated source audit](../research-evidence/repository-refresh-review-2026-12-10.md)
+records concrete code/documentation mismatches and XRAY's missing live
+functional parity. These changes do not close kernel ownership, durable
+journal-before-command or electrical qualification.
 
 A separate [three-native-generator comparison](../research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md)
 finds exact synthetic agreement on one **global** NVLink FF append across

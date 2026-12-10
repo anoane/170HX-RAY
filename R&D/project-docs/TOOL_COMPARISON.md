@@ -31,6 +31,26 @@ partial stop. No new public writer was imported.
 
 The December 6 CiMP revision was [`6cd58076c8e44c5baa9253470d5d86ab6814ac7d`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/tree/6cd58076c8e44c5baa9253470d5d86ab6814ac7d). The full [CiMP reconciliation](CIMP_RECONCILIATION_2026-12-06.md) supersedes the older CiMP rows below where the implementation changed. Its useful additions are read-only identity alternatives, bounded speed-selector and RECONFIG comparisons, cross-field defect checks, and independent Python/JS plan comparison. Its writer is not imported: journal failures can precede continued PROGRAM, a partial-row retry can follow an ambiguous pulse, and userspace `resource0` lacks exclusive kernel ownership. Its eight-card ECC/media conversion claims lack tracked same-die physical and functional evidence in the repository.
 
+## CiMP December 10 follow-up
+
+Current [`ac5d30e`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/tree/ac5d30e912cceeda93278911acbbc1ca9b7b99c1)
+adds an HBM topology/test runner, Observer v2, auto die-ID, live media/OFA
+testing, Pico flashing, bounded hunt heuristics, opt-in telemetry and a
+conservative ECC/remapper dependency. XRAY has the corrected SYS_PIPE target
+and review-only column status, but does **not** have live functional OFA or
+the integrated bench workflow. CiMP's newest timing change is an offline
+tested strategy, not a measured per-card improvement. Its writer still uses
+userspace `resource0` and can continue after a journal failure, so it does not
+close XRAY's kernel ownership and durable command-boundary gates.
+
+The [source audit](../research-evidence/repository-refresh-review-2026-12-10.md)
+records more specific mismatches: all-ones FF replay and partial-row recovery
+prose disagree with burner code; a short memory pass does not prove complete
+or long-term reliability; a snapshot “matched” badge is not an authenticated
+burn receipt; and BAR1 size alone can mislabel a reduced-aperture active
+`20b5` card as recovery. These are reasons to preserve evidence stages, not
+to import an apparently newer path as an authorized recipe.
+
 ## Historical reconciliation (2026-12-02)
 
 The December 2 audit is

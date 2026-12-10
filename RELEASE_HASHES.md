@@ -3,7 +3,46 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 global NVLink, keyset continuity and BAR1/ECC field-note checkpoint (current)
+## 2026-12-10 portable native media/identity/NVLink and CIB1 parity checkpoint (current)
+
+The ordered [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md)
+remains active with every end-to-end acceptance gate open. Three
+SHA-256-pinned synthetic fixtures now let a fresh public clone replay native
+global NVLink, media/MIG and three distinct identity-route outputs over full
+512-word MAIN images. Separate exact-pin tests regenerate source-native
+ffcalc, console and ga100-ff-tools outputs; only ffcalc's transient input
+pathname is normalized, after checking the exact original path. This proves
+the retained producer-format comparisons on these synthetic images, not a
+physical feature effect or execution eligibility. A further host-only CIB1
+differential found zero C/Python verdict disagreements in 1,995 fully
+rehashed numeric/Unicode cases; full v3 parity and kernel trust remain open.
+
+Both user-supplied BAR1/ECC notes remain unverified field leads. CiMP
+`main` was still `ac5d30e` in the December 10 21:05 UTC source-tip check;
+its local research checkout was fast-forwarded from the December 4 snapshot.
+The updated source comparison records CiMP's useful HBM/Observer/media/hunt
+changes and its BAR-size classifier, FF replay prose, partial-row recovery,
+short memory-pass and userspace-journal limitations. No public writer was
+imported or made execution-eligible.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 467 | 465 | 1 | `320c699962f0ef0f282ff2ed09b894fa46855f6a75e1df38514c6fd61086450d` |
+
+The public R&D archive has 213 Markdown files; its checksum manifest
+SHA-256 is `b4c73aed7681674da21d57a8bd7ee14f88c92487644e9c73587b455f7fe8079c`.
+The full Python suite passed **984 tests with 5 explicit skips** before the
+final test-only exact-source-path and timeout hardening. The five focused
+native/CIB1 modules passed **8 tests, zero skips** on Python 3.15 after that
+hardening; Python 3.9 passed the same eight with three explicit optional
+upstream-generator skips. Changed Python tests passed Ruff critical and
+format, Pylint errors-only and Bandit high-severity checks. The final
+manifest and clean-public-clone checker are verified after commit. No GPU,
+glitch adapter, volatile write, OTP or VBIOS operation was accessed. The
+real kernel executor still refuses with `EOPNOTSUPP`; all unqualified
+physical operations remain **NO-GO**.
+
+## 2026-12-10 global NVLink, keyset continuity and BAR1/ECC field-note checkpoint (previous)
 
 The ordered [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md)
 remains active, with all phase acceptance gates open. A pinned ffcalc,

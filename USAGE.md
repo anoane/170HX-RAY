@@ -67,6 +67,18 @@ python3 "$XRAY" schema --output "$XRAY_OUT/schema.json"
 python3 "$XRAY" self-test --output "$XRAY_OUT/self-test.json"
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 
+# Portable synthetic native-output replay runs in a fresh public clone.
+python3 -B -m unittest -v tests.test_native_nvlink_fixture_replay \
+  tests.test_native_media_mig_intersections \
+  tests.test_native_identity_routes
+
+# Add the exact pinned upstream checkouts and Python 3.10+ before claiming
+# a non-skipped producer-native provenance rerun; inspect the test result
+# for skips rather than treating fixture replay as source authentication.
+python3 -B -m unittest -v tests.test_native_three_way_nvlink \
+  tests.test_native_media_mig_intersections \
+  tests.test_native_identity_routes
+
 # Fresh public-clone release admission. The first command restores only the
 # exact locked ArchBench gitlink; the second is no-network and no-write.
 python3 tools/170hx_public_release.py restore-and-check

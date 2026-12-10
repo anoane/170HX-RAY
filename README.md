@@ -36,8 +36,13 @@
 
 As of December 10, all 13 ordered phase acceptance gates remain open. The
 latest [BAR1/ECC field-note audit](./R&D/research-evidence/user-bar1-ecc-field-notes-2026-12-10.md)
-and [three-producer global NVLink comparison](./R&D/research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md)
-add diagnostic and format evidence, not live write authority.
+and pinned native [global NVLink](./R&D/research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md),
+[media/MIG](./R&D/research-evidence/phase1-native-media-mig-intersections-2026-12-10.md)
+and [identity-route](./R&D/research-evidence/phase1-native-identity-route-divergence-2026-12-10.md)
+comparisons add diagnostic and synthetic format evidence, not live write
+authority. CiMP's latest audited `main` remains `ac5d30e`; its reported
+ECC/remapper regression is retained as a one-die warning, not a proven
+population-wide fuse rule.
 
 Clone with the pinned ArchBench dependency:
 

@@ -17,6 +17,60 @@ This addendum accompanies [repository-refresh-ledger-2026-12-10.md](repository-r
 9. **scrameta cmpunlocker_fused added sensor and power-management work, no new fuse coordinates.** Pinned `8d28f2f88abd` (2026-12-02) → `d3dad998c85fe7e253ab15c176bd51a3a86916f4` (2026-12-05): Linux hwmon core/HBM/max channels, 250 ms cache, 30 s idle polling release (`driver/patches/hwmon-temp.patch:40-59,88-145`), runtime HBM governor controls and OGKM lock fix. These are driver observations and operational ideas, not OTP evidence.
 10. **New portz3r0 console work is primarily telemetry and UI.** Pinned `2a07acca7217` (2026-12-02) → `5575e2d93bf345bb3051f6797f1a42cdd97b3e6c` (2026-12-06): `a3b8882` adds no-dip/sentinel/controller-off/per-boot shot rules, `b2d704a` adds timing telemetry and passive BAR0 snapshot, `5575e2d` documents CiMP gap/port plan. Earlier Dec3 commits correct GA100 chipid to bits 31:24, treat TPC word as remove-only mask, and label one-dead-FBP HBM sites degraded. No newly established fuse coordinate follows from those UI changes.
 
+## CiMP `ac5d30e` follow-up: useful changes and retained conflicts
+
+The December 4 local snapshot `6cd5807` was fast-forwarded to the same
+`ac5d30e` that was already pinned by the remote inventory. The eight
+intervening commits, dated December 6–9 in the source's `-06:00` zone,
+include a SHA-pinned `memtest_vulkan` runner and six-site FBP view (`50adab8`,
+`tools/mem/mem_runner.py`, `tools/mem/hbm_topo.py`), Observer v2 and cold-state
+guards (`71746ce`, `9c7ffca`, `da8c924`), faster shot/hunt and opt-in
+telemetry paths (`5e04759`, `4d4824b`, `ac5d30e`), and the `(1,1)`
+ECC/remapper refusal (`6c58aca`). The final trough-hunter commit corrects
+timing sweep and pruning logic in `tools/hunter/trough_hunter.py`; no
+controlled same-card hit-rate comparison is in the checked tree. CiMP has a
+functional optical-flow test path in `tools/cimp/cimp_media.py`; XRAY's
+current OFA report remains an API query and must not be called functional
+parity. The media test's PCI power/control and COMMAND wake plus HBM sweep
+are state-changing diagnostics, not a fully passive read level.
+
+The following implementation/documentation distinctions remain important:
+
+1. `docs/FUSES.md:392–395` instructs skipping all-ones FF words, but
+   `tools/burn/ffcheck.py:168–179` stops on any nonzero bit-5 word, including
+   `0xffffffff`. XRAY must retain its own producer-specific boundary rules.
+2. `docs/FUSES.md:403–409` describes using the live IFF start and power-off
+   replanning after a partial stop. The burner check in
+   `tools/burn/ffcheck.py:1141–1150` accepts only stock start 488 and a blank
+   row 487, and `tools/burn/vfi_burn.py:670–715,849–870` warns that a
+   partially taken row must not be cold-booted without an owner decision.
+   Neither prose sentence is a portable recovery rule.
+3. `docs/HBM_BAD_BLOCKS.md:337` calls one clean five-minute run “cleared for
+   production”; `tools/mem/mem_runner.py:1674–1791` checks process success,
+   reported capacity, counters and bounded logs. It does not prove complete
+   address coverage, long stability or repeated cold boot.
+4. `tools/mem/hbm_topo.py:22–30` encodes a six-site board pairing without raw
+   per-site mapping artifacts in the checked repo; `:317–326` defaults to
+   eight GiB per FBP if DEVIDA is absent or not `0x2082`. An unknown SKU
+   can therefore receive a misleading 80/96-GiB topology projection.
+5. `tools/cimp/cimp_observer.py:2127–2169` allows snapshot-only “matched”
+   labels when plan/reference die IDs are absent. A visual match is neither
+   an authenticated journal event nor proof that a burn happened.
+6. `tools/cimp/cimp_a100.py:1513–1524` classifies every `20b5` BAR1 below
+   100 GiB as recovery mode and at/above 100 GiB as active. Reported reduced
+   BAR1 use contradicts that as a universal firmware-state classifier;
+   physical BAR assignment and driver/firmware status need separate checks.
+7. `tools/burn/vfi_burn.py:717–749` records journal fsync failures but
+   continues the session before returning fault, and `:1109–1116` still
+   opens userspace `resource0`. These do not provide XRAY's required
+   durable journal-before-command or kernel-owned exclusive transaction.
+
+CiMP's README reports eight converted cards and functional media/ECC. This
+audit did not find the full raw same-die pre/post/cold images, transaction
+journals and injection/workload artifacts needed to independently reproduce
+that result. Treat it as the author's report, not a verified population-wide
+recipe or a reason to promote XRAY's irreversible gates.
+
 ## Additional Wiki-linked source triage
 
 - `honzapatCZ/ga100-fuse-db` HEAD `8e604e8f1961e61865d1f0ccbd4e4e072988c612` (2026-11-30) is a useful evidence catalog, not a newer physical experiment. Its own index pins older ffcalc `8242bfef` and CiMP `f422f80` (`docs/SOURCES.md:7-22`). Data release 0.2.0 contains 311 YAML entities, 48 fields, 125 claims and 50 registers; physical ECC and FP64 control polarity are unresolved, and the remapper coordinate is reported without a functional guarantee (`docs/COVERAGE.md:1-23`; `data/architectures/ga100/claims/ga100.claim.ecc.row7.yaml:1-26`, `ga100.claim.sm_speed_select_dp_control.row6.yaml:1-27`, `ga100.claim.remapper.row48.yaml:1-25`). Its typed report is explicitly `executable:false` and all generated candidates are `manual_review` (`src/domain/planner.ts:4-7`). Its lineage and independent-evidence counting are worth comparing (`src/domain/evidence.ts:4-31`), but old confidence labels should not override newer direct evidence.

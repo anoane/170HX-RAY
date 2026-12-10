@@ -8,6 +8,7 @@ It does not establish a per-link map, hardware effect, or burn eligibility.
 
 from __future__ import annotations
 
+import copy
 import json
 import subprocess
 import sys
@@ -117,6 +118,7 @@ class NativeThreeWayNvlinkTests(unittest.TestCase):
                 check=False,
                 capture_output=True,
                 text=True,
+                timeout=60,
             )
             self.assertEqual(ffcalc_run.returncode, 0, ffcalc_run.stderr)
             native_ffcalc = json.loads(ffcalc_run.stdout)
@@ -134,6 +136,7 @@ class NativeThreeWayNvlinkTests(unittest.TestCase):
                 check=False,
                 capture_output=True,
                 text=True,
+                timeout=60,
             )
             self.assertEqual(console_run.returncode, 0, console_run.stderr)
             native_console = json.loads(console_run.stdout)
@@ -168,11 +171,36 @@ class NativeThreeWayNvlinkTests(unittest.TestCase):
                 check=False,
                 capture_output=True,
                 text=True,
+                timeout=60,
             )
             self.assertEqual(fftools_run.returncode, 0, fftools_run.stderr)
             native_fftools = json.loads(
                 (output_path / "test_plan_nvlink.json").read_text(encoding="utf-8")
             )
+
+        retained = json.loads(
+            (ROOT / "tests/fixtures/native_global_nvlink_three_way.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual(
+            retained["source_commits"],
+            {
+                "ffcalc": FFCALC_PIN,
+                "console": CONSOLE_PIN,
+                "ga100_ff_tools": FFTOOLS_PIN,
+            },
+        )
+        self.assertEqual(retained["baseline_main"], base)
+        self.assertEqual(retained["expected_post_main"], post)
+        self.assertEqual(retained["ffcalc_dump"], ffcalc_dump)
+        self.assertEqual(retained["fftools_dump"], fftools_dump)
+        normalized_ffcalc = copy.deepcopy(native_ffcalc)
+        self.assertEqual(normalized_ffcalc["plan"]["source"], str(ffcalc_dump_path))
+        normalized_ffcalc["plan"]["source"] = "synthetic-ffcalc-dump-path"
+        self.assertEqual(retained["native_ffcalc"], normalized_ffcalc)
+        self.assertEqual(retained["native_console"], native_console)
+        self.assertEqual(retained["native_fftools"], native_fftools)
 
         self.assertEqual(native_ffcalc["errors"], [])
         self.assertEqual(

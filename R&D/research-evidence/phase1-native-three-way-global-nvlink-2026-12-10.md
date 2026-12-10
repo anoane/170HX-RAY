@@ -50,6 +50,19 @@ checks ga100-ff-tools' native declared field, unchanged siblings, and encoded
 record spelling, while retaining its explicit loss that native defect targets
 and feature effects are not independently validated.
 
+The synthetic producer-output objects from this pinned run are retained
+in `tests/fixtures/native_global_nvlink_three_way.json` (SHA-256
+`5707c0929d87cda4fa91b37f4793d47d8136e24dacac8df65f6f4dbe6c349523`).
+The fixture contains complete 512-word baseline/post MAIN images, both
+source-shaped dumps and all three source-native plan containers. The only
+normalization replaces ffcalc's ephemeral absolute input-file path with
+`synthetic-ffcalc-dump-path`; the exact-pin test checks the original full path
+and compares every other generated value to the fixture. The
+always-on `tests.test_native_nvlink_fixture_replay` reruns XRAY import and
+complete-image replay in a **fresh public clone**, including Python 3.9.
+It cannot regenerate the third-party outputs or authenticate their origin;
+the separate exact-pin native test is still needed for that comparison.
+
 ## What this intersection does not establish
 
 - The common coordinate is the **global** FF C1 bits 368–370. The separate
@@ -74,6 +87,7 @@ Run the focused regression with:
 
 ```sh
 python3 -B -m unittest -q tests.test_native_three_way_nvlink
+python3 -B -m unittest -q tests.test_native_nvlink_fixture_replay
 ```
 
 The test skips if a pinned external checkout is absent or at another revision.

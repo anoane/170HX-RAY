@@ -41,6 +41,16 @@ universal 128-GiB aperture rule and the note's “almost always” diagnosis are
 ReBAR size and every downstream bridge must be checked for the particular
 boot.
 
+There is a separate current CiMP UI classification hazard: its
+[`_remote_probe_bench`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/ac5d30e912cceeda93278911acbbc1ca9b7b99c1/tools/cimp/cimp_a100.py#L1513-L1524)
+labels **every** `20b5` BAR1 below 100 GiB as `in_recovery` and every
+`20b5` BAR1 at or above 100 GiB as `vbios_active`. The
+[UI then describes a recovery/flash path](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/ac5d30e912cceeda93278911acbbc1ca9b7b99c1/tools/cimp/cimp_ui.py#L5976-L5990).
+That threshold is only a heuristic: a deliberately reduced BAR1 may be
+active, and a large assigned BAR1 alone cannot prove healthy firmware.
+XRAY must distinguish measured PCI allocation and driver/firmware status;
+it must not infer the latter from BAR1 size alone.
+
 The note proposes direct writes to PCI runtime-power state, sysfs `enable`
 and the complete PCI COMMAND word, then an InfoROM patch. These are **state
 changes**, not passive diagnosis. A whole-word `COMMAND=0x0006` can alter

@@ -7832,6 +7832,11 @@ future BAR assignment. Community reports include smaller BAR1 boot cases,
 so 128 GiB is a board/image-dependent preflight target, not a universal
 diagnosis. The note's full-word PCI COMMAND write and InfoROM patch are
 state-changing proposals, not passive confirmation of the reported failure.
+CiMP `ac5d30e` also calls every `20b5` BAR1 below 100 GiB “recovery” and
+every one at or above 100 GiB “active” in its remote UI probe. Reported
+deliberately reduced BAR1 use contradicts that threshold as a universal
+firmware-state test; collect actual allocation and driver/firmware status
+separately. This is a software classifier observation, not a new BAR fuse.
 
 The ECC note reports one converted die with `(1,1)` ECC data/control grade,
 previous runtime ECC, twelve concurrent OTP writes and subsequent booter
@@ -7844,3 +7849,34 @@ not evidence that burning ECC first is safe, sufficient or portable. XRAY
 retains ECC and remapper columns as review-only/NO-GO until full same-die
 pre/post/cold, journal, InfoROM, booter and injection/counter evidence exists.
 Neither supplied note had original Discord metadata or raw captures.
+
+## 98. 2026-12-10 native media, identity, NVLink and parser-parity follow-up
+
+The December 10 phase-one tests retain exact native producer outputs in
+public-safe, SHA-256-pinned synthetic fixtures. A fresh public clone can
+replay each fixture against a complete 512-word MAIN post image; when pinned
+upstream checkouts are available, separate tests regenerate native output
+and compare every field after normalizing only ffcalc's transient input
+pathname. These tests are neither card captures nor execution plans:
+
+| Field family | Exact synthetic format result | Confidence and limit |
+|---|---|---|
+| Global NVLink `C1/B23` | Pinned ffcalc, console and ga100-ff-tools emit the same one-row FF post image; see [native three-way evidence](research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md) | 99% for this pinned synthetic byte result; 0% for per-link mapping or link training from these bytes alone |
+| MIG/SYS_PIPE | Pinned ffcalc and console emit the same one-record SYS_PIPE post image; see [media/MIG evidence](research-evidence/phase1-native-media-mig-intersections-2026-12-10.md) | 99% pinned synthetic replay; 0% physical MIG lifecycle from this fixture |
+| NVDEC and NVJPG/OFA pair | Both pinned generators match one NVDEC record and a two-record paired media post image | 99% pinned synthetic replay; 0% individual NVJPG versus OFA bit attribution or workload proof from this fixture |
+| A100 identity A/B | Both generators agree on an explicitly selected `20b5/20b5` legacy pair; ffcalc default `20b5/20f5` and A-only `20b5/20c2` are distinct full images; see [identity evidence](research-evidence/phase1-native-identity-route-divergence-2026-12-10.md) | 99% pinned synthetic route distinction; 0% electrical identity-conversion authorization |
+
+The ffcalc media target gate only requires that named status keys exist. It
+does not validate their values against physical defects. Even if
+`STATUS=OPT_DISABLE`, an all-ones disable mask makes that equality true for
+every possible defect mask. The source's zero-defect inference is therefore
+unsound for those inputs. The console's individual NVJPG/OFA labels also do
+not resolve ffcalc's explicitly unordered pair.
+
+A separate [host-only C/Python parity differential](research-evidence/phase2-cib1-outer-scalar-edge-parity-2026-12-10.md)
+fully rehashed 1,995 selected outer numeric/Unicode mutations across all
+five typed XRAYCIB1 transaction kinds. Verdicts agreed on every case: 1,190
+accept/accept and 805 reject/reject. Confidence is 99% in that finite test
+result and **not** in complete v3 semantic parity, kernel trust or physical
+authority. Every phase 0–12 acceptance gate remains open; the count is
+thirteen because numbering starts at zero.

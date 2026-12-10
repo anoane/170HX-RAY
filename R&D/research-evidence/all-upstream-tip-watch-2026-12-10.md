@@ -51,6 +51,16 @@ reported `NO_CHANGE`: 45 current unique refs, zero changed, zero remote
 errors. This verifies the hosted manual dispatch path. A scheduled invocation,
 remote failure and real drift notification have not been observed.
 
+At **2026-12-10 21:05 UTC**, another local live invocation of
+`python3 -B tools/check_all_upstream_tips.py` and
+`python3 -B tools/check_upstream_tips.py` returned `NO_CHANGE`: 45/45 broad
+refs and 9/9 priority refs current, zero changed and zero remote errors.
+The broad list still excludes one historical local-only source. The priority
+JSON's `pin_observed_utc=2026-12-10T14:06:00Z` is the recorded pin baseline,
+**not** the execution time of this repeat. This recheck says nothing about
+Wiki pages: their revision/discovery requests still returned HTTP 403 at the
+separate check, so no complete Wiki freshness claim is made.
+
 This is a tip-drift watch, **not** a code or physical-evidence review. It does
 not watch the 138 indexed CMP Wiki pages, Discord, non-Git articles, archived
 attachments, private/local-only source, additional branches not listed in
