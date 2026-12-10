@@ -1,0 +1,1124 @@
+{
+  "authority": {
+    "execution_authorized": false,
+    "imported_claims": false,
+    "imported_coordinates": false,
+    "updated_pins": false
+  },
+  "checked_utc": "2026-12-10T21:51:36Z",
+  "decision": "REMOTE_ERROR",
+  "results": [
+    {
+      "pinned_revision": 2880,
+      "pinned_timestamp": "2026-12-08T21:11:11Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)"
+    },
+    {
+      "pinned_revision": 2684,
+      "pinned_timestamp": "2026-11-27T14:43:29Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock: lab method on a Pico 2 W",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_lab_method_on_a_Pico_2_W"
+    },
+    {
+      "pinned_revision": 2685,
+      "pinned_timestamp": "2026-11-27T14:43:30Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock: lab results and fuse findings",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_lab_results_and_fuse_findings"
+    },
+    {
+      "pinned_revision": 2683,
+      "pinned_timestamp": "2026-11-27T14:43:28Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock: finding the sweet spot",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_finding_the_sweet_spot"
+    },
+    {
+      "pinned_revision": 2821,
+      "pinned_timestamp": "2026-12-08T21:06:54Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock: brick and failure reports",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_brick_and_failure_reports"
+    },
+    {
+      "pinned_revision": 2822,
+      "pinned_timestamp": "2026-12-08T21:06:55Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock: glitcher builds and tools",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_glitcher_builds_and_tools"
+    },
+    {
+      "pinned_revision": 2823,
+      "pinned_timestamp": "2026-12-08T21:06:56Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock: practical tips",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_practical_tips"
+    },
+    {
+      "pinned_revision": 2824,
+      "pinned_timestamp": "2026-12-08T21:06:59Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock: results and finished cards",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_results_and_finished_cards"
+    },
+    {
+      "pinned_revision": 2825,
+      "pinned_timestamp": "2026-12-08T21:07:00Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock: the A100 identity route",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_the_A100_identity_route"
+    },
+    {
+      "pinned_revision": 2226,
+      "pinned_timestamp": "2026-11-20T12:27:54Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_1"
+    },
+    {
+      "pinned_revision": 2227,
+      "pinned_timestamp": "2026-11-20T12:27:55Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_2"
+    },
+    {
+      "pinned_revision": 2228,
+      "pinned_timestamp": "2026-11-20T12:27:56Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_3"
+    },
+    {
+      "pinned_revision": 2330,
+      "pinned_timestamp": "2026-11-22T11:23:15Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 4",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_4"
+    },
+    {
+      "pinned_revision": 2331,
+      "pinned_timestamp": "2026-11-22T11:23:16Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 5",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_5"
+    },
+    {
+      "pinned_revision": 2332,
+      "pinned_timestamp": "2026-11-22T11:23:17Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 6",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_6"
+    },
+    {
+      "pinned_revision": 2333,
+      "pinned_timestamp": "2026-11-22T11:23:18Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 7",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_7"
+    },
+    {
+      "pinned_revision": 2361,
+      "pinned_timestamp": "2026-11-22T14:00:23Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 8",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_8"
+    },
+    {
+      "pinned_revision": 2495,
+      "pinned_timestamp": "2026-11-25T19:24:30Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 10",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_10"
+    },
+    {
+      "pinned_revision": 2496,
+      "pinned_timestamp": "2026-11-25T19:24:31Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 11",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_11"
+    },
+    {
+      "pinned_revision": 2497,
+      "pinned_timestamp": "2026-11-25T19:24:33Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 9",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_9"
+    },
+    {
+      "pinned_revision": 2754,
+      "pinned_timestamp": "2026-12-01T00:23:42Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 12",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_12"
+    },
+    {
+      "pinned_revision": 2755,
+      "pinned_timestamp": "2026-12-01T00:23:43Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 13",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_13"
+    },
+    {
+      "pinned_revision": 2787,
+      "pinned_timestamp": "2026-12-01T01:47:19Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 14",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_14"
+    },
+    {
+      "pinned_revision": 2788,
+      "pinned_timestamp": "2026-12-01T01:47:21Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 15",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_15"
+    },
+    {
+      "pinned_revision": 2789,
+      "pinned_timestamp": "2026-12-01T01:47:22Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 16",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_16"
+    },
+    {
+      "pinned_revision": 2790,
+      "pinned_timestamp": "2026-12-01T01:47:24Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 17",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_17"
+    },
+    {
+      "pinned_revision": 2791,
+      "pinned_timestamp": "2026-12-01T01:47:25Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 18",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_18"
+    },
+    {
+      "pinned_revision": 2886,
+      "pinned_timestamp": "2026-12-08T21:11:19Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 19",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_19"
+    },
+    {
+      "pinned_revision": 2887,
+      "pinned_timestamp": "2026-12-08T21:11:21Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 20",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_20"
+    },
+    {
+      "pinned_revision": 2888,
+      "pinned_timestamp": "2026-12-08T21:11:22Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 21",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_21"
+    },
+    {
+      "pinned_revision": 2889,
+      "pinned_timestamp": "2026-12-08T21:11:23Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 22",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_22"
+    },
+    {
+      "pinned_revision": 2892,
+      "pinned_timestamp": "2026-12-08T21:12:05Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Rumours and claims to verify",
+      "url": "https://cmp.wiki/wiki/Rumours_and_claims_to_verify"
+    },
+    {
+      "pinned_revision": 2671,
+      "pinned_timestamp": "2026-11-27T14:43:13Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Unlock history: who found what, and when",
+      "url": "https://cmp.wiki/wiki/Unlock_history:_who_found_what,_and_when"
+    },
+    {
+      "pinned_revision": 2910,
+      "pinned_timestamp": "2026-12-08T21:40:17Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "8 GB card",
+      "url": "https://cmp.wiki/wiki/8_GB_card"
+    },
+    {
+      "pinned_revision": 2908,
+      "pinned_timestamp": "2026-12-08T21:40:03Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Other CMP cards and other NVIDIA GPUs",
+      "url": "https://cmp.wiki/wiki/Other_CMP_cards_and_other_NVIDIA_GPUs"
+    },
+    {
+      "pinned_revision": 2905,
+      "pinned_timestamp": "2026-12-08T21:39:49Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Cmpunlocker forks",
+      "url": "https://cmp.wiki/wiki/Cmpunlocker_forks"
+    },
+    {
+      "pinned_revision": 2866,
+      "pinned_timestamp": "2026-12-08T21:10:29Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Driver and unlock failures",
+      "url": "https://cmp.wiki/wiki/Driver_and_unlock_failures"
+    },
+    {
+      "pinned_revision": 2903,
+      "pinned_timestamp": "2026-12-08T21:39:32Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Buying",
+      "url": "https://cmp.wiki/wiki/Buying"
+    },
+    {
+      "pinned_revision": 2589,
+      "pinned_timestamp": "2026-11-27T14:41:23Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Driver unlock",
+      "url": "https://cmp.wiki/wiki/Driver_unlock"
+    },
+    {
+      "pinned_revision": 2907,
+      "pinned_timestamp": "2026-12-08T21:39:52Z",
+      "reason": "HTTPError: HTTP Error 403: Forbidden",
+      "status": "remote_error",
+      "title": "Unlocks",
+      "url": "https://cmp.wiki/wiki/Unlocks"
+    },
+    {
+      "pinned_revision": 2681,
+      "pinned_timestamp": "2026-11-27T14:43:26Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Virtual machines and passthrough",
+      "url": "https://cmp.wiki/wiki/Virtual_machines_and_passthrough"
+    },
+    {
+      "pinned_revision": 2665,
+      "pinned_timestamp": "2026-11-27T14:43:04Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "The 10 GB card: provenance and the 80 GB question",
+      "url": "https://cmp.wiki/wiki/The_10_GB_card:_provenance_and_the_80_GB_question"
+    },
+    {
+      "pinned_revision": 2804,
+      "pinned_timestamp": "2026-12-08T21:06:31Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "CMP 90HX unlock hub",
+      "url": "https://cmp.wiki/wiki/CMP_90HX_unlock_hub"
+    },
+    {
+      "pinned_revision": 2896,
+      "pinned_timestamp": "2026-12-08T21:12:27Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Tools",
+      "url": "https://cmp.wiki/wiki/Tools"
+    },
+    {
+      "pinned_revision": 2808,
+      "pinned_timestamp": "2026-12-08T21:06:38Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Fuses and floorsweep maps",
+      "url": "https://cmp.wiki/wiki/Fuses_and_floorsweep_maps"
+    },
+    {
+      "pinned_revision": 2800,
+      "pinned_timestamp": "2026-12-08T21:06:28Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "8 GB compute and HBM: limits and open questions",
+      "url": "https://cmp.wiki/wiki/8_GB_compute_and_HBM:_limits_and_open_questions"
+    },
+    {
+      "pinned_revision": 2813,
+      "pinned_timestamp": "2026-12-08T21:06:43Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Press and coverage",
+      "url": "https://cmp.wiki/wiki/Press_and_coverage"
+    },
+    {
+      "pinned_revision": 2672,
+      "pinned_timestamp": "2026-11-27T14:43:14Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Unlock internals: detailed research notes",
+      "url": "https://cmp.wiki/wiki/Unlock_internals:_detailed_research_notes"
+    },
+    {
+      "pinned_revision": 2872,
+      "pinned_timestamp": "2026-12-08T21:11:00Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "ECC",
+      "url": "https://cmp.wiki/wiki/ECC"
+    },
+    {
+      "pinned_revision": 2772,
+      "pinned_timestamp": "2026-12-01T00:38:44Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Which card do I have",
+      "url": "https://cmp.wiki/wiki/Which_card_do_I_have"
+    },
+    {
+      "pinned_revision": 2623,
+      "pinned_timestamp": "2026-11-27T14:42:08Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Operating systems and kernels",
+      "url": "https://cmp.wiki/wiki/Operating_systems_and_kernels"
+    },
+    {
+      "pinned_revision": 2912,
+      "pinned_timestamp": "2026-12-08T21:40:19Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Start here",
+      "url": "https://cmp.wiki/wiki/Start_here"
+    },
+    {
+      "pinned_revision": 2820,
+      "pinned_timestamp": "2026-12-08T21:06:53Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Verifying an unlock",
+      "url": "https://cmp.wiki/wiki/Verifying_an_unlock"
+    },
+    {
+      "pinned_revision": 2830,
+      "pinned_timestamp": "2026-12-08T21:07:59Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "P-states and idle power",
+      "url": "https://cmp.wiki/wiki/P-states_and_idle_power"
+    },
+    {
+      "pinned_revision": 2909,
+      "pinned_timestamp": "2026-12-08T21:40:17Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "10 GB card",
+      "url": "https://cmp.wiki/wiki/10_GB_card"
+    },
+    {
+      "pinned_revision": 2879,
+      "pinned_timestamp": "2026-12-08T21:11:10Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Unlock without bricking",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking"
+    },
+    {
+      "pinned_revision": 2904,
+      "pinned_timestamp": "2026-12-08T21:39:40Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Troubleshooting",
+      "url": "https://cmp.wiki/wiki/Troubleshooting"
+    },
+    {
+      "pinned_revision": 2873,
+      "pinned_timestamp": "2026-12-08T21:11:01Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Full SM unlock",
+      "url": "https://cmp.wiki/wiki/Full_SM_unlock"
+    },
+    {
+      "pinned_revision": 2891,
+      "pinned_timestamp": "2026-12-08T21:12:04Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Price history and market",
+      "url": "https://cmp.wiki/wiki/Price_history_and_market"
+    },
+    {
+      "pinned_revision": 2874,
+      "pinned_timestamp": "2026-12-08T21:11:03Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Memory unlock on the 10 GB card",
+      "url": "https://cmp.wiki/wiki/Memory_unlock_on_the_10_GB_card"
+    },
+    {
+      "pinned_revision": 2627,
+      "pinned_timestamp": "2026-11-27T14:42:14Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "PCIe Gen3 on the 10 GB card",
+      "url": "https://cmp.wiki/wiki/PCIe_Gen3_on_the_10_GB_card"
+    },
+    {
+      "pinned_revision": 2606,
+      "pinned_timestamp": "2026-11-27T14:41:45Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Gen2 link retrain",
+      "url": "https://cmp.wiki/wiki/Gen2_link_retrain"
+    },
+    {
+      "pinned_revision": 2705,
+      "pinned_timestamp": "2026-12-01T00:19:31Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Reference library",
+      "url": "https://cmp.wiki/wiki/Reference_library"
+    },
+    {
+      "pinned_revision": 2815,
+      "pinned_timestamp": "2026-12-08T21:06:45Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Price history, November 2026",
+      "url": "https://cmp.wiki/wiki/Price_history,_November_2026"
+    },
+    {
+      "pinned_revision": 2770,
+      "pinned_timestamp": "2026-12-01T00:38:40Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "CMP 170HX",
+      "url": "https://cmp.wiki/wiki/CMP_170HX"
+    },
+    {
+      "pinned_revision": 2677,
+      "pinned_timestamp": "2026-11-27T14:43:20Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "VBIOS and firmware",
+      "url": "https://cmp.wiki/wiki/VBIOS_and_firmware"
+    },
+    {
+      "pinned_revision": 2868,
+      "pinned_timestamp": "2026-12-08T21:10:31Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Memory errors and ECC",
+      "url": "https://cmp.wiki/wiki/Memory_errors_and_ECC"
+    },
+    {
+      "pinned_revision": 2805,
+      "pinned_timestamp": "2026-12-08T21:06:33Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Compute, data types and missing features",
+      "url": "https://cmp.wiki/wiki/Compute,_data_types_and_missing_features"
+    },
+    {
+      "pinned_revision": 2673,
+      "pinned_timestamp": "2026-11-27T14:43:15Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Unlock internals: status and what is next",
+      "url": "https://cmp.wiki/wiki/Unlock_internals:_status_and_what_is_next"
+    },
+    {
+      "pinned_revision": 2906,
+      "pinned_timestamp": "2026-12-08T21:39:50Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "NVLink",
+      "url": "https://cmp.wiki/wiki/NVLink"
+    },
+    {
+      "pinned_revision": 2806,
+      "pinned_timestamp": "2026-12-08T21:06:34Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Dead ends: what was tried and did not work",
+      "url": "https://cmp.wiki/wiki/Dead_ends:_what_was_tried_and_did_not_work"
+    },
+    {
+      "pinned_revision": 2676,
+      "pinned_timestamp": "2026-11-27T14:43:18Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Used mining cards for AI: what works",
+      "url": "https://cmp.wiki/wiki/Used_mining_cards_for_AI:_what_works"
+    },
+    {
+      "pinned_revision": 2877,
+      "pinned_timestamp": "2026-12-08T21:11:07Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "PCIe x16 capacitor mod",
+      "url": "https://cmp.wiki/wiki/PCIe_x16_capacitor_mod"
+    },
+    {
+      "pinned_revision": 2900,
+      "pinned_timestamp": "2026-12-08T21:39:20Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Benchmarks",
+      "url": "https://cmp.wiki/wiki/Benchmarks"
+    },
+    {
+      "pinned_revision": 2605,
+      "pinned_timestamp": "2026-11-27T14:41:44Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Gen2 by platform",
+      "url": "https://cmp.wiki/wiki/Gen2_by_platform"
+    },
+    {
+      "pinned_revision": 2870,
+      "pinned_timestamp": "2026-12-08T21:10:32Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Recovery",
+      "url": "https://cmp.wiki/wiki/Recovery"
+    },
+    {
+      "pinned_revision": 2735,
+      "pinned_timestamp": "2026-12-01T00:22:38Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Card not detected or BAR allocation fails",
+      "url": "https://cmp.wiki/wiki/Card_not_detected_or_BAR_allocation_fails"
+    },
+    {
+      "pinned_revision": 2863,
+      "pinned_timestamp": "2026-12-08T21:10:09Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Price log",
+      "url": "https://cmp.wiki/wiki/Price_log"
+    },
+    {
+      "pinned_revision": 2615,
+      "pinned_timestamp": "2026-11-27T14:41:57Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Known bad combinations",
+      "url": "https://cmp.wiki/wiki/Known_bad_combinations"
+    },
+    {
+      "pinned_revision": 2876,
+      "pinned_timestamp": "2026-12-08T21:11:06Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "P2P",
+      "url": "https://cmp.wiki/wiki/P2P"
+    },
+    {
+      "pinned_revision": 2832,
+      "pinned_timestamp": "2026-12-08T21:08:01Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Undervolting and power limits",
+      "url": "https://cmp.wiki/wiki/Undervolting_and_power_limits"
+    },
+    {
+      "pinned_revision": 2647,
+      "pinned_timestamp": "2026-11-27T14:42:41Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "RIR fuse burn",
+      "url": "https://cmp.wiki/wiki/RIR_fuse_burn"
+    },
+    {
+      "pinned_revision": 2864,
+      "pinned_timestamp": "2026-12-08T21:10:18Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Acceptance checklist",
+      "url": "https://cmp.wiki/wiki/Acceptance_checklist"
+    },
+    {
+      "pinned_revision": 2913,
+      "pinned_timestamp": "2026-12-08T21:40:20Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Variant comparison",
+      "url": "https://cmp.wiki/wiki/Variant_comparison"
+    },
+    {
+      "pinned_revision": 2693,
+      "pinned_timestamp": "2026-12-01T00:19:10Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "32 GB cards (subsystem 10de:1586)",
+      "url": "https://cmp.wiki/wiki/32_GB_cards_(subsystem_10de:1586)"
+    },
+    {
+      "pinned_revision": 2565,
+      "pinned_timestamp": "2026-11-27T14:40:51Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Cheapest ways to run a large local model at home with CMP 170HX cards",
+      "url": "https://cmp.wiki/wiki/Cheapest_ways_to_run_a_large_local_model_at_home_with_CMP_170HX_cards"
+    },
+    {
+      "pinned_revision": 2801,
+      "pinned_timestamp": "2026-12-08T21:06:29Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Allspark: CMP 170HX to A100 unlock guide",
+      "url": "https://cmp.wiki/wiki/Allspark:_CMP_170HX_to_A100_unlock_guide"
+    },
+    {
+      "pinned_revision": 2839,
+      "pinned_timestamp": "2026-12-08T21:08:33Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Consumer motherboards",
+      "url": "https://cmp.wiki/wiki/Consumer_motherboards"
+    },
+    {
+      "pinned_revision": 2664,
+      "pinned_timestamp": "2026-11-27T14:43:03Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Testing and burn-in",
+      "url": "https://cmp.wiki/wiki/Testing_and_burn-in"
+    },
+    {
+      "pinned_revision": 2567,
+      "pinned_timestamp": "2026-11-27T14:40:54Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Cmp170hx-ffcalc",
+      "url": "https://cmp.wiki/wiki/Cmp170hx-ffcalc"
+    },
+    {
+      "pinned_revision": 2902,
+      "pinned_timestamp": "2026-12-08T21:39:22Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Recipes",
+      "url": "https://cmp.wiki/wiki/Recipes"
+    },
+    {
+      "pinned_revision": 2911,
+      "pinned_timestamp": "2026-12-08T21:40:18Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Glossary",
+      "url": "https://cmp.wiki/wiki/Glossary"
+    },
+    {
+      "pinned_revision": 2594,
+      "pinned_timestamp": "2026-11-27T14:41:30Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Floorsweep read of the 8 GB card: gated versus defective partitions",
+      "url": "https://cmp.wiki/wiki/Floorsweep_read_of_the_8_GB_card:_gated_versus_defective_partitions"
+    },
+    {
+      "pinned_revision": 2743,
+      "pinned_timestamp": "2026-12-01T00:23:18Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Flashing the 300 W VBIOS",
+      "url": "https://cmp.wiki/wiki/Flashing_the_300_W_VBIOS"
+    },
+    {
+      "pinned_revision": 2867,
+      "pinned_timestamp": "2026-12-08T21:10:30Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Instability under load",
+      "url": "https://cmp.wiki/wiki/Instability_under_load"
+    },
+    {
+      "pinned_revision": 2610,
+      "pinned_timestamp": "2026-11-27T14:41:51Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "How the 170HX compares",
+      "url": "https://cmp.wiki/wiki/How_the_170HX_compares"
+    },
+    {
+      "pinned_revision": 2865,
+      "pinned_timestamp": "2026-12-08T21:10:18Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Gpcprobe",
+      "url": "https://cmp.wiki/wiki/Gpcprobe"
+    },
+    {
+      "pinned_revision": 2657,
+      "pinned_timestamp": "2026-11-27T14:42:54Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "SW-IFF unlock on the 10 GB card",
+      "url": "https://cmp.wiki/wiki/SW-IFF_unlock_on_the_10_GB_card"
+    },
+    {
+      "pinned_revision": 2869,
+      "pinned_timestamp": "2026-12-08T21:10:32Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Power and cabling warnings",
+      "url": "https://cmp.wiki/wiki/Power_and_cabling_warnings"
+    },
+    {
+      "pinned_revision": 2562,
+      "pinned_timestamp": "2026-11-27T14:40:47Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "CMP 170HX vs RTX 3090 for local LLMs",
+      "url": "https://cmp.wiki/wiki/CMP_170HX_vs_RTX_3090_for_local_LLMs"
+    },
+    {
+      "pinned_revision": 2842,
+      "pinned_timestamp": "2026-12-08T21:08:36Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Platforms",
+      "url": "https://cmp.wiki/wiki/Platforms"
+    },
+    {
+      "pinned_revision": 2901,
+      "pinned_timestamp": "2026-12-08T21:39:21Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Engines",
+      "url": "https://cmp.wiki/wiki/Engines"
+    },
+    {
+      "pinned_revision": 2776,
+      "pinned_timestamp": "2026-12-01T01:46:28Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Fuse reference: every field and how to compute it",
+      "url": "https://cmp.wiki/wiki/Fuse_reference:_every_field_and_how_to_compute_it"
+    },
+    {
+      "pinned_revision": 2814,
+      "pinned_timestamp": "2026-12-08T21:06:44Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Price history, December 2026",
+      "url": "https://cmp.wiki/wiki/Price_history,_December_2026"
+    },
+    {
+      "pinned_revision": 2796,
+      "pinned_timestamp": "2026-12-03T15:18:24Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "HBM memory recovery and volatile slice testing (8 GB and 10 GB)",
+      "url": "https://cmp.wiki/wiki/HBM_memory_recovery_and_volatile_slice_testing_(8_GB_and_10_GB)"
+    },
+    {
+      "pinned_revision": 2719,
+      "pinned_timestamp": "2026-12-01T00:20:54Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Server BIOS setup",
+      "url": "https://cmp.wiki/wiki/Server_BIOS_setup"
+    },
+    {
+      "pinned_revision": 2850,
+      "pinned_timestamp": "2026-12-08T21:09:06Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Quantization on the 170HX",
+      "url": "https://cmp.wiki/wiki/Quantization_on_the_170HX"
+    },
+    {
+      "pinned_revision": 2609,
+      "pinned_timestamp": "2026-11-27T14:41:50Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Hbmmon",
+      "url": "https://cmp.wiki/wiki/Hbmmon"
+    },
+    {
+      "pinned_revision": 2809,
+      "pinned_timestamp": "2026-12-08T21:06:40Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Image, video, voice and training",
+      "url": "https://cmp.wiki/wiki/Image,_video,_voice_and_training"
+    },
+    {
+      "pinned_revision": 2628,
+      "pinned_timestamp": "2026-11-27T14:42:15Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "PCIe Gen4 on the 10 GB card",
+      "url": "https://cmp.wiki/wiki/PCIe_Gen4_on_the_10_GB_card"
+    },
+    {
+      "pinned_revision": 2601,
+      "pinned_timestamp": "2026-11-27T14:41:39Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "GLM 5.3 Flash on 4x 8 GB",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB"
+    },
+    {
+      "pinned_revision": 2799,
+      "pinned_timestamp": "2026-12-03T21:55:27Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Kimi K3.1 Pro on 8x 8 GB plus 2x RTX PRO 6000 (vLLM TP2 x PP5)",
+      "url": "https://cmp.wiki/wiki/Kimi_K3.1_Pro_on_8x_8_GB_plus_2x_RTX_PRO_6000_(vLLM_TP2_x_PP5)"
+    },
+    {
+      "pinned_revision": 2860,
+      "pinned_timestamp": "2026-12-08T21:09:54Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Supermicro H12SSL-i",
+      "url": "https://cmp.wiki/wiki/Supermicro_H12SSL-i"
+    },
+    {
+      "pinned_revision": 2852,
+      "pinned_timestamp": "2026-12-08T21:09:11Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Qwen3.8 Flash Next on 2x 8 GB at 80 GB (misericorde98 vLLM DFlash2 TP2)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_at_80_GB_(misericorde98_vLLM_DFlash2_TP2)"
+    },
+    {
+      "pinned_revision": 2861,
+      "pinned_timestamp": "2026-12-08T21:10:01Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "CMP 170HX vs DGX Spark for local LLMs",
+      "url": "https://cmp.wiki/wiki/CMP_170HX_vs_DGX_Spark_for_local_LLMs"
+    },
+    {
+      "pinned_revision": 2810,
+      "pinned_timestamp": "2026-12-08T21:06:40Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Large rigs (8 or more cards)",
+      "url": "https://cmp.wiki/wiki/Large_rigs_(8_or_more_cards)"
+    },
+    {
+      "pinned_revision": 2469,
+      "pinned_timestamp": "2026-11-25T19:22:45Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Seller history",
+      "url": "https://cmp.wiki/wiki/Seller_history"
+    },
+    {
+      "pinned_revision": 2420,
+      "pinned_timestamp": "2026-11-25T15:36:30Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "PCIe Gen4 on a burned 8 GB card",
+      "url": "https://cmp.wiki/wiki/PCIe_Gen4_on_a_burned_8_GB_card"
+    },
+    {
+      "pinned_revision": 2538,
+      "pinned_timestamp": "2026-11-27T07:08:10Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Kimi K3.1 Pro on 6x 8 GB plus 2x RTX PRO 6000 (vLLM TP2 x PP4)",
+      "url": "https://cmp.wiki/wiki/Kimi_K3.1_Pro_on_6x_8_GB_plus_2x_RTX_PRO_6000_(vLLM_TP2_x_PP4)"
+    },
+    {
+      "pinned_revision": 2846,
+      "pinned_timestamp": "2026-12-08T21:09:02Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "DeepSeek V4.1 Flash on 3x 8 GB at 80 GB plus 1x 8 GB (adrienbrault vLLM MXFP4 A4NX TP4)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_3x_8_GB_at_80_GB_plus_1x_8_GB_(adrienbrault_vLLM_MXFP4_A4NX_TP4)"
+    },
+    {
+      "pinned_revision": 2847,
+      "pinned_timestamp": "2026-12-08T21:09:02Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB at 80 GB (canoziia vLLM SM80 TP4)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_at_80_GB_(canoziia_vLLM_SM80_TP4)"
+    },
+    {
+      "pinned_revision": 2645,
+      "pinned_timestamp": "2026-11-27T14:42:38Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (mannydelrio PP2)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(mannydelrio_PP2)"
+    },
+    {
+      "pinned_revision": 2845,
+      "pinned_timestamp": "2026-12-08T21:09:01Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "DeepSeek V4.1 Flash on 3x 8 GB at 80 GB (mattbelli FITQ MXFP4 TP3)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_3x_8_GB_at_80_GB_(mattbelli_FITQ_MXFP4_TP3)"
+    },
+    {
+      "pinned_revision": 2854,
+      "pinned_timestamp": "2026-12-08T21:09:12Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Qwen4-35B-A3B on 1x 8 GB at 80 GB (wanghar vLLM FP8 MTP)",
+      "url": "https://cmp.wiki/wiki/Qwen4-35B-A3B_on_1x_8_GB_at_80_GB_(wanghar_vLLM_FP8_MTP)"
+    },
+    {
+      "pinned_revision": 2831,
+      "pinned_timestamp": "2026-12-08T21:08:00Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Power supplies and cabling",
+      "url": "https://cmp.wiki/wiki/Power_supplies_and_cabling"
+    },
+    {
+      "pinned_revision": 2611,
+      "pinned_timestamp": "2026-11-27T14:41:52Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Huananzhi H12D-8D",
+      "url": "https://cmp.wiki/wiki/Huananzhi_H12D-8D"
+    },
+    {
+      "pinned_revision": 2862,
+      "pinned_timestamp": "2026-12-08T21:10:02Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Running DeepSeek V4.1 Flash locally: hardware and measured speeds",
+      "url": "https://cmp.wiki/wiki/Running_DeepSeek_V4.1_Flash_locally:_hardware_and_measured_speeds"
+    },
+    {
+      "pinned_revision": 2829,
+      "pinned_timestamp": "2026-12-08T21:07:57Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Fans and ducts",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts"
+    },
+    {
+      "pinned_revision": 2652,
+      "pinned_timestamp": "2026-11-27T14:42:47Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Risers and bifurcation",
+      "url": "https://cmp.wiki/wiki/Risers_and_bifurcation"
+    },
+    {
+      "pinned_revision": 2817,
+      "pinned_timestamp": "2026-12-08T21:06:50Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Running one model across two hosts (100 GbE, RDMA, vLLM and SGLang)",
+      "url": "https://cmp.wiki/wiki/Running_one_model_across_two_hosts_(100_GbE,_RDMA,_vLLM_and_SGLang)"
+    },
+    {
+      "pinned_revision": 2840,
+      "pinned_timestamp": "2026-12-08T21:08:34Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Gigabyte G292-Z20",
+      "url": "https://cmp.wiki/wiki/Gigabyte_G292-Z20"
+    },
+    {
+      "pinned_revision": 2729,
+      "pinned_timestamp": "2026-12-01T00:21:56Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "CMP 170HX vs Mac Studio for local LLMs",
+      "url": "https://cmp.wiki/wiki/CMP_170HX_vs_Mac_Studio_for_local_LLMs"
+    },
+    {
+      "pinned_revision": 2646,
+      "pinned_timestamp": "2026-11-27T14:42:39Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Qwen3.8 Flash Next on 4x 8 GB",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_4x_8_GB"
+    },
+    {
+      "pinned_revision": 2663,
+      "pinned_timestamp": "2026-11-27T14:43:02Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "Supermicro X11SPA-TF",
+      "url": "https://cmp.wiki/wiki/Supermicro_X11SPA-TF"
+    },
+    {
+      "pinned_revision": 2602,
+      "pinned_timestamp": "2026-11-27T14:41:41Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "GLM 5.3 on 8x 8 GB (cebeuq glm53-cmp170hx-recipe)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_on_8x_8_GB_(cebeuq_glm53-cmp170hx-recipe)"
+    },
+    {
+      "pinned_revision": 2104,
+      "pinned_timestamp": "2026-11-18T23:01:19Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "ASUS Pro WS WRX90E-SAGE SE",
+      "url": "https://cmp.wiki/wiki/ASUS_Pro_WS_WRX90E-SAGE_SE"
+    },
+    {
+      "pinned_revision": 1989,
+      "pinned_timestamp": "2026-11-18T22:20:33Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "GA100VFI",
+      "url": "https://cmp.wiki/wiki/GA100VFI"
+    },
+    {
+      "pinned_revision": 2402,
+      "pinned_timestamp": "2026-11-22T16:41:56Z",
+      "reason": "wiki API denied a single page; remaining pages not probed",
+      "status": "remote_error",
+      "title": "HBM clocks and timings in the A100 and 8 GB VBIOS",
+      "url": "https://cmp.wiki/wiki/HBM_clocks_and_timings_in_the_A100_and_8_GB_VBIOS"
+    }
+  ],
+  "schema": "170hx-xray-cmp-wiki-revision-check-v1",
+  "source": "R&D/research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md",
+  "summary": {
+    "changed": 0,
+    "current": 0,
+    "pinned_pages": 138,
+    "remote_error": 138
+  }
+}

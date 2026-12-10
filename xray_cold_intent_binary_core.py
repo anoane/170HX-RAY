@@ -104,7 +104,10 @@ def _pci_fields(pci: dict[str, Any]) -> tuple[int, ...]:
 
 def encode_core_fixture(intent_bytes: bytes) -> bytes:
     """Project a validated v3 intent into a non-signable fixed binary fixture."""
-    intent = cold.load_cold_intent(intent_bytes)
+    try:
+        intent = cold.load_cold_intent(intent_bytes)
+    except cold.ColdIntentError as exc:
+        raise BinaryCoreError(str(exc)) from exc
     main = intent["planes"]["main"]
     rir = intent["planes"]["rir"]
     images = (

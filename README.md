@@ -52,6 +52,14 @@ remain unavailable in the bounded corpus.
 The [shadow-only FF-dump correction](./R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
 also prevents a rowless shadow capture from receiving physical-row
 compatibility credit.
+The [numeric chain-alias correction](./R&D/research-evidence/phase1-logical-chain-alias-2026-12-10.md)
+prevents contradictory decimal/hex decoded keys from earning `B3`.
+The per-link source candidate is exposed in read-only catalog output while
+the physical coordinate stays unvalidated and its planner profile emits
+zero operations.
+A [Python/C UTC and validity-precision correction](./R&D/research-evidence/phase2-cib1-utc-epoch-parity-2026-12-10.md)
+also closes bounded offline v3/CIB1 admission mismatches; production trust and
+kernel authorization remain open.
 
 Clone with the pinned ArchBench dependency:
 

@@ -294,7 +294,7 @@ adds the four-column `(0,0)` intersection and refusal cases for `(1,1)`
 and mixed ECC grades. ffcalc separately accepts remapper-only on `(1,1)`;
 the console ECC bundle refuses it and CiMP reports a failure there. XRAY
 does not convert this divergent policy into an executable plan. The
-[fifteen-test source-native provenance gate](../tools/170hx_native_provenance.py)
+[sixteen-test source-native provenance gate](../tools/170hx_native_provenance.py)
 requires every selected exact-pin test to run with zero skips and the exact
 expected test IDs; an independent marker scan detects newly marked producer
 tests omitted from the fixed list. Portable fixture replay is a separate
@@ -307,12 +307,23 @@ shadow artifact at `B1`, refuses raw/decoded row members mislabeled as
 shadow-only, and never turns failed physical row reads into known blank
 targets. A shifted IFF boundary still prevents a physical append into an
 occupied operand.
+A [normalized-key adversarial regression](../R&D/research-evidence/phase1-logical-chain-alias-2026-12-10.md)
+also closes a decoded-claim ambiguity in CMPGlitch/ga100-ff-tools dumps:
+`"0x1"` and `"1"` are distinct JSON keys but the same logical chain, and
+likewise for block keys. XRAY now refuses either alias pair before awarding
+`B3`, including when the values happen to agree. A canonical single-key
+dump still receives the same replay level.
 
 The current console also proposes chain-1 bits 380–391 as a **read-only
 per-link NVLink mapping guard**. The [source audit](../R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
 finds only nondiscriminating zero-valued retained cards, while ffcalc has no
 per-link target and scrameta refuses bit 380 as unmapped. This is a
 review-only coordinate candidate, not an accepted common producer target.
+A [native console guard differential](../R&D/research-evidence/phase1-native-perlink-guard-2026-12-10.md)
+confirms a synthetic nonzero `0x12a` when C1/B23 and B24 exist. The console
+defaults an absent B24 to zero, whereas XRAY reports its nested candidate
+incomplete and keeps the top-level field unlocated/null. This is a deliberate
+missing-data boundary, not a physical field-map disagreement proved on silicon.
 The [original-binary source search](../R&D/research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
 found no correction-author GA100DMP/GA100PLN/key pair or public collector;
 v1 `IDV1` remains structurally parsed but algorithmically unverified.

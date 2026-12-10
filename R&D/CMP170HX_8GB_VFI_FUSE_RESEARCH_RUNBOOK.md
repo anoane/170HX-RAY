@@ -7896,6 +7896,16 @@ is “unknown” retain their historical meaning: no location is physically
 validated. They should not be read as saying no public source proposes a
 candidate. Global three-bit group-disable planning remains separate from
 per-link option/control/status and board clock, routing and training.
+XRAY's field catalog and zero-operation per-link review profile now expose
+that exact source-proposed tuple at 35% candidate confidence while preserving
+`coordinate=None`, 0% validated physical-coordinate confidence, and no
+planning or execution authority. No per-link write is generated.
+A [pinned source-native synthetic guard test](research-evidence/phase1-native-perlink-guard-2026-12-10.md)
+confirms that the console decodes nonzero `0x12a` when C1/B23 and B24 both
+exist. It also confirms the console's `blocks.get(..., 0)` turns a missing
+B24 into zero for its guard, while XRAY retains an unknown nested candidate
+and a null top-level field. This is a source-policy difference, not a
+same-die physical mapping proof.
 
 The [bounded original-artifact search](research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
 found no correction-author GA100DMP/GA100PLN/public-key pair or original
@@ -7949,3 +7959,44 @@ The five focused regression tests also preserve duplicate-JSON-key refusal
 and a shifted IFF boundary guard. This is 99% certain for the pinned producer
 branches and synthetic importer cases; no real-card provenance or write
 authority follows.
+
+## 102. 2026-12-10 normalized decoded-chain alias correction
+
+The [before/after importer regression](research-evidence/phase1-logical-chain-alias-2026-12-10.md)
+found a second false decoded-state equivalence: distinct JSON keys such as
+`"0x1"` and `"1"` can denote the same logical chain, and `"0x7"` and `"7"`
+the same block. XRAY previously normalized and assigned them into one
+dictionary, allowing the last claim to overwrite a contradictory first
+claim and earn `B3`. It now refuses duplicate **normalized** chains and
+blocks before replay. Canonical single-key input still round-trips. The
+pre-fix false acceptance and corrected synthetic refusal are directly
+reproduced; neither is evidence of an upstream producer emitting aliases or
+of a physical fuse effect.
+
+## 103. 2026-12-10 bounded recurring upstream poll
+
+The [21:51 UTC Phase-0 watch](research-evidence/phase0-upstream-watch-2026-12-10-2151.md)
+retains raw JSON for all nine priority and 45 broad Git refs: no changed or
+failed Git query was observed. CiMP `main` remained at `ac5d30e`. The Wiki
+revision API returned HTTP 403 for all 138 pinned pages and the discovery
+API remained inaccessible, so the Wiki set was **not verified** in this
+pass. Four rendered priority pages matched their pinned Permanent-link
+revisions, a bounded fallback that says nothing about the other 134 pages or
+new pages. This repeats a software source check only; it cannot close the
+recurring Phase-0 acceptance gate or any hardware stage.
+
+## 104. 2026-12-10 Python/C UTC-epoch admission parity
+
+The [bounded fully rehashed differential](research-evidence/phase2-cib1-utc-epoch-parity-2026-12-10.md)
+reproduced a Phase-2 disagreement: the unlinked C `XRAYCIB1` parser rejected
+UTC instants before 1970, while Python v3 accepted an otherwise valid
+pre-epoch creation/capture. An ISO-8601 local timestamp written in 1970 with
+`+01:00` but resolving to UTC 1969 had the same problem. Python v3 now
+checks the actual UTC instants after required object-shape validation;
+pre-epoch creation, capture and validity sources are refused before binary
+projection. The two validity bounds must resolve to whole UTC seconds;
+creation and capture retain representable fractional microseconds. Exact-epoch
+and post-epoch controls remain accepted. This is 100% certain for the bounded
+synthetic verdict difference and corrected cases, not full v3/C
+parity. Trusted time, kernel root/rollback, real cold bytes and execution
+authority remain absent; Phase 2 stays open.

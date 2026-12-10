@@ -63,10 +63,19 @@ physical cause. The current console also names per-link NVLink chain-1
 bits 380–391 in a read-only guard. Its [source audit](../R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
 finds only zero-valued retained samples and no trained-link proof, so the
 coordinate is a 35%-confidence physical candidate and 0%-eligible target.
+A [native synthetic guard test](../R&D/research-evidence/phase1-native-perlink-guard-2026-12-10.md)
+shows the console decodes a nonzero candidate when both FF blocks exist but
+defaults a missing B24 to zero. XRAY exposes the candidate separately and
+leaves it unknown when that block is absent; the main field stays unlocated
+and no per-link operation is emitted.
 The [shadow-only producer check](../R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
 also exposed a prior XRAY importer error: a rowless shadow dump could receive
 physical-row `B2/B3` credit. XRAY now refuses contradictory raw members in
 shadow-only mode and keeps a genuine rowless artifact at `B1`.
+XRAY also corrected a [decoded-chain alias ambiguity](../R&D/research-evidence/phase1-logical-chain-alias-2026-12-10.md):
+decimal and hexadecimal spellings of the same chain/block could previously
+overwrite a contradictory claim and still earn `B3`. The importer now
+refuses normalized duplicates before comparing decoded state to raw rows.
 
 ## Historical reconciliation (2026-12-02)
 

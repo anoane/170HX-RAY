@@ -18,8 +18,8 @@ not promote that later phase or permit a live irreversible operation.
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
 | 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs. A 21:05 UTC local repeat found both Git sets unchanged; the Wiki revision/discovery APIs still returned HTTP 403. A distinct 31-hit API-search baseline is pinned. CiMP `main` was still `ac5d30e` at the later direct check and its local research checkout is now fast-forwarded to that pin | Review every detected change adversarially; verify scheduled watches and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** agree on synthetic FF-plus-FPF, narrow PCIe FF, HBM, SM, rate-select/DP, `(0,0)` ECC/remapper, MIG/SYS_PIPE, NVDEC and paired NVJPG/OFA images. The generators refuse `(1,1)` ECC, while ffcalc alone accepts remapper-only on that grade. Two native identity generators agree on a legacy `20b5/20b5` pair, while ffcalc's default `20b5/20f5` and A-only `20b5/20c2` routes remain distinct. A three-generator intersection adds **global** NVLink FF replay with ga100-ff-tools. Portable pinned-output fixtures replay the new intersections without external repositories; exact-pin native tests require retained upstream checkouts and a separate 15-test zero-skip gate. A public console guard proposes per-link bits 380–391, but physical mapping and feature effects remain unverified. Shadow-only producer dumps no longer receive physical-row `B2/B3` credit. Danylo policy, RECONFIG/ffcalc IFF refusal, DMP unknown-tag and six-field PCI consistency, historical GA100PLN `COND` comparison, ffcalc target replay and ga100-ff-tools loss flags are covered | Original correction-author DMP/PLN/key pair and collector, complete per-die RECONFIG readouts, discriminating per-link evidence and broader same-field cross-producer fixtures; producer authentication and physical semantics remain separate |
-| 2. Authenticated native planning | Offline v1/v2 plans and detached two-role Ed25519 approvals; v3 cold-intent/held-attestation and bounded XRAYCIB1. The hardware-inert C parser has five-kind result digests and selected outer-v3 checks; an additional 1,995 fully rehashed numeric/Unicode outer-scalar mutations across five typed kinds produced zero C/Python verdict disagreements. A host-only composer joins CIB1, root/keyset and two detached approvals. A separate host-only rotation check refuses a wrong `previous_keyset_sha256` against a caller-supplied prior snapshot; neither check grants authority | Full Python-v3 semantic parity, independently reviewed production wire contract, kernel-held Ed25519 root/time/rollback/journal and trust consumption, real cold/held bytes and source provenance, independently held signing keys |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** agree on synthetic FF-plus-FPF, narrow PCIe FF, HBM, SM, rate-select/DP, `(0,0)` ECC/remapper, MIG/SYS_PIPE, NVDEC and paired NVJPG/OFA images. The generators refuse `(1,1)` ECC, while ffcalc alone accepts remapper-only on that grade. Two native identity generators agree on a legacy `20b5/20b5` pair, while ffcalc's default `20b5/20f5` and A-only `20b5/20c2` routes remain distinct. A three-generator intersection adds **global** NVLink FF replay with ga100-ff-tools. Portable pinned-output fixtures replay the new intersections without external repositories; exact-pin native tests require retained upstream checkouts and a separate 16-test zero-skip gate. A public console guard proposes per-link bits 380–391, but physical mapping and feature effects remain unverified. Shadow-only producer dumps no longer receive physical-row `B2/B3` credit. Danylo policy, RECONFIG/ffcalc IFF refusal, DMP unknown-tag and six-field PCI consistency, historical GA100PLN `COND` comparison, ffcalc target replay and ga100-ff-tools loss flags are covered | Original correction-author DMP/PLN/key pair and collector, complete per-die RECONFIG readouts, discriminating per-link evidence and broader same-field cross-producer fixtures; producer authentication and physical semantics remain separate |
+| 2. Authenticated native planning | Offline v1/v2 plans and detached two-role Ed25519 approvals; v3 cold-intent/held-attestation and bounded XRAYCIB1. The hardware-inert C parser has five-kind result digests and selected outer-v3 checks; an additional 1,995 fully rehashed numeric/Unicode outer-scalar mutations across five typed kinds produced zero C/Python verdict disagreements. A bounded UTC differential then closed Python acceptance of CIB1-invalid pre-1970 creation, capture and validity sources and subsecond validity bounds. A host-only composer joins CIB1, root/keyset and two detached approvals. A separate host-only rotation check refuses a wrong `previous_keyset_sha256` against a caller-supplied prior snapshot; neither check grants authority | Full Python-v3 semantic parity, independently reviewed production wire contract, kernel-held Ed25519 root/time/rollback/journal and trust consumption, real cold/held bytes and source provenance, independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor cut tests through all normal events; initialized-context and sequence-zero guards, `UNCHECKED` versus read-only pending-cold recovery; fake-owner PCI COMMAND.MSE and 16-bit-width gaps closed; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier; an offline retained-reply/normalized-ADC byte checker now verifies supplied bytes and statistics | Live bounded Pico 2/Pico/ESP32/PMBus transports, native scope-to-trace provenance, source-low and board-specific measured qualification |
 | 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
@@ -146,6 +146,12 @@ A [late read-only poll](../research-evidence/upstream-watch-late-2026-12-10.md)
 at 19:25 UTC again found 45/45 broad and 9/9 priority Git refs unchanged.
 Both Wiki APIs returned HTTP 403, so no page revision or discovery-baseline
 status was verified in that poll.
+A [21:51 UTC repeat with retained JSON](../research-evidence/phase0-upstream-watch-2026-12-10-2151.md)
+again found 9/9 priority and 45/45 broad Git refs unchanged, including CiMP
+`ac5d30e`. The Wiki revision API returned 138 HTTP 403 responses; the
+discovery result remains unknown. Four rendered priority pages matched
+pinned Permanent-link revisions, but the other 134 pages and new-page
+discovery were not verified.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
@@ -269,14 +275,19 @@ A current console read-only guard proposes chain-1 bits 380–391 for the
 [source audit](../research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
 rates that physical mapping at 35%: four retained zero-versus-zero samples
 cannot discriminate it. It remains review-only with no executable per-link
-target. The [expanded source search](../research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
+target. A [pinned native synthetic guard test](../research-evidence/phase1-native-perlink-guard-2026-12-10.md)
+confirms that the console accepts a nonzero `0x12a` when both FF blocks exist,
+but its `blocks.get(..., 0)` also accepts a missing B24 as zero. XRAY's
+nested read-only candidate keeps that missing-block value unknown and the
+top-level field unlocated; no physical mapping is proven.
+The [expanded source search](../research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
 also confirms that the correction-author DMP/PLN/key pair and original
 collector were absent from the bounded corpus; v1 `IDV1` digest computation
 therefore remains unverified.
 
 Fixture replay can pass in a fresh clone while an exact-pin generator test
 skips for absent upstream checkouts or Python 3.9's missing
-`int.bit_count()`. The [15-test zero-skip gate](../../tools/170hx_native_provenance.py)
+`int.bit_count()`. The [16-test zero-skip gate](../../tools/170hx_native_provenance.py)
 passes against the owner's exact pinned source checkouts on Python 3.15 and
 fails on skipped tests or a missing marked producer test. Its [dated result](../research-evidence/phase1-native-zero-skip-provenance-gate-2026-12-10.md)
 is source provenance for a bounded synthetic corpus, not card provenance or
@@ -286,6 +297,11 @@ also closes a false `B2/B3` award: a genuine rowless shadow dump has no
 physical FF image, while a purported shadow-only document that includes
 raw/decoded row members is refused. Failed rows remain explicit unknowns,
 and a shifted IFF boundary still blocks append into an occupied operand.
+Another [decoded-chain boundary regression](../research-evidence/phase1-logical-chain-alias-2026-12-10.md)
+closes a false `B3` award: distinct decimal/hex JSON keys for one logical
+chain or block can no longer overwrite a contradictory decoded claim. This
+is an importer correction, not evidence that an upstream producer emits
+aliases or that a physical field value is known.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
@@ -360,6 +376,15 @@ fully rehashing the source-intent, fixed core and outer binary each time.
 All 1,995 selected C/Python verdicts agree (1,190 accept both, 805 reject
 both). This establishes only the finite host-parser corpus, not complete v3
 parity or kernel trust.
+A [bounded UTC-epoch and precision differential](../research-evidence/phase2-cib1-utc-epoch-parity-2026-12-10.md)
+then found the inverse gap: Python v3 accepted pre-1970 UTC creation/capture
+instants that the unsigned CIB1 parser rejected, including a textual 1970
+offset that resolves to UTC 1969. Python now refuses these sources after
+shape validation. It also refuses pre-1970 validity bounds and subsecond
+validity bounds that binary CIB1 cannot represent, while preserving
+fractional creation and capture instants. Fully rehashed exact-epoch and
+post-epoch controls stay accepted in both parsers. This closes the
+demonstrated boundaries only.
 This finite corpus does not establish full Python-v3 parity, trusted time or
 provenance. A [host-only composition](../research-evidence/phase2-host-integrated-admission-2026-12-10.md)
 now joins the CIB1 structural parser, strict root/keyset parser and detached

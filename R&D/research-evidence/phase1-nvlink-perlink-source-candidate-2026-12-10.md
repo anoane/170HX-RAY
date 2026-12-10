@@ -32,3 +32,24 @@ Global NVLink disable is not sufficient for link training. The current CiMP hard
 ## Reproducible next check
 
 Capture two complete 512-row passes and independent pre/post option, control, status and PTOP readouts on **one stable die**, with an actual nonzero `OPT_PERLINK_DISABLE` if such a specimen exists. Replay both FF blocks and compare all 12 bits, retaining raw data, exact BDF/die identity, boot ID, tool revision and hashes. An isolated reversible test (if a proven mechanism becomes available) would need to vary one per-link lane/group while preserving the global three bits and then observe the live register and link state. Until then XRAY should represent 380–391 as a review-only candidate, keep the direct register read, and refuse to generate an executable per-link target.
+
+## XRAY representation after this audit
+
+The public [field catalog](../../170HX-XRAY.py) and
+[candidate planner](../../tools/170hx_candidate_plan.py) now expose the
+source-proposed chain/start/width tuple separately from the verified
+physical-coordinate field. The latter remains `None`/0% in the catalog and
+0% in the review-only profile; the candidate is labeled 35% and bound to the
+exact console revision. Both `planning_allowed` and `execution_supported`
+remain false in the catalog, and the per-link profile still requires zero
+operations with compiler/runtime eligibility false. The
+[catalog regression](../../tests/test_public_models.py) and
+[planner regression](../../tests/test_candidate_bundle.py) check these
+boundaries. The catalog decoder may compute a **nested candidate value**
+from C1/B23 and B24 when both effective FF records exist, but leaves the
+field's authoritative `value` null and `status=unlocated`. A missing block
+keeps even the candidate value null. This is a read/report representation
+change only. The nested `complete` flag means only that both candidate block
+records were present; it does not certify the full FF replay or its physical
+provenance. It does not
+decode a previously unknown hardware effect or create a write target.

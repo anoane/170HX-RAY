@@ -7,7 +7,7 @@ The portable pinned-output fixtures verify XRAY's importer and full-image
 replay without external source trees. They cannot establish that the fixture
 was produced by the named native generator. The separate offline
 [`170hx_native_provenance.py`](../../tools/170hx_native_provenance.py) gate
-loads a fixed list of fifteen source-native tests and exits successfully only
+loads a fixed list of sixteen source-native tests and exits successfully only
 if every selected test runs with **zero skips, failures, errors or expected
 failures** and the recorded executed test IDs exactly match that list. Its
 structured result always reports `execution_authorized=false`.
@@ -17,7 +17,8 @@ bundle, ffcalc/console FF-plus-FPF, PCIe, HBM and SM intersections, the older
 CMPGlitch HBM counterexample, the console column allowlist, the three-way
 global NVLink intersection, media/MIG, the three identity routes, the native
 rate-select/DP-control intersection, the ECC/remapper grade-policy matrix,
-and the two byte-identical public FF-dump producers' shadow-only branch.
+the two byte-identical public FF-dump producers' shadow-only branch, and the
+pinned console's synthetic nonzero/missing-block per-link guard.
 The tests use pinned ffcalc `30f46ff663fe6d631a70b42d0399926aab06b943`,
 console `5575e2d93bf345bb3051f6797f1a42cdd97b3e6c`, ga100-ff-tools
 `594e83ddd336469aea303d466d0c1d2a1edb2d05`, and retained xPatrik
@@ -27,11 +28,11 @@ signature as permission to write.
 
 | Environment | Result | Interpretation |
 |---|---|---|
-| Owner source workspace, Python 3.15 | `PASS`, 15/15 run, zero skips/failures/errors/expected failures; independent marker registry complete | The selected pinned producer tests genuinely ran here. |
-| Fresh recursive public clone without external checkouts, Python 3.15 | `FAIL`, exit 2, 15/15 discovered, fifteen explicit skips, no failures; marker registry complete | The pinned upstream trees and retained original xPatrik ZIP are not bundled. Portable fixture tests passed separately, but producer provenance was not reproduced in that clone. |
-| Owner source workspace, Python 3.9 | `FAIL`, exit 2, 15/15 discovered, nine explicit skips, no failures; marker registry complete | Pinned console source uses `int.bit_count()` from Python 3.10; XRAY's Python 3.9 importer tests remain separate. Four older native tests were corrected to skip explicitly rather than fail with that upstream exception. |
+| Owner source workspace, Python 3.15 | `PASS`, 16/16 run, zero skips/failures/errors/expected failures; independent marker registry complete | The selected pinned producer tests genuinely ran here. |
+| Fresh recursive public clone without external checkouts, Python 3.15 | Pending sixteen-test repeat; the previous fifteen-test release correctly failed with fifteen skips | The pinned upstream trees and retained original xPatrik ZIP are not bundled. Portable fixture tests passed separately, but producer provenance was not reproduced in that clone. |
+| Owner source workspace, Python 3.9 | `FAIL`, exit 2, 16/16 discovered, ten explicit skips, no failures; marker registry complete | Pinned console source uses `int.bit_count()` from Python 3.10; XRAY's Python 3.9 importer tests remain separate. Four older native tests were corrected to skip explicitly rather than fail with that upstream exception. |
 
-The fresh recursive clone was fetched from the public GitHub repository at
+The previous fifteen-test fresh recursive clone was fetched from the public GitHub repository at
 commit `919c7178368ffd54134ca54c00ef246708f575ca` with ArchBench gitlink
 `4bf8a70e3885030881c4d6bafaa11d0af416698a`. Its release checker
 passed before the test runs. Fourteen focused Phase-1 tests passed with four

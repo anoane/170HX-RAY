@@ -32,6 +32,46 @@ class PublicModelTests(unittest.TestCase):
         self.assertEqual(len(matches), 1, name)
         return matches[0]
 
+    def test_perlink_source_candidate_is_read_only_and_unvalidated(self):
+        item = self.one_catalog_entry("OPT_PERLINK_DISABLE")
+        self.assertIsNone(item["coordinate"])
+        self.assertEqual(item["certainty_percent"], 0)
+        self.assertEqual(item["source_candidate_coordinate"], {
+            "chain": 1, "start_bit": 380, "width": 12,
+        })
+        self.assertEqual(item["source_candidate_certainty_percent"], 35)
+        self.assertFalse(item["planning_allowed"])
+        self.assertFalse(item["execution_supported"])
+
+        analysis = {"effective_ff_records": [
+            {"chain": 1, "block": 23, "row": 240, "data": "0xa000"},
+            {"chain": 1, "block": 24, "row": 241, "data": "0x0012"},
+        ]}
+        decoded = self.xray.decode_logical_field_catalog(
+            analysis, [None] * 512
+        )
+        result = next(
+            entry for entry in decoded["entries"]
+            if entry["name"] == "OPT_PERLINK_DISABLE"
+        )
+        self.assertEqual(result["status"], "unlocated")
+        self.assertIsNone(result["value"])
+        self.assertFalse(result["planning_allowed"])
+        self.assertEqual(
+            result["source_candidate"]["decoded"]["value"], 0x12A
+        )
+        analysis["effective_ff_records"].pop()
+        missing = self.xray.decode_logical_field_catalog(
+            analysis, [None] * 512
+        )
+        missing_result = next(
+            entry for entry in missing["entries"]
+            if entry["name"] == "OPT_PERLINK_DISABLE"
+        )
+        self.assertIsNone(
+            missing_result["source_candidate"]["decoded"]["value"]
+        )
+
     def test_current_classifier_and_cooldown_claims_supersede_old_behavior(self):
         claims = self.xray.PUBLIC_MODEL_CLAIMS["persistent_dsov0"]
         joined = "\n".join(item["claim"] + " " + item["disposition"] for item in claims)

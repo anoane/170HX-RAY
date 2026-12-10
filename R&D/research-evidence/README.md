@@ -17,11 +17,15 @@ source manifest when the archive's file lineage changes.
 
 ## Current December 10 bounded evidence
 
+- [CIB1 UTC-epoch Python/C parity](phase2-cib1-utc-epoch-parity-2026-12-10.md): bounded rehashed and ordinary-encoder cases close pre-1970 source acceptance and subsecond validity admission; full v3 parity and trusted time remain open.
+- [Phase-0 21:51 UTC Git/Wiki watch](phase0-upstream-watch-2026-12-10-2151.md): raw JSON records 9/9 and 45/45 unchanged Git refs; Wiki API returned 138 HTTP 403 responses, so page changes remain unverified.
+- [Decoded-chain numeric alias correction](phase1-logical-chain-alias-2026-12-10.md): contradictory decimal/hex keys in CMPGlitch/ga100-ff-tools dump claims previously overwrote and could earn `B3`; the importer now refuses them.
 - [Shadow-only FF-dump provenance correction](phase1-shadow-only-provenance-boundary-2026-12-10.md): two pinned native producers omit physical rows in that mode; XRAY now withholds `B2/B3` and refuses contradictory raw members.
-- [Zero-skip source-native provenance gate](phase1-native-zero-skip-provenance-gate-2026-12-10.md): fifteen exact-pin generator/archive checks must all run, and the independent marker registry must be complete; retained fixture replay alone is a different claim.
+- [Zero-skip source-native provenance gate](phase1-native-zero-skip-provenance-gate-2026-12-10.md): sixteen exact-pin generator/archive checks must all run, and the independent marker registry must be complete; retained fixture replay alone is a different claim.
 - [Native speed/DP selector intersection](phase1-native-speed-dp-intersection-2026-12-10.md): two FF selector records and adjacent rows 6/7 bit-27 columns agree on a complete synthetic post image; no rate or FP64 effect proof.
 - [Native ECC/remapper grade policy](phase1-native-ecc-policy-divergence-2026-12-10.md): both pinned generators agree on a `(0,0)` four-column bundle and refuse ECC on `(1,1)`; ffcalc still accepts remapper-only on `(1,1)`, contrary to CiMP's conservative caution.
 - [Per-link NVLink source candidate](phase1-nvlink-perlink-source-candidate-2026-12-10.md): current console proposes chain-1 bits 380–391 only as a read-only guard; zero-valued retained samples cannot physically validate it.
+- [Pinned native per-link guard differential](phase1-native-perlink-guard-2026-12-10.md): synthetic nonzero C1/B23+B24 agrees, but the console defaults missing B24 to zero while XRAY keeps the candidate unknown and non-executable.
 - [Original GA100DMP/GA100PLN source gap](phase1-ga100dmp-original-source-gap-2026-12-10.md): bounded search found no collector or original binary/key pair; v1 `IDV1` formula is still unverified.
 - [User-supplied BAR1 and ECC negative notes](user-bar1-ecc-field-notes-2026-12-10.md): exact text hashes and bounded interpretation; no original Discord metadata or raw same-die captures. CiMP's 128-GiB preflight cannot guarantee post-flash BAR placement, and one twelve-write ECC failure cannot isolate remapper causality.
 - [Three pinned native global NVLink generators](phase1-native-three-way-global-nvlink-2026-12-10.md): ffcalc, console and ga100-ff-tools emit the same one-row synthetic FF append and XRAY replays all 512 MAIN words. Per-link mapping and live link function remain unknown.

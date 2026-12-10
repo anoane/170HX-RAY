@@ -145,7 +145,7 @@ authorized to program OTP.
 | `OPT_TPC_GPC5_DISABLE` | FF C1 bits 227–234, width 8 | 93% | Fixed-point GPC5 TPC defect closure | Eligible in SM and common-topology profiles |
 | `OPT_TPC_GPC6_DISABLE` | FF C1 bits 235–242, width 8 | 93% | Fixed-point GPC6 TPC defect closure | Eligible in SM and common-topology profiles |
 | `OPT_TPC_GPC7_DISABLE` | FF C1 bits 243–250, width 8 | 93% | Fixed-point GPC7 TPC defect closure | Eligible in SM and common-topology profiles |
-| `OPT_PERLINK_DISABLE` | Direct 12-bit field; physical FF coordinate unknown | 0% physical coordinate | `review-nvlink-per-link-unsupported` | Rejected; global bits 368–370 cannot substitute for it |
+| `OPT_PERLINK_DISABLE` | Direct 12-bit field; console `5575e2d` proposes C1 bits 380–391 only as a read-only guard | 0% validated physical coordinate; 35% source-candidate confidence | `review-nvlink-per-link-unsupported` exposes the candidate separately | Rejected; global bits 368–370 cannot substitute, missing blocks stay unknown, and the profile emits zero operations |
 | `OPT_ECC_EN` | Conventional primary/redundant rows 6/7 bit 28 | 99% coordinate; 45% complete-enable sufficiency | `review-ecc-conventional` | Rejected; sense, RIR, firmware and datapath closure missing |
 | `OPT_ECC_EN_CONTROL` | Conventional primary/redundant rows 6/7 bit 29 | 99% coordinate; semantics incomplete | `review-ecc-conventional` | Rejected; control polarity and complete-enable sufficiency missing |
 | `OPT_SM_SPEED_SELECT_DP` | Conventional primary/redundant rows 6/7 bit 26; direct `0x00820224` | 99% | `review-dp-conventional`; one-bit FP64 selector | Rejected; no conventional-fuse execution model |

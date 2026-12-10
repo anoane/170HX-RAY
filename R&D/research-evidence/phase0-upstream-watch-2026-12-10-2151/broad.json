@@ -1,0 +1,527 @@
+{
+  "authority": {
+    "execution_authorized": false,
+    "imported_coordinates": false,
+    "updated_pins": false
+  },
+  "decision": "NO_CHANGE",
+  "pin_basis": "cached_origin_tracking_after_2026-12-10_refresh; exact hashes read from preserved local Git refs; not a new remote observation",
+  "results": [
+    {
+      "checkouts": [
+        "JRex286-fuse-gist"
+      ],
+      "name": "git-001",
+      "observed_commit": "0db3baa71954009c4e2269544b6b74a67f1fa08e",
+      "pinned_commit": "0db3baa71954009c4e2269544b6b74a67f1fa08e",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://gist.github.com/0480d2b2b35ad594e57b6543952be307.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-research-sources/oss-mirrors/gpu-unlock-0xSojalSec"
+      ],
+      "name": "git-002",
+      "observed_commit": "af28cbbfd3d922a659227ecfb7369adfd924cf03",
+      "pinned_commit": "af28cbbfd3d922a659227ecfb7369adfd924cf03",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/0xSojalSec/gpu-unlock.git"
+    },
+    {
+      "checkouts": [
+        "170HX/research/repos/unlock-cmp-170hx"
+      ],
+      "name": "git-003",
+      "observed_commit": "b013a187eff60296aaa3fd0dc60a2b3db1227f3d",
+      "pinned_commit": "b013a187eff60296aaa3fd0dc60a2b3db1227f3d",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/abobasixseven/unlock-cmp-170hx.git"
+    },
+    {
+      "checkouts": [
+        "ga100-fuse-re",
+        "cmp170hx-research-sources/oss-mirrors/ga100-fuse-re"
+      ],
+      "name": "git-004",
+      "observed_commit": "74dfb1666e35d87c9460c99c8d209330700a5aee",
+      "pinned_commit": "74dfb1666e35d87c9460c99c8d209330700a5aee",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/ahnguyen17/ga100-fuse-re.git"
+    },
+    {
+      "checkouts": [
+        "170HX/research/repos/deepseek-v4-cmp170hx"
+      ],
+      "name": "git-005",
+      "observed_commit": "3dd2d8817e7deae00d998edde0d227e7254ea71e",
+      "pinned_commit": "3dd2d8817e7deae00d998edde0d227e7254ea71e",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/allover326/deepseek-v4-cmp170hx.git"
+    },
+    {
+      "checkouts": [
+        "170HX/cmpunlocker",
+        "cmp170hx-research-sources/oss-mirrors/cmpunlocker"
+      ],
+      "name": "git-006",
+      "observed_commit": "2c7e2ecd7944e791fec040d2680036beb4a9327b",
+      "pinned_commit": "2c7e2ecd7944e791fec040d2680036beb4a9327b",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/amoghmunikote/cmpunlocker.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-research-sources/oss-mirrors/anemone"
+      ],
+      "name": "git-007",
+      "observed_commit": "442b08db3421298a011a03dfa1badd5188829285",
+      "pinned_commit": "442b08db3421298a011a03dfa1badd5188829285",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/anoane/anemone.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-research-sources/oss-mirrors/cmp-thermal"
+      ],
+      "name": "git-008",
+      "observed_commit": "3c2165d5d84b868ef5f26f5ad8b31bf3b7fc8778",
+      "pinned_commit": "3c2165d5d84b868ef5f26f5ad8b31bf3b7fc8778",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/anoane/cmp-thermal.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-research-sources/oss-mirrors/170tune"
+      ],
+      "name": "git-009",
+      "observed_commit": "5eb4775063b6cc055607ee5affecd210b13f0156",
+      "pinned_commit": "5eb4775063b6cc055607ee5affecd210b13f0156",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/cachenetics/170tune.git"
+    },
+    {
+      "checkouts": [
+        "clee-pico-ga100vfi"
+      ],
+      "name": "git-010",
+      "observed_commit": "edf09627812b1f1063cdd295a104c49a842efb16",
+      "pinned_commit": "edf09627812b1f1063cdd295a104c49a842efb16",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/clee/pico-ga100vfi.git"
+    },
+    {
+      "checkouts": [
+        "clee-pico-ga100vfi-kb2040"
+      ],
+      "name": "git-011",
+      "observed_commit": "1fe92d290150ef545ee2a93762759ff7091a0a42",
+      "pinned_commit": "1fe92d290150ef545ee2a93762759ff7091a0a42",
+      "ref": "refs/heads/port/rp2040-kb2040",
+      "status": "current",
+      "url": "https://github.com/clee/pico-ga100vfi.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-research-sources/oss-mirrors/cmp170hx"
+      ],
+      "name": "git-012",
+      "observed_commit": "d923a25fb2ecb6ee3d62654983f453194b66485f",
+      "pinned_commit": "d923a25fb2ecb6ee3d62654983f453194b66485f",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/Consensus-Protocol/cmp170hx.git"
+    },
+    {
+      "checkouts": [
+        "Consensus-Protocol-cmp170hx-wiki"
+      ],
+      "name": "git-013",
+      "observed_commit": "2b7e527ab047704d09d8e43be89e42a662a515fe",
+      "pinned_commit": "2b7e527ab047704d09d8e43be89e42a662a515fe",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/Consensus-Protocol/cmp170hx.wiki.git"
+    },
+    {
+      "checkouts": [
+        "170HX/research/repos/d3dx9-cmpunlocker"
+      ],
+      "name": "git-014",
+      "observed_commit": "9ed7d31c2f56ddc17078477ed282fce70883f5c0",
+      "pinned_commit": "9ed7d31c2f56ddc17078477ed282fce70883f5c0",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/d3dx9/cmpunlocker.git"
+    },
+    {
+      "checkouts": [
+        "pico-ga100vfi",
+        "cmp170hx-research-sources/oss-mirrors/pico-ga100vfi"
+      ],
+      "name": "git-015",
+      "observed_commit": "f342d996c02b63a09430febb7a725c271ef13591",
+      "pinned_commit": "f342d996c02b63a09430febb7a725c271ef13591",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/dalzyu/pico-ga100vfi.git"
+    },
+    {
+      "checkouts": [
+        "research-sources/darkmaniac7-cmp170hx-10gb-pcie-gen4"
+      ],
+      "name": "git-016",
+      "observed_commit": "33d7341cfc03d5845deb8058f8a6499b84d438b1",
+      "pinned_commit": "33d7341cfc03d5845deb8058f8a6499b84d438b1",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/darkmaniac7/cmp170hx-10gb-pcie-gen4.git"
+    },
+    {
+      "checkouts": [
+        "darkmaniac7-cmp170hx-8gb-vfi-tools",
+        "darkmaniac7-cmp170hx-8gb-vfi-tools-current"
+      ],
+      "name": "git-017",
+      "observed_commit": "ac5d30e912cceeda93278911acbbc1ca9b7b99c1",
+      "pinned_commit": "ac5d30e912cceeda93278911acbbc1ca9b7b99c1",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools.git"
+    },
+    {
+      "checkouts": [
+        "dev-boz-cmp170hx-testsuite"
+      ],
+      "name": "git-018",
+      "observed_commit": "c86cf87352e6f820cadb35338525e492da58863a",
+      "pinned_commit": "c86cf87352e6f820cadb35338525e492da58863a",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/dev-boz/cmp170hx-testsuite.git"
+    },
+    {
+      "checkouts": [
+        "envytools"
+      ],
+      "name": "git-019",
+      "observed_commit": "f102b82381f3f11cee113d16374c87091db039d9",
+      "pinned_commit": "f102b82381f3f11cee113d16374c87091db039d9",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/envytools/envytools.git"
+    },
+    {
+      "checkouts": [
+        "EthanZhangCN-cmp170hx-final-crack"
+      ],
+      "name": "git-020",
+      "observed_commit": "feb61e250b357cae5acd424a6685b2f27c1e806a",
+      "pinned_commit": "feb61e250b357cae5acd424a6685b2f27c1e806a",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/EthanZhangCN/cmp170hx-final-crack.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-research-sources/oss-mirrors/cmp-170hx-rir-burn-util"
+      ],
+      "name": "git-021",
+      "observed_commit": "1c81da28a4b5cb60df420512257887646a126060",
+      "pinned_commit": "1c81da28a4b5cb60df420512257887646a126060",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/evanrodgers/cmp-170hx-rir-burn-util.git"
+    },
+    {
+      "checkouts": [
+        "research-sources/givisok-cmp-170hx-driver-fuse"
+      ],
+      "name": "git-022",
+      "observed_commit": "5a0899fd2fc8f8622f98925f9aa55452db58618b",
+      "pinned_commit": "5a0899fd2fc8f8622f98925f9aa55452db58618b",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/givisok/cmp-170hx-driver-fuse.git"
+    },
+    {
+      "checkouts": [
+        "research-sources/honzapatCZ-ga100-fuse-db"
+      ],
+      "name": "git-023",
+      "observed_commit": "8e604e8f1961e61865d1f0ccbd4e4e072988c612",
+      "pinned_commit": "8e604e8f1961e61865d1f0ccbd4e4e072988c612",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/honzapatCZ/ga100-fuse-db.git"
+    },
+    {
+      "checkouts": [
+        "research-sources/IDmedia-cmp170hx-unlock-driver"
+      ],
+      "name": "git-024",
+      "observed_commit": "870d7391806e5735dc8fcc24a83cb32c1b107915",
+      "pinned_commit": "870d7391806e5735dc8fcc24a83cb32c1b107915",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/IDmedia/cmp170hx-unlock-driver.git"
+    },
+    {
+      "checkouts": [
+        "JosiahWhite-rp2040-glitch-tool"
+      ],
+      "name": "git-025",
+      "observed_commit": "09f26ef2021dcc65792ff0bc074b07f55e3f378e",
+      "pinned_commit": "09f26ef2021dcc65792ff0bc074b07f55e3f378e",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/JosiahWhite/rp2040-glitch-tool.git"
+    },
+    {
+      "checkouts": [
+        "ga100vfi",
+        "ga100vfi-current",
+        "cmp170hx-research-sources/oss-mirrors/ga100vfi"
+      ],
+      "name": "git-026",
+      "observed_commit": "39b7bfe5a148731d90a052b13cad6d69188c59bf",
+      "pinned_commit": "39b7bfe5a148731d90a052b13cad6d69188c59bf",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/kate-land/ga100vfi.git"
+    },
+    {
+      "checkouts": [
+        "kprinssu-ga100-ff-tools"
+      ],
+      "name": "git-027",
+      "observed_commit": "594e83ddd336469aea303d466d0c1d2a1edb2d05",
+      "pinned_commit": "594e83ddd336469aea303d466d0c1d2a1edb2d05",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/kprinssu/ga100-ff-tools.git"
+    },
+    {
+      "checkouts": [
+        "170hx-rir-tool"
+      ],
+      "name": "git-028",
+      "observed_commit": "6e58e40c4c0fd6ef298c6fb709e3b868bc82e400",
+      "pinned_commit": "6e58e40c4c0fd6ef298c6fb709e3b868bc82e400",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/lixiangwuxian/170hx-rir-tool.git"
+    },
+    {
+      "checkouts": [
+        "170hx_tips"
+      ],
+      "name": "git-029",
+      "observed_commit": "0d30567c012d0b03b0bb1e003a5b64dc68f0d740",
+      "pinned_commit": "0d30567c012d0b03b0bb1e003a5b64dc68f0d740",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/lixiangwuxian/170hx_tips.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-research-sources/oss-mirrors/dsv41-170hx-strata"
+      ],
+      "name": "git-030",
+      "observed_commit": "e1726abc495385533256ac5df7d1068bcbb57749",
+      "pinned_commit": "e1726abc495385533256ac5df7d1068bcbb57749",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/mamutou/dsv41-170hx-strata.git"
+    },
+    {
+      "checkouts": [
+        "matstatman-gpcprobe"
+      ],
+      "name": "git-031",
+      "observed_commit": "c68e7fc05df6fba27e2ee8c5caad82bc70adf03b",
+      "pinned_commit": "c68e7fc05df6fba27e2ee8c5caad82bc70adf03b",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/matstatman/gpcprobe.git"
+    },
+    {
+      "checkouts": [
+        "matstatman-hbmmon"
+      ],
+      "name": "git-032",
+      "observed_commit": "59735878cd99f80be185f3449856bdb09bb56f63",
+      "pinned_commit": "59735878cd99f80be185f3449856bdb09bb56f63",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/matstatman/hbmmon.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-research-sources/oss-mirrors/club-170hx"
+      ],
+      "name": "git-033",
+      "observed_commit": "2ba2dacf07392b5dfce799f2a0b8ae08f91e762d",
+      "pinned_commit": "2ba2dacf07392b5dfce799f2a0b8ae08f91e762d",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/PixelML/club-170hx.git"
+    },
+    {
+      "checkouts": [
+        "portz3r0-pico-ga100vfi-console",
+        "portz3r0-pico-ga100vfi-console-2026-12-10",
+        "portz3r0-pico-ga100vfi-console-current"
+      ],
+      "name": "git-034",
+      "observed_commit": "5575e2d93bf345bb3051f6797f1a42cdd97b3e6c",
+      "pinned_commit": "5575e2d93bf345bb3051f6797f1a42cdd97b3e6c",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/portz3r0/pico-ga100vfi-console.git"
+    },
+    {
+      "checkouts": [
+        "repeaterdroid-cmp170hx-mig-nvdec-nvjpg-ofa-unlock"
+      ],
+      "name": "git-035",
+      "observed_commit": "e3826fee39583f1e8f03ef97c1914f3631f1c005",
+      "pinned_commit": "e3826fee39583f1e8f03ef97c1914f3631f1c005",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock.git"
+    },
+    {
+      "checkouts": [
+        "research-sources/sayhellotojungle-a100-unlock-lite"
+      ],
+      "name": "git-036",
+      "observed_commit": "956e249353ba1e2299c5bbfe033c70c7deada2dd",
+      "pinned_commit": "956e249353ba1e2299c5bbfe033c70c7deada2dd",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/sayhellotojungle/a100-unlock-lite.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-ffcalc",
+        "cmp170hx-research-sources/oss-mirrors/cmp170hx-ffcalc"
+      ],
+      "name": "git-037",
+      "observed_commit": "30f46ff663fe6d631a70b42d0399926aab06b943",
+      "pinned_commit": "30f46ff663fe6d631a70b42d0399926aab06b943",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/sayhellotojungle/cmp170hx-ffcalc.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-research-sources/oss-mirrors/cmpunlocker-sayhellotojungle"
+      ],
+      "name": "git-038",
+      "observed_commit": "cec3596d8a124c084f055b5d675329e46dff78cd",
+      "pinned_commit": "cec3596d8a124c084f055b5d675329e46dff78cd",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/sayhellotojungle/cmpunlocker.git"
+    },
+    {
+      "checkouts": [
+        "esp32-ga100vfi",
+        "cmp170hx-research-sources/oss-mirrors/esp32-ga100vfi-sayhellotojungle"
+      ],
+      "name": "git-039",
+      "observed_commit": "b318485cba9e33905cc966814621c565f88f3f53",
+      "pinned_commit": "b318485cba9e33905cc966814621c565f88f3f53",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/sayhellotojungle/esp32-ga100vfi.git"
+    },
+    {
+      "checkouts": [
+        "research-sources/scrameta-cmp170hx-burn-tool"
+      ],
+      "name": "git-040",
+      "observed_commit": "28e49d3cbae878ab4b15075a6d914bf600408dd0",
+      "pinned_commit": "28e49d3cbae878ab4b15075a6d914bf600408dd0",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/scrameta/cmp170hx-burn-tool.git"
+    },
+    {
+      "checkouts": [
+        "scrameta-cmpunlocker_fused"
+      ],
+      "name": "git-041",
+      "observed_commit": "d3dad998c85fe7e253ab15c176bd51a3a86916f4",
+      "pinned_commit": "d3dad998c85fe7e253ab15c176bd51a3a86916f4",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/scrameta/cmpunlocker_fused.git"
+    },
+    {
+      "checkouts": [
+        "cmp170hx-research-sources/oss-mirrors/inkling-2-mini-sm80"
+      ],
+      "name": "git-042",
+      "observed_commit": "bb08511e819f8767543646f05233174948e3f96e",
+      "pinned_commit": "bb08511e819f8767543646f05233174948e3f96e",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/snailbrainx/inkling-2-mini-sm80.git"
+    },
+    {
+      "checkouts": [
+        "170HX/research/repos/working_ds4_speed"
+      ],
+      "name": "git-043",
+      "observed_commit": "c8a6858990e003463e530c27e109f69ed1435e7d",
+      "pinned_commit": "c8a6858990e003463e530c27e109f69ed1435e7d",
+      "ref": "refs/heads/master",
+      "status": "current",
+      "url": "https://github.com/vektorprime/working_ds4_speed.git"
+    },
+    {
+      "checkouts": [
+        "Zagitta-gpu-unlock-3.0.0-beta"
+      ],
+      "name": "git-044",
+      "observed_commit": "9c121fc27ff3f1df7f624fba2abf4d2bb7048e49",
+      "pinned_commit": "9c121fc27ff3f1df7f624fba2abf4d2bb7048e49",
+      "ref": "refs/heads/3.0.0-beta",
+      "status": "current",
+      "url": "https://github.com/Zagitta/gpu-unlock.git"
+    },
+    {
+      "checkouts": [
+        "Zagitta-gpu-unlock",
+        "cmp170hx-research-sources/oss-mirrors/gpu-unlock"
+      ],
+      "name": "git-045",
+      "observed_commit": "7eb51bccae0a0b7e599e084d971170e9a1e82d0c",
+      "pinned_commit": "7eb51bccae0a0b7e599e084d971170e9a1e82d0c",
+      "ref": "refs/heads/main",
+      "status": "current",
+      "url": "https://github.com/Zagitta/gpu-unlock.git"
+    }
+  ],
+  "schema": "170hx-xray-all-upstream-check-v1",
+  "source": "R&D/research-evidence/repository-refresh-ledger-2026-12-10.md",
+  "summary": {
+    "changed": 0,
+    "checkable_checkout_aliases": 56,
+    "checkable_refs": 45,
+    "current": 45,
+    "historical_local_only": 1,
+    "remote_error": 0
+  }
+}

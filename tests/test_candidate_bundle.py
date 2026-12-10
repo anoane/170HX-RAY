@@ -233,6 +233,20 @@ class CandidateBundleTests(unittest.TestCase):
             self.assertFalse(profile["review_only"]["compiler_eligible"])
             self.assertFalse(profile["review_only"]["runtime_eligible"])
 
+        perlink = profiles["review-nvlink-per-link-unsupported"]["review_only"][
+            "subjects"
+        ][0]
+        self.assertEqual(perlink["physical_coordinate_certainty_percent"], 0)
+        self.assertEqual(perlink["source_candidate_coordinate"], {
+            "chain": 1, "start_bit": 380, "width": 12,
+        })
+        self.assertEqual(perlink["source_candidate_certainty_percent"], 35)
+        operations, *_ = TOOL.build_operations(
+            profiles["review-nvlink-per-link-unsupported"], {},
+            {"registers": {}}, first_row=300, boundary=488,
+        )
+        self.assertEqual(operations, [])
+
         nvenc = profiles["review-nvenc-unsupported"]["review_only"][
             "subjects"
         ][0]

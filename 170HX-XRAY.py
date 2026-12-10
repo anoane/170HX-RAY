@@ -1677,7 +1677,18 @@ for _catalog_gpc in range(8):
         "width": 8, "certainty": 93,
     })
 LOGICAL_FIELD_CATALOG.extend([
-    {"name": "OPT_PERLINK_DISABLE", "plane": "FF", "coordinate": None, "width": 12, "certainty": 0},
+    {"name": "OPT_PERLINK_DISABLE", "plane": "FF", "coordinate": None,
+     "width": 12, "certainty": 0,
+     "source_candidate_coordinate": {"chain": 1, "start_bit": 380, "width": 12},
+     "source_candidate_certainty_percent": 35,
+     "source_candidate_revision": (
+         "portz3r0/pico-ga100vfi-console@"
+         "5575e2d93bf345bb3051f6797f1a42cdd97b3e6c"
+     ),
+     "source_candidate_role": (
+         "read-only replay guard; no nonzero same-die FF/register validation"
+     ),
+     "execution_supported": False},
     {"name": "OPT_ECC_EN", "plane": "conventional", "primary_row": 6, "redundant_row": 7, "bit": 28, "width": 1, "certainty": 99},
     {"name": "OPT_ECC_EN_CONTROL", "plane": "conventional", "primary_row": 6, "redundant_row": 7, "bit": 29, "width": 1, "certainty": 99},
     {"name": "OPT_SM_SPEED_SELECT_DP", "plane": "conventional", "primary_row": 6, "redundant_row": 7, "bit": 26, "width": 1, "certainty": 99},
@@ -1722,7 +1733,16 @@ LOGICAL_FIELD_EVIDENCE = {
     "PCIE_MAGIC_BITS_D_GEN4_SPEED_DISABLE": (["Kate differential/functional evidence", "GA100 register specification", "runbook 24.4"], "Logical block bit 3 maps to direct MMIO MAGIC_D bit 25."),
     "OPT_PCIE_BOOT_GEN23_DISABLE": (["Kate GA100 map", "GA100 register specification", "runbook 24.4"], "Map and direct field identity agree."),
     "OPT_PCIE_BOOT_GEN3_DISABLE": (["Kate GA100 map", "GA100 register specification", "runbook 24.4"], "Map and direct field identity agree."),
-    "OPT_PERLINK_DISABLE": (["GA100 register specification", "runbook 24.5"], "Twelve-bit register identity is direct; no physical FF coordinate is known."),
+    "OPT_PERLINK_DISABLE": (
+        [
+            "GA100 register specification",
+            "portz3r0 console 5575e2d read-only layout guard",
+            "runbook 99",
+        ],
+        "Twelve-bit register identity is direct. Chain-1 bits 380..391 are "
+        "a 35%-confidence public-source candidate, not a validated physical "
+        "coordinate; retained same-die observations are zero against zero only."
+    ),
     "OPT_ECC_EN": (["GA100 register specification", "runbook 24.5"], "Rows 6/7 bit 28 are literal aliases; feature sufficiency is not implied."),
     "OPT_ECC_EN_CONTROL": (["GA100 register specification", "runbook 24.5"], "Rows 6/7 bit 29 are literal aliases; sense semantics remain incomplete."),
     "OPT_SM_SPEED_SELECT_DP": (["GA100 direct and primary/redundant aliases", "CMP/A100 row differential", "runbook 48.3"], "The one-bit DP selector is direct at 0x820224 and aliases row 6/7 bit 26; its reduced/full semantics are directly named."),
@@ -9810,6 +9830,23 @@ def decode_logical_field_catalog(ff_analysis, rows):
                     "value": None,
                     "reason": "no defensible physical FF coordinate is known",
                 })
+                candidate = item.get("source_candidate_coordinate")
+                if candidate is not None:
+                    result["source_candidate"] = {
+                        "coordinate": dict(candidate),
+                        "certainty_percent": item["source_candidate_certainty_percent"],
+                        "source_revision": item["source_candidate_revision"],
+                        "role": item["source_candidate_role"],
+                        "decoded": _decode_effective_ff_bits(
+                            effective, candidate["chain"],
+                            candidate["start_bit"], candidate["width"]
+                        ),
+                    }
+                    result["reason"] = (
+                        "a public-source bit range is reported separately for "
+                        "read-only comparison; the physical coordinate remains "
+                        "unvalidated"
+                    )
             elif "candidate_bits" in item:
                 block = item.get("block")
                 candidates = []

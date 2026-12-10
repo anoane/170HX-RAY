@@ -528,10 +528,21 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
     if chains is not None:
         chains = _mapping(chains, "chains")
         claimed = {}
+        seen_chains = set()
         for raw_chain, blocks in chains.items():
             chain = _bounded(raw_chain, 31, "chain key")
+            if chain in seen_chains:
+                raise FormatIRError(
+                    "chains repeats logical chain %d under another key" % chain
+                )
+            seen_chains.add(chain)
             for raw_block, raw_data in _mapping(blocks, "chain blocks").items():
                 block = _bounded(raw_block, 1023, "block key")
+                if (chain, block) in claimed:
+                    raise FormatIRError(
+                        "chains repeats logical chain/block %d/%d under another key"
+                        % (chain, block)
+                    )
                 claimed[(chain, block)] = _bounded(raw_data, 0xFFFF, "chain data")
         # A dump may include factory rows. Their raw bit 5 has no FF command
         # meaning and must not truncate replay before the producer's FF pool.

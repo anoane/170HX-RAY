@@ -3,7 +3,40 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 Phase-1 source-provenance and shadow-boundary checkpoint (current)
+## 2026-12-10 source-watch, parser and UTC-admission checkpoint (current)
+
+This checkpoint retains a dated priority/broad upstream poll with raw JSON:
+all nine priority and 45 broad Git refs were unchanged, while the CMP Wiki
+revision API returned HTTP 403 for all 138 pinned pages. A decoded-chain
+importer now refuses contradictory decimal/hex aliases before awarding `B3`.
+The console's proposed per-link NVLink bit range is represented as a
+read-only, 35%-confidence source candidate with a null authoritative field;
+its planner profile still emits zero operations. A sixteenth exact-pin native
+test contrasts the console's missing-block-to-zero policy with XRAY's
+unknown-candidate policy. CIB1 v3 JSON now rejects UTC instants before 1970
+and non-whole-second validity bounds, matching the tested binary/C parser
+boundary while retaining fractional creation and capture instants.
+
+The full owner Python 3.15 suite passed **1,008 tests with five explicit
+skips**. The fixed source-native provenance gate passed **16/16 with zero
+skips**. Focused Ruff E/F/I and format, Pylint errors-only, Bandit
+high-severity, generated unlock-plan contract, checksum verification,
+relative-link checks outside archival source references, and a read-only
+independent patch review passed. These checks cover offline behavior only;
+they do not prove a fuse mapping, feature effect, trusted plan, measured
+glitch state or safe write. The irreversible kernel path remains
+`EOPNOTSUPP`; all unqualified physical operations remain **NO-GO**.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 491 | 489 | 1 | `1031020399c1836a06cac672e3afe88a9e60972cb2718b29de9e7624a6ba8730` |
+
+The public R&D archive has 223 Markdown files; its checksum manifest
+SHA-256 is `0fef9cb9936848953140625bcfca95a749aba6552ef5baccb789f3c63919f7f4`.
+Both manifests passed their full checksum checks. A fresh recursive
+public-clone check is recorded separately after publication.
+
+## 2026-12-10 Phase-1 source-provenance and shadow-boundary checkpoint (previous)
 
 This checkpoint adds source-native synthetic intersections for the rate
 selectors/DP control and the `(0,0)` ECC/remapper column bundle. It preserves

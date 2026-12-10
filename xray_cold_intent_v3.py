@@ -34,6 +34,7 @@ ALLOWED_ADAPTERS = frozenset(("pico2", "pico", "esp32", "pmbus"))
 ALLOWED_UNITS = frozenset(("ns", "us", "mv", "count", "raw"))
 _HELD_PLACEHOLDER = hashlib.sha256(b"170HX-XRAY\0V3-UNOBSERVED-HELD\0").hexdigest()
 _TRACE_PLACEHOLDER = hashlib.sha256(b"170HX-XRAY\0V3-UNOBSERVED-TRACE\0").hexdigest()
+_EARLIEST_CIB1_UTC = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 
 
 class ColdIntentError(crypto.NativePlanError):
@@ -361,6 +362,29 @@ def validate_cold_intent(intent: Mapping[str, Any]) -> dict[str, Any]:
     if intent["canonicalization"] != crypto.CANONICALIZATION:
         _fail("cold intent canonicalization mismatch")
     _validate_intent_extensions(intent)
+    validity = _object(
+        intent["validity"],
+        "$.validity",
+        ("not_before_utc", "expires_utc", "max_live_capture_age_seconds"),
+    )
+    # CIB1 carries unsigned UTC instants. Its validity bounds additionally
+    # occupy whole-second fields. Apply both wire limits to the normalized UTC
+    # instant so signed JSON admission agrees with its binary projection.
+    for path, value, whole_seconds in (
+        ("$.created_utc", intent["created_utc"], False),
+        ("$.validity.not_before_utc", validity["not_before_utc"], True),
+        ("$.validity.expires_utc", validity["expires_utc"], True),
+        (
+            "$.target.state.captured_utc",
+            intent["target"]["state"]["captured_utc"],
+            False,
+        ),
+    ):
+        instant = _time(value, path)
+        if instant < _EARLIEST_CIB1_UTC:
+            _fail("%s predates the CIB1 UTC epoch" % path)
+        if whole_seconds and instant.microsecond:
+            _fail("%s has subsecond UTC precision not represented by CIB1" % path)
     try:
         typed = native.validate_plan(_semantic_projection(intent))
     except (crypto.NativePlanError, storage.StoragePlaneError) as exc:

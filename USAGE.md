@@ -79,7 +79,8 @@ python3 -B -m unittest -v tests.test_native_three_way_nvlink \
   tests.test_native_media_mig_intersections \
   tests.test_native_identity_routes \
   tests.test_native_speed_dp_intersection \
-  tests.test_native_ecc_policy_intersection
+  tests.test_native_ecc_policy_intersection \
+  tests.test_native_perlink_guard
 
 # The fixed registry gate is stronger than a single unittest exit status:
 # it fails if any selected exact-pin test is missing, skipped or substituted.

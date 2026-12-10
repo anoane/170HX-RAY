@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: c2b90fc3981d4a858405bf6d757bca13dceaa18567cafeda30fcec85bbcf581a -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: 364aa459cf3c1896d5c66753312d5ba60674b08697afddde74c38d871b9720c1 -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -321,7 +321,7 @@ four different statements.
 | `OPT_TPC_GPC5_DISABLE` | C1 bits 227–234, 8 bits, 93% | Fixed-point normalized/direct `TPC_GPC5_DEFECTIVE` | Candidate; eligible in SM/common-topology profiles |
 | `OPT_TPC_GPC6_DISABLE` | C1 bits 235–242, 8 bits, 93% | Fixed-point normalized/direct `TPC_GPC6_DEFECTIVE` | Candidate; eligible in SM/common-topology profiles |
 | `OPT_TPC_GPC7_DISABLE` | C1 bits 243–250, 8 bits, 93% | Fixed-point normalized/direct `TPC_GPC7_DEFECTIVE` | Candidate; eligible in SM/common-topology profiles |
-| `OPT_PERLINK_DISABLE` | Direct width 12; physical coordinate unknown, 0% | No target can be encoded; the three global bits are not a substitute | Zero-operation `review-nvlink-per-link-unsupported`; rejected |
+| `OPT_PERLINK_DISABLE` | Direct width 12; console `5575e2d` proposes C1 bits 380–391 only as a read-only candidate, 35% source confidence and 0% validated physical coordinate | No target can be encoded; missing FF blocks stay unknown and the three global bits are not a substitute | Zero-operation `review-nvlink-per-link-unsupported`; rejected |
 | `OPT_ECC_EN` | Conventional rows 6/7 bit 28, 99% coordinate; 45% complete-feature sufficiency | Preserve the literal primary/redundant alias as evidence; do not infer polarity, RIR, firmware or datapath closure | Zero-operation `review-ecc-conventional`; rejected |
 | `OPT_ECC_EN_CONTROL` | Conventional rows 6/7 bit 29, 99% coordinate; semantics incomplete | Review adjacent control with enable; never treat adjacency as complete-enable proof | Zero-operation `review-ecc-conventional`; rejected |
 | `OPT_SM_SPEED_SELECT_DP` | Conventional rows 6/7 bit 26/direct `0x00820224`, 99% | Review the one-bit FP64 speed selector independently of SS1/IMLA4 | Zero-operation `review-dp-conventional`; rejected |
@@ -578,7 +578,10 @@ The alias `specimen-hbm-to-defect-ceiling` resolves to `specimen-80gb-hbm`.
   inference is 97%; there is no populated-engine evidence to justify a plan.
 - `review-nvlink-per-link-unsupported`: the direct
   `OPT_PERLINK_DISABLE` width is twelve bits, but physical-coordinate certainty
-  is 0%. Global bits 368–370 must not be substituted.
+  is 0%. The console's C1 bits 380–391 are shown separately as a 35%-confidence
+  source candidate; missing C1/B24 stays unknown, and the top-level field
+  remains unlocated. The review profile emits no operation. Global bits
+  368–370 must not be substituted.
 - `review-reconfig-last-sm-ff`: reported Chain-1/block-26 word `0x00000681`
   cleared a specimen-specific GPC RECONFIG pair and reportedly exposed four
   SMs. Reported-coordinate certainty is 80%; portable-target certainty is 0%
@@ -1647,12 +1650,21 @@ release/PR gate.
       "catalog_planning_authority": false,
       "certainty": 0,
       "certainty_percent": 0,
-      "certainty_reason": "Twelve-bit register identity is direct; no physical FF coordinate is known.",
+      "certainty_reason": "Twelve-bit register identity is direct. Chain-1 bits 380..391 are a 35%-confidence public-source candidate, not a validated physical coordinate; retained same-die observations are zero against zero only.",
       "coordinate": null,
+      "execution_supported": false,
       "name": "OPT_PERLINK_DISABLE",
       "plane": "FF",
       "planning_allowed": false,
       "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
+      "source_candidate_certainty_percent": 35,
+      "source_candidate_coordinate": {
+        "chain": 1,
+        "start_bit": 380,
+        "width": 12
+      },
+      "source_candidate_revision": "portz3r0/pico-ga100vfi-console@5575e2d93bf345bb3051f6797f1a42cdd97b3e6c",
+      "source_candidate_role": "read-only replay guard; no nonzero same-die FF/register validation",
       "width": 12
     },
     {
@@ -2559,7 +2571,7 @@ release/PR gate.
     },
     {
       "id": "review-nvlink-per-link-unsupported",
-      "intent": "Separate the unknown twelve-link disable map from the three global IOCTRL group bits.",
+      "intent": "Separate the unvalidated twelve-link disable candidate from the three global IOCTRL group bits.",
       "model_type": "review-only-unsupported",
       "review_only": {
         "compiler_eligible": false,
@@ -2573,7 +2585,15 @@ release/PR gate.
             "feature": "per-link NVLink",
             "global_group_candidate": "Chain-1 bits 368..370 are not this field",
             "physical_coordinate_certainty_percent": 0,
-            "plane": "unknown"
+            "plane": "unknown",
+            "source_candidate_certainty_percent": 35,
+            "source_candidate_coordinate": {
+              "chain": 1,
+              "start_bit": 380,
+              "width": 12
+            },
+            "source_candidate_revision": "portz3r0/pico-ga100vfi-console@5575e2d93bf345bb3051f6797f1a42cdd97b3e6c",
+            "source_candidate_role": "read-only replay guard, without a nonzero same-die FF/register match"
           }
         ]
       },

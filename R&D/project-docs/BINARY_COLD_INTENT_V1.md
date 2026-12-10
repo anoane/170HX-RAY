@@ -49,7 +49,15 @@ The typed document is recursively encoded with these tags:
 | `05` | tag + `u16` count + values | array, at most 2048 entries |
 | `06` | tag + `u16` count + (`u8` key length + ASCII key + value) entries | map, at most 64 entries |
 
-Map keys are nonempty, at most 64 bytes, and must be strictly increasing in ASCII byte order. Unknown tags, duplicate keys, invalid UTF-8, embedded NUL in any string, floats, negative or oversized integers, trailing bytes, nesting above 20, and more than 50,000 nodes are rejected. The complete binary artifact is capped at 1 MiB. The source v3 JSON must be canonical, and timestamps in the fixed core must have whole-second precision. These bounds are part of version 1 and must not silently change.
+Map keys are nonempty, at most 64 bytes, and must be strictly increasing in ASCII byte order. Unknown tags, duplicate keys, invalid UTF-8, embedded NUL in any string, floats, negative or oversized integers, trailing bytes, nesting above 20, and more than 50,000 nodes are rejected. The complete binary artifact is capped at 1 MiB. The source v3 JSON must be canonical. The two fixed-core validity bounds must resolve to whole UTC seconds; creation and capture instants may retain fractional microseconds. These bounds are part of version 1 and must not silently change.
+
+Creation, capture and validity timestamps are UTC instants at or after
+`1970-01-01T00:00:00Z`, because the fixed core uses unsigned epoch seconds.
+Python v3 and the unlinked C parser now share this boundary and the
+whole-second validity rule, including for textual timezone offsets that
+resolve to an earlier UTC instant. The
+[bounded differential](../research-evidence/phase2-cib1-utc-epoch-parity-2026-12-10.md)
+does not establish complete v3/C semantic parity or trusted clock input.
 
 The typed map uses the exact v3 schema and its validators; `transaction.kind` and `transaction.grammar` select only the approved MAIN OTP grammars: blank-row FF append, typed FPF column action, and typed IFF prefix, empty initialization, or retarget. The decoder rejects RIR mutation and any disagreement between typed replay, complete images, their hashes/IDV2s, and the fixed core. This validates *representation and replay*, not the claimed physical polarity, safety, or outcome of a fuse operation.
 

@@ -937,13 +937,26 @@ PROFILE_SPECS = [
     ),
     review_only_profile(
         "review-nvlink-per-link-unsupported",
-        "Separate the unknown twelve-link disable map from the three global IOCTRL group bits.",
+        (
+            "Separate the unvalidated twelve-link disable candidate from "
+            "the three global IOCTRL group bits."
+        ),
         [{
             "feature": "per-link NVLink",
             "plane": "unknown",
             "direct_register": "OPT_PERLINK_DISABLE",
             "direct_width_bits": 12,
             "physical_coordinate_certainty_percent": 0,
+            "source_candidate_coordinate": {"chain": 1, "start_bit": 380, "width": 12},
+            "source_candidate_certainty_percent": 35,
+            "source_candidate_revision": (
+                "portz3r0/pico-ga100vfi-console@"
+                "5575e2d93bf345bb3051f6797f1a42cdd97b3e6c"
+            ),
+            "source_candidate_role": (
+                "read-only replay guard, without a nonzero same-die "
+                "FF/register match"
+            ),
             "global_group_candidate": "Chain-1 bits 368..370 are not this field",
             "blocker": "physical coordinate, board routing, ROM/GSP policy and link training are unresolved",
         }],

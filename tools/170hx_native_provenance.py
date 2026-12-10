@@ -58,6 +58,8 @@ TEST_NAMES = (
     "test_exact_pinned_generators_reproduce_policy_matrix",
     "tests.test_phase1_shadow_only_boundary.ShadowOnlyBoundaryTests."
     "test_pinned_native_shadow_only_never_serializes_row_members",
+    "tests.test_native_perlink_guard.NativePerlinkGuardTests."
+    "test_pinned_console_guard_accepts_synthetic_nonzero_and_missing_block",
 )
 
 
