@@ -29,6 +29,12 @@ on exact commit `58c0e5d05ba55019f864a11b883397301ea3b9c6`
 also reported 45 current refs and zero changed/failed queries. The scheduled
 broad trigger and a real drift/error alert remain unobserved. Neither Git watch
 audits the indexed Wiki pages or nongit material.
+A 20:22 UTC local repeat checked the same 45 broad and nine priority Git refs:
+all still matched their pins with no remote errors or drift. The Wiki revision
+and discovery APIs returned HTTP 403, so neither the 138 page revisions nor
+the distinct 31-hit discovery baseline was reverified at that time. A 20:29
+UTC direct `git ls-remote` check kept CiMP `main`/`HEAD` at `ac5d30e`; no
+newer CiMP commit was found at this checkpoint.
 
 The exact [CMP Wiki search](https://cmp.wiki/w/index.php?title=Special:Search&limit=500&offset=0&profile=default&search=Voltage-glitch+unlock)
 returned **169 entries and 138 distinct pages**. All 138 latest revisions were
@@ -148,3 +154,24 @@ volatile SW-IFF hypothesis at a time with complete save/readback/restore;
 perform per-card memory, SM, PCIe, media, ECC and NVLink workloads; and only
 then review a permanent plan. No new public writer was imported in this
 reconciliation.
+
+## Additional December 10 field-note and format checks
+
+Two user-supplied texts are [hashed and assessed separately](../R&D/research-evidence/user-bar1-ecc-field-notes-2026-12-10.md).
+The BAR note proposes a 128-GiB BAR1/MMIO explanation for a failed post-A100
+flash. Its filename says 128 MB; no raw PCI config or kernel log came with
+it. CiMP's `flash-vbios` code runs its 128-GiB-window and Physical ReBAR
+preflight, but that cannot reserve a future BAR placement or explain every
+`EIO`. A full-word PCI COMMAND write and InfoROM patch are state-changing
+proposals, not passive diagnoses. The ECC note reports one `(1,1)`
+ECC-control die and booter `0x57` after twelve simultaneous OTP changes.
+That is a strong contraindication for similarly graded remapper plans, but
+the runtime-write bisection does not isolate a particular fuse. Neither
+note has original message metadata or raw same-die captures; ECC and
+remapper remain review-only/NO-GO.
+
+A separate [three-native-generator comparison](../R&D/research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md)
+finds exact synthetic agreement on one **global** NVLink FF append across
+ffcalc, console and ga100-ff-tools. It does not map per-link disables or
+demonstrate a trained link. These are format and source-reconciliation facts,
+not an increase in hardware execution authority.

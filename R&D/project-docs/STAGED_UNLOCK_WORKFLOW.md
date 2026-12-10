@@ -170,6 +170,17 @@ binding and qualification first.
 The first window's result informs
 the hypothesis, not currentness or authorization.
 
+Before any later A100 VBIOS/InfoROM epoch, record exact host root-bridge
+windows, assigned BAR sizes, PCI COMMAND and config image, ROM hash, and an
+independent recovery path for that board. CiMP's 128-GiB preflight is a useful
+coarse check but cannot guarantee the next boot's BAR placement; the
+[December 10 BAR1 field note](../research-evidence/user-bar1-ecc-field-notes-2026-12-10.md)
+has no raw PCI capture and does not establish a universal aperture rule.
+The paired ECC note reports one adverse post-burn result after twelve OTP
+changes. Its proposed ECC-before-remapper ordering is an investigation
+priority, not a qualified burn sequence. No ECC/remapper plan is promoted
+without isolated same-die evidence and correction/injection testing.
+
 The existing [v3 append instructions](../../README.md#experimental-v3-blank-ff-append-lifecycle)
 describe an experimental userspace implementation. They are **not a completed
 or electrically qualified burner**. The production requirements are in the

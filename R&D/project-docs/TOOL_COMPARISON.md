@@ -194,7 +194,7 @@ plausible target. This is broader observation, not broader write authority.
 | PCIe | Whole-word recipes include unmapped/co-resident policy | Isolated gates plus lane option/CP/control/status; endpoint and root-port training remain post-cold tests |
 | NVLink | Three global bits are commonly called the whole unlock | Global group and independent 12-bit per-link option/control/status, PTOP count, reset/security gates and board/ROM prerequisites |
 | ECC/MIG/media | Most tools omit the dependency planes; current ffcalc adds a narrower media path | Conventional controls, SYS_PIPE/GPC/memory partitions, media option/CP/defect/control/status, PTOP, HS/power/ucode/security and functional tests |
-| Identity | Some tools forbid it; others emit two ID rows and optionally guess MAGIC_D | Paired IDs only, identity last, signed-ROM compatibility, 128-GiB BAR/platform check and external SPI recovery |
+| Identity | Some tools forbid it; others emit two ID rows and optionally guess MAGIC_D | Keep the legacy paired-`20b5` candidate distinct from A-only and reported native `20b5/20f5` review alternatives; exact route-specific A/B proof, identity last, signed-ROM compatibility, board/image-specific BAR/MMIO preflight and external recovery are required |
 | DSOV/write gates | A glitch phenotype can be treated as sufficient | Controller entry state, privilege/security/program gates, fresh held-state attestation, electrical qualification and cold verification are separate gates |
 
 ## Pinned upstream deltas and retained boundaries

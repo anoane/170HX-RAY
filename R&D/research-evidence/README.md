@@ -8,13 +8,19 @@ Synchronization date: 2026-12-10 (Europe/Rome)
 This directory contains generated audit products and retained evidence. The
 canonical operational synthesis is
 [`CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md`](../CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md);
-the immutable third-party commit lock and trust policy is
-[`research-sources/SOURCE_INDEX.md`](../research-sources/SOURCE_INDEX.md).
-This index, the source index and the runbook must be updated together when a source pin, population
-count, field interpretation, or go/no-go conclusion changes.
+the public archive lineage is
+[`SOURCE_MANIFEST.md`](../SOURCE_MANIFEST.md). Exact third-party revision
+pins and their limits are recorded in the individual evidence notes. This
+index and runbook must be updated together when a source pin, population
+count, field interpretation, or go/no-go conclusion changes. Update the
+source manifest when the archive's file lineage changes.
 
 ## Current December 10 bounded evidence
 
+- [User-supplied BAR1 and ECC negative notes](user-bar1-ecc-field-notes-2026-12-10.md): exact text hashes and bounded interpretation; no original Discord metadata or raw same-die captures. CiMP's 128-GiB preflight cannot guarantee post-flash BAR placement, and one twelve-write ECC failure cannot isolate remapper causality.
+- [Three pinned native global NVLink generators](phase1-native-three-way-global-nvlink-2026-12-10.md): ffcalc, console and ga100-ff-tools emit the same one-row synthetic FF append and XRAY replays all 512 MAIN words. Per-link mapping and live link function remain unknown.
+- [Host-only keyset continuity gate](phase2-trust-rotation-host-gate-2026-12-10.md): a wrong predecessor digest that Python's root-pinned trust status accepts is refused against a supplied prior snapshot; no durable root/epoch or execution authority follows.
+- [Fake-owner PCI COMMAND width](phase3-pci-command-width-host-model-2026-12-10.md): the hardware-inert model now rejects high bits in the synthetic 16-bit register and poisons on an observed high-bit change; no live PCI owner is claimed.
 - [Host-only integrated CIB1 admission](phase2-host-integrated-admission-2026-12-10.md): structural binary, root/keyset and two detached approvals are composed under caller-supplied trust inputs; ten C/Python tests and five-kind ASan/UBSan pass, with `execution_authorized=false` and no OTP linkage.
 - [GA100DMP PCI identity internal cross-check](ga100dmp-pci-internal-consistency-2026-12-10.md): six sysfs fields now agree with retained type-0 config bytes; fully rehashed contradictions previously passed plan-input binding. This is consistency, not producer or device authentication.
 - [Trust-key SPKI refusal and byte sweeps](phase2-trust-spki-byte-sweep-2026-12-10.md): Python now gives a typed refusal for an unsupported SPKI OID; more than 11,000 keyset and 3,000 root single-byte mutations had zero C false accepts in the bounded offline comparison.

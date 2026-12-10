@@ -31,6 +31,10 @@ The planner now exposes these two HBM qualifications in its projection
 limitations and adds board-specific BAR1/MMIO and SPI recovery to identity
 blockers. The exact numeric ceiling remains a candidate, not a functional
 memory test.
+The [later BAR1/ECC field-note audit](../research-evidence/user-bar1-ecc-field-notes-2026-12-10.md)
+does not change any target: CiMP's 128-GiB host preflight is not a guaranteed
+post-flash allocation, and one twelve-write ECC failure does not isolate a
+remapper fuse. ECC and remapper remain zero-operation review profiles.
 
 ## Model types
 

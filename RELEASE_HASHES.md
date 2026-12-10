@@ -3,7 +3,44 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 PCI identity and host-only CIB1 admission checkpoint (current)
+## 2026-12-10 global NVLink, keyset continuity and BAR1/ECC field-note checkpoint (current)
+
+The ordered [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md)
+remains active, with all phase acceptance gates open. A pinned ffcalc,
+console and ga100-ff-tools native-generator test now agrees on one synthetic
+**global** NVLink FF append and complete 512-word MAIN replay; it neither
+maps per-link fuses nor trains a real link. A separate **host-only** trust
+rotation gate refuses a wrong `previous_keyset_sha256` against a
+caller-supplied prior snapshot. Its accepted result always has
+`execution_authorized=false`, and it is not linked to the CIB1 composer or
+OTP module. The fake-owner model now enforces the 16-bit width of PCI
+COMMAND and poisons on malformed high-bit observations. Two user-supplied
+BAR1/ECC notes were hashed and assessed as leads, without original Discord
+metadata or raw same-die captures; they do not promote any physical stage.
+CiMP `main` remained at `ac5d30e` in the December 10 20:29 UTC poll.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 457 | 455 | 1 | `6ce0ac72b8e4700c3e7479473d7a8936356897b4956468cdede4605819c63f03` |
+
+The public R&D archive has 210 Markdown files; its checksum manifest
+SHA-256 is `7cc28917f15090c0a9fccc271f14f4ea7ec86bce5f481612632b34117f25c8df`.
+Both checksum manifests verify. The final full Python suite passed **977
+tests with 5 explicit skips**. Focused new tests passed on Python 3.15;
+Python 3.9 passed eight rotation cases and explicitly skipped the native
+NVLink generator test because the pinned upstream console source requires
+`int.bit_count()` from Python 3.10. UBSan passed eight rotation tests; the
+fake PCI owner host test passed. New/changed Python files passed Ruff critical
+and format, Pylint errors-only and Bandit high-severity checks. The changed
+C files passed Linux-style Clang Format and the host-only rotation build
+guard remains enforced. Independent code/docs reviews found and resolved a
+null-prior status flag, an outdated identity/BAR statement and mirrored
+link paths. No GPU, glitch adapter, volatile write, OTP or VBIOS operation
+was accessed. The real kernel executor still refuses with `EOPNOTSUPP`;
+all unqualified physical operations remain **NO-GO**. The clean public
+release checker must pass after this tree is committed.
+
+## 2026-12-10 PCI identity and host-only CIB1 admission checkpoint (previous)
 
 The ordered [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md)
 remains active. GA100DMP parsing now requires six sysfs PCI identity fields

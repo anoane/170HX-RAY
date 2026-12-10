@@ -7785,3 +7785,62 @@ input buffers are still caller supplied. The trust parser does not verify
 `previous_keyset_sha256` against a retained prior digest. This composition
 is a bounded acceptance test, not a production trust snapshot, held-card
 attestation, physical validation or permission to write a fuse.
+
+## 94. 2026-12-10 three native global-NVLink FF generators
+
+The [pinned synthetic differential](research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md)
+runs ffcalc, portz3r0 console and ga100-ff-tools native generators against a
+complete 512-word baseline. All three request the same C1/B23 global
+`OPT_NVLINK_DISABLE` change, append `0x002805C1` at row 241 and replay to the
+same MAIN post-image digest. This establishes one representable **global** FF
+plan intersection only. ffcalc and ga100-ff-tools omit RIR, all source
+defects in this fixture are synthetic, and the separate 12-bit per-link
+disable map is unknown. A global fuse clear neither trains a link nor proves
+the CMP board has the required routing, power, clock and bridge. The plans
+remain execution-ineligible; no per-link coordinate is promoted.
+
+## 95. 2026-12-10 keyset rotation continuity remains host-only
+
+The [rotation regression](research-evidence/phase2-trust-rotation-host-gate-2026-12-10.md)
+shows that Python can accept a new root-pinned epoch-4 keyset even when its
+`previous_keyset_sha256` does not match the retained epoch-3 digest. A new
+separate C host model refuses that mismatch and allows only an unchanged
+same-epoch keyset or a one-step epoch advance with an exact backlink. The
+one-step rule is a conservative XRAY policy choice. The prior snapshot and
+root pin are still caller supplied; there is no authenticated durable
+high-water mark, kernel trust consumption or OTP linkage. The result always
+has `execution_authorized=false`.
+
+## 96. 2026-12-10 fake PCI owner COMMAND width
+
+The [hardware-inert model test](research-evidence/phase3-pci-command-width-host-model-2026-12-10.md)
+reproduced a false acceptance of a bit above the 16-bit PCI COMMAND register.
+The initializer now refuses high bits in its mask, target or captured word,
+and the before/after fake-command revalidation poisons on an observed high
+bit. The real kernel owner, fresh config read, persistent journal and
+electrical command boundary remain absent; `EOPNOTSUPP` and Phase-3 NO-GO
+remain in force.
+
+## 97. 2026-12-10 user BAR1 and ECC negative field notes
+
+Two newly supplied text files are [indexed with exact byte hashes and
+limits](research-evidence/user-bar1-ecc-field-notes-2026-12-10.md). The BAR1
+note's filename says 128 MB but its text proposes a 128-GiB aperture after
+A100 VBIOS flashing. CiMP `ac5d30e` checks a 128-GiB host PCI window and
+Physical Resizable BAR before its flash command; a pass does not reserve a
+future BAR assignment. Community reports include smaller BAR1 boot cases,
+so 128 GiB is a board/image-dependent preflight target, not a universal
+diagnosis. The note's full-word PCI COMMAND write and InfoROM patch are
+state-changing proposals, not passive confirmation of the reported failure.
+
+The ECC note reports one converted die with `(1,1)` ECC data/control grade,
+previous runtime ECC, twelve concurrent OTP writes and subsequent booter
+error `0x57` when the ECC runtime recipe was applied. A runtime-write
+bisection cannot isolate which of the twelve irreversible changes caused the
+failure. Its “no undo bit exists” claim is not an exhaustive physical map.
+CiMP now refuses row-remapper writes on the `(1,1)` grade and requires ECC
+bit 28 on both rows or in the same plan. This is a conservative caution,
+not evidence that burning ECC first is safe, sufficient or portable. XRAY
+retains ECC and remapper columns as review-only/NO-GO until full same-die
+pre/post/cold, journal, InfoROM, booter and injection/counter evidence exists.
+Neither supplied note had original Discord metadata or raw captures.

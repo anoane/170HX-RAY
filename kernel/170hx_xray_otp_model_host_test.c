@@ -170,9 +170,8 @@ static void test_failed_journal_flush_and_ambiguous_command(void)
 	prepare_attempt(&policy, &model);
 	assert(xray_otp_model_fake_command_begin(&model) == 0);
 	assert(policy.state == XRAY_OTP_STATE_COMMAND_UNCERTAIN);
-	assert(xray_otp_policy_transition(&policy,
-					 XRAY_OTP_EVENT_ATTEMPT_FLUSHED) ==
-	       -EPROTO);
+	assert(xray_otp_policy_transition(
+		       &policy, XRAY_OTP_EVENT_ATTEMPT_FLUSHED) == -EPROTO);
 	assert(model.fake_command_count == 1);
 	assert(policy.attempts_consumed == 1);
 	assert(xray_otp_model_power_loss(&model) == -EUCLEAN);
@@ -211,6 +210,7 @@ DEFINE_MUTATOR(decoded_bar_start, device->decoded_bar0_start++)
 DEFINE_MUTATOR(mapping_generation, device->mapping_generation++)
 DEFINE_MUTATOR(bar_flags, device->bar0_flags ^= 1)
 DEFINE_MUTATOR(pci_command, device->pci_command = 0)
+DEFINE_MUTATOR(pci_command_upper, device->pci_command |= 0x10000U)
 DEFINE_MUTATOR(bound, device->driver_bound = false)
 DEFINE_MUTATOR(exclusive, device->exclusive_owner = false)
 DEFINE_MUTATOR(present, device->present = false)
@@ -244,6 +244,7 @@ static const struct invariant_mutator invariant_mutators[] = {
 	{ "mapping-generation", mutate_mapping_generation },
 	{ "bar-flags", mutate_bar_flags },
 	{ "pci-command", mutate_pci_command },
+	{ "pci-command-upper", mutate_pci_command_upper },
 	{ "bound", mutate_bound },
 	{ "exclusive", mutate_exclusive },
 	{ "present", mutate_present },
@@ -365,6 +366,16 @@ static void test_initialization_refusals(void)
 	       -EINVAL);
 	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x0) ==
 	       -EINVAL);
+	/* PCI COMMAND is a 16-bit register; high bits in a mask, expected
+	 * value, or captured word are malformed input. */
+	assert(xray_otp_model_init(&model, &policy, &device, 0x10007, 0x2) ==
+	       -EINVAL);
+	assert(xray_otp_model_init(&model, &policy, &device, 0x10007,
+				   0x10002) == -EINVAL);
+	device.pci_command |= 0x10000U;
+	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
+	       -EINVAL);
+	device = test_device();
 	device.pci_command = 0;
 	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
 	       -EINVAL);

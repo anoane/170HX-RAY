@@ -252,6 +252,9 @@ second Goldilocks window need separate, fresh captures.
 The [extended roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md) tracks which
 later stages have code, which are offline models, and which require physical
 qualification.
+The December 10 [BAR1/ECC field-note audit](R&D/research-evidence/user-bar1-ecc-field-notes-2026-12-10.md)
+is diagnostic evidence only. Its direct PCI-command, InfoROM and recovery
+suggestions are not XRAY read commands or a qualified write procedure.
 
 Capture passive, BAR and semantic levels separately into one create-only bundle:
 

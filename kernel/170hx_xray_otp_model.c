@@ -12,6 +12,7 @@
 
 /* PCI COMMAND bit 1 enables memory-space decoding for BAR accesses. */
 #define XRAY_OTP_PCI_COMMAND_MEMORY 0x2U
+#define XRAY_OTP_PCI_COMMAND_VALID_MASK 0xffffU
 
 static bool xray_otp_model_hash_nonzero(const struct xray_otp_sha256 *hash)
 {
@@ -94,6 +95,8 @@ int xray_otp_model_init(struct xray_otp_model_ctx *model,
 	    !expected->mapping_generation ||
 	    !xray_otp_model_hash_nonzero(&expected->physical_path_sha256) ||
 	    !xray_otp_model_hash_nonzero(&expected->board_identity_sha256) ||
+	    ((pci_command_mask | pci_command_expected | expected->pci_command) &
+	     ~XRAY_OTP_PCI_COMMAND_VALID_MASK) ||
 	    (pci_command_expected & ~pci_command_mask) ||
 	    !(pci_command_mask & XRAY_OTP_PCI_COMMAND_MEMORY) ||
 	    !(pci_command_expected & XRAY_OTP_PCI_COMMAND_MEMORY) ||
@@ -175,6 +178,7 @@ int xray_otp_model_revalidate(struct xray_otp_model_ctx *model)
 	    memcmp(&observed->board_identity_sha256,
 		   &expected->board_identity_sha256,
 		   sizeof(expected->board_identity_sha256)) ||
+	    (observed->pci_command & ~XRAY_OTP_PCI_COMMAND_VALID_MASK) ||
 	    (observed->pci_command & model->pci_command_mask) !=
 		    model->pci_command_expected)
 		return xray_otp_model_poison(model, -ESTALE);

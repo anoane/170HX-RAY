@@ -34,6 +34,11 @@
 
 **[Staged unlock workflow and completion gates](./docs/STAGED_UNLOCK_WORKFLOW.md) · [Extended roadmap and remaining work](./docs/ROADMAP_COMPLETION_2026-12-10.md)**
 
+As of December 10, all 13 ordered phase acceptance gates remain open. The
+latest [BAR1/ECC field-note audit](./R&D/research-evidence/user-bar1-ecc-field-notes-2026-12-10.md)
+and [three-producer global NVLink comparison](./R&D/research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md)
+add diagnostic and format evidence, not live write authority.
+
 Clone with the pinned ArchBench dependency:
 
 ```sh
@@ -819,9 +824,9 @@ single functional report from becoming an automatic burn recipe.
 | SS0 | `FEATURE_OVERRIDE_SM_SPEED_SELECT` at `0x0082381c`; broad IMLA0-3, FMLA, FFMA and DP override, 95% identity confidence | XRAY reports the external-recipe IFF pair `0x082381fd`, `0x88888888` (target value `0x88888888`, reported rows 484/485) at roughly 95% confidence for the words and demonstrated conditioned placement. It is non-executable and universal placement remains 0%. |
 | SS1 | `FEATURE_OVERRIDE_SM_SPEED_SELECT_1` at `0x00823820`; IMLA4 override, 95% identity confidence | XRAY reports the external-recipe IFF pair `0x0823823d`, `0x00000008` (target value `0x8`, reported rows 486/487) under the same 95%-conditioned/0%-universal, non-executable boundary. The older “SS1 equals FP64” conclusion is rejected. |
 | FP64 | `OPT_SM_SPEED_SELECT_DP` at `0x00820224`, row 6/7 bit 26, 99% coordinate confidence | Adjacent bit 27 is named `OPT_SM_SPEED_SELECT_DP_CONTROL`, but its undo behavior is only 65%-confidence because retained static specimens never vary it and no isolated cold functional result is sealed. |
-| ECC | Enable/control at row 6/7 bits 28/29, 99% coordinate confidence | Inventory-only: domain gates, row remapper, firmware/InfoROM policy and a corrected-error test remain open. |
+| ECC | Enable/control at row 6/7 bits 28/29, 99% coordinate confidence | Inventory-only: domain gates, row remapper, firmware/InfoROM policy and a corrected-error test remain open. A reported one-die post-burn booter failure is a contraindication, not an isolated fuse-causality result. |
 | MIG | SYS_PIPE Chain-1 bits 372..379, 94% coordinate confidence from one reported functional campaign | Experimental candidate only; preserve the distinct per-card SYS_PIPE defect mask and prove profile isolation. |
-| NVLink | The option, CP and defect planes are 3-bit global IOCTRL-group masks; `OPT_PERLINK_DISABLE` and its control/status are separate 12-bit planes; `CTRL_OPT_NVLINK` and `STATUS_OPT_NVLINK` are 16-bit planes | The Chain-1 bits 368..370 candidate is only a global prerequisite. It is not a per-link plan or proof of board power, bridge routing, firmware policy, link training or peer traffic. |
+| NVLink | The option, CP and defect planes are 3-bit global IOCTRL-group masks; `OPT_PERLINK_DISABLE` and its control/status are separate 12-bit planes; `CTRL_OPT_NVLINK` and `STATUS_OPT_NVLINK` are 16-bit planes | Three pinned generators agree on a synthetic Chain-1 global append. It is not a per-link plan or proof of board power, bridge routing, firmware policy, link training or peer traffic. |
 | NVDEC | Chain-1 bits 139..143, 90% coordinate confidence | Experimental defect-gated candidate; power, firmware and API validation remain mandatory. |
 | NVJPG/OFA | The unordered set of Chain-1 bits `{146,371}` maps to the unordered NVJPG/OFA pair, 88% set confidence and 0% individual-bit attribution | The two bits may be planned only as one inseparable pair when both direct defect bits are clear. |
 | NVENC | NVIDIA documents production A100 as having no NVENC. XRAY inventories the 2-bit option/control/defect/status planes and the 5-bit PTOP instance-count register without treating their names as engine-population proof | Explicitly `not-yet-supported`; the PTOP count is read-only inventory and XRAY invents no operation. |

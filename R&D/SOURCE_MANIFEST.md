@@ -175,3 +175,56 @@ private provenance labels or an absolute local path were replaced.
 | `research-evidence/repository-refresh-ledger-2026-12-10.md` | `public-safe fetched repository checkout ledger` | `yes` |
 | `research-evidence/repository-refresh-review-2026-12-10.md` | `public-safe dated repository source audit` | `yes` |
 | `research-evidence/xray-followup-planner-nvlink-nvenc-report-2026-11-26.md` | `research-evidence/xray-followup-planner-nvlink-nvenc-report-2026-11-26.md` | `no` |
+
+## Public-tree additions after the initial archive build
+
+These authored Markdown files were added directly in the public tree. Source
+pins and evidence limits are recorded in the relevant evidence notes where
+applicable; this table records path lineage only.
+
+| Public path | Source path | Sanitized |
+|---|---|---|
+| `project-docs/BINARY_COLD_INTENT_V1.md` | `public-tree/docs/BINARY_COLD_INTENT_V1.md` | `no` |
+| `project-docs/CIB1_C_PARSER_FOUNDATION.md` | `public-tree/docs/CIB1_C_PARSER_FOUNDATION.md` | `no` |
+| `project-docs/COLD_INTENT_RUNTIME_ATTESTATION_V3.md` | `public-tree/docs/COLD_INTENT_RUNTIME_ATTESTATION_V3.md` | `no` |
+| `project-docs/GLITCH_RAW_BINDING.md` | `public-tree/docs/GLITCH_RAW_BINDING.md` | `no` |
+| `project-docs/KERNEL_COLD_INTENT_TRUST_V3.md` | `public-tree/docs/KERNEL_COLD_INTENT_TRUST_V3.md` | `no` |
+| `project-docs/KERNEL_JOURNAL_FOUNDATION.md` | `public-tree/docs/KERNEL_JOURNAL_FOUNDATION.md` | `no` |
+| `project-docs/SW_IFF_AB_SEMANTICS.md` | `public-tree/docs/SW_IFF_AB_SEMANTICS.md` | `no` |
+| `README.md` | `public-tree/R&D/README.md` | `no` |
+| `research-evidence/all-upstream-tip-watch-2026-12-10.md` | `public-tree/R&D/research-evidence/all-upstream-tip-watch-2026-12-10.md` | `no` |
+| `research-evidence/cib1-five-kind-result-digest-parity-2026-12-10.md` | `public-tree/R&D/research-evidence/cib1-five-kind-result-digest-parity-2026-12-10.md` | `no` |
+| `research-evidence/cib1-host-approval-binding-2026-12-10.md` | `public-tree/R&D/research-evidence/cib1-host-approval-binding-2026-12-10.md` | `no` |
+| `research-evidence/cib1-microsecond-chronology-sweep-2026-12-10.md` | `public-tree/R&D/research-evidence/cib1-microsecond-chronology-sweep-2026-12-10.md` | `no` |
+| `research-evidence/cib1-outer-v3-adversarial-parity-2026-12-10.md` | `public-tree/R&D/research-evidence/cib1-outer-v3-adversarial-parity-2026-12-10.md` | `no` |
+| `research-evidence/cib1-timestamp-cross-version-2026-12-10.md` | `public-tree/R&D/research-evidence/cib1-timestamp-cross-version-2026-12-10.md` | `no` |
+| `research-evidence/cmp-wiki-api-discovery-2026-12-10.md` | `public-tree/R&D/research-evidence/cmp-wiki-api-discovery-2026-12-10.md` | `no` |
+| `research-evidence/cmp-wiki-revision-watch-2026-12-10.md` | `public-tree/R&D/research-evidence/cmp-wiki-revision-watch-2026-12-10.md` | `no` |
+| `research-evidence/ffcalc-console-native-bundle-2026-12-10.md` | `public-tree/R&D/research-evidence/ffcalc-console-native-bundle-2026-12-10.md` | `no` |
+| `research-evidence/ffcalc-console-two-native-generators-2026-12-10.md` | `public-tree/R&D/research-evidence/ffcalc-console-two-native-generators-2026-12-10.md` | `no` |
+| `research-evidence/ffcalc-declared-target-replay-2026-12-10.md` | `public-tree/R&D/research-evidence/ffcalc-declared-target-replay-2026-12-10.md` | `no` |
+| `research-evidence/ffcalc-native-iff-boundary-2026-12-10.md` | `public-tree/R&D/research-evidence/ffcalc-native-iff-boundary-2026-12-10.md` | `no` |
+| `research-evidence/ga100-binary-parser-adversarial-2026-12-10.md` | `public-tree/R&D/research-evidence/ga100-binary-parser-adversarial-2026-12-10.md` | `no` |
+| `research-evidence/ga100-ff-tools-declared-fields-2026-12-10.md` | `public-tree/R&D/research-evidence/ga100-ff-tools-declared-fields-2026-12-10.md` | `no` |
+| `research-evidence/ga100-ff-tools-mode-raw-2026-12-10.md` | `public-tree/R&D/research-evidence/ga100-ff-tools-mode-raw-2026-12-10.md` | `no` |
+| `research-evidence/ga100-native-corpus-audit-2026-12-10.md` | `public-tree/R&D/research-evidence/ga100-native-corpus-audit-2026-12-10.md` | `no` |
+| `research-evidence/ga100dmp-pci-internal-consistency-2026-12-10.md` | `public-tree/R&D/research-evidence/ga100dmp-pci-internal-consistency-2026-12-10.md` | `no` |
+| `research-evidence/ga100pln-cond-snapshot-2026-12-10.md` | `public-tree/R&D/research-evidence/ga100pln-cond-snapshot-2026-12-10.md` | `no` |
+| `research-evidence/glitch-raw-reply-trace-binding-2026-12-10.md` | `public-tree/R&D/research-evidence/glitch-raw-reply-trace-binding-2026-12-10.md` | `no` |
+| `research-evidence/journal-replay-fresh-pending-cold-2026-12-10.md` | `public-tree/R&D/research-evidence/journal-replay-fresh-pending-cold-2026-12-10.md` | `no` |
+| `research-evidence/otp-model-pci-mse-audit-2026-12-10.md` | `public-tree/R&D/research-evidence/otp-model-pci-mse-audit-2026-12-10.md` | `no` |
+| `research-evidence/phase1-native-hbm-intersection-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-hbm-intersection-2026-12-10.md` | `no` |
+| `research-evidence/phase1-native-pcie-intersection-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-pcie-intersection-2026-12-10.md` | `no` |
+| `research-evidence/phase1-native-sm-intersection-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-sm-intersection-2026-12-10.md` | `no` |
+| `research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md` | `no` |
+| `research-evidence/phase2-cib1-plane-outer-pairwise-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-cib1-plane-outer-pairwise-2026-12-10.md` | `no` |
+| `research-evidence/phase2-host-integrated-admission-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-host-integrated-admission-2026-12-10.md` | `no` |
+| `research-evidence/phase2-host-trust-doc-parser-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-host-trust-doc-parser-2026-12-10.md` | `no` |
+| `research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md` | `no` |
+| `research-evidence/phase2-trust-rotation-host-gate-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-trust-rotation-host-gate-2026-12-10.md` | `no` |
+| `research-evidence/phase2-trust-spki-byte-sweep-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-trust-spki-byte-sweep-2026-12-10.md` | `no` |
+| `research-evidence/phase3-pci-command-width-host-model-2026-12-10.md` | `public-tree/R&D/research-evidence/phase3-pci-command-width-host-model-2026-12-10.md` | `no` |
+| `research-evidence/route-component-inventory-gate-2026-12-10.md` | `public-tree/R&D/research-evidence/route-component-inventory-gate-2026-12-10.md` | `no` |
+| `research-evidence/upstream-watch-late-2026-12-10.md` | `public-tree/R&D/research-evidence/upstream-watch-late-2026-12-10.md` | `no` |
+| `research-evidence/upstream-watch-repeat-2026-12-10.md` | `public-tree/R&D/research-evidence/upstream-watch-repeat-2026-12-10.md` | `no` |
+| `research-evidence/user-bar1-ecc-field-notes-2026-12-10.md` | `public-tree/R&D/research-evidence/user-bar1-ecc-field-notes-2026-12-10.md` | `no` |
