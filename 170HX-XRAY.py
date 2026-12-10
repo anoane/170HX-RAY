@@ -7696,6 +7696,20 @@ def _format_ir_plan_summary(result):
             }
             for record in result.records
         ],
+        "column_write_count": len(result.column_writes),
+        "column_writes": [
+            {
+                "group": write.group,
+                "name": write.name,
+                "row": write.row,
+                "bit": write.bit,
+                "delta_mask": hex32(write.delta_mask),
+                "before": hex32(write.before),
+                "after": hex32(write.after),
+                "plane": write.plane,
+            }
+            for write in result.column_writes
+        ],
         "base_known_rows": len(result.base_rows),
         "post_known_rows": len(result.post_rows),
         "validation": dict(result.validation),

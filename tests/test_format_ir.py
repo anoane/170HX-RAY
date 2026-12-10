@@ -104,7 +104,7 @@ class DumpIRTests(unittest.TestCase):
         with self.assertRaises(IR.FormatIRError):
             IR.parse_ffcalc_snapshot(malformed)
 
-    def test_ffcalc_padded_decimal_rows_are_accepted_and_aliases_rejected(self):
+    def test_ffcalc_padded_decimal_rows_accept_equal_aliases_only(self):
         padded = ffcalc_dump()
         padded["ff_rows"] = {
             "%03d" % int(index): value
@@ -114,8 +114,19 @@ class DumpIRTests(unittest.TestCase):
         self.assertTrue(parsed.complete_main)
         self.assertEqual(parsed.rows[26], main_rows()[26])
         padded["ff_rows"]["26"] = padded["ff_rows"]["026"]
+        self.assertTrue(IR.parse_ffcalc_snapshot(padded).complete_main)
+        padded["ff_rows"]["26"] = "0x00000001"
         with self.assertRaisesRegex(IR.FormatIRError, "repeats logical row 26"):
             IR.parse_ffcalc_snapshot(padded)
+
+    def test_ffcalc_snapshot_without_physical_rows_keeps_all_rows_unknown(self):
+        source = {"sku": "8gb", "option_words": {}, "info": {}}
+        parsed = IR.parse_ffcalc_snapshot(source)
+        self.assertEqual(len(parsed.unknown_rows), 512)
+        self.assertEqual(parsed.rows, {})
+        self.assertFalse(parsed.complete_main)
+        with self.assertRaises(IR.FormatIRError):
+            IR.parse_ffcalc_plan({"burn": [], "targets": {}}, parsed)
 
     def test_cmpglitch_timeout_remains_unknown_and_container_is_lossless(self):
         source = cmp_dump(timeout=300)
@@ -133,6 +144,15 @@ class DumpIRTests(unittest.TestCase):
         source = cmp_dump()
         source["rows"][0]["record"]["data"] = 7
         with self.assertRaises(IR.FormatIRError):
+            IR.parse_cmpglitch_dump(source)
+
+    def test_blank_list_never_invents_an_uncaptured_physical_row(self):
+        source = cmp_dump()
+        source["rows"] = [entry for entry in source["rows"] if entry["row"] != 300]
+        self.assertIn(300, source["blank_rows"])
+        with self.assertRaisesRegex(
+            IR.FormatIRError, "without a captured raw word"
+        ):
             IR.parse_cmpglitch_dump(source)
 
     def test_console_partial_and_bound_variants_never_fill_absent_rows(self):
@@ -181,7 +201,13 @@ class PlanIRTests(unittest.TestCase):
         self.assertIn("B4", parsed.roundtrip_levels)
         self.assertEqual(parsed.post_rows[223], encoded)
         self.assertTrue(parsed.validation["complete_expected_post_match"])
+        self.assertTrue(parsed.validation["identity_binding"])
         self.assertFalse(parsed.authorization["authorized"])
+
+    def test_ffcalc_missing_uuid_or_fingerprint_is_reported_unbound(self):
+        parsed = IR.parse_ffcalc_plan({"burn": [], "targets": {}}, self.baseline)
+        self.assertFalse(parsed.validation["identity_binding"])
+        self.assertIn("not both bound", " ".join(parsed.projection_losses))
 
     def test_plan_bad_encoding_old_or_occupied_row_is_refused(self):
         plan = {
@@ -202,6 +228,39 @@ class PlanIRTests(unittest.TestCase):
         plan["burn"][0]["row"] = 222
         with self.assertRaises(IR.FormatIRError):
             IR.parse_ffcalc_plan(plan, self.baseline)
+
+    def test_ff_replay_allows_ordered_same_block_supersession_only(self):
+        first = word(1, 7, 0x5678)
+        second = word(1, 7, 0x9ABC)
+        records = [
+            IR.PlanRecord(223, 1, 7, 0x1234, 0x5678, first),
+            IR.PlanRecord(224, 1, 7, 0x5678, 0x9ABC, second),
+        ]
+        post = IR._replay_plan_records(self.baseline.rows, records)
+        self.assertEqual(IR.replay_ff(post)[(1, 7)], 0x9ABC)
+        self.assertEqual(post[223], first)
+        self.assertEqual(post[224], second)
+        records[1] = IR.PlanRecord(224, 1, 7, 0x1234, 0x9ABC, second)
+        with self.assertRaises(IR.FormatIRError):
+            IR._replay_plan_records(self.baseline.rows, records)
+        records = [
+            IR.PlanRecord(224, 1, 7, 0x1234, 0x9ABC, second),
+            IR.PlanRecord(223, 1, 7, 0x9ABC, 0x5678, first),
+        ]
+        with self.assertRaisesRegex(IR.FormatIRError, "ascending physical replay"):
+            IR._replay_plan_records(self.baseline.rows, records)
+
+        native_plan = {
+            "burn": [
+                {"row": 223, "chain": 1, "block": 7, "old": "0x1234",
+                 "new": "0x5678", "record": "0x%08x" % first, "fields": []},
+                {"row": 224, "chain": 1, "block": 7, "old": "0x5678",
+                 "new": "0x9abc", "record": "0x%08x" % second, "fields": []},
+            ],
+            "targets": {},
+        }
+        with self.assertRaisesRegex(IR.FormatIRError, "native simulation"):
+            IR.parse_ffcalc_plan(native_plan, self.baseline)
 
     def test_cmpglitch_noop_requires_unchanged_decoded_state(self):
         baseline = IR.parse_cmpglitch_dump(cmp_dump())

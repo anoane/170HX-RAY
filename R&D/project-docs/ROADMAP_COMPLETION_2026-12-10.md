@@ -14,7 +14,7 @@ for the per-card two-window sequence.
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
 | 0. Recurring upstream reconciliation | December 10 inventory attempted 57 Git trees (56 accessible remote tips, one historical local-only copy) and indexed all 138 CMP Wiki search pages | Continue date-pinned differential review, obtain missing original artifacts, and audit newly linked sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strong strict codecs and byte-preserving replay for the retained corpus | Producer-native correction-author DMP/PLN/key pair and broader same-target cross-producer fixtures; update compatibility tests beyond older ffcalc/console pins |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc FF-plus-column and current console typed-format tests now supplement the older five-way FF fixture | Producer-native correction-author DMP/PLN/key pair and broader same-target cross-producer fixtures; validate more native acceptance boundaries and unsupported producer planes |
 | 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges | Trusted kernel consumption of exact v2 semantics, signatures, revocation and rollback policy; split preapproved cold-baseline intent from fresh runtime held-state attestation; independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission and fake owner/fault model; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier | Live bounded Pico 2/Pico/ESP32/PMBus transports, raw waveform/reply integrity, source-low and board-specific measured qualification |
@@ -51,8 +51,13 @@ physical coordinate or an execution allowlist.
 
 The [compatibility contract](FORMAT_COMPATIBILITY.md) has strict GA100DMP and
 signed GA100PLN parsers, byte-preserving re-emission, source-shaped codecs and
-a conventional-FF cross-producer `B4` differential. Its ffcalc and console
-compatibility-test pins are still older than the December 10 source tips.
+a conventional-FF cross-producer `B4` differential. December 10 tests also
+exercise ffcalc's current FF-plus-column format and the console's unchanged
+typed plan format. The newer console HBM endpoint is read telemetry, not a
+plan or passive fuse snapshot. A duplicate-BDF native DMP ambiguity and a
+state-digest-versus-die-identity conflation, plus a public-FF-dump missing-row
+inference, were fixed, but no original correction-
+author binary artifact has been supplied.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
@@ -277,8 +282,8 @@ acceptance condition.
 
 ## Immediate work order
 
-1. **Software-only:** update Phase-1 compatibility tests to current pinned
-   ffcalc/console formats; acquire original signed artifacts if available;
+1. **Software-only:** extend Phase-1 compatibility beyond the now-tested
+   current ffcalc/console shapes; acquire original signed artifacts if available;
    make glitch raw-reply/trace binding and volatile A/B evidence schemas
    independently testable; implement full-range/per-SM/media/MIG/ECC/NVLink
    runners where safe to run on ordinary cards.

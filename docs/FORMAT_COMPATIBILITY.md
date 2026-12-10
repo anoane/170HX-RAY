@@ -25,7 +25,7 @@ imply `B4`, and a signature does not upgrade any level.
 
 | Artifact | Current guarantee | Hard boundary |
 |---|---|---|
-| GA100DMP v1/v2 | Strict frame/hash/image parsing; validated unmodified artifacts can be re-emitted at `B0` | v1 `IDV1` is structurally checked but its legacy digest algorithm is not independently established |
+| GA100DMP v1/v2 | Strict frame/hash/image parsing, unique BDF and per-card IDV2 image check; validated unmodified artifacts can be re-emitted at `B0` | IDV2 hashes MAIN state, not die identity: distinct BDFs may share it; v1 `IDV1` is structurally checked but its legacy digest algorithm is not independently established |
 | GA100PLN v2 | Strict Ed25519/IDV2/BASE/POST/ordered STEP/masked COND/typed RCHK parsing; unmodified signed bytes can be re-emitted at `B0` | Signature validity is provenance, never correctness, review, authorization or eligibility |
 | GA100DMP↔GA100PLN | Exact `IDV2` and complete 512-word DMP MAIN = plan BASE binding | A matching base does not prove the plan is safe or current at execution time |
 | Danylo backup directory | Manifest closure, every file digest, exact backup MAIN/RIR hashes, and two equal complete MAIN JSONL passes (`B1/B2`); validated directory re-emission is `B0` | Directory validation is separate from plan-policy validation; neither grants write authority |
@@ -39,21 +39,20 @@ post image at `B4`; that does not make the plan portable or authorized.
 
 ## Current JSON and console compatibility
 
-The compatibility pass is pinned to these locally retained revisions:
-
-These are the revisions exercised by the existing cross-producer fixtures,
-**not** the latest fetched upstream tips. The December 10 refresh found ffcalc
-`30f46ff663fe6d631a70b42d0399926aab06b943` and console
-`5575e2d93bf345bb3051f6797f1a42cdd97b3e6c`; their newer field and
-planner changes are reviewed in
-[the dated reconciliation](UPSTREAM_RECONCILIATION_2026-12-10.md), but are not
-yet covered by a complete new same-target `B4` differential corpus. Updating
-those fixtures is an open [roadmap gate](ROADMAP_COMPLETION_2026-12-10.md).
+The original five-producer common-FF differential uses the older pins below.
+Additional December 10 tests now exercise ffcalc
+`30f46ff663fe6d631a70b42d0399926aab06b943` against its native
+`simulate` behavior for FF-plus-column plans and console
+`5575e2d93bf345bb3051f6797f1a42cdd97b3e6c` for its unchanged typed
+plan dataclasses. The console's new `/api/hbm` output is telemetry, not a fuse
+snapshot. The [dated reconciliation](UPSTREAM_RECONCILIATION_2026-12-10.md)
+and [roadmap](ROADMAP_COMPLETION_2026-12-10.md) retain the wider same-target
+`B4` and original binary-artifact gates.
 
 | Producer | Revision used by the tests |
 |---|---|
-| `cmp170hx-ffcalc` | `2a438ba1a09ea310453a2f92233aabcc57a1c7e8` |
-| `pico-ga100vfi-console` | `2a07acca721723a2a29f0f014e54d250db41a9ee` |
+| `cmp170hx-ffcalc` | `2a438ba1a09ea310453a2f92233aabcc57a1c7e8` common FF; `30f46ff663fe6d631a70b42d0399926aab06b943` FF + columns |
+| `pico-ga100vfi-console` | `2a07acca721723a2a29f0f014e54d250db41a9ee` common FF; `5575e2d93bf345bb3051f6797f1a42cdd97b3e6c` typed plan and HBM telemetry |
 | `ga100-ff-tools` | `594e83ddd336469aea303d466d0c1d2a1edb2d05` |
 | Danylo tool/bundle | 2026-11-21 validator with the retained 2026-11-17 bundle |
 | xPatrik/CMPGlitch | retained `CMPGlitch.zip` source, not a Git commit |
@@ -87,7 +86,7 @@ has no GPU, MMIO, programming, semantic rewrite or execution command.
 
 | Artifact | Implemented guarantee | Important limit |
 |---|---|---|
-| ffcalc snapshot/plan | Unknown JSON members and source bytes survive at `B0/B1`; complete rows reach `B2`; FF replay reaches `B3`; a caller-supplied complete post image can reach `B4` | ffcalc logical target names are not an independently supplied field registry |
+| ffcalc snapshot/plan | Unknown JSON members and source bytes survive at `B0/B1`; all uncaptured rows remain unknown at `B2`; FF replay reaches `B3`; the current three opt-in redundant column groups are also applied to the physical post image, which can reach `B4` only with a caller-supplied complete match and empty `incomplete` | Logical target names and feature effects are not independently validated; the column coordinates are source-format constraints, not execution authority |
 | xPatrik/CMPGlitch dump/plan | Unknowns/source survive; timeout rows remain unknown; conventional records are independently decoded/replayed; complete expected post can reach `B4` | The retained tool has no standalone strict plan-loader API; its native replay helper is exercised, and mode-specific targets remain a declared loss |
 | ga100-ff-tools dump/plan | Producer occupancy/fingerprint is independently recomputed and compared with the current loader; record replay and complete-post `B4` are supported | Its contiguous-prefix/fixed-range assumptions are producer-format constraints, not GA100 facts |
 | Danylo backup/plan | Exact identity/policy/backup-hash binding, append-history replay and complete-post `B4`; the retained real plan also passes its native `validate_plan()` | The fixed policy and defect floor are not portable to another card |
@@ -97,9 +96,13 @@ has no GPU, MMIO, programming, semantic rewrite or execution command.
 | Console API queue | Direct/FF/IFF kinds, exact queue fingerprint, complete-baseline replay, typed known RCHK adjacency and optional `B4` | Rows 484–487 are only the current console macro format. Unknown direct fields remain explicitly untyped; the service's generic `column ^ 1` rule is not imported as authority |
 | Console planner journal | Exact JSONL bytes, typed plan binding, ordered intent/durable-command/verification phases, blank-IFF-operand handling, ambiguity classification and complete-image digest | A journal records an attempted transaction; it does not authorize another one |
 
-All JSON codecs reject duplicate keys, booleans as integers, floats,
-non-finite values, out-of-range words and missing complete baselines. No absent
-row or block is changed to zero.
+All JSON codecs reject duplicate textual keys, booleans as integers, floats,
+non-finite values, out-of-range words and missing complete plan baselines.
+ffcalc's own numeric grammar accepts padded decimal and `0x` hex, and its
+snapshot accepts equal-value logical row aliases while rejecting conflicting
+values. An ffcalc snapshot may have no physical rows; all 512 then remain
+unknown. A public FF dump's `blank_rows` list cannot manufacture an absent
+raw row. No absent row or block is changed to zero.
 
 The console typed codec models adjacent RCHK columns by field relation:
 
@@ -124,7 +127,7 @@ This common intersection is deliberately small:
 | Intended change | ffcalc | xPatrik/CMPGlitch | ga100-ff-tools | Danylo | console typed |
 |---|---:|---:|---:|---:|---:|
 | Conventional FF append with complete base/post | `B4` | `B4` | `B4` | `B4` | `B4` |
-| Direct conventional/FPF column | unrepresentable | unrepresentable | unrepresentable | unrepresentable | typed |
+| Direct conventional/FPF column | current ffcalc has typed opt-in FP64/ECC/remapper pairs; outside five-way FF intersection | unrepresentable | unrepresentable | unrepresentable | typed |
 | Dynamic IFF append | unrepresentable | unrepresentable | unrepresentable | unrepresentable | typed |
 | In-place allowlisted IFF patch | unrepresentable | unrepresentable | unrepresentable | unrepresentable | typed |
 | Typed adjacent RCHK condition | unrepresentable | unrepresentable | unrepresentable | unrepresentable | typed known fields only |
@@ -139,6 +142,21 @@ no IFF operand as an FF record. Plan rows at or beyond that captured boundary
 are refused. Constants `222..487` remain the named public producers' declared
 intervals only; the console typed path derives its usable endpoint from the
 complete image and live descriptor.
+
+Current ffcalc adds an ordered `column` array with single-bit before/after
+deltas for FP64 control (rows 6/7 bit 27), ECC enable (rows 6/7 bit 28) and row
+remapper (rows 48/49 bit 5). XRAY independently checks the static group/name/
+coordinate, complete redundant pair, source baseline, sequential row state,
+DP/ECC guard and complete post image. It refuses a half pair, stale entry or
+unknown group. This proves format replay against a synthetic native-simulated
+vector only. A nonempty producer `incomplete` marker is retained as a loss and
+prevents `B4`, since an omitted family can make `sim` pass a short plan. The
+`identity_binding` verdict is true only when both UUID and fingerprint are
+present and equal to the baseline; absent identifiers remain an explicit loss.
+The physical FF model permits later same-block supersession, but the **ffcalc
+native plan parser rejects repeated chain/block entries** because its own
+simulator checks every `old` against the original baseline. The independent
+physical replay rule is not mislabelled as native-plan acceptance.
 
 ## Signed-plan use
 
@@ -165,6 +183,10 @@ python3 170HX-XRAY.py bind-ga100-plan capture.ga100dmp plan.ga100pln \
 ```
 
 This requires a v2 DMP IDV2 and byte-semantic equality of all 512 BASE words.
+Because GA100PLN CARD does not carry a BDF, this binds a state image to the
+selected capture, not the signer's intent to a unique physical die. A DMP
+containing two cards with the same IDV2 requires BDF or index selection; an
+IDV2-only selector correctly refuses the ambiguity.
 
 ## Byte-preserving re-emission
 
@@ -195,6 +217,10 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
   FF-only formats, rather than flattened. Topology/HBM, PCIe and NVLink still
   need real producer-native fixtures whose target registries describe the
   same intended state.
+- The December 10 ffcalc FF-plus-column fixture reaches single-producer `B4`,
+  not cross-producer agreement or physical feature qualification. The new
+  console HBM endpoint is read telemetry using FBPA `DATA`; it is not imported
+  as a passive fuse snapshot or used to expand a write plan.
 - The current web queue accepts arbitrary direct columns and uses generic
   adjacency internally. XRAY preserves such queue bytes, but cannot upgrade
   an unknown field to typed RCHK or execution eligibility.

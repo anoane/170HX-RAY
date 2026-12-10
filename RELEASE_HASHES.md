@@ -3,7 +3,31 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 extended roadmap documentation seal (current)
+## 2026-12-10 current-format Phase-1 hardening seal (current)
+
+Current ffcalc FF-plus-column plans now replay both physical planes, enforce
+the three producer-typed redundant column groups, and retain `incomplete` as
+a B4 blocker. The public-FF dump reader no longer infers a zero from an
+uncaptured `blank_rows` label. The native DMP parser requires unique BDFs but
+allows equal MAIN-state IDV2 digests on distinct cards; IDV2-only selection
+of such a pair remains ambiguous and fails. Current console typed plans and
+the new read-only HBM telemetry format were separately checked. None of these
+format checks grants GPU or irreversible-operation authority.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 339 | 337 | 1 | `42f670bddb6d6e165df0a5b34bbabea85713f8793771931db7fa72a98a901ba5` |
+
+The public R&D archive remains at 167 Markdown documents; its checksum
+manifest SHA-256 is `6febfd16d15da0ecdd001b3bd08f19353cb9c1759e081464468c7f1321204b92`.
+The full offline Python suite passed **707 tests with five explicit skips**.
+The optional ffcalc differential ran against its exact external `30f46ff`
+checkout; the producer's own suite passed 312 tests with one skip. Targeted
+Ruff critical checks, Ruff full checks and formatting on the three new test
+files, Pylint error checks, Bandit high-severity checks, the generated
+unlock-plan contract and checksum/link checks passed. No GPU was accessed.
+
+## 2026-12-10 extended roadmap documentation seal (previous)
 
 The ordered ten-phase roadmap now has explicit recurring-upstream and
 two-window reversible/permanent completion gates. An independent review found

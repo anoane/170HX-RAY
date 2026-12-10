@@ -360,11 +360,21 @@ python3 "$XRAY" inspect-public-format public-plan.json \
   --baseline public-dump.json \
   --baseline-variant ga100-ff-tools-dump-vcurrent \
   --output public-plan-format-report.json
+
+python3 "$XRAY" inspect-public-format ffcalc-plan.json \
+  --kind plan --variant ffcalc-plan-vcurrent \
+  --baseline ffcalc.json --baseline-variant ffcalc-snapshot-vcurrent \
+  --expected-post ffcalc-post.json \
+  --expected-post-variant ffcalc-snapshot-vcurrent \
+  --output ffcalc-plan-format-report.json
 ```
 
 Without `--expected-post` plus a complete compatible dump variant, a record
 plan stops at B3. This prevents syntactically valid records from being
-misreported as complete intended-target equivalence.
+misreported as complete intended-target equivalence. The current ffcalc
+`column` array is independently replayed as typed factory-row deltas and is
+listed under `column_writes` in the report. A nonempty `incomplete` marker
+blocks B4 even when the listed operations match the supplied post image.
 
 Verify or byte-preserve a complete Danylo backup directory:
 

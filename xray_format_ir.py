@@ -98,8 +98,36 @@ def _u32(value, label):
     return parsed
 
 
+def _ffcalc_u32(value, label):
+    """Current ffcalc disk grammar: decimal (including padding) or 0x hex."""
+    if isinstance(value, bool):
+        raise FormatIRError("%s is boolean, not u32" % label)
+    if isinstance(value, int):
+        parsed = value
+    elif isinstance(value, str):
+        token = value.strip()
+        if re.fullmatch(r"[0-9]+", token):
+            parsed = int(token, 10)
+        elif re.fullmatch(r"0[xX][0-9a-fA-F]+", token):
+            parsed = int(token, 16)
+        else:
+            raise FormatIRError("%s is not ffcalc decimal/hex: %r" % (label, value))
+    else:
+        raise FormatIRError("%s is not ffcalc decimal/hex: %r" % (label, value))
+    if not 0 <= parsed <= 0xFFFFFFFF:
+        raise FormatIRError("%s is outside u32 range" % label)
+    return parsed
+
+
 def _bounded(value, maximum, label):
     parsed = _u32(value, label)
+    if parsed > maximum:
+        raise FormatIRError("%s exceeds %d" % (label, maximum))
+    return parsed
+
+
+def _ffcalc_bounded(value, maximum, label):
+    parsed = _ffcalc_u32(value, label)
     if parsed > maximum:
         raise FormatIRError("%s exceeds %d" % (label, maximum))
     return parsed
@@ -119,7 +147,13 @@ def _row_index(value, label):
     return parsed
 
 
-def _normalize_rows(value, label, allow_unknown_values=False):
+def _ffcalc_row_index(value, label):
+    return _ffcalc_bounded(value, MAIN_ROWS - 1, label)
+
+
+def _normalize_rows(value, label, allow_unknown_values=False, *,
+                    row_parser=_row_index, number_parser=_u32,
+                    allow_identical_aliases=False):
     """Normalize list/map rows; unknown sentinels remain explicit and absent."""
     rows = {}
     unknown = set()
@@ -132,18 +166,24 @@ def _normalize_rows(value, label, allow_unknown_values=False):
         raise FormatIRError("%s must be a row object or array" % label)
     logical_keys = set()
     for raw_index, raw_value in iterable:
-        index = _row_index(raw_index, "%s row" % label)
-        if index in logical_keys:
-            raise FormatIRError("%s repeats logical row %d" % (label, index))
-        logical_keys.add(index)
+        index = row_parser(raw_index, "%s row" % label)
         if allow_unknown_values and (
             raw_value is None
             or isinstance(raw_value, str)
             and (raw_value == "TIMEOUT" or raw_value.startswith("ERR"))
         ):
+            if index in logical_keys:
+                raise FormatIRError("%s repeats logical row %d" % (label, index))
+            logical_keys.add(index)
             unknown.add(index)
             continue
-        rows[index] = _u32(raw_value, "%s row %d" % (label, index))
+        parsed = number_parser(raw_value, "%s row %d" % (label, index))
+        if index in logical_keys:
+            if allow_identical_aliases and rows.get(index) == parsed:
+                continue
+            raise FormatIRError("%s repeats logical row %d" % (label, index))
+        logical_keys.add(index)
+        rows[index] = parsed
     return rows, unknown
 
 
@@ -250,6 +290,18 @@ class PlanRecord:
 
 
 @dataclass(frozen=True)
+class PlanColumn:
+    group: str
+    name: str
+    row: int
+    bit: int
+    delta_mask: int
+    before: int
+    after: int
+    plane: str = "fpf"
+
+
+@dataclass(frozen=True)
 class PlanIR:
     producer: str
     variant: str
@@ -261,6 +313,7 @@ class PlanIR:
     projection_losses: Tuple[str, ...]
     validation: Mapping[str, Any]
     source_bytes: Optional[bytes] = field(default=None, repr=False)
+    column_writes: Tuple[PlanColumn, ...] = ()
     authorization: Mapping[str, Any] = field(default_factory=lambda: {
         "signature_valid": False,
         "correct": False,
@@ -287,12 +340,18 @@ def parse_ffcalc_snapshot(value):
     document, source_bytes = _document_and_bytes(value)
     if document.get("sku", "8gb") not in ("8gb", "10gb"):
         raise FormatIRError("ffcalc sku must be 8gb or 10gb")
+    raw_rows = document.get("ff_rows")
+    if raw_rows is None:
+        raw_rows = {}
     rows, unknown = _normalize_rows(
-        _mapping(document.get("ff_rows"), "ffcalc ff_rows"), "ffcalc ff_rows"
+        _mapping(raw_rows, "ffcalc ff_rows"), "ffcalc ff_rows",
+        row_parser=_ffcalc_row_index,
+        number_parser=_ffcalc_u32,
+        allow_identical_aliases=True,
     )
     options = _mapping(document.get("option_words", {}), "ffcalc option_words")
     normalized_options = {
-        str(name): _u32(raw, "ffcalc option_words.%s" % name)
+        str(name): _ffcalc_u32(raw, "ffcalc option_words.%s" % name)
         for name, raw in options.items()
         if isinstance(name, str) and name.strip() == name and name
     }
@@ -302,7 +361,7 @@ def parse_ffcalc_snapshot(value):
     for name, raw in info.items():
         if raw is None:
             raise FormatIRError("ffcalc info.%s is null, not a producer numeric value" % name)
-        _u32(raw, "ffcalc info.%s" % name)
+        _ffcalc_u32(raw, "ffcalc info.%s" % name)
     missing = tuple(row for row in range(FF_FIRST, FF_LAST + 1) if row not in rows)
     losses = () if not missing else (
         "ffcalc planning interval 222..487 is incomplete (%d missing rows)" % len(missing),
@@ -311,7 +370,7 @@ def parse_ffcalc_snapshot(value):
         producer="cmp170hx-ffcalc",
         variant="ffcalc-snapshot-vcurrent",
         rows=rows,
-        unknown_rows=tuple(sorted(set(unknown) | set(missing))),
+        unknown_rows=tuple(sorted(set(unknown) | (set(range(MAIN_ROWS)) - set(rows)))),
         original=document,
         roundtrip_levels=_levels(source_bytes, "B2"),
         projection_losses=losses,
@@ -380,9 +439,12 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
         row = _row_index(raw_row, "blank row")
         if row in unknown:
             raise FormatIRError("row %d is both blank and unreadable" % row)
-        if row in rows and rows[row] != 0:
+        if row not in rows:
+            raise FormatIRError(
+                "blank_rows claims row %d without a captured raw word" % row
+            )
+        if rows[row] != 0:
             raise FormatIRError("blank_rows includes nonzero row %d" % row)
-        rows.setdefault(row, 0)
     read_errors = document.get("read_errors", [])
     if read_errors is None:
         read_errors = []
@@ -524,9 +586,12 @@ def _expected_post_rows(expected_post):
 def _normalize_plan_record(entry, style, label):
     if not isinstance(entry, Mapping):
         raise FormatIRError("%s must be an object" % label)
-    row = _row_index(entry.get("row"), "%s row" % label)
-    chain = _bounded(entry.get("chain"), 31, "%s chain" % label)
-    block = _bounded(entry.get("block"), 1023, "%s block" % label)
+    row_parser = _ffcalc_row_index if style == "ffcalc" else _row_index
+    bounded = _ffcalc_bounded if style == "ffcalc" else _bounded
+    word_parser = _ffcalc_u32 if style == "ffcalc" else _u32
+    row = row_parser(entry.get("row"), "%s row" % label)
+    chain = bounded(entry.get("chain"), 31, "%s chain" % label)
+    block = bounded(entry.get("block"), 1023, "%s block" % label)
     if style == "ffcalc":
         before_raw = entry.get("old")
         after_raw = entry.get("new")
@@ -541,9 +606,9 @@ def _normalize_plan_record(entry, style, label):
         encoded_raw = entry.get("record")
     else:
         raise FormatIRError("unknown record style")
-    before = None if before_raw is None else _bounded(before_raw, 0xFFFF, "%s old" % label)
-    after = _bounded(after_raw, 0xFFFF, "%s new" % label)
-    encoded = _u32(encoded_raw, "%s encoded" % label)
+    before = None if before_raw is None else bounded(before_raw, 0xFFFF, "%s old" % label)
+    after = bounded(after_raw, 0xFFFF, "%s new" % label)
+    encoded = word_parser(encoded_raw, "%s encoded" % label)
     expected = _encode_record(chain, block, after)
     if encoded != expected:
         raise FormatIRError(
@@ -561,7 +626,7 @@ def _replay_plan_records(base_rows, records, first=FF_FIRST, last=FF_LAST):
         if base_rows.get(row, 0) != 0xFFFFFFFF and base_rows.get(row, 0) & 0x20
     ), last + 1)
     seen = set()
-    seen_blocks = set()
+    previous_row = first - 1
     for record in records:
         if not first <= record.row < physical_end:
             raise FormatIRError(
@@ -571,13 +636,11 @@ def _replay_plan_records(base_rows, records, first=FF_FIRST, last=FF_LAST):
         if record.row in seen:
             raise FormatIRError("plan repeats target row %d" % record.row)
         seen.add(record.row)
-        location = (record.chain, record.block)
-        if location in seen_blocks:
+        if record.row <= previous_row:
             raise FormatIRError(
-                "plan repeats decoded chain/block %d/%d"
-                % (record.chain, record.block)
+                "plan FF rows are not in ascending physical replay order"
             )
-        seen_blocks.add(location)
+        previous_row = record.row
         if base_rows.get(record.row) != 0:
             raise FormatIRError("plan target row %d is not blank" % record.row)
         current = baseline_state.get((record.chain, record.block), 0)
@@ -591,9 +654,73 @@ def _replay_plan_records(base_rows, records, first=FF_FIRST, last=FF_LAST):
     return post
 
 
+_FFCALC_COLUMN_SPECS = {
+    # Producer-format coordinates at ffcalc 30f46ff. These describe what its
+    # plan encodes; parsing them does not establish physical safety or authority.
+    "col_fp64": ("OPT_SM_SPEED_SELECT_DP_CONTROL", (6, 7), 27),
+    "col_ecc": ("OPT_ECC_EN", (6, 7), 28),
+    "col_row_remap": ("OPT_ROW_REMAPPER_EN", (48, 49), 5),
+}
+
+
+def _parse_ffcalc_columns(value, base_rows):
+    if not isinstance(value, list):
+        raise FormatIRError("ffcalc column must be a list")
+    writes = []
+    state = dict(base_rows)
+    groups = {}
+    for index, entry in enumerate(value):
+        label = "ffcalc column[%d]" % index
+        if not isinstance(entry, Mapping):
+            raise FormatIRError("%s must be an object" % label)
+        group = entry.get("group")
+        if not isinstance(group, str) or group not in _FFCALC_COLUMN_SPECS:
+            raise FormatIRError("%s has unsupported column group %r" % (label, group))
+        expected_name, allowed_rows, expected_bit = _FFCALC_COLUMN_SPECS[group]
+        row = _ffcalc_row_index(entry.get("row"), "%s row" % label)
+        bit = _ffcalc_bounded(entry.get("bit"), 31, "%s bit" % label)
+        mask = _ffcalc_u32(entry.get("delta_mask"), "%s delta_mask" % label)
+        before = _ffcalc_u32(entry.get("before"), "%s before" % label)
+        after = _ffcalc_u32(entry.get("after"), "%s after" % label)
+        if row not in allowed_rows or bit != expected_bit or entry.get("name") != expected_name:
+            raise FormatIRError("%s disagrees with known group coordinates" % label)
+        if mask != 1 << bit or before & mask or after != before | mask:
+            raise FormatIRError("%s is not a single unset-to-set bit delta" % label)
+        if row not in state:
+            raise FormatIRError("%s lacks a captured factory row" % label)
+        if row in groups.setdefault(group, set()):
+            raise FormatIRError("%s repeats a redundant column row" % label)
+        if state[row] != before:
+            raise FormatIRError("%s before differs from prior physical state" % label)
+        groups[group].add(row)
+        state[row] = after
+        writes.append(PlanColumn(group, expected_name, row, bit, mask, before, after))
+    for group, written_rows in groups.items():
+        _name, allowed_rows, bit = _FFCALC_COLUMN_SPECS[group]
+        if any(row not in base_rows for row in allowed_rows):
+            raise FormatIRError("ffcalc column group %s lacks a redundant factory row" % group)
+        original_bits = tuple((base_rows[row] >> bit) & 1 for row in allowed_rows)
+        if original_bits != (0, 0) or written_rows != set(allowed_rows):
+            raise FormatIRError(
+                "ffcalc column group %s is not a complete blank redundancy pair" % group
+            )
+        if group == "col_fp64" and any(
+            ((base_rows[row] >> 26) & 1) == 0 for row in allowed_rows
+        ):
+            raise FormatIRError("ffcalc col_fp64 lacks its baseline DP select")
+        if group == "col_ecc" and any(
+            (base_rows[row] >> 29) & 1 for row in allowed_rows
+        ):
+            raise FormatIRError("ffcalc col_ecc conflicts with ECC control")
+    return tuple(writes)
+
+
 def _finish_plan(producer, variant, document, source_bytes, records, base_rows,
-                 expected_post, losses, extra_validation=None):
+                 expected_post, losses, extra_validation=None, *,
+                 column_writes=(), incomplete=()):
     post = _replay_plan_records(base_rows, records)
+    for write in column_writes:
+        post[write.row] = write.after
     expected = _expected_post_rows(expected_post)
     levels = list(_levels(source_bytes, "B3"))
     complete_match = None
@@ -611,16 +738,18 @@ def _finish_plan(producer, variant, document, source_bytes, records, base_rows,
                 "independent plan replay differs from expected post image at row(s) %s"
                 % differing[:16]
             )
-        levels.append("B4")
         losses = tuple(
             loss for loss in losses if loss != "complete intended post-image was not supplied"
         )
+        if not incomplete:
+            levels.append("B4")
     validation = {
         "record_encoding": True,
         "unique_blank_rows": True,
         "baseline_old_values": True,
         "ordered_replay": True,
         "complete_expected_post_match": complete_match,
+        "producer_declared_incomplete": bool(incomplete),
         "valid_signature_implies_authority": False,
     }
     if extra_validation:
@@ -636,6 +765,7 @@ def _finish_plan(producer, variant, document, source_bytes, records, base_rows,
         projection_losses=tuple(losses),
         validation=validation,
         source_bytes=source_bytes,
+        column_writes=tuple(column_writes),
     )
 
 
@@ -645,17 +775,27 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
     if not isinstance(records_value, list):
         raise FormatIRError("ffcalc plan burn must be a list")
     base_rows = _require_baseline(baseline)
+    bound_identity = {}
     for name in ("uuid", "fingerprint"):
         planned = document.get(name)
         observed = baseline.original.get(name)
+        if planned is not None and not isinstance(planned, str):
+            raise FormatIRError("ffcalc plan %s must be a string or null" % name)
+        if observed is not None and not isinstance(observed, str):
+            raise FormatIRError("ffcalc baseline %s must be a string or null" % name)
         if planned and observed and planned != observed:
             raise FormatIRError("ffcalc plan %s does not match baseline" % name)
+        bound_identity[name] = bool(planned and observed and planned == observed)
     records = [
         _normalize_plan_record(entry, "ffcalc", "ffcalc burn[%d]" % index)
         for index, entry in enumerate(records_value)
     ]
     if any(record.before is None for record in records):
         raise FormatIRError("ffcalc records require old values")
+    if len({(record.chain, record.block) for record in records}) != len(records):
+        raise FormatIRError(
+            "ffcalc native simulation does not accept a repeated chain/block"
+        )
     for index, entry in enumerate(records_value):
         fields = entry.get("fields")
         if not isinstance(fields, list) or any(not isinstance(item, str) for item in fields):
@@ -666,12 +806,37 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
     for name, raw in targets.items():
         if not isinstance(name, str) or not name:
             raise FormatIRError("ffcalc target name is invalid")
-        _u32(raw, "ffcalc target %s" % name)
+        _ffcalc_u32(raw, "ffcalc target %s" % name)
+    columns = _parse_ffcalc_columns(document.get("column") or [], base_rows)
+    incomplete = document.get("incomplete", [])
+    if incomplete is None:
+        incomplete = []
+    if not isinstance(incomplete, list) or any(
+        not isinstance(item, str) or not item.strip() for item in incomplete
+    ):
+        raise FormatIRError("ffcalc incomplete must be a nonblank string list")
+    losses = [
+        "complete intended post-image was not supplied",
+        "logical target field registry was not supplied",
+    ]
+    if not all(bound_identity.values()):
+        losses.append("ffcalc uuid/fingerprint are not both bound to the baseline")
+    if incomplete:
+        losses.append(
+            "producer declared incomplete families: %s" % "; ".join(incomplete)
+        )
     return _finish_plan(
         "cmp170hx-ffcalc", "ffcalc-plan-vcurrent", document, source_bytes,
         records, base_rows, expected_post,
-        ("complete intended post-image was not supplied", "logical target field registry was not supplied"),
-        {"identity_binding": True, "targets_syntax": True},
+        tuple(losses),
+        {
+            "identity_binding": all(bound_identity.values()),
+            "targets_syntax": True,
+            "column_static": True,
+            "column_pair_complete": True,
+        },
+        column_writes=columns,
+        incomplete=tuple(incomplete),
     )
 
 

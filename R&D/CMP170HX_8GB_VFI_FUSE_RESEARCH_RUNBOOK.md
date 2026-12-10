@@ -7134,11 +7134,11 @@ software work, physical blockers and per-phase acceptance conditions. The
 phase numbering is a work order, not a claim that later-looking offline
 artifacts satisfy earlier physical gates.
 
-The immediate software gap is Phase 1: the format-differential fixtures still
-exercise older ffcalc/console revisions even though their newer source tips
-were reviewed on December 10. The missing original correction-author signed
-DMP/PLN/key pair and broader same-target producer fixtures remain external
-evidence. The kernel sealed module stops at `CAPSULE_LOADED`, live glitch and
+Phase 1 now exercises the current ffcalc FF-plus-column plan format and the
+current console typed format in addition to the older five-way conventional-
+FF differential. The missing original correction-author signed DMP/PLN/key
+pair and broader same-target producer fixtures remain external evidence. The
+kernel sealed module stops at `CAPSULE_LOADED`, live glitch and
 SW-IFF transports are absent, functional runners are incomplete, and the
 physical campaigns have not been independently closed. These open conditions
 must stay explicit in plans, reports and release descriptions.
@@ -7153,3 +7153,35 @@ native design must separate signed cold-baseline intent from a tightly
 constrained fresh held-state attestation, and the kernel must verify both.
 Until then, the proposed preapprove-then-re-glitch route is a design target,
 not an executable authenticated sequence.
+
+## 67. 2026-12-10 current-format adversarial compatibility pass
+
+The [compatibility contract](../docs/FORMAT_COMPATIBILITY.md) and focused
+tests now cover ffcalc `30f46ff`'s current ordered hard-row `column` entries
+alongside a conventional FF append. XRAY checks the three named redundant
+groups, one-bit before/after chain, captured factory rows, DP/ECC guards and
+complete post image. It refuses a half pair, stale or reordered entry, an
+unknown group and malformed numeric input. Source-declared `incomplete`
+families remain an explicit loss and prevent B4 even when listed operations
+match a supplied 512-row post image. Native ffcalc `simulate` independently
+matched the synthetic good vector and rejected the adversarial mutations.
+This establishes **format replay only**, not that FP64, ECC, remapping or the
+NVLink example will function or that any burn is safe.
+
+The ffcalc snapshot parser now uses its producer's decimal/hex grammar,
+accepts equal-value logical row aliases and keeps all uncaptured rows unknown.
+The shared public FF dump decoder no longer lets `blank_rows` invent a missing
+raw row. Generic physical FF replay permits later same-block supersession in
+ascending rows, while ffcalc's own native-plan importer rejects duplicate
+chain/block entries to match its simulator's original-baseline check. These
+are intentionally distinct claims.
+
+The console's December 10 typed `Snapshot`/`Plan` source is byte-identical to
+the previously tested revision; its new `/api/hbm` response is telemetry using
+FBPA `DATA`, not a fuse snapshot. A native GA100DMP parser now rejects repeated
+CARD BDFs even when their full images and IDV2 hashes differ. Conversely, it
+allows distinct BDFs with the same IDV2: that value hashes the MAIN image and
+does not identify a die. The GA100PLN CARD grammar carries no BDF, so exact
+state binding still cannot prove signer intent for one physical card. Original signed
+DMP/PLN bytes and the correction author's public key are still unavailable,
+so independent producer-byte parity remains open.

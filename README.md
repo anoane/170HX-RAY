@@ -870,8 +870,9 @@ python3 ./170HX-XRAY.py inspect-public-format ffcalc.json \
 ```
 
 Plan variants require their exact baseline. B4 is reported only when a complete
-512-row expected post image is also supplied; valid record encoding alone is
-never feature-policy proof. See
+512-row expected post image is also supplied; ffcalc additionally requires an
+empty producer `incomplete` marker and replays its opt-in factory-column writes
+into that post image. Valid record encoding alone is never feature-policy proof. See
 [FORMAT_COMPATIBILITY.md](docs/FORMAT_COMPATIBILITY.md).
 
 The current pico-console needs a separate typed codec because its direct

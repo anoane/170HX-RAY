@@ -258,7 +258,7 @@ def parse_ga100dmp(data):
         )
 
     cards = []
-    identities = set()
+    bdfs = set()
     for index, (_, payload) in enumerate(card_payloads):
         required = (
             b"BDF ", b"TIME", b"VEND", b"DEVI", b"SVID", b"SDID",
@@ -271,6 +271,9 @@ def parse_ga100dmp(data):
         bdf = _decode_text(sections[b"BDF "], "CARD %d BDF" % index)
         if BDF_RE.fullmatch(bdf) is None:
             raise ArtifactError("GA100DMP CARD %d BDF is not canonical" % index)
+        if bdf in bdfs:
+            raise ArtifactError("GA100DMP repeats one CARD BDF")
+        bdfs.add(bdf)
         timestamp = _parse_iso8601(
             _decode_text(sections[b"TIME"], "CARD %d TIME" % index),
             "CARD %d TIME" % index,
@@ -284,11 +287,6 @@ def parse_ga100dmp(data):
             raise ArtifactError("GA100DMP CARD %d MAIN passes disagree" % index)
         if idv2 is not None and (idv2 != computed0 or idv2 != computed1):
             raise ArtifactError("GA100DMP CARD %d IDV2 does not match both MAIN passes" % index)
-        if idv2 is not None and idv2 in identities:
-            raise ArtifactError("GA100DMP repeats one IDV2 card identity")
-        if idv2 is not None:
-            identities.add(idv2)
-
         rir_passes = []
         for tag in (b"RIR0", b"RIR1"):
             if tag in sections:
