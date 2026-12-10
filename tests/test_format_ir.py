@@ -425,7 +425,7 @@ class PlanIRTests(unittest.TestCase):
             "mode": "sm_hbm", "card": "gpu0", "order": 1,
             "source_dump": "dump.json", "source_defects": "defects.json",
             "baseline": {"last_row": last, "fingerprint": fingerprint},
-            "unchanged_fields": {"OPT_PCIE_DEVIDA": "0x20c2"},
+            "unchanged_fields": {"OPT_PCIE_DEVIDA": "0x0"},
             "records": [{
                 "row": 223, "chain": 1, "block": 7,
                 "old_data": "0x1234", "new_data": "0x5678",
@@ -610,12 +610,18 @@ class PlanIRTests(unittest.TestCase):
         ]
         plan = {"mode": "pcie_gen3_gen4", "order": 2,
                 "baseline": {"last_row": last, "fingerprint": fingerprint},
+                "expect_registers": dict(IR.GA100_FF_TOOLS_PCIE_EXPECT_REGISTERS),
                 "records": records}
         expected = dict(baseline.rows)
         expected.update({record["row"]: int(record["encoded"], 16) for record in records})
         parsed = IR.parse_ga100_ff_tools_plan(plan, baseline, expected)
         self.assertIn("B4", parsed.roundtrip_levels)
         self.assertFalse(parsed.validation["native_derivation_targets_verified"])
+        self.assertTrue(parsed.validation["native_expected_pcie_literals_verified"])
+        changed_registers = deepcopy(plan)
+        changed_registers["expect_registers"]["PCIE_MAGIC_BITS_D 0x820520"] = "0x0"
+        with self.assertRaisesRegex(IR.FormatIRError, "expected-register declaration"):
+            IR.parse_ga100_ff_tools_plan(changed_registers, baseline)
         for variant in ("short", "reordered", "changed_value"):
             with self.subTest(variant=variant):
                 candidate = deepcopy(plan)
@@ -668,10 +674,14 @@ class PlanIRTests(unittest.TestCase):
             self.skipTest("external ga100-ff-tools source is not at pinned revision")
         script = (
             "import json\n"
-            "from planner.ffcard import FORBIDDEN,SM_HBM,NVLINK,PCIE,PLAN_ORDER\n"
+            "from planner.ffcard import FORBIDDEN,SM_HBM,NVLINK,PCIE,PLAN_ORDER,UNCHANGED,PCIE_REGISTERS\n"
             "print(json.dumps({'forbidden':sorted(FORBIDDEN),"
             "'sm_hbm':[(f[2],f[3]) for f in SM_HBM],"
+            "'sm_hbm_fields':[(f[0],f[1],f[2],f[3]) for f in SM_HBM],"
             "'nvlink':[(f[2],f[3]) for f in NVLINK],"
+            "'nvlink_fields':[(f[0],f[1],f[2],f[3]) for f in NVLINK],"
+            "'unchanged':[list(f) for f in UNCHANGED],"
+            "'pcie_registers':PCIE_REGISTERS,"
             "'pcie':[list(p[:4]) for p in PCIE],"
             "'order':PLAN_ORDER}))\n"
         )
@@ -682,8 +692,12 @@ class PlanIRTests(unittest.TestCase):
         values = json.loads(native.stdout)
         self.assertEqual(values["forbidden"], [list(item) for item in sorted(IR.GA100_FF_TOOLS_FORBIDDEN)])
         self.assertEqual(values["sm_hbm"], [list(item) for item in IR.GA100_FF_TOOLS_SM_HBM_RANGES])
+        self.assertEqual(values["sm_hbm_fields"], [list(item) for item in IR.GA100_FF_TOOLS_SM_HBM_FIELDS])
         self.assertEqual(values["nvlink"], [list(item) for item in IR.GA100_FF_TOOLS_NVLINK_RANGES])
+        self.assertEqual(values["nvlink_fields"], [list(item) for item in IR.GA100_FF_TOOLS_NVLINK_FIELDS])
+        self.assertEqual(values["unchanged"], [list(item) for item in IR.GA100_FF_TOOLS_UNCHANGED_FIELDS])
         self.assertEqual(values["pcie"], [list(item) for item in IR.GA100_FF_TOOLS_PCIE])
+        self.assertEqual(values["pcie_registers"], IR.GA100_FF_TOOLS_PCIE_EXPECT_REGISTERS)
         self.assertEqual(values["order"], ["0_noop", "sm_hbm", "pcie", "nvlink"])
 
     def test_dstoro_plan_rejects_undeclared_change_and_stale_backup(self):

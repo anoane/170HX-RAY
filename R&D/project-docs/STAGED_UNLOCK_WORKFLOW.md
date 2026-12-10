@@ -33,9 +33,11 @@ schemas require the held-capture digest in the signed waveform binding, but
 the future second-window digest cannot be known when the cold-baseline intent
 is approved. A production route needs a signed cold-baseline intent plus a
 separate, narrowly constrained runtime held-state attestation, with both
-checked inside the kernel. The userspace v3 manifest separates these inputs
-but is not a trusted production executor. Until the split is implemented and
-qualified, the second-window irreversible stage remains **NO-GO**.
+checked inside the kernel. The userspace v3 manifest and offline XRAYCIB1
+candidate separate these inputs, but neither supplies trusted kernel
+consumption, live source attestation or an electrically qualified executor.
+Until those boundaries are implemented and qualified, the second-window
+irreversible stage remains **NO-GO**.
 
 Repeat Stages 1–5 for each **independent** SW-IFF hypothesis. After one trial,
 restore and cold-recapture before testing another field; each new held trial
@@ -50,9 +52,9 @@ and other effects from being attributed to a compound override.
 | 1. First Goldilocks | Inert fixed/grid/reset-overlap campaign compiler, parsers, strict phenotype classifier, fail-stop replay and artifact-only DSOV handoff. | A live, electrically bounded adapter; exact board/VRM/firmware and boot/device-generation binding; measured NVVDD and reset traces, raw reply and trace-byte integrity, source-low interlock, and reproducible held-state evidence. No live XRAY pulse transport exists. |
 | 2. Held-state read | `glitch-read` pure-read phenotype and Level-3 capture machinery exist as distinct paths; `glitch-read` itself cannot read MAIN/RIR. | After qualification, perform a separate semantic Level-3 transaction in the same held epoch and obtain twice-matching 512-word MAIN, eight-word RIR and register views on a real stable `2080`/DSOV0 card. No such complete specimen has been validated here. |
 | 3. Reversible SW-IFF | Strict offline save/apply-model/readback/restore transcript for the exact SS0 and SS1 words. | Independently reviewed live transport, ownership, real save/apply/readback/restore, reset behavior and recovery on the exact board. HBM, SM topology, PCIe, media, MIG, ECC and NVLink are not current SW-IFF sandbox targets. |
-| 4. Functional A/B | Bounded diagnostics and ArchBench; offline validator for externally produced 22-family **cold-epoch** evidence. | Feature-specific live test runners and a separate volatile A/B evidence contract. Existing diagnostics are not a full-range HBM or per-SM-ID qualification suite; the cold-epoch validator cannot certify an in-window SW-IFF trial. |
+| 4. Functional A/B | Bounded diagnostics and ArchBench; offline 22-family **cold-epoch** verifier and a separate volatile SW-IFF A/B retained-byte semantic verifier. | Feature-specific live runners, physically sourced command/workload evidence and independent review. Offline byte agreement cannot certify an in-window SW-IFF trial or full-range HBM/per-SM-ID health. |
 | 5. Restore and review | Offline image/hash replay detects modeled mismatches. | Physical readback, controller/driver state recovery, cold recapture, negative controls and independent review of raw same-die evidence. Any ambiguous write or restore ends the trial. |
-| 6. Second Goldilocks and irreversible stage | Exact-current candidate/manifest logic and a narrow experimental **userspace** v3 blank-FF append backend; offline kernel sealed-capsule contract. | A new authenticated schema must split preapproved cold-baseline intent from runtime held-state attestation; then fresh held capture, exact precondition re-attestation, electrical programming qualification, kernel-owned transaction/journal/poison path, fault-injected power-loss recovery and plane-specific cold proof. The kernel executor still refuses with `EOPNOTSUPP`; FPF/IFF/RIR permanent execution is unavailable. The userspace backend's ownership race remains unresolved. |
+| 6. Second Goldilocks and irreversible stage | Offline v3/XRAYCIB1 cold-intent and held-attestation split, exact-current candidate logic, a narrow experimental **userspace** v3 blank-FF append backend and a kernel sealed-capsule contract. | Trusted kernel consumption of the approved split, fresh physically sourced held capture, exact precondition re-attestation, electrical programming qualification, kernel-owned transaction/journal/poison path, fault-injected power-loss recovery and plane-specific cold proof. The kernel executor still refuses with `EOPNOTSUPP`; FPF/IFF/RIR permanent execution is unavailable. The userspace backend's ownership race remains unresolved. |
 | 7. Post-change cold validation | Cold receipt, route tracker and offline functional-evidence verifier. | Actual complete power removal, same-die MAIN/RIR capture, no-op/rebase confirmation, full affected-feature tests, repeated cold boots and independent reproduction. |
 
 `full-dump` reports completion relative to its requested access level and
@@ -60,8 +62,8 @@ exporters. To establish Stage 0, select the exact card(s), explicitly request
 `semantic-read` under an exclusive maintenance window, require complete
 double-pass MAIN/RIR, then run `verify-full-dump`. The verifier establishes
 bundle consistency, not that a remote device produced the bytes. See
-[usage](../../USAGE.md#complete-dump-bundles-and-formats) and
-[the read-level table](../../README.md#six-level-risk-model-plus-an-isolated-glitch-read-branch).
+[usage](../USAGE.md#complete-dump-bundles-and-formats) and
+[the read-level table](../README.md#six-level-risk-model-plus-an-isolated-glitch-read-branch).
 
 ## Stage 1: reach and qualify Goldilocks
 
@@ -127,10 +129,13 @@ input hashes, pass/fail assertions, raw outputs, error counters, duration and
 sampled requested/observed power-limit and draw minimum/average/maximum. A
 `NOT_SUPPORTED` or skipped capability cannot silently become `PASS`. The
 [post-epoch validator](FUNCTIONAL_VALIDATION.md) checks externally produced
-cold-state evidence; it does not run these tests and cannot currently certify
-the volatile SW-IFF phase. A claim-specific A/B result may pass while the
-universal 22-family cold-epoch bundle remains `INCOMPLETE` because a capability
-is genuinely absent; do not fabricate an all-feature PASS. “No issues” can
+cold-state evidence. The separate [volatile A/B verifier](SW_IFF_AB_SEMANTICS.md)
+checks retained normalized images and declared command bytes, without
+authenticating their physical source or running a workload. Neither tool can
+currently certify an in-window SW-IFF effect. A future claim-specific A/B
+result may pass while the universal 22-family cold-epoch bundle remains
+`INCOMPLETE` because a capability is genuinely absent; do not fabricate an
+all-feature PASS. “No issues” can
 mean no failures under a stated coverage and duration, never an absolute
 guarantee.
 
@@ -160,11 +165,12 @@ binding currently requires a held-capture digest, telemetry digest, exact
 shot parameters and outcome before signing; its capture bindings can also
 include the held artifact. It cannot encode this preapproved future-window
 sequence; the signed-intent/runtime-
-attestation split and trusted kernel consumption must be implemented first.
+offline attestation split needs trusted kernel consumption, physical source
+binding and qualification first.
 The first window's result informs
 the hypothesis, not currentness or authorization.
 
-The existing [v3 append instructions](../../README.md#experimental-v3-blank-ff-append-lifecycle)
+The existing [v3 append instructions](../README.md#experimental-v3-blank-ff-append-lifecycle)
 describe an experimental userspace implementation. They are **not a completed
 or electrically qualified burner**. The production requirements are in the
 [kernel executor contract](KERNEL_SEALED_EXECUTOR.md) and

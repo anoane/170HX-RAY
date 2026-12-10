@@ -22,7 +22,7 @@ import struct
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Dict, List, Tuple
 
 
 class ArtifactError(Exception):
@@ -43,7 +43,9 @@ MAX_FRAME_PAYLOAD = 64 * 1024 * 1024
 GA100DMP_REGISTER_ADDRESSES = frozenset(
     (0, 0x120060, 0xD65C, 0xD604)
 ) | frozenset(range(0x820000, 0x826000, 4))
-BDF_RE = re.compile(r"^[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7]$")
+BDF_RE = re.compile(
+    r"^[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:(?P<slot>[0-9a-fA-F]{2})\.[0-7]$"
+)
 
 # These are typed relationships seen in the signed GA100 plans and tied to
 # named GA100 primary/redundant control columns.  This must never be replaced
@@ -59,9 +61,31 @@ RCHK_TYPED_ADJACENCY = {
     (49, 5): (),
 }
 
+# Only exact, known four-byte tags receive familiar display names. Unknown
+# tags are keyed by all four bytes, so trailing spaces/tabs or non-ASCII
+# bytes cannot collapse onto each other or onto a known field in JSON.
+KNOWN_METADATA_DISPLAY = {
+    b"TIME": "TIME", b"BOOT": "BOOT", b"UUID": "UUID", b"HASH": "HASH",
+    b"BDF ": "BDF", b"VEND": "VEND", b"DEVI": "DEVI", b"SVID": "SVID",
+    b"SDID": "SDID", b"REVI": "REVI", b"CLAS": "CLAS", b"RSRC": "RSRC",
+    b"DRVR": "DRVR", b"PCIC": "PCIC", b"IDV1": "IDV1", b"IDV2": "IDV2",
+}
+KNOWN_DMP_CARD_TAGS = frozenset({
+    b"BDF ", b"TIME", b"VEND", b"DEVI", b"SVID", b"SDID", b"REVI", b"CLAS",
+    b"RSRC", b"DRVR", b"PCIC", b"REGB", b"ROW0", b"ROW1", b"REGA",
+    b"RIR0", b"RIR1", b"IDV1", b"IDV2",
+})
+
 
 def _sha256(data):
     return hashlib.sha256(data).digest()
+
+
+def _snapshot_artifact(data, label):
+    """Freeze caller-owned bytes before validation and any B0 re-emission."""
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise ArtifactError("%s requires a bytes-like input" % label)
+    return bytes(data)
 
 
 def _hex32(value):
@@ -73,6 +97,10 @@ def _decode_tag(tag):
         return tag.decode("ascii")
     except UnicodeDecodeError:
         return tag.hex()
+
+
+def _metadata_display_key(tag):
+    return KNOWN_METADATA_DISPLAY.get(tag, "tag:%s" % tag.hex())
 
 
 def _decode_text(payload, label):
@@ -205,7 +233,9 @@ def _register_addresses(payload):
 def _metadata_summary(sections, label):
     result = {}
     for tag, payload in sections.items():
-        name = _decode_tag(tag).rstrip()
+        name = _metadata_display_key(tag)
+        if name in result:
+            raise ArtifactError("%s has a metadata display-key collision" % label)
         if tag in (b"TIME",):
             value = _decode_text(payload, "%s %s" % (label, name))
             result[name] = _parse_iso8601(value, "%s %s" % (label, name))
@@ -222,8 +252,25 @@ def _metadata_summary(sections, label):
     return result
 
 
+def _opaque_summary_omissions(sections, prefix, separately_retained=()):
+    """List payloads a parsed JSON summary cannot recreate without B0 bytes."""
+    textual = {b"TIME", b"BDF ", b"BOOT", b"DRVR"}
+    return [
+        {
+            "section": "%s.%s" % (prefix, _metadata_display_key(tag)),
+            "tag_hex": tag.hex(),
+            "reason": "payload length and digest only; original bytes not in summary",
+        }
+        for tag, payload in sections.items()
+        if tag not in textual
+        and tag not in separately_retained
+        and len(payload) > 32
+    ]
+
+
 def parse_ga100dmp(data):
     """Parse a complete GA100DMP v1/v2 artifact without device access."""
+    data = _snapshot_artifact(data, "GA100DMP")
     if len(data) < HEADER.size:
         raise ArtifactError("GA100DMP is shorter than its 16-byte header")
     magic, version, reserved = HEADER.unpack_from(data)
@@ -260,6 +307,7 @@ def parse_ga100dmp(data):
         )
 
     cards = []
+    summary_omissions = _opaque_summary_omissions(meta, "META")
     bdfs = set()
     for index, (_, payload) in enumerate(card_payloads):
         required = (
@@ -271,7 +319,8 @@ def parse_ga100dmp(data):
         rows0 = _unpack_words(sections[b"ROW0"], MAIN_ROWS, "CARD %d ROW0" % index)
         rows1 = _unpack_words(sections[b"ROW1"], MAIN_ROWS, "CARD %d ROW1" % index)
         bdf = _decode_text(sections[b"BDF "], "CARD %d BDF" % index)
-        if BDF_RE.fullmatch(bdf) is None:
+        bdf_match = BDF_RE.fullmatch(bdf)
+        if bdf_match is None or int(bdf_match.group("slot"), 16) > 31:
             raise ArtifactError("GA100DMP CARD %d BDF is not canonical" % index)
         canonical_bdf = bdf.lower()
         if canonical_bdf in bdfs:
@@ -348,13 +397,18 @@ def parse_ga100dmp(data):
             }, "CARD %d" % index),
             "unknown_sections": [
                 _decode_tag(tag) for tag in order
-                if tag not in {
-                    b"BDF ", b"TIME", b"VEND", b"DEVI", b"SVID", b"SDID",
-                    b"REVI", b"CLAS", b"RSRC", b"DRVR", b"PCIC", b"REGB",
-                    b"ROW0", b"ROW1", b"REGA", b"RIR0", b"RIR1", b"IDV1", b"IDV2",
-                }
+                if tag not in KNOWN_DMP_CARD_TAGS
+            ],
+            "unknown_section_tag_hex": [
+                tag.hex() for tag in order
+                if tag not in KNOWN_DMP_CARD_TAGS
             ],
         }
+        summary_omissions.extend(_opaque_summary_omissions(
+            sections,
+            "CARD[%d]" % index,
+            separately_retained=(b"ROW0", b"ROW1", b"RIR0", b"RIR1", b"REGB", b"REGA"),
+        ))
         cards.append(card)
     return {
         "artifact": "GA100DMP",
@@ -365,6 +419,12 @@ def parse_ga100dmp(data):
         "declared_total": declared_total,
         "declared_complete": declared_complete,
         "cards": cards,
+        "summary_projection": {
+            "level": "P",
+            "reconstructible_without_original": False,
+            "b0_requires_original_bytes": True,
+            "omitted_original_payloads": summary_omissions,
+        },
         "container_integrity_verified": True,
         "device_access_performed": False,
         "execution_authorized": False,
@@ -375,7 +435,10 @@ def _condition_analysis(payload, card_index):
     if len(payload) % COND.size:
         raise ArtifactError("CARD %d COND size is not a multiple of 12" % card_index)
     conditions = []
-    by_address: Dict[int, List[Dict[str, Any]]] = {}
+    # One accumulated constraint per bit is equivalent to comparing each
+    # condition with all earlier conditions, without quadratic work for a
+    # malformed artifact containing many repeated same-address entries.
+    by_address: Dict[int, Tuple[int, int]] = {}
     duplicate_count = 0
     seen_exact = set()
     for order, (address, expected, mask) in enumerate(COND.iter_unpack(payload)):
@@ -387,29 +450,26 @@ def _condition_analysis(payload, card_index):
         if exact in seen_exact:
             duplicate_count += 1
         seen_exact.add(exact)
-        for previous in by_address.get(address, []):
-            overlap = mask & previous["mask_raw"]
-            if overlap and ((expected ^ previous["expected_raw"]) & overlap):
-                raise ArtifactError(
-                    "CARD %d COND entries conflict at %s mask %s"
-                    % (card_index, _hex32(address), _hex32(overlap))
-                )
+        constrained_value, constrained_mask = by_address.get(address, (0, 0))
+        overlap = mask & constrained_mask
+        if overlap and ((expected ^ constrained_value) & overlap):
+            raise ArtifactError(
+                "CARD %d COND entries conflict at %s mask %s"
+                % (card_index, _hex32(address), _hex32(overlap))
+            )
+        by_address[address] = (
+            (constrained_value & ~mask) | (expected & mask),
+            constrained_mask | mask,
+        )
         item = {
             "order": order,
             "address": _hex32(address),
             "expected": _hex32(expected),
             "mask": _hex32(mask),
             "expected_outside_mask": _hex32(expected & ~mask),
-            "expected_raw": expected,
-            "mask_raw": mask,
         }
-        by_address.setdefault(address, []).append(item)
         conditions.append(item)
-    public = [
-        {key: value for key, value in item.items() if not key.endswith("_raw")}
-        for item in conditions
-    ]
-    return public, duplicate_count
+    return conditions, duplicate_count
 
 
 def _rchk_analysis(rchk_values, direct_delta_coordinates):
@@ -524,6 +584,7 @@ def _verify_ed25519(message, signature, public_key, openssl="openssl"):
 
 def parse_ga100pln(data, public_key=None, require_valid_signature=False, openssl="openssl"):
     """Parse, replay and optionally authenticate one GA100PLN v2 artifact."""
+    data = _snapshot_artifact(data, "GA100PLN")
     if len(data) < HEADER.size + PLAN_SIGNATURE_BYTES:
         raise ArtifactError("GA100PLN is shorter than header plus signature")
     magic, version, payload_size = HEADER.unpack_from(data)
@@ -676,6 +737,17 @@ def parse_ga100pln(data, public_key=None, require_valid_signature=False, openssl
         },
         "cards": cards,
         "signature": signature_result,
+        "summary_projection": {
+            "level": "P",
+            "reconstructible_without_original": False,
+            "b0_requires_original_bytes": True,
+            "omitted_original_payloads": [
+                {
+                    "section": "SIGNATURE",
+                    "reason": "signature digest only; raw 64 bytes not in summary",
+                }
+            ],
+        },
         "verification": {
             "frame_hashes": True,
             "idv2_base": True,
@@ -703,6 +775,7 @@ def parse_ga100pln(data, public_key=None, require_valid_signature=False, openssl
 
 def parse_artifact(data, artifact_type="auto", public_key=None,
                    require_valid_signature=False, openssl="openssl"):
+    data = _snapshot_artifact(data, "GA100 artifact")
     if artifact_type not in ("auto", "ga100dmp", "ga100pln"):
         raise ArtifactError("unsupported GA100 artifact type: %s" % artifact_type)
     if artifact_type == "auto":
@@ -733,14 +806,15 @@ def reemit_unmodified_artifact(data, artifact_type="auto", public_key=None,
     GA100PLN, its detached Ed25519 signature.  Canonical reconstruction is a
     different operation and must never carry an old signature forward.
     """
+    captured = _snapshot_artifact(data, "GA100 artifact")
     parsed = parse_artifact(
-        data,
+        captured,
         artifact_type=artifact_type,
         public_key=public_key,
         require_valid_signature=require_valid_signature,
         openssl=openssl,
     )
-    return bytes(data), {
+    return captured, {
         "artifact": parsed["artifact"],
         "sha256": parsed["sha256"],
         "roundtrip_level": "B0",

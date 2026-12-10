@@ -7403,10 +7403,15 @@ approvals in a new binary-only domain. It is an offline reference, with
 caller-supplied root pin/time/epoch floor. There is still no independent
 kernel **trust consumer**, immutable trust root, rollback-resistant floor,
 card-owned cold/held bytes, or execution authority. A separate
-[hardware-inert C structural parser](project-docs/CIB1_C_PARSER_FOUNDATION.md)
-checks exact binary/image shape and canonical source hashing, but does not
-yet replay full typed FF/FPF/IFF semantics. A differential test preserves
-this counterexample, so structural success cannot become a trust verdict.
+[hardware-inert C parser](project-docs/CIB1_C_PARSER_FOUNDATION.md)
+checks exact binary/image shape, canonical source hashing and a bounded
+subset of typed FF/FPF/IFF MAIN-image replay. It does not reconstruct the
+rich transaction-result digest, cover every Python-v3 policy semantic,
+consume signatures in the kernel or issue a trust verdict. A differential
+test retains the fully rehashed rich-result-digest C-accept/Python-reject
+counterexample. The separately found whitespace-only text and inactive
+IFF-null-marker disagreements have been fixed and regression-tested; replay
+success still cannot become authorization.
 
 The [kernel journal foundation](project-docs/KERNEL_JOURNAL_FOUNDATION.md)
 adds a fixed 96-byte record/replay grammar, a declared anchor-pair cut matrix
@@ -7416,3 +7421,48 @@ authenticated anti-rollback anchor. `ATTEMPT_FLUSHED` remains a modeled assertio
 command can be admitted on that basis. The module still refuses progress and
 execution with `EOPNOTSUPP`, and all unqualified physical operations remain
 **NO-GO**.
+
+## 75. 2026-12-10 extended roadmap checkpoint and new offline checks
+
+The [13-phase completion roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md)
+extends the original ten-phase order with a recurring upstream gate and two
+explicit windows: one reversible SW-IFF A/B qualification, then a separate
+conditional permanent-convergence window. Ordered acceptance gates do not
+prevent offline development of later components; they prevent software tests
+from being relabeled as physical proof. A normal Level-3 complete dump,
+first measured Goldilocks, held capture, one typed SW-IFF hypothesis and
+restore, genuine cold recapture/rebase, preapproved second-window intent,
+fresh held attestation, typed operation only if qualified and post-cold
+validation remain the intended sequence, not a completed route.
+
+Phase-1 decoder hardening snapshots mutable bytes-like inputs before parse
+and re-emission, validates PCI slot bounds, rejects contradictory masked
+conditions and preserves exact unknown GA100DMP tag identity in JSON. The
+[adversarial parser evidence](research-evidence/ga100-binary-parser-adversarial-2026-12-10.md)
+uses synthetic edge cases. A separate
+[ga100-ff-tools declaration replay](research-evidence/ga100-ff-tools-declared-fields-2026-12-10.md)
+checks declared SM/HBM/NVLink targets, unchanged fields, bit deltas and pinned
+PCIe literals against complete baseline/post images. Semantic replay and
+exact native hex spelling are reported separately. Neither check proves
+the physical correctness of a declared target or an unlock effect. The
+correction author's original signed DMP/PLN/public-key pair is still missing.
+
+The [raw glitch evidence checker](project-docs/GLITCH_RAW_BINDING.md)
+rehashes retained public-format adapter reply bytes and independently
+reparses them, then checks a normalized ADC CSV's hash, uniform time grid
+and statistics. It does not authenticate a native oscilloscope export,
+measurement source, board, electrical source-low state or a real pulse.
+The [volatile A/B checker](project-docs/SW_IFF_AB_SEMANTICS.md) likewise
+validates retained normalized images and declared command bytes only. No
+live SW-IFF effect, workload pass or physical restore is inferred from it.
+
+The immediate unresolved software gates are full native producer parity,
+complete C/Python typed-plan parity, a trusted kernel verifier and durable
+device-owned journal, measured live adapters with electrical interlocks,
+typed plane-specific transport, automatic cold-rebased routes, actual
+full-range/per-SM/media/MIG/ECC/NVLink runners and an integrated live UX.
+Physical acceptance additionally needs same-die held `2080` and converted
+`20b5` specimens, measured programming/glitch waveforms, controlled power
+loss and recovery, cold persistence, isolated feature effects and independent
+reproduction. Volatile and OTP execution remain **NO-GO** for the staged
+workflow; the live kernel execution ioctls continue to refuse.

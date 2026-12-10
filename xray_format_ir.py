@@ -40,7 +40,9 @@ from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple
 def _load_dstoro_policy():
     """Load the adjacent pinned policy when this IR is imported by file path."""
     source = Path(__file__).resolve().with_name("xray_dstoro_plan_policy.py")
-    spec = importlib.util.spec_from_file_location("xray_dstoro_plan_policy_runtime", source)
+    spec = importlib.util.spec_from_file_location(
+        "xray_dstoro_plan_policy_runtime", source
+    )
     if spec is None or spec.loader is None:
         raise ImportError("cannot load Danylo plan policy")
     module = importlib.util.module_from_spec(spec)
@@ -173,9 +175,15 @@ def _ffcalc_row_index(value, label):
     return _ffcalc_bounded(value, MAIN_ROWS - 1, label)
 
 
-def _normalize_rows(value, label, allow_unknown_values=False, *,
-                    row_parser=_row_index, number_parser=_u32,
-                    allow_identical_aliases=False):
+def _normalize_rows(
+    value,
+    label,
+    allow_unknown_values=False,
+    *,
+    row_parser=_row_index,
+    number_parser=_u32,
+    allow_identical_aliases=False,
+):
     """Normalize list/map rows; unknown sentinels remain explicit and absent."""
     rows = {}
     unknown = set()
@@ -278,12 +286,14 @@ class DumpIR:
     projection_losses: Tuple[str, ...] = ()
     metadata: Mapping[str, Any] = field(default_factory=dict)
     source_bytes: Optional[bytes] = field(default=None, repr=False)
-    authorization: Mapping[str, Any] = field(default_factory=lambda: {
-        "correct": False,
-        "reviewed": False,
-        "authorized": False,
-        "execution_eligible": False,
-    })
+    authorization: Mapping[str, Any] = field(
+        default_factory=lambda: {
+            "correct": False,
+            "reviewed": False,
+            "authorized": False,
+            "execution_eligible": False,
+        }
+    )
 
     def to_source_document(self):
         """Return a lossless B1 copy, including unknown producer members."""
@@ -336,13 +346,15 @@ class PlanIR:
     validation: Mapping[str, Any]
     source_bytes: Optional[bytes] = field(default=None, repr=False)
     column_writes: Tuple[PlanColumn, ...] = ()
-    authorization: Mapping[str, Any] = field(default_factory=lambda: {
-        "signature_valid": False,
-        "correct": False,
-        "reviewed": False,
-        "authorized": False,
-        "execution_eligible": False,
-    })
+    authorization: Mapping[str, Any] = field(
+        default_factory=lambda: {
+            "signature_valid": False,
+            "correct": False,
+            "reviewed": False,
+            "authorized": False,
+            "execution_eligible": False,
+        }
+    )
 
     def to_source_document(self):
         return deepcopy(dict(self.original))
@@ -366,7 +378,8 @@ def parse_ffcalc_snapshot(value):
     if raw_rows is None:
         raw_rows = {}
     rows, unknown = _normalize_rows(
-        _mapping(raw_rows, "ffcalc ff_rows"), "ffcalc ff_rows",
+        _mapping(raw_rows, "ffcalc ff_rows"),
+        "ffcalc ff_rows",
         row_parser=_ffcalc_row_index,
         number_parser=_ffcalc_u32,
         allow_identical_aliases=True,
@@ -382,11 +395,18 @@ def parse_ffcalc_snapshot(value):
     info = _mapping(document.get("info", {}), "ffcalc info")
     for name, raw in info.items():
         if raw is None:
-            raise FormatIRError("ffcalc info.%s is null, not a producer numeric value" % name)
+            raise FormatIRError(
+                "ffcalc info.%s is null, not a producer numeric value" % name
+            )
         _ffcalc_u32(raw, "ffcalc info.%s" % name)
     missing = tuple(row for row in range(FF_FIRST, FF_LAST + 1) if row not in rows)
-    losses = () if not missing else (
-        "ffcalc planning interval 222..487 is incomplete (%d missing rows)" % len(missing),
+    losses = (
+        ()
+        if not missing
+        else (
+            "ffcalc planning interval 222..487 is incomplete (%d missing rows)"
+            % len(missing),
+        )
     )
     return DumpIR(
         producer="cmp170hx-ffcalc",
@@ -503,7 +523,8 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
         if claimed != replayed:
             raise FormatIRError("declared chains disagree with known row replay")
     missing_default = tuple(
-        row for row in range(FF_FIRST, FF_LAST + 1)
+        row
+        for row in range(FF_FIRST, FF_LAST + 1)
         if row not in rows and row not in unknown
     )
     complete_default = not missing_default and not observed_errors
@@ -516,9 +537,11 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
             _ga100_ff_tools_fingerprint(rows)
         except FormatIRError as exc:
             native_occupancy_problem = str(exc)
-    decoded_state_verified = complete_default and (
-        has_verified_chains or not missing_record_claims
-    ) and native_occupancy_problem is None
+    decoded_state_verified = (
+        complete_default
+        and (has_verified_chains or not missing_record_claims)
+        and native_occupancy_problem is None
+    )
     losses = []
     if missing_default:
         losses.append(
@@ -542,8 +565,7 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
         unknown_rows=tuple(sorted(unknown | set(missing_default))),
         original=document,
         roundtrip_levels=_levels(
-            source_bytes, "B2",
-            *(["B3"] if decoded_state_verified else [])
+            source_bytes, "B2", *(["B3"] if decoded_state_verified else [])
         ),
         projection_losses=tuple(losses),
         metadata={
@@ -552,7 +574,8 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
             "read_error_rows": sorted(observed_errors),
             "missing_decoded_record_rows": sorted(missing_record_claims),
             "native_occupancy_verified": (
-                None if producer != "ga100-ff-tools" or not complete_default
+                None
+                if producer != "ga100-ff-tools" or not complete_default
                 else native_occupancy_problem is None
             ),
             "producer_decoded_state_verified": decoded_state_verified,
@@ -567,14 +590,18 @@ def parse_pico_console_dump(value, bound=None):
     if bound is None:
         bound = inferred_bound
     if bool(bound) != inferred_bound:
-        raise FormatIRError("console dump variant disagrees with driver_bound/passes_agree")
+        raise FormatIRError(
+            "console dump variant disagrees with driver_bound/passes_agree"
+        )
     if "rows" not in document:
         raise FormatIRError("console dump has no rows mapping")
     rows, unknown = _normalize_rows(
         document["rows"], "pico console rows", allow_unknown_values=True
     )
     declared_count = document.get("row_count")
-    if declared_count is not None and _u32(declared_count, "row_count") != len(document["rows"]):
+    if declared_count is not None and _u32(declared_count, "row_count") != len(
+        document["rows"]
+    ):
         raise FormatIRError("console row_count disagrees with rows container")
     if bound and document.get("passes_agree") is not True:
         raise FormatIRError("bound console dump does not attest passes_agree=true")
@@ -582,7 +609,8 @@ def parse_pico_console_dump(value, bound=None):
     losses = []
     if absent:
         losses.append(
-            "%d physical rows were not captured; absent rows remain unknown" % len(absent)
+            "%d physical rows were not captured; absent rows remain unknown"
+            % len(absent)
         )
     if bound:
         losses.append(
@@ -592,7 +620,8 @@ def parse_pico_console_dump(value, bound=None):
         producer="pico-ga100vfi-console",
         variant=(
             "pico-console-bound-dump-vcurrent"
-            if bound else "pico-console-fusedump-vcurrent"
+            if bound
+            else "pico-console-fusedump-vcurrent"
         ),
         rows=rows,
         unknown_rows=tuple(sorted(unknown | absent)),
@@ -626,7 +655,8 @@ def _require_baseline(baseline, first=FF_FIRST, last=FF_LAST):
     if not isinstance(baseline, DumpIR):
         raise FormatIRError("plan validation requires a typed DumpIR baseline")
     missing = [
-        row for row in range(first, last + 1)
+        row
+        for row in range(first, last + 1)
         if row not in baseline.rows or row in baseline.unknown_rows
     ]
     if missing:
@@ -673,7 +703,9 @@ def _normalize_plan_record(entry, style, label):
         encoded_raw = entry.get("record")
     else:
         raise FormatIRError("unknown record style")
-    before = None if before_raw is None else bounded(before_raw, 0xFFFF, "%s old" % label)
+    before = (
+        None if before_raw is None else bounded(before_raw, 0xFFFF, "%s old" % label)
+    )
     after = bounded(after_raw, 0xFFFF, "%s new" % label)
     encoded = word_parser(encoded_raw, "%s encoded" % label)
     expected = _encode_record(chain, block, after)
@@ -688,10 +720,14 @@ def _normalize_plan_record(entry, style, label):
 def _replay_plan_records(base_rows, records, first=FF_FIRST, last=FF_LAST):
     post = dict(base_rows)
     baseline_state = replay_ff(base_rows, first, last)
-    physical_end = next((
-        row for row in range(first, last + 1)
-        if base_rows.get(row, 0) != 0xFFFFFFFF and base_rows.get(row, 0) & 0x20
-    ), last + 1)
+    physical_end = next(
+        (
+            row
+            for row in range(first, last + 1)
+            if base_rows.get(row, 0) != 0xFFFFFFFF and base_rows.get(row, 0) & 0x20
+        ),
+        last + 1,
+    )
     seen = set()
     previous_row = first - 1
     for record in records:
@@ -749,7 +785,11 @@ def _parse_ffcalc_columns(value, base_rows):
         mask = _ffcalc_u32(entry.get("delta_mask"), "%s delta_mask" % label)
         before = _ffcalc_u32(entry.get("before"), "%s before" % label)
         after = _ffcalc_u32(entry.get("after"), "%s after" % label)
-        if row not in allowed_rows or bit != expected_bit or entry.get("name") != expected_name:
+        if (
+            row not in allowed_rows
+            or bit != expected_bit
+            or entry.get("name") != expected_name
+        ):
             raise FormatIRError("%s disagrees with known group coordinates" % label)
         if mask != 1 << bit or before & mask or after != before | mask:
             raise FormatIRError("%s is not a single unset-to-set bit delta" % label)
@@ -765,7 +805,9 @@ def _parse_ffcalc_columns(value, base_rows):
     for group, written_rows in groups.items():
         _name, allowed_rows, bit = _FFCALC_COLUMN_SPECS[group]
         if any(row not in base_rows for row in allowed_rows):
-            raise FormatIRError("ffcalc column group %s lacks a redundant factory row" % group)
+            raise FormatIRError(
+                "ffcalc column group %s lacks a redundant factory row" % group
+            )
         original_bits = tuple((base_rows[row] >> bit) & 1 for row in allowed_rows)
         if original_bits != (0, 0) or written_rows != set(allowed_rows):
             raise FormatIRError(
@@ -782,10 +824,22 @@ def _parse_ffcalc_columns(value, base_rows):
     return tuple(writes)
 
 
-def _finish_plan(producer, variant, document, source_bytes, records, base_rows,
-                 expected_post, losses, extra_validation=None, *,
-                 column_writes=(), incomplete=(), ff_last=FF_LAST,
-                 unsupported_operation_grammar=False):
+def _finish_plan(
+    producer,
+    variant,
+    document,
+    source_bytes,
+    records,
+    base_rows,
+    expected_post,
+    losses,
+    extra_validation=None,
+    *,
+    column_writes=(),
+    incomplete=(),
+    ff_last=FF_LAST,
+    unsupported_operation_grammar=False,
+):
     post = _replay_plan_records(base_rows, records, FF_FIRST, ff_last)
     for write in column_writes:
         post[write.row] = write.after
@@ -807,7 +861,8 @@ def _finish_plan(producer, variant, document, source_bytes, records, base_rows,
                 % differing[:16]
             )
         losses = tuple(
-            loss for loss in losses
+            loss
+            for loss in losses
             if loss != "complete expected physical post-image was not supplied"
         )
         if not incomplete and not unsupported_operation_grammar:
@@ -849,10 +904,7 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
     # through ffrecord.decode(), which rejects bit 5 (including 0xffffffff).
     # The shared XRAY replay stops at an IFF command for other producers, so
     # using it here without this gate could falsely grant ffcalc B4 parity.
-    non_ff_rows = [
-        row for row in range(FF_FIRST, FF_LAST + 1)
-        if base_rows[row] & 0x20
-    ]
+    non_ff_rows = [row for row in range(FF_FIRST, FF_LAST + 1) if base_rows[row] & 0x20]
     if non_ff_rows:
         raise FormatIRError(
             "ffcalc native FF replay rejects IFF-bit row(s) in its "
@@ -881,7 +933,9 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
         )
     for index, entry in enumerate(records_value):
         fields = entry.get("fields")
-        if not isinstance(fields, list) or any(not isinstance(item, str) for item in fields):
+        if not isinstance(fields, list) or any(
+            not isinstance(item, str) for item in fields
+        ):
             raise FormatIRError("ffcalc burn[%d].fields must be a string list" % index)
     targets = document.get("targets")
     if not isinstance(targets, Mapping):
@@ -918,8 +972,13 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
             "independently re-derived; physical row replay is inspect-only"
         )
     return _finish_plan(
-        "cmp170hx-ffcalc", "ffcalc-plan-vcurrent", document, source_bytes,
-        records, base_rows, expected_post,
+        "cmp170hx-ffcalc",
+        "ffcalc-plan-vcurrent",
+        document,
+        source_bytes,
+        records,
+        base_rows,
+        expected_post,
         tuple(losses),
         {
             "identity_binding": all(bound_identity.values()),
@@ -958,9 +1017,17 @@ def parse_cmpglitch_plan(value, baseline, expected_post=None):
             raise FormatIRError("CMPGlitch no-op record changes decoded state")
         state[(record.chain, record.block)] = record.after
     return _finish_plan(
-        "CMPGlitch", "cmpglitch-plan-v1", document, source_bytes, records,
-        base_rows, expected_post,
-        ("complete expected physical post-image was not supplied", "mode-specific logical targets were not independently supplied"),
+        "CMPGlitch",
+        "cmpglitch-plan-v1",
+        document,
+        source_bytes,
+        records,
+        base_rows,
+        expected_post,
+        (
+            "complete expected physical post-image was not supplied",
+            "mode-specific logical targets were not independently supplied",
+        ),
         {"mode": mode},
     )
 
@@ -991,17 +1058,51 @@ GA100_FF_TOOLS_MODE_ORDER = {
 # These are producer grammar constraints from pinned ffcard.py, not a GA100
 # field map or evidence that the requested feature effect will occur.
 GA100_FF_TOOLS_FORBIDDEN = frozenset({(2, 37), (2, 38)})
-GA100_FF_TOOLS_SM_HBM_RANGES = (
-    (83, 106), (107, 130), (131, 138), (251, 274),
-    (307, 318), (319, 342),
-) + tuple((187 + 8 * index, 194 + 8 * index) for index in range(8))
-GA100_FF_TOOLS_NVLINK_RANGES = ((368, 370),)
+GA100_FF_TOOLS_SM_HBM_FIELDS = (
+    ("OPT_FBIO_DISABLE", 1, 83, 106),
+    ("OPT_FBPA_DISABLE", 1, 107, 130),
+    ("OPT_GPC_DISABLE", 1, 131, 138),
+    ("OPT_PES_DISABLE", 1, 251, 274),
+    ("OPT_FBP_DISABLE", 1, 307, 318),
+    ("OPT_ROP_L2_DISABLE", 1, 319, 342),
+) + tuple(
+    ("OPT_TPC_DISABLE_GPC%d" % index, 1, 187 + 8 * index, 194 + 8 * index)
+    for index in range(8)
+)
+GA100_FF_TOOLS_NVLINK_FIELDS = (("OPT_NVLINK_DISABLE", 1, 368, 370),)
+GA100_FF_TOOLS_UNCHANGED_FIELDS = (
+    ("OPT_SYS_PIPE_DISABLE", 1, 372, 379),
+    ("OPT_PCIE_DEVIDA", 2, 593, 608),
+    ("OPT_PCIE_DEVIDB", 2, 609, 624),
+)
+GA100_FF_TOOLS_SM_HBM_RANGES = tuple(
+    (lo, hi) for _, _, lo, hi in GA100_FF_TOOLS_SM_HBM_FIELDS
+)
+GA100_FF_TOOLS_NVLINK_RANGES = tuple(
+    (lo, hi) for _, _, lo, hi in GA100_FF_TOOLS_NVLINK_FIELDS
+)
 GA100_FF_TOOLS_PCIE = (
     (2, 39, 0x0782, 0x0580),
     (2, 49, 0x00E4, 0x0024),
     (2, 47, 0x0059, 0x0000),
     (2, 46, 0xA000, 0x8000),
 )
+GA100_FF_TOOLS_PCIE_EXPECT_REGISTERS = {
+    "DISABLE_GEN3_SPEED 0x820250": "0x00000000",
+    "BOOT_GEN23_DISABLE 0x82057C": "0x00000000",
+    "BOOT_GEN3_DISABLE 0x820580": "0x00000000",
+    "PCIE_MAGIC_BITS_D 0x820520": "0x00200000",
+}
+
+
+def _ga100_ff_tools_extract(chains, chain, lo, hi):
+    """Reproduce pinned ffcard.extract() for a bounded declared field."""
+    value = 0
+    for offset, position in enumerate(range(lo, hi + 1)):
+        value |= (
+            (chains.get((chain, position // 16), 0) >> (position % 16)) & 1
+        ) << offset
+    return value
 
 
 def _ga100_ff_tools_field_masks(ranges):
@@ -1013,18 +1114,17 @@ def _ga100_ff_tools_field_masks(ranges):
     return masks
 
 
-GA100_FF_TOOLS_SM_HBM_MASKS = _ga100_ff_tools_field_masks(
-    GA100_FF_TOOLS_SM_HBM_RANGES
-)
-GA100_FF_TOOLS_NVLINK_MASKS = _ga100_ff_tools_field_masks(
-    GA100_FF_TOOLS_NVLINK_RANGES
-)
+GA100_FF_TOOLS_SM_HBM_MASKS = _ga100_ff_tools_field_masks(GA100_FF_TOOLS_SM_HBM_RANGES)
+GA100_FF_TOOLS_NVLINK_MASKS = _ga100_ff_tools_field_masks(GA100_FF_TOOLS_NVLINK_RANGES)
 
 
 def _validate_ga100_ff_tools_mode_shape(mode, records):
-    if any((record.chain, record.block) in GA100_FF_TOOLS_FORBIDDEN
-           for record in records):
-        raise FormatIRError("ga100-ff-tools producer forbids device-ID blocks 2/37 and 2/38")
+    if any(
+        (record.chain, record.block) in GA100_FF_TOOLS_FORBIDDEN for record in records
+    ):
+        raise FormatIRError(
+            "ga100-ff-tools producer forbids device-ID blocks 2/37 and 2/38"
+        )
     if mode == "noop":
         return
     if mode == "pcie_gen3_gen4":
@@ -1037,8 +1137,9 @@ def _validate_ga100_ff_tools_mode_shape(mode, records):
                 "ga100-ff-tools PCIe mode differs from pinned four-record sequence"
             )
         return
-    masks = (GA100_FF_TOOLS_SM_HBM_MASKS if mode == "sm_hbm"
-             else GA100_FF_TOOLS_NVLINK_MASKS)
+    masks = (
+        GA100_FF_TOOLS_SM_HBM_MASKS if mode == "sm_hbm" else GA100_FF_TOOLS_NVLINK_MASKS
+    )
     previous_block = -1
     for record in records:
         mask = masks.get(record.block, 0) if record.chain == 1 else 0
@@ -1049,8 +1150,7 @@ def _validate_ga100_ff_tools_mode_shape(mode, records):
             )
         if record.block <= previous_block:
             raise FormatIRError(
-                "ga100-ff-tools %s mode blocks are not unique and ascending"
-                % mode
+                "ga100-ff-tools %s mode blocks are not unique and ascending" % mode
             )
         if record.before == record.after or (record.before ^ record.after) & ~mask:
             raise FormatIRError(
@@ -1081,7 +1181,9 @@ def parse_ga100_ff_tools_plan(value, baseline, expected_post=None):
     ):
         raise FormatIRError("ga100-ff-tools mode/order differs from pinned producer")
     records = [
-        _normalize_plan_record(entry, "ga100-ff-tools", "ga100-ff-tools records[%d]" % index)
+        _normalize_plan_record(
+            entry, "ga100-ff-tools", "ga100-ff-tools records[%d]" % index
+        )
         for index, entry in enumerate(records_value)
     ]
     if not records:
@@ -1101,27 +1203,139 @@ def parse_ga100_ff_tools_plan(value, baseline, expected_post=None):
     if mode == "noop" and (1, 7) not in replay_ff(base_rows):
         # Native derive() reads chains[1][7] when constructing its noop.
         # An absent block is not equivalent to a present block holding zero.
-        raise FormatIRError(
-            "ga100-ff-tools noop requires an existing chain 1 block 7"
-        )
+        raise FormatIRError("ga100-ff-tools noop requires an existing chain 1 block 7")
     _validate_ga100_ff_tools_mode_shape(mode, records)
     if any(record.row <= last for record in records):
         raise FormatIRError(
             "ga100-ff-tools plan record is not after the occupied prefix"
         )
+    base_chains = replay_ff(base_rows)
+    post_chains = dict(base_chains)
+    for record in records:
+        post_chains[(record.chain, record.block)] = record.after
+
+    losses = [
+        "complete expected physical post-image was not supplied",
+        "native defect targets and feature effects were not independently validated",
+    ]
+    declared_encoding_exact = True
     unchanged = _mapping(document.get("unchanged_fields", {}), "unchanged_fields")
+    unchanged_spec = {
+        name: (chain, lo, hi) for name, chain, lo, hi in GA100_FF_TOOLS_UNCHANGED_FIELDS
+    }
     for name, raw in unchanged.items():
-        _u32(raw, "unchanged field %s" % name)
+        if name not in unchanged_spec:
+            raise FormatIRError("ga100-ff-tools has unknown unchanged field %s" % name)
+        chain, lo, hi = unchanged_spec[name]
+        actual = _ga100_ff_tools_extract(base_chains, chain, lo, hi)
+        if _u32(raw, "unchanged field %s" % name) != actual:
+            raise FormatIRError(
+                "ga100-ff-tools unchanged field %s differs from baseline" % name
+            )
+        if type(raw) is not str or raw != "0x%X" % actual:
+            declared_encoding_exact = False
+    unchanged_complete = set(unchanged) == set(unchanged_spec)
+    if not unchanged_complete:
+        losses.append("native unchanged_fields declaration is incomplete")
+
+    expected_fields_complete = False
+    if mode in ("sm_hbm", "nvlink"):
+        field_spec = {
+            name: (chain, lo, hi)
+            for name, chain, lo, hi in (
+                GA100_FF_TOOLS_SM_HBM_FIELDS
+                if mode == "sm_hbm"
+                else GA100_FF_TOOLS_NVLINK_FIELDS
+            )
+        }
+        claims = _mapping(document.get("expect_fields", {}), "expect_fields")
+        for name, raw in claims.items():
+            if name not in field_spec:
+                raise FormatIRError(
+                    "ga100-ff-tools has unknown expected field %s" % name
+                )
+            chain, lo, hi = field_spec[name]
+            actual = _ga100_ff_tools_extract(post_chains, chain, lo, hi)
+            if _u32(raw, "expected field %s" % name) != actual:
+                raise FormatIRError(
+                    "ga100-ff-tools expected field %s differs from post-state" % name
+                )
+            if type(raw) is not str or raw != "0x%X" % actual:
+                declared_encoding_exact = False
+        expected_fields_complete = set(claims) == set(field_spec)
+        if not expected_fields_complete:
+            losses.append("native expect_fields declaration is incomplete")
+    elif "expect_fields" in document:
+        raise FormatIRError("ga100-ff-tools mode has no native expect_fields")
+
+    expected_pcie_literals = False
+    if mode == "pcie_gen3_gen4":
+        if "expect_registers" in document:
+            claimed_registers = _mapping(
+                document["expect_registers"], "expect_registers"
+            )
+            if dict(claimed_registers) != GA100_FF_TOOLS_PCIE_EXPECT_REGISTERS:
+                raise FormatIRError(
+                    "ga100-ff-tools PCIe expected-register declaration differs "
+                    "from pinned producer"
+                )
+            expected_pcie_literals = True
+        else:
+            losses.append("native expect_registers declaration is absent")
+    elif "expect_registers" in document:
+        raise FormatIRError("ga100-ff-tools mode has no native expect_registers")
+
+    sets_bits_complete = True
+    for index, (entry, record) in enumerate(zip(records_value, records)):
+        expected_set = record.after & ~record.before
+        if "sets_bits" in entry:
+            raw_set = entry["sets_bits"]
+            if (
+                not expected_set
+                or _u32(raw_set, "records[%d].sets_bits" % index) != expected_set
+            ):
+                raise FormatIRError(
+                    "ga100-ff-tools records[%d].sets_bits differs from bit delta"
+                    % index
+                )
+            if type(raw_set) is not str or raw_set != "0x%04X" % expected_set:
+                declared_encoding_exact = False
+        elif expected_set:
+            sets_bits_complete = False
+    if not sets_bits_complete:
+        losses.append("native sets_bits declaration is incomplete")
+    if not unchanged_complete or not sets_bits_complete:
+        declared_encoding_exact = False
+    if mode in ("sm_hbm", "nvlink") and not expected_fields_complete:
+        declared_encoding_exact = False
+    if mode == "pcie_gen3_gen4" and not expected_pcie_literals:
+        declared_encoding_exact = False
+    if not declared_encoding_exact:
+        losses.append(
+            "native expect/unchanged/sets_bits declaration encoding or coverage "
+            "is not exact to the pinned emitter"
+        )
+
     return _finish_plan(
-        "ga100-ff-tools", "ga100-ff-tools-plan-vcurrent", document, source_bytes,
-        records, base_rows, expected_post,
-        ("complete expected physical post-image was not supplied", "native defect targets and feature effects were not independently validated"),
+        "ga100-ff-tools",
+        "ga100-ff-tools-plan-vcurrent",
+        document,
+        source_bytes,
+        records,
+        base_rows,
+        expected_post,
+        tuple(losses),
         {
             "baseline_fingerprint": True,
             "order": order,
             "mode": mode,
             "native_mode_shape_verified": True,
             "native_derivation_targets_verified": False,
+            "native_declared_fields_replay_verified": expected_fields_complete,
+            "native_unchanged_fields_replay_verified": unchanged_complete,
+            "native_expected_pcie_literals_verified": expected_pcie_literals,
+            "native_sets_bits_shape_verified": sets_bits_complete,
+            "native_declared_encoding_verified": declared_encoding_exact,
             "declared_expectations_syntax": True,
         },
     )
@@ -1192,7 +1406,9 @@ def _validate_danylo_declared_changes(changes, base_rows, post_rows, records):
         if (record.before ^ record.after) & ~masks.get(location, 0):
             raise FormatIRError("Danylo record changes an undeclared field bit")
     for location in set(before_state) | set(after_state):
-        if (before_state.get(location, 0) ^ after_state.get(location, 0)) & ~masks.get(location, 0):
+        if (before_state.get(location, 0) ^ after_state.get(location, 0)) & ~masks.get(
+            location, 0
+        ):
             raise FormatIRError("Danylo plan has a collateral chain change")
     return {"declared_targets_reached": True, "declared_masks_cover_changes": True}
 
@@ -1202,7 +1418,10 @@ def parse_dstoro_plan(value, backup, expected_post=None):
     backup_document, baseline = _danylo_baseline(backup)
     if document.get("schema") != 1 or isinstance(document.get("schema"), bool):
         raise FormatIRError("Danylo plan schema must be integer 1")
-    if document.get("backup_hash") != hashlib.sha256(_canonical_json(backup_document)).hexdigest():
+    if (
+        document.get("backup_hash")
+        != hashlib.sha256(_canonical_json(backup_document)).hexdigest()
+    ):
         raise FormatIRError("Danylo plan backup_hash mismatch")
     if document.get("identity") != backup_document.get("identity"):
         raise FormatIRError("Danylo plan identity mismatch")
@@ -1232,7 +1451,9 @@ def parse_dstoro_plan(value, backup, expected_post=None):
         or not all(type(name) is str for name in features)
         or features != sorted(set(features))
     ):
-        raise FormatIRError("Danylo plan features must be a sorted unique nonempty list")
+        raise FormatIRError(
+            "Danylo plan features must be a sorted unique nonempty list"
+        )
     changes = document.get("changes")
     if not isinstance(changes, list):
         raise FormatIRError("Danylo plan changes must be a list")
@@ -1243,9 +1464,7 @@ def parse_dstoro_plan(value, backup, expected_post=None):
         changes, dict(baseline.rows), post_preview, records
     )
     try:
-        native_policy = DANYLO_POLICY.validate_danylo_plan(
-            backup_document, document
-        )
+        native_policy = DANYLO_POLICY.validate_danylo_plan(backup_document, document)
     except DANYLO_POLICY.DanyloPolicyError as exc:
         raise FormatIRError(
             "Danylo pinned native-plan policy is not satisfied: %s" % exc
@@ -1253,8 +1472,13 @@ def parse_dstoro_plan(value, backup, expected_post=None):
     if native_policy["post_rows"] != [post_preview[row] for row in range(MAIN_ROWS)]:
         raise FormatIRError("Danylo independent and generic FF replays disagree")
     return _finish_plan(
-        "dstoro-ga100-unlock-tools", "dstoro-plan-v1", document, source_bytes,
-        records, dict(baseline.rows), expected_post,
+        "dstoro-ga100-unlock-tools",
+        "dstoro-plan-v1",
+        document,
+        source_bytes,
+        records,
+        dict(baseline.rows),
+        expected_post,
         (
             "complete expected physical post-image was not supplied",
             "physical feature effects and electrical safety remain unverified",

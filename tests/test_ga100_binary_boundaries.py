@@ -8,6 +8,7 @@ The independent builders keep malformed semantic cases past frame validation.
 """
 
 import hashlib
+import random
 import struct
 import unittest
 
@@ -118,6 +119,68 @@ def plan(
 
 
 class BinaryBoundaryTests(unittest.TestCase):
+    def test_dmp_distinct_four_byte_extension_tags_never_collide_in_summary(self):
+        tags = (b"XTR ", b"XTR\t", b"BDF\t")
+        keys = ("tag:58545220", "tag:58545209", "tag:42444609")
+        for size in (1, 64):
+            with self.subTest(payload_size=size):
+                value = dmp(
+                    [
+                        dmp_card(
+                            edit=lambda entries: (
+                                entries
+                                + [
+                                    (tag, bytes([65 + index]) * size)
+                                    for index, tag in enumerate(tags)
+                                ]
+                            )
+                        )
+                    ]
+                )
+                parsed = reader.parse_ga100dmp(value)
+                card = parsed["cards"][0]
+                self.assertEqual(card["metadata"]["BDF"], "0000:01:00.0")
+                self.assertEqual(
+                    card["unknown_section_tag_hex"], [tag.hex() for tag in tags]
+                )
+                self.assertEqual(set(keys) & set(card["metadata"]), set(keys))
+                for index, key in enumerate(keys):
+                    item = card["metadata"][key]
+                    self.assertEqual(
+                        item["sha256"], sha256(bytes([65 + index]) * size).hex()
+                    )
+                    self.assertEqual(
+                        item["hex"],
+                        (bytes([65 + index]) * size).hex() if size <= 32 else None,
+                    )
+                omitted = parsed["summary_projection"]["omitted_original_payloads"]
+                self.assertEqual(
+                    [(item["section"], item["tag_hex"]) for item in omitted],
+                    [("CARD[0].PCIC", b"PCIC".hex())]
+                    + (
+                        [("CARD[0]." + key, tag.hex()) for key, tag in zip(keys, tags)]
+                        if size > 32
+                        else []
+                    ),
+                )
+                emitted, report = reader.reemit_unmodified_artifact(value)
+                self.assertEqual(emitted, value)
+                self.assertTrue(report["byte_identical"])
+
+    def test_dmp_refuses_impossible_pci_slot_even_with_valid_frame_hashes(self):
+        self.assertEqual(
+            reader.parse_ga100dmp(dmp([dmp_card(bdf="0000:01:1f.7")]))["cards"][0][
+                "bdf"
+            ],
+            "0000:01:1f.7",
+        )
+        for bdf in ("0000:01:20.0", "0000:01:ff.0"):
+            with self.subTest(bdf=bdf):
+                with self.assertRaisesRegex(
+                    reader.ArtifactError, "BDF is not canonical"
+                ):
+                    reader.parse_ga100dmp(dmp([dmp_card(bdf=bdf)]))
+
     def test_dmp_missing_and_duplicate_required_section_fail_after_rehash(self):
         def missing(entries):
             return [(tag, value) for tag, value in entries if tag != b"ROW1"]
@@ -179,6 +242,69 @@ class BinaryBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(reader.ArtifactError, "COND entries conflict"):
             reader.parse_ga100pln(plan(conditions=conflict))
 
+    def test_cond_accumulation_matches_independent_pairwise_model(self):
+        rng = random.Random(0xC0DE)
+        seen_conflict = False
+        seen_consistent = False
+        for _ in range(250):
+            conditions = [
+                (
+                    rng.choice((0x820158, 0x82015C)),
+                    rng.getrandbits(16),
+                    1 << rng.randrange(8),
+                )
+                for _ in range(rng.randrange(0, 20))
+            ]
+            pairwise_conflict = any(
+                address == prior_address
+                and ((expected ^ prior_expected) & mask & prior_mask) != 0
+                for index, (address, expected, mask) in enumerate(conditions)
+                for prior_address, prior_expected, prior_mask in conditions[:index]
+            )
+            payload = b"".join(struct.pack("<III", *item) for item in conditions)
+            if pairwise_conflict:
+                seen_conflict = True
+                with self.assertRaisesRegex(
+                    reader.ArtifactError, "COND entries conflict"
+                ):
+                    reader._condition_analysis(payload, 0)
+            else:
+                seen_consistent = True
+                parsed, _ = reader._condition_analysis(payload, 0)
+                self.assertEqual(len(parsed), len(conditions))
+        self.assertTrue(seen_conflict)
+        self.assertTrue(seen_consistent)
+
+    def test_plan_replay_preserves_shifted_iff_area_without_fixed_endpoint(self):
+        base = [0] * 512
+        base[487] = 0x20
+        value = plan(
+            base=base,
+            steps=[(500, 0, 0x100, 0x100), (511, 0, 1, 1)],
+            rchk=[],
+            conditions=[],
+        )
+        parsed = reader.parse_ga100pln(value)
+        self.assertEqual(
+            [step["row"] for step in parsed["cards"][0]["steps"]], [500, 511]
+        )
+        self.assertEqual(
+            [step["plane"] for step in parsed["cards"][0]["steps"]],
+            ["ff-or-iff", "ff-or-iff"],
+        )
+        self.assertTrue(parsed["verification"]["post_idv2"])
+        self.assertFalse(parsed["authority"]["execution_eligible"])
+        invalid_row = plan(
+            steps=[(511, 0, 1, 1)],
+            rchk=[],
+            edit=lambda entries: [
+                (tag, struct.pack("<IIII", 512, 0, 1, 1) if tag == b"STEP" else payload)
+                for tag, payload in entries
+            ],
+        )
+        with self.assertRaisesRegex(reader.ArtifactError, "out of range"):
+            reader.parse_ga100pln(invalid_row)
+
     def test_unknown_direct_rchk_never_infers_generic_adjacent_column(self):
         row, bit = 10, 12
         steps = [(row, 0, 1 << bit, 1 << bit)]
@@ -195,9 +321,19 @@ class BinaryBoundaryTests(unittest.TestCase):
         self.assertFalse(parsed["authority"]["execution_eligible"])
 
     def test_dmp_unknown_extension_is_byte_preserved_but_plan_rejects_it(self):
-        value = dmp([dmp_card(edit=lambda entries: entries + [(b"XTRA", b"future")])])
+        value = dmp(
+            [dmp_card(edit=lambda entries: entries + [(b"XTRA", b"future" * 10)])]
+        )
         parsed = reader.parse_ga100dmp(value)
         self.assertEqual(parsed["cards"][0]["unknown_sections"], ["XTRA"])
+        self.assertEqual(parsed["summary_projection"]["level"], "P")
+        self.assertEqual(
+            [
+                item["section"]
+                for item in parsed["summary_projection"]["omitted_original_payloads"]
+            ],
+            ["CARD[0].PCIC", "CARD[0].tag:58545241"],
+        )
         emitted, report = reader.reemit_unmodified_artifact(value)
         self.assertEqual(emitted, value)
         self.assertEqual(report["roundtrip_level"], "B0")
@@ -237,6 +373,11 @@ class BinaryBoundaryTests(unittest.TestCase):
         self.assertFalse(parsed["authority"]["signature_valid"])
         self.assertFalse(parsed["authority"]["authorized"])
         self.assertFalse(parsed["authority"]["execution_eligible"])
+        self.assertEqual(parsed["summary_projection"]["level"], "P")
+        self.assertEqual(
+            parsed["summary_projection"]["omitted_original_payloads"][0]["section"],
+            "SIGNATURE",
+        )
 
 
 if __name__ == "__main__":

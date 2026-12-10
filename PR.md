@@ -76,7 +76,10 @@ python3 -m unittest -v \
   tests.test_console_compat tests.test_native_plan_auth \
   tests.test_native_plan_v2 tests.test_sealed_capsule \
   tests.test_sealed_capsule_v2 tests.test_glitch_bench \
-  tests.test_glitch_adapters tests.test_storage_planes \
+  tests.test_glitch_adapters tests.test_glitch_raw_evidence \
+  tests.test_ga100_ff_tools_declared_fields \
+  tests.test_ga100_binary_adversarial tests.test_ga100_binary_boundaries \
+  tests.test_storage_planes \
   tests.test_feature_stages tests.test_feature_frontend \
   tests.test_epoch_routes tests.test_epoch_validation \
   tests.test_operational_ux

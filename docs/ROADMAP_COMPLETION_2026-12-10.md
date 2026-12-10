@@ -18,10 +18,10 @@ not promote that later phase or permit a live irreversible operation.
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
 | 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs, the hosted Wiki revision watch found 138/138 current, and a distinct 31-hit API-search baseline is pinned | Review every detected change adversarially; verify scheduled watches, the new normal API comparison and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, pinned native-policy Danylo validation, an inspect-only RECONFIG gate, and native ffcalc IFF-bit baseline refusal replace older overclaims | Producer-native correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
-| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation, bounded XRAYCIB1 two-role offline signatures and an unlinked C structural/source-hash parser pass tests | Independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer FF comparison, Danylo policy check, RECONFIG/ffcalc IFF refusal, exact DMP unknown-tag identity and ga100-ff-tools declaration replay/encoding loss flags | Original correction-author DMP/PLN/key pair, complete per-die RECONFIG readouts and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
+| 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges; v3 cold-intent/held-attestation, bounded XRAYCIB1 two-role offline signatures and an unlinked C parser with source-hash plus bounded typed MAIN-image replay | Full Python-v3 semantic parity and rich result-digest reconstruction, independently reviewed production wire contract, trusted kernel parsing/consumption, revocation/rollback policy, real cold/held bytes and source provenance, independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor partial-commit replay tests; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
-| 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier | Live bounded Pico 2/Pico/ESP32/PMBus transports, raw waveform/reply integrity, source-low and board-specific measured qualification |
+| 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier; an offline retained-reply/normalized-ADC byte checker now verifies supplied bytes and statistics | Live bounded Pico 2/Pico/ESP32/PMBus transports, native scope-to-trace provenance, source-low and board-specific measured qualification |
 | 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
 | 6. Planner feature coverage | Non-skippable 22-feature evidence matrix and 26 candidate profiles | Resolve unknown coordinates/relationships with per-die evidence; promote each feature only through explicit stage and functional gates |
 | 7. Multi-epoch routes | Signed offline retain-`20c2`/convert-`20b5` state machines and cold-rebase checks | Authoritative receipts, actual cold captures, automatic safe advancement, trust rotation and tested VBIOS/EFI/driver continuation |
@@ -128,6 +128,13 @@ Pinned ffcalc `simulate` also rejects a synthetic Chain-1 RECONFIG block-24
 plan that generic row replay could match physically. XRAY now withholds `B4`
 for RECONFIG blocks 24–28 until the card-specific eligibility mask is
 independently re-derived from complete real readouts.
+GA100DMP/PLN parsing now snapshots bytes-like inputs before validation. The
+DMP JSON projection retains exact unknown section-tag identity, including
+short and long payload collision cases. The ga100-ff-tools importer checks
+declared SM/HBM/NVLink targets and unchanged fields against baseline/post
+replay, while a separate flag and named loss distinguish equivalent values
+from exact producer hex spelling. These checks do not prove defect provenance
+or hardware effects.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
@@ -174,11 +181,13 @@ The earlier fixed binary core remains a review fixture. A separate bounded
 XRAYCIB1 offline candidate carries all fields of accepted v3 intents, the
 4608-byte image core, typed replay, and detached Ed25519 approvals in a
 distinct binary domain. A separate
-[C structural parser](CIB1_C_PARSER_FOUNDATION.md) now checks the header,
-complete images and a streamed canonical source hash, but it does not replay
-all typed FF/FPF/IFF semantics and is not linked into the OTP module. There
-remains no trusted root/time/rollback state, live capture binding or
-execution verdict.
+[C parser](CIB1_C_PARSER_FOUNDATION.md) checks the header, complete images,
+a streamed canonical source hash and a bounded subset of typed FF/FPF/IFF
+MAIN-image replay. It does not reconstruct the rich transaction-result
+digest, cover all Python v3 policy semantics or link into the OTP module.
+There remains no trusted root/time/rollback state, live capture binding or
+execution verdict. Typed replay here is a structural/semantic subset, not
+an executor eligibility decision.
 
 **Acceptance:** forged, revoked, expired, replayed, wrong-card or semantically
 changed plans fail before a controller command. A valid signature alone never
@@ -211,6 +220,10 @@ automatic retry. The kernel contract must remain refusing until this passes.
 The [glitch framework](GLITCH_BENCH.md) implements inert fixed, adaptive-grid
 and reset-overlap models and an artifact-only DSOV handoff. No XRAY adapter
 currently sends a live pulse.
+The [retained raw binding checker](GLITCH_RAW_BINDING.md) independently
+reparses supplied public-format reply bytes and checks a normalized ADC CSV
+against claimed hashes, time grid and statistics. It cannot authenticate the
+physical origin of either file or a native oscilloscope export.
 
 Remaining work: exact-board Pico 2/Pico/ESP32/PMBus transports, flashed
 firmware identity, boot/device-generation and expiry binding, bounded
@@ -387,9 +400,11 @@ acceptance condition.
 
 1. **Software-only:** extend Phase-1 compatibility beyond the now-tested
    current ffcalc/console shapes; acquire original signed artifacts if available;
-   make glitch raw-reply/trace binding and volatile A/B evidence schemas
-   independently testable; implement full-range/per-SM/media/MIG/ECC/NVLink
-   runners where safe to run on ordinary cards.
+   connect the existing offline raw-reply/normalized-ADC and volatile A/B
+   byte-semantic verifiers to independently sourced measurements and workload
+   receipts; close C/Python typed-plan parity and implement
+   full-range/per-SM/media/MIG/ECC/NVLink runners where safe to run on ordinary
+   cards.
 2. **Before live glitch:** kernel policy/owner/journal foundations; exact
    board/VRM/adapter electrical profiles and calibrated source-low/rail/reset
    measurement; physical experiment and external recovery procedures.

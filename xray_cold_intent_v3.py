@@ -22,6 +22,7 @@ from typing import Any
 
 import xray_crypto as crypto
 import xray_native_plan_v2 as native
+import xray_storage_planes as storage
 
 INTENT_SCHEMA = "170hx-xray-cold-intent-v3"
 STATEMENT_SCHEMA = "170hx-xray-cold-intent-approval-statement-v3"
@@ -362,7 +363,7 @@ def validate_cold_intent(intent: Mapping[str, Any]) -> dict[str, Any]:
     _validate_intent_extensions(intent)
     try:
         typed = native.validate_plan(_semantic_projection(intent))
-    except crypto.NativePlanError as exc:
+    except (crypto.NativePlanError, storage.StoragePlaneError) as exc:
         raise ColdIntentError("typed cold intent replay failed: %s" % exc) from exc
     if (
         typed["transaction_kind"] not in native.OTP_MAIN_KINDS

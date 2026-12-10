@@ -294,6 +294,12 @@ They parse already-retained output only. They do not emit `g`, Wire Protocol 3,
 UART, HTTP, I2C, or PMBus requests. The source commits document syntax, not
 electrical correctness or XRAY execution eligibility.
 
+The separate [retained raw binding checker](GLITCH_RAW_BINDING.md) now
+reparses supplied reply bytes and checks a normalized ADC CSV against the
+claimed digest, sample grid and statistics. It accepts no physical provenance
+or raw oscilloscope export, so even `BYTE_SEMANTIC_MATCH` leaves electrical
+qualification and burn eligibility false.
+
 ## Commands
 
 ```bash

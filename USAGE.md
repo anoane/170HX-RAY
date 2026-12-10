@@ -407,6 +407,11 @@ misreported as complete intended-target equivalence. The current ffcalc
 `column` array is independently replayed as typed factory-row deltas and is
 listed under `column_writes` in the report. A nonempty `incomplete` marker
 blocks B4 even when the listed operations match the supplied post image.
+For `ga100-ff-tools`, inspect `validation.native_declared_encoding_verified`
+and `projection_losses` separately from B4: equivalent numeric declarations
+may replay to the same physical rows without matching the pinned producer's
+hex spelling. A matching declaration does not authenticate the separate
+defect input or predict a hardware feature effect.
 
 Verify or byte-preserve a complete Danylo backup directory:
 
@@ -1351,6 +1356,16 @@ python3 tools/170hx_glitch_campaign.py parse-native \
 python3 tools/170hx_glitch_campaign.py parse-native \
   --format esp32-0.5.11 retained-esp32-output.txt \
   --output "$XRAY_OUT/retained-esp32-observation.json"
+
+# Check a retained public-format response against its exact reply bytes and
+# normalized ADC derivative. This makes no hardware call and grants no
+# physical or write authority. The loopback format has no physical parser.
+python3 -B tools/verify_glitch_raw.py \
+  --campaign campaign.json \
+  --profile adapter-profile.json \
+  --response retained-response.json \
+  --raw-reply retained-pico-output.txt \
+  --adc-csv normalized-adc.csv
 ```
 
 For `portz3r0`, this read-only command accepts the original two-line reply

@@ -3,7 +3,45 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 hosted Wiki discovery baseline addendum (current)
+## 2026-12-10 extended-roadmap offline parity and evidence addendum (current)
+
+This software-only update keeps the [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md),
+[two-window workflow](docs/STAGED_UNLOCK_WORKFLOW.md), README, USAGE and public
+R&D runbook synchronized. Phase-1 hardening snapshots mutable binary inputs,
+preserves unknown GA100DMP tag identity, rejects conflicting masked
+conditions and distinguishes `ga100-ff-tools` declared-state replay from
+exact native hex spelling. The hardware-inert XRAYCIB1 C parser now replays
+bounded FF/FPF/IFF MAIN-image transitions; independent review found and the
+tests fixed Unicode whitespace and inactive-IFF-null-marker parity gaps.
+The Python cold-intent/binary layer now wraps storage-plane errors into its
+public error types. C still does not verify the rich transaction-result
+digest or all v3 semantics and is not linked into the OTP module.
+
+The new [retained-reply/ADC checker](docs/GLITCH_RAW_BINDING.md) verifies
+caller-supplied public-format adapter reply bytes and normalized ADC samples
+offline. It cannot authenticate the physical source, a scope export, a real
+pulse, or source-low/electrical qualification. The existing volatile SW-IFF
+A/B checker likewise proves only retained-byte semantics. The staged live
+reversible and irreversible routes remain **NO-GO**; no GPU or adapter was
+accessed in this update.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 406 | 404 | 1 | `7387af925f135426158fd0a73e48639313981d85020da8c01f28af9c65659f4b` |
+
+The public R&D archive has 183 Markdown documents; its checksum manifest
+SHA-256 is `bc199f20febce7f971f57c28c7838e1cf176f3376e5cfe6e1e427bf5a39855c8`.
+The full Python suite passed **881 tests with five explicit skips**. The
+standalone C/Python differential suite passed **24/24** with Clang ASan/UBSan;
+`cppcheck`, Clang static analysis and a Debian ARM64 kernel-object compile
+passed without frame-size warnings. Ruff critical checks, Pylint errors-only,
+Bandit high-severity checks, Python 3.9 grammar parsing and `git diff --check`
+passed for the changed code. The local late Git refresh found 45/45 unique
+refs unchanged; the local Wiki recheck returned HTTP 403, so no fresh Wiki
+claim is made beyond the previously recorded hosted watches. Signatures,
+offline semantic replay and manifest hashes confer no hardware authority.
+
+## 2026-12-10 hosted Wiki discovery baseline addendum (previous)
 
 The [hosted manual bootstrap run](https://github.com/anoane/170HX-RAY/actions/runs/48590242050)
 on exact public commit `41f334721e06c580c546c57ff3278f9e66f3116d`

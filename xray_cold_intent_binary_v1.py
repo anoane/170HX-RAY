@@ -254,7 +254,10 @@ def decode_binary_intent(data: bytes) -> dict[str, Any]:
         raise BinaryColdIntentError(str(exc)) from exc
     if expected_fixed != fixed_bytes:
         _fail("fixed core does not equal complete document projection")
-    result = cold.validate_cold_intent(value)
+    try:
+        result = cold.validate_cold_intent(value)
+    except cold.ColdIntentError as exc:
+        raise BinaryColdIntentError(f"cold intent is invalid: {exc}") from exc
     return {
         "schema": "170hx-xray-binary-cold-intent-v1",
         "binary_sha256": hashlib.sha256(data).hexdigest(),

@@ -56,6 +56,23 @@ mutation at every byte offset in a GA100PLN signed region. The final 64
 signature bytes need an actual
 public-key verification: structural parsing alone cannot authenticate them.
 
+The GA100DMP/GA100PLN reader snapshots bytes-like caller input before
+validation. `B0` re-emits that same captured snapshot, so a caller changing a
+mutable buffer after the snapshot cannot turn a verified image into different
+output. The parsed JSON summary is a `P` projection, with an explicit list of
+raw payloads it omits: for example DMP's 256-byte `PCIC` section, long opaque
+extensions, and the PLN signature bytes. `B0` therefore requires the original
+binary bytes; rebuilding a signed PLN from its summary would not preserve its
+signature. Unknown DMP extension tags use `tag:<eight hex digits>` as summary
+keys, and both `unknown_section_tag_hex` and projection omissions retain
+their exact four-byte identities. Tags differing only by trailing whitespace
+can no longer overwrite each other or a known field. The DMP reader now
+refuses impossible PCI slot values above 31.
+A deterministic pairwise model checks the linear masked-`COND` conflict
+algorithm. A synthetic PLN with steps at rows 500 and 511 proves that the
+binary reader does not impose a fixed row-487 FF endpoint; it still labels
+those records `ff-or-iff` and makes no burnability or allocation claim.
+
 ## Current JSON and console compatibility
 
 The original common-FF fixture used the older pins below. Its former synthetic
@@ -109,7 +126,7 @@ has no GPU, MMIO, programming, semantic rewrite or execution command.
 |---|---|---|
 | ffcalc snapshot/plan | Unknown JSON members and source bytes survive at `B0/B1`; all uncaptured rows remain unknown at `B2`; conventional FF replay reaches `B3`; the current three opt-in redundant column groups are also applied to the physical post image, which can reach `B4` only with a caller-supplied complete match and empty `incomplete` | The current native ffcalc replay rejects any IFF-bit word in rows 222–487, including `0xffffffff`; XRAY now refuses such ffcalc plans rather than reporting false `B4` parity. Chain-1 RECONFIG blocks 24–28 remain inspect-only because native card-specific eligibility is not independently re-derived; logical target names and feature effects are not independently validated |
 | xPatrik/CMPGlitch dump/plan | Unknowns/source survive; timeout rows remain unknown; conventional records are independently decoded/replayed; complete expected post can reach `B4` | The retained tool has no standalone strict plan-loader API; its native replay helper is exercised, and mode-specific targets remain a declared loss |
-| ga100-ff-tools dump/plan | Native occupancy/fingerprint is independently recomputed; complete raw-only rows import at `B2`, while any occupied bit-5 word in rows 222–487 (including all-ones) withholds `B3` regardless of a matching generic replay claim. Plan mode/order, forbidden device-ID blocks, mode-specific coordinate and mask grammar, exact PCIe tuple sequence, contiguous rows and noop shape (including an existing chain-1 block-7 operand) are checked before complete-post `B4` | Native `load_rows()` also accepts sparse hand-transcribed rows completed by `blank_rows`; XRAY intentionally rejects their uncaptured zero rows, so this subset does not enter typed physical `B2`. Producer grammar is not GA100 authority; `B4` proves a caller-supplied physical post image, not native defect-target derivation, feature effects or write eligibility |
+| ga100-ff-tools dump/plan | Native occupancy/fingerprint is independently recomputed; complete raw-only rows import at `B2`, while any occupied bit-5 word in rows 222–487 (including all-ones) withholds `B3` regardless of a matching generic replay claim. Plan mode/order, forbidden device-ID blocks, mode-specific coordinate and mask grammar, exact PCIe tuple sequence, contiguous rows and noop shape (including an existing chain-1 block-7 operand) are checked before complete-post `B4`. Declared SM/HBM and NVLink `expect_fields`, three `unchanged_fields`, `sets_bits`, and pinned PCIe expected-register literals are independently checked when supplied | Missing declarations remain explicit losses; native `load_rows()` also accepts sparse hand-transcribed rows completed by `blank_rows`, which XRAY refuses at physical `B2`. `B4` proves a caller-supplied physical post image, not defect-mask provenance, runtime register effects, feature effects or write eligibility |
 | Danylo backup/plan | Pinned map hash and complete backup, exact selected fields/change coordinates, record masks, defect/identity invariants, independent replay and complete-post `B4`; retained real plan also passes native `validate_plan()` | The 2026-11-21 fixed policy and 80-GiB geometry ceiling are specimen/revision specific; native differential needs an external retained fixture; no physical feature or burn proof follows |
 | Console typed `Snapshot` | Exact 512 MAIN and optional eight RIR words, dynamic physical/live IFF geometry, operand-aware IFF decoding, FF replay, `B0`–`B3` | Named option readouts are preserved but their hardware meaning is not re-proven by the codec |
 | Console typed `Plan` | Four distinct planes, exact executor order, dynamic free interval, complete IFF suffix preservation, sequential multi-bit rows, complete primary/redundant column pairs, typed adjacent RCHK columns, RIR collision refusal when rows are supplied, exact paired P2P retarget and optional complete-post `B4` | Feature/target names are producer claims; live held-window and runtime rebuild gates are not serialized. A missing RIR image remains an explicit unresolved loss |
@@ -282,6 +299,23 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
   does not treat an asserted blank as a physically captured zero. Such a
   sparse hand-transcribed dump is preserved outside the typed physical
   importer until its missing raw rows are independently captured.
+  The parser now independently extracts each declared SM/HBM or NVLink field
+  from the planned chain post-state and each declared unchanged field from the
+  baseline. It refuses contradictions, unknown field names, mismatched
+  `sets_bits`, and altered PCIe expected-register literals. Missing
+  declarations remain named losses, and a matching declaration remains
+  self-reported: no defect-register source or runtime register outcome is
+  authenticated. Equivalent integer or differently padded hex declarations
+  retain semantic replay and physical `B4` but set
+  `native_declared_encoding_verified=false` with a named loss; the pinned
+  producer emits `0x%X` for field declarations and `0x%04X` for bit-set
+  notices. This flag covers those declarations only, not the full emitter
+  JSON shape of record values, notes or source paths. A pinned native
+  `derive()` differential emits the same two
+  synthetic SM/HBM and NVLink plans, including all 14 SM/HBM field labels,
+  three unchanged labels and bit-set notices. The
+  [dated declared-field comparison](../research-evidence/ga100-ff-tools-declared-fields-2026-12-10.md)
+  records the exact source pin and test scope.
   The [dated native-code
   comparison](../research-evidence/ga100-ff-tools-mode-raw-2026-12-10.md)
   records exact source references and tests.

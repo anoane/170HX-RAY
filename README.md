@@ -212,8 +212,10 @@ adds record/replay fault tests; it is not wired to the live module or a durable
 storage backend. The [XRAYCIB1 binary cold-intent candidate](./docs/BINARY_COLD_INTENT_V1.md)
 adds bounded offline typed encoding and distinct two-person detached-signature
 verification. An [unlinked C parser](./docs/CIB1_C_PARSER_FOUNDATION.md)
-checks structural bytes and canonical source hashing, but still lacks full
-typed replay, kernel trust consumption and execution authority. The
+checks structural bytes, canonical source hashing and a bounded subset of
+typed FF/FPF/IFF MAIN-image replay. Rich result-digest reconstruction, full
+Python-v3 semantic parity, kernel trust consumption and execution authority
+remain absent. The
 workspace CLI `tools/170hx_otp_executor_spec.py` preserves the older inert v1
 oracle. The v3 compiler/reviewer/cold verifier is
 `tools/170hx_vfi_append_manifest.py`; the only live v3 transport is the
@@ -896,6 +898,12 @@ Plan variants require their exact baseline. B4 is reported only when a complete
 empty producer `incomplete` marker and replays its opt-in factory-column writes
 into that post image. Valid record encoding alone is never feature-policy proof. See
 [FORMAT_COMPATIBILITY.md](docs/FORMAT_COMPATIBILITY.md).
+The current `ga100-ff-tools` codec checks supplied SM/HBM/NVLink field
+declarations against decoded baseline/post images and reports a separate loss
+when equivalent values use spellings that its pinned producer cannot emit.
+GA100DMP inspection preserves exact unknown four-byte tag identities in its
+JSON projection, preventing whitespace-distinct tags from overwriting one
+another. Neither check authenticates defects or a hardware effect.
 
 Danylo plans additionally require a complete backup satisfying the pinned
 2026-11-21 native field, defect, identity and FF-replay policy. An arbitrary
@@ -1027,6 +1035,10 @@ Goldilocks phenotype sets `successful_glitch=true` while
 `eligible_to_burn=false`. Adapter/profile inspection, inert compilation,
 loopback, replay, and retained-output parsing are documented in
 [Glitch bench](docs/GLITCH_BENCH.md).
+The separate [raw reply/ADC binding check](docs/GLITCH_RAW_BINDING.md)
+reparses supplied public-format reply bytes and checks a normalized ADC CSV
+against the response's exact hash, sample grid and statistics. It remains an
+offline byte check and cannot establish the trace's physical origin.
 
 The separate DSOV ladder binds a candidate held state to repeated phenotype
 samples, distinct double-pass capture artifacts, complete MAIN/RIR/register

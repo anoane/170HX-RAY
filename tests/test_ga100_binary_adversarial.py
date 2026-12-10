@@ -10,6 +10,7 @@ presented as correction-author artifact fixtures or hardware evidence.
 import hashlib
 import struct
 import unittest
+from unittest import mock
 
 import xray_ga100_artifacts as artifact
 
@@ -115,6 +116,36 @@ def compound_plan(rchk, post_override=None):
 
 
 class NativeBinaryAdversarialTests(unittest.TestCase):
+    def test_b0_snapshots_mutable_input_before_validation_and_reemit(self):
+        source = bytearray(dump(dump_card("0000:01:00.0", 1)))
+        original = bytes(source)
+        real_parse = artifact.parse_artifact
+
+        def mutate_caller_buffer(captured, **kwargs):
+            self.assertIsInstance(captured, bytes)
+            source[-1] ^= 1
+            return real_parse(captured, **kwargs)
+
+        with mock.patch.object(
+            artifact, "parse_artifact", side_effect=mutate_caller_buffer
+        ):
+            emitted, report = artifact.reemit_unmodified_artifact(source)
+        self.assertNotEqual(source, original)
+        self.assertEqual(emitted, original)
+        self.assertEqual(report["sha256"], hashlib.sha256(original).hexdigest())
+        self.assertTrue(report["byte_identical"])
+
+    def test_direct_parsers_accept_byteslike_but_refuse_other_inputs(self):
+        value = dump(dump_card("0000:01:00.0", 1))
+        self.assertEqual(
+            artifact.parse_ga100dmp(memoryview(value))["sha256"],
+            hashlib.sha256(value).hexdigest(),
+        )
+        with self.assertRaisesRegex(artifact.ArtifactError, "bytes-like"):
+            artifact.parse_ga100dmp("GA100DMP")
+        with self.assertRaisesRegex(artifact.ArtifactError, "bytes-like"):
+            artifact.parse_ga100pln("GA100PLN")
+
     def test_dump_rejects_repeated_bdf_with_distinct_main_images(self):
         value = dump(
             dump_card("0000:01:00.0", 1),

@@ -39,8 +39,8 @@ enum xray_cib1_kind {
 	XRAY_CIB1_KIND_IFF_EMPTY = 5,
 };
 
-/* Structural/integrity results only. There is intentionally no authority,
- * eligible, trusted-time, trusted-identity, or hardware state bit. */
+/* Structural/integrity and bounded image-replay results only. There is no
+ * authority, eligibility, trusted-time, trusted-identity, or hardware bit. */
 struct xray_cib1_summary {
 	enum xray_cib1_kind kind;
 	unsigned int epoch_index;
