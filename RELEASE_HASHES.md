@@ -3,7 +3,51 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 extended-roadmap offline parity and evidence addendum (current)
+## 2026-12-10 five-kind storage parity and native-plan replay addendum (current)
+
+This checkpoint keeps the [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md),
+README, USAGE and public R&D runbook aligned. A second local upstream check
+found 45/45 unique Git refs and nine/nine priority refs unchanged. The CMP
+Wiki APIs returned HTTP 403; only four named priority pages were checked by
+rendered permanent-link fallback, with no broader current-Wiki claim.
+
+Phase-1 checks now compare signed GA100PLN masked conditions against retained
+DMP `REGB`/`REGA` snapshots without treating a missing address as zero or a
+historical match as live authority. Pinned ffcalc target replay checks 36
+producer fields, named changed-bit attributions, non-opt-in collateral changes
+and four-word FBP-disable geometry. Fixed-seed 240 one-record and 300
+two-record native simulator differentials found no acceptance disagreement.
+Three older synthetic cross-producer fixtures were corrected to match native
+producer rules; no importer check was relaxed. Field-list completeness,
+feature effects and physical safety remain unverified.
+
+The hardware-inert XRAYCIB1 C parser now reconstructs and checks the typed
+storage-result SHA-256 for all five FF/FPF/IFF transaction kinds. Independent
+review found no typed-transaction C-accept/Python-reject result in 924 fully
+rehashed mutations and 745 generated IFF layouts. A fully rehashed malformed
+outer proof or identity can still pass C while Python rejects it, so the
+`storage_result_digest_verified` flag is **not** a full v3 validator, trust
+verdict or execution permission. The parser remains unlinked from the OTP
+module. No GPU or glitch adapter was accessed; live glitch, volatile SW-IFF,
+OTP and VBIOS operations remain **NO-GO**.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 411 | 409 | 1 | `9b4cc3b9f5a3a612c4bd7affb6b7fa850fd7927b802364e0a408272adbbd1db0` |
+
+The public R&D archive has 187 Markdown documents; its checksum manifest
+SHA-256 is `dfa8a289c54bba859969a6224104ad02de54a4736874d7928daaf7ff4fccb99b`. The full Python suite passed **897 tests with five
+explicit skips**. The C/Python differential suite passed **28/28** under
+Clang ASan/UBSan; Cppcheck, Clang static analysis and an ARM64 kernel-object
+compile with `-Werror` passed. The changed C/H files pass the pinned Linux
+v6.12 clang-format policy (SHA-256
+`32679a26a81ca0346045382f17c1e3af78922cc7f09ae0a65914a5958f55da44`).
+Ruff critical checks, Pylint errors-only, Bandit high-severity checks, Mypy
+over the two changed parser modules, Python 3.9 grammar parsing and
+`git diff --check` passed. The public release checker is run on the committed
+tree; its result is recorded in the release commit or following addendum.
+
+## 2026-12-10 extended-roadmap offline parity and evidence addendum (previous)
 
 This software-only update keeps the [13-phase roadmap](docs/ROADMAP_COMPLETION_2026-12-10.md),
 [two-window workflow](docs/STAGED_UNLOCK_WORKFLOW.md), README, USAGE and public

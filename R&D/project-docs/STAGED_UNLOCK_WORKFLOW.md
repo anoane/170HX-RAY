@@ -62,8 +62,8 @@ exporters. To establish Stage 0, select the exact card(s), explicitly request
 `semantic-read` under an exclusive maintenance window, require complete
 double-pass MAIN/RIR, then run `verify-full-dump`. The verifier establishes
 bundle consistency, not that a remote device produced the bytes. See
-[usage](../USAGE.md#complete-dump-bundles-and-formats) and
-[the read-level table](../README.md#six-level-risk-model-plus-an-isolated-glitch-read-branch).
+[usage](../../USAGE.md#complete-dump-bundles-and-formats) and
+[the read-level table](../../README.md#six-level-risk-model-plus-an-isolated-glitch-read-branch).
 
 ## Stage 1: reach and qualify Goldilocks
 
@@ -170,7 +170,7 @@ binding and qualification first.
 The first window's result informs
 the hypothesis, not currentness or authorization.
 
-The existing [v3 append instructions](../README.md#experimental-v3-blank-ff-append-lifecycle)
+The existing [v3 append instructions](../../README.md#experimental-v3-blank-ff-append-lifecycle)
 describe an experimental userspace implementation. They are **not a completed
 or electrically qualified burner**. The production requirements are in the
 [kernel executor contract](KERNEL_SEALED_EXECUTOR.md) and

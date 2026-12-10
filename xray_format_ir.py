@@ -32,7 +32,7 @@ import importlib.util
 import json
 import re
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple
 
@@ -185,8 +185,8 @@ def _normalize_rows(
     allow_identical_aliases=False,
 ):
     """Normalize list/map rows; unknown sentinels remain explicit and absent."""
-    rows = {}
-    unknown = set()
+    rows: dict[int, int] = {}
+    unknown: set[int] = set()
     iterable: Iterable[Tuple[Any, Any]]
     if isinstance(value, Mapping):
         iterable = value.items()
@@ -766,12 +766,218 @@ _FFCALC_COLUMN_SPECS = {
 }
 
 
+# Producer-format field positions pinned to cmp170hx-ffcalc 30f46ff663fe6d6.
+# This table describes that producer's declared target grammar, not a GA100
+# physical qualification or an authorization to change these fields.
+_FFCALC_TARGET_FIELDS = {
+    "fbio_disable": (1, 83, 24),
+    "fbpa_disable": (1, 107, 24),
+    "gpc_disable": (1, 131, 8),
+    "pes_disable": (1, 251, 24),
+    "fbp_disable": (1, 307, 12),
+    "rop_l2_disable": (1, 319, 24),
+    "nvlink_disable": (1, 368, 3),
+    "sys_pipe_disable": (1, 372, 8),
+    "nvdec_disable": (1, 139, 5),
+    "nvjpg_ofa_disable_bit146": (1, 146, 1),
+    "nvjpg_ofa_disable_bit371": (1, 371, 1),
+    "pcie_devida": (2, 593, 16),
+    "pcie_devidb": (2, 609, 16),
+    "disable_gen3_speed_bit1": (2, 625, 1),
+    "disable_gen3_speed_bit9": (2, 633, 1),
+    "pcie_magic_gen4_dis": (2, 755, 1),
+    "pcie_boot_gen23_dis": (2, 790, 1),
+    "pcie_boot_gen3_dis": (2, 791, 1),
+    "magic_d": (2, 730, 32),
+    "rate_select": (2, 1248, 24),
+}
+for _ffcalc_gpc in range(8):
+    _FFCALC_TARGET_FIELDS["tpc_gpc%d_disable" % _ffcalc_gpc] = (
+        1,
+        187 + 8 * _ffcalc_gpc,
+        8,
+    )
+    _FFCALC_TARGET_FIELDS["tpc_reconfig_gpc%d" % _ffcalc_gpc] = (
+        1,
+        392 + 8 * _ffcalc_gpc,
+        8,
+    )
+
+
+_FFCALC_OPT_IN_FIELDS = frozenset(
+    {
+        *("tpc_reconfig_gpc%d" % index for index in range(8)),
+        "nvdec_disable",
+        "nvjpg_ofa_disable_bit146",
+        "nvjpg_ofa_disable_bit371",
+        "pcie_devida",
+        "pcie_devidb",
+        "magic_d",
+        "rate_select",
+    }
+)
+
+
+def _ffcalc_fb_disable_consistent(decoded):
+    """Mirror the pinned producer's four-word FBP-disable shape check."""
+    reference = decoded["fbp_disable"] & 0xFFF
+    for name in ("fbpa_disable", "fbio_disable", "rop_l2_disable"):
+        word = decoded[name]
+        folded = 0
+        half = 0
+        for fbp in range(12):
+            pair = (word >> (2 * fbp)) & 3
+            if pair == 3:
+                folded |= 1 << fbp
+            elif pair in (1, 2):
+                half |= 1 << fbp
+        if folded != reference or half:
+            return False
+    return True
+
+
+def _ffcalc_declared_target_evidence(plan):
+    """Independently compare producer declarations with the replayed FF state.
+
+    A target can remain pending in a producer plan, so a mismatch is a named
+    loss instead of a claim that the source container is malformed. The
+    complete physical post-image and this field-level report stay separate.
+    """
+    state = replay_ff(plan.post_rows, FF_FIRST, FF_LAST)
+    baseline_state = replay_ff(plan.base_rows, FF_FIRST, FF_LAST)
+    before_fields = {
+        name: _extract_ff_bits(baseline_state, *specification)
+        for name, specification in _FFCALC_TARGET_FIELDS.items()
+    }
+    after_fields = {
+        name: _extract_ff_bits(state, *specification)
+        for name, specification in _FFCALC_TARGET_FIELDS.items()
+    }
+    targets = plan.original["targets"]
+    reports: dict[str, dict[str, Any]] = {}
+    unknown_targets = []
+    pending_targets = []
+    contradicted_targets = []
+    named_by_record = {
+        name for entry in plan.original["burn"] for name in entry["fields"]
+    }
+    for name in sorted(targets):
+        specification = _FFCALC_TARGET_FIELDS.get(name)
+        if specification is None:
+            unknown_targets.append(name)
+            reports[name] = {"status": "UNKNOWN_PRODUCER_FIELD"}
+            continue
+        expected = _ffcalc_u32(targets[name], "ffcalc target %s" % name)
+        actual = after_fields[name]
+        before = before_fields[name]
+        match = actual == expected
+        if match:
+            target_status = "MATCH"
+        elif actual != before or name in named_by_record:
+            target_status = "CONTRADICTED"
+            contradicted_targets.append(name)
+        else:
+            target_status = "PENDING"
+            pending_targets.append(name)
+        reports[name] = {
+            "status": target_status,
+            "expected": "0x%X" % expected,
+            "replayed": "0x%X" % actual,
+            "baseline": "0x%X" % before,
+            "chain": specification[0],
+            "bit": specification[1],
+            "width": specification[2],
+        }
+    if contradicted_targets:
+        raise FormatIRError(
+            "ffcalc native simulation rejects contradicted declared targets: %s"
+            % ", ".join(contradicted_targets)
+        )
+    collateral = [
+        name
+        for name in _FFCALC_TARGET_FIELDS
+        if name not in _FFCALC_OPT_IN_FIELDS
+        and name not in named_by_record
+        and name not in targets
+        and before_fields[name] != after_fields[name]
+    ]
+    if collateral:
+        raise FormatIRError(
+            "ffcalc native simulation rejects collateral field changes: %s"
+            % ", ".join(collateral)
+        )
+    fb_before_consistent = _ffcalc_fb_disable_consistent(before_fields)
+    fb_after_consistent = _ffcalc_fb_disable_consistent(after_fields)
+    if fb_before_consistent and not fb_after_consistent:
+        raise FormatIRError(
+            "ffcalc native simulation rejects inconsistent FB disable geometry"
+        )
+    unbound_attributions = []
+    for index, (record, source) in enumerate(zip(plan.records, plan.original["burn"])):
+        names = source["fields"]
+        if not names:
+            unbound_attributions.append("burn[%d]:no field" % index)
+        for name in names:
+            specification = _FFCALC_TARGET_FIELDS.get(name)
+            if specification is None:
+                unbound_attributions.append("burn[%d]:%s unknown" % (index, name))
+                continue
+            chain, bit, width = specification
+            touched_mask = sum(
+                1 << (position % 16)
+                for position in range(bit, bit + width)
+                if position // 16 == record.block
+            )
+            if (
+                chain != record.chain
+                or not touched_mask
+                or not (touched_mask & (record.before ^ record.after))
+            ):
+                unbound_attributions.append(
+                    "burn[%d]:%s has no changed bit" % (index, name)
+                )
+    losses = []
+    if unknown_targets:
+        losses.append(
+            "ffcalc target names absent from pinned field registry: %s"
+            % ", ".join(unknown_targets)
+        )
+    if pending_targets:
+        losses.append(
+            "ffcalc declared targets remain pending after FF replay: %s"
+            % ", ".join(pending_targets)
+        )
+    if unbound_attributions:
+        losses.append(
+            "ffcalc record field attribution is unbound: %s"
+            % ", ".join(unbound_attributions)
+        )
+    validation = {
+        "pinned_target_registry_revision": "30f46ff663fe6d631a70b42d0399926aab06b943",
+        "declared_target_values_verified": bool(targets)
+        and not unknown_targets
+        and not pending_targets,
+        "declared_record_field_overlap_verified": bool(plan.records)
+        and not unbound_attributions,
+        "emitter_field_list_complete_verified": False,
+        "declared_target_values": reports,
+        "unknown_declared_targets": tuple(unknown_targets),
+        "pending_declared_targets": tuple(pending_targets),
+        "contradicted_declared_targets": (),
+        "non_opt_in_collateral_fields": (),
+        "fb_disable_consistent_before": fb_before_consistent,
+        "fb_disable_consistent_after": fb_after_consistent,
+        "unbound_record_fields": tuple(unbound_attributions),
+    }
+    return validation, tuple(losses)
+
+
 def _parse_ffcalc_columns(value, base_rows):
     if not isinstance(value, list):
         raise FormatIRError("ffcalc column must be a list")
     writes = []
     state = dict(base_rows)
-    groups = {}
+    groups: dict[str, set[int]] = {}
     for index, entry in enumerate(value):
         label = "ffcalc column[%d]" % index
         if not isinstance(entry, Mapping):
@@ -971,7 +1177,7 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
             "ffcalc RECONFIG card-specific readout eligibility was not "
             "independently re-derived; physical row replay is inspect-only"
         )
-    return _finish_plan(
+    result = _finish_plan(
         "cmp170hx-ffcalc",
         "ffcalc-plan-vcurrent",
         document,
@@ -991,6 +1197,12 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
         column_writes=columns,
         incomplete=tuple(incomplete),
         unsupported_operation_grammar=has_reconfig,
+    )
+    target_validation, target_losses = _ffcalc_declared_target_evidence(result)
+    return replace(
+        result,
+        validation={**result.validation, **target_validation},
+        projection_losses=result.projection_losses + target_losses,
     )
 
 
@@ -1106,7 +1318,7 @@ def _ga100_ff_tools_extract(chains, chain, lo, hi):
 
 
 def _ga100_ff_tools_field_masks(ranges):
-    masks = {}
+    masks: dict[int, int] = {}
     for first, last in ranges:
         for bit_index in range(first, last + 1):
             block, bit = divmod(bit_index, 16)
@@ -1373,7 +1585,7 @@ def _validate_danylo_declared_changes(changes, base_rows, post_rows, records):
     before_state = replay_ff(base_rows, FF_FIRST, FF_LAST - 1)
     after_state = replay_ff(post_rows, FF_FIRST, FF_LAST - 1)
     names = set()
-    masks = {}
+    masks: dict[tuple[int, int], int] = {}
     for index, entry in enumerate(changes):
         label = "Danylo changes[%d]" % index
         if not isinstance(entry, Mapping):

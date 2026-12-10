@@ -55,7 +55,8 @@ static int host_stream_finish(void *context, unsigned char out[32])
 	unsigned int actual = 0;
 
 	return EVP_DigestFinal_ex(host->stream, out, &actual) && actual == 32 ?
-		0 : -EIO;
+		       0 :
+		       -EIO;
 }
 
 static int host_parse(const unsigned char *bytes, size_t length,
@@ -72,8 +73,8 @@ static int host_parse(const unsigned char *bytes, size_t length,
 	host.stream = EVP_MD_CTX_new();
 	if (!host.stream)
 		return -ENOMEM;
-	ret = xray_cib1_parse_structural(bytes, length, host_sha256,
-					&stream, &host, summary);
+	ret = xray_cib1_parse_structural(bytes, length, host_sha256, &stream,
+					 &host, summary);
 	EVP_MD_CTX_free(host.stream);
 	return ret;
 }
@@ -156,7 +157,8 @@ int main(int argc, char **argv)
 			ret = host_parse(bytes, length, &summary);
 			bytes[index] ^= 1;
 			if (!ret) {
-				fprintf(stderr, "accepted one-bit mutation at %zu\n",
+				fprintf(stderr,
+					"accepted one-bit mutation at %zu\n",
 					index);
 				free(bytes);
 				return 1;
@@ -175,9 +177,10 @@ int main(int argc, char **argv)
 		free(bytes);
 		return 1;
 	}
-	printf("structural-only kind=%u epoch=%u bytes=%zu document=%zu\n",
-	       (unsigned int)summary.kind, summary.epoch_index, summary.binary_bytes,
-	       summary.document_bytes);
+	printf("structural-only kind=%u epoch=%u bytes=%zu document=%zu storage-result-digest=%u\n",
+	       (unsigned int)summary.kind, summary.epoch_index,
+	       summary.binary_bytes, summary.document_bytes,
+	       (unsigned int)summary.storage_result_digest_verified);
 	free(bytes);
 	return 0;
 }

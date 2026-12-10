@@ -3,7 +3,7 @@
 /* Hardware-inert XRAYCIB1 structural and bounded image-replay parser.
  *
  * This is deliberately not linked to any XRAY ioctl, PCI owner, or OTP path.
- * It does not verify approvals, a trust root, complete typed-result replay,
+ * It does not verify approvals, a trust root, complete IFF-result replay,
  * or physical facts.
  */
 #ifdef XRAY_CIB1_HOST_TEST
@@ -231,7 +231,8 @@ static int cib1_emit_codepoint(const struct xray_cib1_stream_hash_ops *stream,
 		escaped[0] = '\\';
 		escaped[1] = 'u';
 		for (index = 0; index < 4; ++index)
-			escaped[2 + index] = digits[(point >> (12 - index * 4)) & 15];
+			escaped[2 + index] =
+				digits[(point >> (12 - index * 4)) & 15];
 		return cib1_emit(stream, context, escaped, 6);
 	}
 	point -= 0x10000;
@@ -273,11 +274,21 @@ static int cib1_emit_string(const struct xray_cib1_stream_hash_ops *stream,
 		} else if (first < 0x20) {
 			escaped[0] = '\\';
 			switch (first) {
-			case 8: escaped[1] = 'b'; break;
-			case 9: escaped[1] = 't'; break;
-			case 10: escaped[1] = 'n'; break;
-			case 12: escaped[1] = 'f'; break;
-			case 13: escaped[1] = 'r'; break;
+			case 8:
+				escaped[1] = 'b';
+				break;
+			case 9:
+				escaped[1] = 't';
+				break;
+			case 10:
+				escaped[1] = 'n';
+				break;
+			case 12:
+				escaped[1] = 'f';
+				break;
+			case 13:
+				escaped[1] = 'r';
+				break;
 			default:
 				escaped[1] = 'u';
 				escaped[2] = '0';
@@ -300,12 +311,15 @@ static int cib1_emit_string(const struct xray_cib1_stream_hash_ops *stream,
 					(data[index++] & 0x3f);
 			} else if (first < 0xf0) {
 				point = ((unsigned int)(first & 0x0f) << 12) |
-					((unsigned int)(data[index++] & 0x3f) << 6);
+					((unsigned int)(data[index++] & 0x3f)
+					 << 6);
 				point |= data[index++] & 0x3f;
 			} else {
 				point = ((unsigned int)(first & 0x07) << 18) |
-					((unsigned int)(data[index++] & 0x3f) << 12);
-				point |= (unsigned int)(data[index++] & 0x3f) << 6;
+					((unsigned int)(data[index++] & 0x3f)
+					 << 12);
+				point |= (unsigned int)(data[index++] & 0x3f)
+					 << 6;
 				point |= data[index++] & 0x3f;
 			}
 			ret = cib1_emit_codepoint(stream, context, point);
@@ -355,14 +369,16 @@ static int cib1_emit_json_value(struct cib1_cursor *cursor,
 		return cib1_emit(stream, context, "true", 4);
 	case 3:
 		ret = cib1_take(cursor, 8, &item);
-		return ret ? ret : cib1_emit_number(stream, context, cib1_le64(item));
+		return ret ? ret :
+			     cib1_emit_number(stream, context, cib1_le64(item));
 	case 4:
 		ret = cib1_take(cursor, 4, &item);
 		if (ret)
 			return ret;
 		length = cib1_le32(item);
 		ret = cib1_take(cursor, length, &item);
-		return ret ? ret : cib1_emit_string(stream, context, item, length);
+		return ret ? ret :
+			     cib1_emit_string(stream, context, item, length);
 	case 5:
 	case 6: {
 		bool map = *item == 6;
@@ -408,11 +424,11 @@ static int cib1_emit_json_value(struct cib1_cursor *cursor,
 	}
 }
 
-static int cib1_check_source_json(const unsigned char *document,
-				  size_t length,
-				  const unsigned char expected[32],
-				  const struct xray_cib1_stream_hash_ops *stream,
-				  void *context)
+static int
+cib1_check_source_json(const unsigned char *document, size_t length,
+		       const unsigned char expected[32],
+		       const struct xray_cib1_stream_hash_ops *stream,
+		       void *context)
 {
 	struct cib1_cursor cursor = { document, length, 0, 0 };
 	unsigned char actual[32];
@@ -433,9 +449,8 @@ static int cib1_check_source_json(const unsigned char *document,
 }
 
 static int cib1_hash_matches(xray_cib1_sha256_fn sha256, void *context,
-			     const void *a, size_t a_bytes,
-			     const void *b, size_t b_bytes,
-			     const unsigned char expected[32])
+			     const void *a, size_t a_bytes, const void *b,
+			     size_t b_bytes, const unsigned char expected[32])
 {
 	unsigned char actual[32];
 	int ret;
@@ -459,8 +474,8 @@ static int cib1_check_core(const unsigned char *core,
 	    cib1_le32(core + 12) != XRAY_CIB1_CORE_BYTES)
 		return -EBADMSG;
 	ret = cib1_hash_matches(sha256, context, core + CIB1_CORE_HEADER,
-				XRAY_CIB1_CORE_BYTES - CIB1_CORE_HEADER,
-				NULL, 0, core + 16);
+				XRAY_CIB1_CORE_BYTES - CIB1_CORE_HEADER, NULL,
+				0, core + 16);
 	if (ret)
 		return ret;
 	if (!cib1_nonzero(core + 48, 32) || !cib1_nonzero(core + 80, 32) ||
@@ -477,20 +492,24 @@ static int cib1_check_core(const unsigned char *core,
 		if (!cib1_nonzero(core + 160 + index * 32, 32))
 			return -EBADMSG;
 	for (index = 0; index < 4; ++index) {
-		size_t offset = index < 2 ? index * CIB1_MAIN_BYTES :
-			2 * CIB1_MAIN_BYTES + (index - 2) * CIB1_RIR_BYTES;
+		size_t offset = index < 2 ?
+					index * CIB1_MAIN_BYTES :
+					2 * CIB1_MAIN_BYTES +
+						(index - 2) * CIB1_RIR_BYTES;
 		size_t length = index < 2 ? CIB1_MAIN_BYTES : CIB1_RIR_BYTES;
 
-		ret = cib1_hash_matches(sha256, context, images + offset, length,
-					NULL, 0, core + 160 + index * 32);
+		ret = cib1_hash_matches(sha256, context, images + offset,
+					length, NULL, 0,
+					core + 160 + index * 32);
 		if (ret)
 			return ret;
 	}
 	for (index = 0; index < 2; ++index) {
-		ret = cib1_hash_matches(sha256, context,
-				idv2_domain, sizeof(idv2_domain),
-				images + index * CIB1_MAIN_BYTES,
-				CIB1_MAIN_BYTES, core + 288 + index * 32);
+		ret = cib1_hash_matches(sha256, context, idv2_domain,
+					sizeof(idv2_domain),
+					images + index * CIB1_MAIN_BYTES,
+					CIB1_MAIN_BYTES,
+					core + 288 + index * 32);
 		if (ret)
 			return ret;
 	}
@@ -499,7 +518,8 @@ static int cib1_check_core(const unsigned char *core,
 		return -EBADMSG;
 	for (index = 0; index < 512; ++index) {
 		unsigned int before = cib1_le32(images + index * 4);
-		unsigned int after = cib1_le32(images + CIB1_MAIN_BYTES + index * 4);
+		unsigned int after =
+			cib1_le32(images + CIB1_MAIN_BYTES + index * 4);
 
 		if (before & ~after)
 			return -EBADMSG;
@@ -544,9 +564,8 @@ static int cib1_find_path(struct cib1_span input, const char *const *path,
 		if (ret)
 			return ret;
 		if (length == key_length && !memcmp(key, path[0], length)) {
-			struct cib1_span sub = {
-				input.data + start, cursor.position - start
-			};
+			struct cib1_span sub = { input.data + start,
+						 cursor.position - start };
 
 			return cib1_find_path(sub, path + 1, path_count - 1,
 					      found);
@@ -561,10 +580,11 @@ static int cib1_field(struct cib1_span document, const char *const *path,
 	return cib1_find_path(document, path, count, found);
 }
 
-#define CIB1_FIELD(doc, found, ...) \
-	cib1_field((doc), (const char *const[]){ __VA_ARGS__ }, \
+#define CIB1_FIELD(doc, found, ...)                               \
+	cib1_field((doc), (const char *const[]){ __VA_ARGS__ },   \
 		   sizeof((const char *const[]){ __VA_ARGS__ }) / \
-		   sizeof(const char *), (found))
+			   sizeof(const char *),                  \
+		   (found))
 
 static int cib1_string_equals(struct cib1_span field, const char *expected)
 {
@@ -577,8 +597,7 @@ static int cib1_string_equals(struct cib1_span field, const char *expected)
 	return 0;
 }
 
-static int cib1_field_u64(struct cib1_span field,
-			  unsigned long long expected)
+static int cib1_field_u64(struct cib1_span field, unsigned long long expected)
 {
 	if (field.length != 9 || field.data[0] != 3 ||
 	    cib1_le64(field.data + 1) != expected)
@@ -614,11 +633,10 @@ static bool cib1_leap_year(unsigned int year)
  * spellings; unsupported spellings fail closed here rather than silently
  * leaving the fixed-core validity seconds unbound. */
 static int cib1_utc_seconds_equals(struct cib1_span field,
-				  unsigned long long expected)
+				   unsigned long long expected)
 {
-	static const unsigned int month_days[] = {
-		31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
-	};
+	static const unsigned int month_days[] = { 31, 28, 31, 30, 31, 30,
+						   31, 31, 30, 31, 30, 31 };
 	const unsigned char *data;
 	size_t length, position;
 	unsigned int year, month, day, hour, minute = 0, second = 0;
@@ -661,8 +679,8 @@ static int cib1_utc_seconds_equals(struct cib1_span field,
 	}
 	if (minute > 59 || second > 59)
 		return -EBADMSG;
-	if (position < length && (data[position] == '.' ||
-				  data[position] == ',')) {
+	if (position < length &&
+	    (data[position] == '.' || data[position] == ',')) {
 		unsigned int fraction_digits = 0;
 
 		++position;
@@ -704,17 +722,17 @@ static int cib1_utc_seconds_equals(struct cib1_span field,
 		}
 		if (zone_hour > 23 || zone_minute > 59 || zone_second > 59)
 			return -EBADMSG;
-		offset = (long long)direction *
-			 ((long long)zone_hour * 3600 + zone_minute * 60 +
-			  zone_second);
+		offset =
+			(long long)direction * ((long long)zone_hour * 3600 +
+						zone_minute * 60 + zone_second);
 	} else {
 		return -EBADMSG;
 	}
 	if (position != length)
 		return -EBADMSG;
 	/* Gregorian days from year one, then subtract 1970-01-01. */
-	days = (long long)(year - 1) * 365 + (year - 1) / 4 -
-		(year - 1) / 100 + (year - 1) / 400;
+	days = (long long)(year - 1) * 365 + (year - 1) / 4 - (year - 1) / 100 +
+	       (year - 1) / 400;
 	for (index = 1; index < month; ++index) {
 		days += month_days[index - 1];
 		if (index == 2 && cib1_leap_year(year))
@@ -722,10 +740,10 @@ static int cib1_utc_seconds_equals(struct cib1_span field,
 	}
 	days += day - 1;
 	days -= 719162; /* Days before 1970-01-01. */
-	instant = days * 86400 + hour * 3600 + minute * 60 + second -
-		offset;
+	instant = days * 86400 + hour * 3600 + minute * 60 + second - offset;
 	return instant >= 0 && (unsigned long long)instant == expected ?
-		0 : -EBADMSG;
+		       0 :
+		       -EBADMSG;
 }
 
 static int cib1_hex(unsigned char character)
@@ -737,15 +755,15 @@ static int cib1_hex(unsigned char character)
 	return -1;
 }
 
-static int cib1_hex_number_equals(struct cib1_span field,
-				  unsigned int expected, unsigned int digits)
+static int cib1_hex_number_equals(struct cib1_span field, unsigned int expected,
+				  unsigned int digits)
 {
 	static const char hex[] = "0123456789abcdef";
 	unsigned int index;
 
 	if (field.length != digits + 7 || field.data[0] != 4 ||
-	    cib1_le32(field.data + 1) != digits + 2 ||
-	    field.data[5] != '0' || field.data[6] != 'x')
+	    cib1_le32(field.data + 1) != digits + 2 || field.data[5] != '0' ||
+	    field.data[6] != 'x')
 		return -EBADMSG;
 	for (index = 0; index < digits; ++index)
 		if (field.data[7 + index] !=
@@ -754,8 +772,8 @@ static int cib1_hex_number_equals(struct cib1_span field,
 	return 0;
 }
 
-static int cib1_pci_equals(struct cib1_span document,
-			   const unsigned char *core, bool held)
+static int cib1_pci_equals(struct cib1_span document, const unsigned char *core,
+			   bool held)
 {
 	static const char hex[] = "0123456789abcdef";
 	static const struct {
@@ -763,12 +781,9 @@ static int cib1_pci_equals(struct cib1_span document,
 		unsigned int offset;
 		unsigned int digits;
 	} fields[] = {
-		{ "revision", 129, 2 },
-		{ "vendor", 130, 4 },
-		{ "device", 132, 4 },
-		{ "subsystem_vendor", 134, 4 },
-		{ "subsystem_device", 136, 4 },
-		{ "pci_class", 140, 6 },
+		{ "revision", 129, 2 },		{ "vendor", 130, 4 },
+		{ "device", 132, 4 },		{ "subsystem_vendor", 134, 4 },
+		{ "subsystem_device", 136, 4 }, { "pci_class", 140, 6 },
 	};
 	const char *path[3] = { held ? "runtime_requirements" : "target",
 				held ? "expected_held_pci" : "pci", NULL };
@@ -802,10 +817,11 @@ static int cib1_pci_equals(struct cib1_span document,
 		else if (fields[index].digits == 6)
 			value = cib1_le32(core + fields[index].offset);
 		else
-			value = cib1_le16(core + (held && index == 2 ?
-						   138 : fields[index].offset));
-		if (cib1_hex_number_equals(field, value,
-					   fields[index].digits))
+			value = cib1_le16(core +
+					  (held && index == 2 ?
+						   138 :
+						   fields[index].offset));
+		if (cib1_hex_number_equals(field, value, fields[index].digits))
 			return -EBADMSG;
 	}
 	return 0;
@@ -842,8 +858,8 @@ static int cib1_digest_format(struct cib1_span field)
 	return 0;
 }
 
-static int cib1_words_equal(struct cib1_span field,
-			    const unsigned char *packed, unsigned int count)
+static int cib1_words_equal(struct cib1_span field, const unsigned char *packed,
+			    unsigned int count)
 {
 	unsigned int index, nibble;
 	size_t position = 3;
@@ -909,10 +925,10 @@ static int cib1_map_exact(struct cib1_span map, const char *const *keys,
 	return cursor.position == cursor.length ? 0 : -EBADMSG;
 }
 
-#define CIB1_EXACT(map, ...) \
-	cib1_map_exact((map), (const char *const[]){ __VA_ARGS__ }, \
+#define CIB1_EXACT(map, ...)                                          \
+	cib1_map_exact((map), (const char *const[]){ __VA_ARGS__ },   \
 		       sizeof((const char *const[]){ __VA_ARGS__ }) / \
-		       sizeof(const char *))
+			       sizeof(const char *))
 
 static int cib1_map_get(struct cib1_span map, const char *key,
 			struct cib1_span *found)
@@ -927,8 +943,7 @@ static int cib1_true_field(struct cib1_span map, const char *key)
 	struct cib1_span field;
 	int ret = cib1_map_get(map, key, &field);
 
-	return ret || field.length != 1 || field.data[0] != 2 ?
-		-EBADMSG : 0;
+	return ret || field.length != 1 || field.data[0] != 2 ? -EBADMSG : 0;
 }
 
 static int cib1_get_u64(struct cib1_span map, const char *key,
@@ -943,8 +958,7 @@ static int cib1_get_u64(struct cib1_span map, const char *key,
 	return 0;
 }
 
-static int cib1_get_bool(struct cib1_span map, const char *key,
-			bool *value)
+static int cib1_get_bool(struct cib1_span map, const char *key, bool *value)
 {
 	struct cib1_span field;
 	int ret = cib1_map_get(map, key, &field);
@@ -994,11 +1008,11 @@ static int cib1_get_text(struct cib1_span map, const char *key,
 		for (tail = 0; tail < count; ++tail)
 			code = (code << 6) | (text->data[index++] & 0x3f);
 		if ((code >= 9 && code <= 13) ||
-		    (code >= 0x1c && code <= 0x20) ||
-		    code == 0x85 || code == 0xa0 || code == 0x1680 ||
-		    (code >= 0x2000 && code <= 0x200a) ||
-		    code == 0x2028 || code == 0x2029 || code == 0x202f ||
-		    code == 0x205f || code == 0x3000)
+		    (code >= 0x1c && code <= 0x20) || code == 0x85 ||
+		    code == 0xa0 || code == 0x1680 ||
+		    (code >= 0x2000 && code <= 0x200a) || code == 0x2028 ||
+		    code == 0x2029 || code == 0x202f || code == 0x205f ||
+		    code == 0x3000)
 			continue;
 		return 0;
 	}
@@ -1079,7 +1093,7 @@ static int cib1_get_array(struct cib1_span map, const char *key,
 }
 
 static int cib1_digest_field_equals(struct cib1_span map, const char *key,
-				     const unsigned char digest[32])
+				    const unsigned char digest[32])
 {
 	struct cib1_span field;
 	int ret = cib1_map_get(map, key, &field);
@@ -1099,8 +1113,8 @@ static int cib1_ff_intent(struct cib1_span array, unsigned int index,
 	    cib1_get_text(item, "intent_id", &id))
 		return -EBADMSG;
 	ret = cib1_get_u64(item, "chain", &value);
-	if (ret || (value != 1 && value != 2 && value != 4 &&
-	    value != 8 && value != 16))
+	if (ret || (value != 1 && value != 2 && value != 4 && value != 8 &&
+		    value != 16))
 		return -EBADMSG;
 	*chain = (unsigned int)value;
 	ret = cib1_get_u64(item, "block", &value);
@@ -1114,8 +1128,194 @@ static int cib1_ff_intent(struct cib1_span array, unsigned int index,
 	return 0;
 }
 
-/* Independent physical-image replay of the bounded FF append grammar. This
- * does not yet reproduce Python's rich typed-result digest or authorization. */
+/* A bounded, allocation-free canonical JSON writer for independently
+ * rebuilding the deterministic typed planner result. Every write is streamed
+ * into a caller-owned hash context. It never trusts a claimed result object. */
+struct cib1_result_writer {
+	const struct xray_cib1_stream_hash_ops *stream;
+	void *context;
+	int error;
+};
+
+static void cib1_result_raw(struct cib1_result_writer *writer,
+			    const char *literal)
+{
+	if (!writer->error)
+		writer->error = cib1_emit(writer->stream, writer->context,
+					  literal, strlen(literal));
+}
+
+static void cib1_result_string(struct cib1_result_writer *writer,
+			       const unsigned char *data, size_t length)
+{
+	if (!writer->error)
+		writer->error = cib1_emit_string(writer->stream,
+						 writer->context, data, length);
+}
+
+static void cib1_result_literal_string(struct cib1_result_writer *writer,
+				       const char *literal)
+{
+	cib1_result_string(writer, (const unsigned char *)literal,
+			   strlen(literal));
+}
+
+static void cib1_result_number(struct cib1_result_writer *writer,
+			       unsigned long long value)
+{
+	if (!writer->error)
+		writer->error = cib1_emit_number(writer->stream,
+						 writer->context, value);
+}
+
+static void cib1_result_hex32(struct cib1_result_writer *writer,
+			      unsigned int value)
+{
+	static const char digits[] = "0123456789abcdef";
+	unsigned char hex[10];
+	unsigned int index;
+
+	hex[0] = '0';
+	hex[1] = 'x';
+	for (index = 0; index < 8; ++index)
+		hex[index + 2] = digits[(value >> (28 - index * 4)) & 15];
+	cib1_result_string(writer, hex, sizeof(hex));
+}
+
+static void cib1_result_hex16(struct cib1_result_writer *writer,
+			      unsigned int value)
+{
+	static const char digits[] = "0123456789abcdef";
+	unsigned char hex[6];
+	unsigned int index;
+
+	hex[0] = '0';
+	hex[1] = 'x';
+	for (index = 0; index < 4; ++index)
+		hex[index + 2] = digits[(value >> (12 - index * 4)) & 15];
+	cib1_result_string(writer, hex, sizeof(hex));
+}
+
+static void cib1_result_digest(struct cib1_result_writer *writer,
+			       const unsigned char digest[32])
+{
+	static const char digits[] = "0123456789abcdef";
+	unsigned char hex[64];
+	unsigned int index;
+
+	for (index = 0; index < 32; ++index) {
+		hex[index * 2] = digits[digest[index] >> 4];
+		hex[index * 2 + 1] = digits[digest[index] & 15];
+	}
+	cib1_result_string(writer, hex, sizeof(hex));
+}
+
+static void cib1_result_span(struct cib1_result_writer *writer,
+			     struct cib1_span span)
+{
+	struct cib1_cursor cursor = { span.data, span.length, 0, 0 };
+
+	if (writer->error)
+		return;
+	writer->error = cib1_emit_json_value(&cursor, writer->stream,
+					     writer->context, 0);
+	if (!writer->error && cursor.position != cursor.length)
+		writer->error = -EBADMSG;
+}
+
+static void cib1_result_begin(struct cib1_result_writer *writer)
+{
+	cib1_result_raw(
+		writer,
+		"{\"authority\":false,\"authority_reason\":\"offline structural result only; it is not correctness, review, authorization, hardware eligibility, or permission to execute\",\"blockers\":[],\"details\":{");
+}
+
+static void cib1_result_end(struct cib1_result_writer *writer,
+			    const char *plane, const char *grammar,
+			    const char *warning)
+{
+	cib1_result_raw(
+		writer,
+		"},\"evidence_stages\":{\"execution_eligible\":false,\"observed\":true,\"physically_validated\":false,\"plannable\":true,\"representable\":true},\"grammar\":");
+	cib1_result_literal_string(writer, grammar);
+	cib1_result_raw(writer,
+			",\"hardware_access_performed\":false,\"plane\":");
+	cib1_result_literal_string(writer, plane);
+	cib1_result_raw(
+		writer,
+		",\"schema\":\"170hx-xray-typed-storage-result-v1\",\"warnings\":[");
+	cib1_result_literal_string(writer, warning);
+	cib1_result_raw(writer, "]}");
+}
+
+static void cib1_result_reserve(struct cib1_result_writer *writer,
+				struct cib1_span reserve_policy,
+				unsigned int *total)
+{
+	static const char *const keys[] = { "boot_buffer_rows",
+					    "correction_rows", "recovery_rows",
+					    "revert_tail_rows",
+					    "sm_redisable_rows" };
+	unsigned int index;
+	unsigned long long value;
+
+	*total = 0;
+	cib1_result_raw(writer, "{");
+	for (index = 0; index < 5; ++index) {
+		if (index)
+			cib1_result_raw(writer, ",");
+		cib1_result_literal_string(writer, keys[index]);
+		cib1_result_raw(writer, ":");
+		if (cib1_get_u64(reserve_policy, keys[index], &value) ||
+		    value > 512 || value > 0xffffffffU - *total) {
+			writer->error = -EBADMSG;
+			return;
+		}
+		cib1_result_number(writer, value);
+		*total += (unsigned int)value;
+	}
+	cib1_result_raw(writer, ",\"total_rows\":");
+	cib1_result_number(writer, *total);
+	cib1_result_raw(writer, "}");
+}
+
+static void cib1_result_ff_prefix(struct cib1_result_writer *writer,
+				  const unsigned char *pre, unsigned int start,
+				  unsigned int iff_start)
+{
+	unsigned int row, word, chain;
+	bool first = true;
+
+	cib1_result_raw(writer, "[");
+	for (row = start; row < iff_start; ++row) {
+		word = cib1_le32(pre + row * 4);
+		if (!word || word == 0xffffffffU)
+			continue;
+		if (!first)
+			cib1_result_raw(writer, ",");
+		first = false;
+		chain = word & 0x1fU;
+		cib1_result_raw(writer, "{\"block\":");
+		cib1_result_number(writer, (word >> 6) & 0x3ffU);
+		cib1_result_raw(writer, ",\"chain\":");
+		cib1_result_number(writer, chain);
+		cib1_result_raw(writer, ",\"data\":");
+		cib1_result_hex32(writer, word >> 16);
+		cib1_result_raw(writer, ",\"effect\":");
+		cib1_result_literal_string(writer, chain == 0  ? "null" :
+						   chain == 31 ? "invalidated" :
+								 "last-wins");
+		cib1_result_raw(writer, ",\"row\":");
+		cib1_result_number(writer, row);
+		cib1_result_raw(writer, ",\"word\":");
+		cib1_result_hex32(writer, word);
+		cib1_result_raw(writer, "}");
+	}
+	cib1_result_raw(writer, "]");
+}
+
+/* Independent physical-image replay of the bounded FF append grammar.
+ * A separate pass checks its rich result digest; neither grants authority. */
 static int cib1_check_ff(struct cib1_span transaction,
 			 const unsigned char *core)
 {
@@ -1143,7 +1343,8 @@ static int cib1_check_ff(struct cib1_span transaction,
 	if (CIB1_EXACT(descriptor, "fuseless_end", "fuseless_start",
 		       "iff_start", "image_sha256", "source") ||
 	    CIB1_EXACT(reserve_policy, "boot_buffer_rows", "correction_rows",
-		       "recovery_rows", "revert_tail_rows", "sm_redisable_rows") ||
+		       "recovery_rows", "revert_tail_rows",
+		       "sm_redisable_rows") ||
 	    cib1_get_u64(descriptor, "fuseless_start", &start) ||
 	    cib1_get_u64(descriptor, "fuseless_end", &end) ||
 	    cib1_get_u64(descriptor, "iff_start", &iff_start) ||
@@ -1178,8 +1379,8 @@ static int cib1_check_ff(struct cib1_span transaction,
 			continue;
 		chain = word & 0x1fU;
 		if ((word & 0x20U) ||
-		    (chain != 0 && chain != 1 && chain != 2 &&
-		     chain != 4 && chain != 8 && chain != 16 && chain != 31))
+		    (chain != 0 && chain != 1 && chain != 2 && chain != 4 &&
+		     chain != 8 && chain != 16 && chain != 31))
 			return -EBADMSG;
 	}
 	if ((unsigned long long)frontier + count + reserve > iff_start)
@@ -1221,21 +1422,221 @@ static int cib1_check_ff(struct cib1_span transaction,
 	return 0;
 }
 
+static bool cib1_ff_previous_data(const unsigned char *pre, unsigned int start,
+				  unsigned int iff_start, unsigned int chain,
+				  unsigned int block, unsigned int *previous)
+{
+	unsigned int row, word;
+
+	for (row = iff_start; row > start;) {
+		word = cib1_le32(pre + --row * 4);
+		if (!word || word == 0xffffffffU || (word & 0x1fU) != chain ||
+		    ((word >> 6) & 0x3ffU) != block)
+			continue;
+		*previous = word >> 16;
+		return true;
+	}
+	return false;
+}
+
+static void
+cib1_result_ff_operations(struct cib1_result_writer *writer,
+			  struct cib1_span intents, const unsigned char *pre,
+			  unsigned int start, unsigned int iff_start,
+			  unsigned int frontier, bool inert_then_arm)
+{
+	struct cib1_span item, id;
+	unsigned int count, index, chain, block, data, word;
+	unsigned int previous, inert_word;
+	bool found;
+
+	if (cib1_array_count(intents, &count)) {
+		writer->error = -EBADMSG;
+		return;
+	}
+	cib1_result_raw(writer, "[");
+	for (index = 0; index < count && !writer->error; ++index) {
+		if (cib1_ff_intent(intents, index, &chain, &block, &data) ||
+		    cib1_array_item(intents, index, &item) ||
+		    cib1_get_text(item, "intent_id", &id)) {
+			writer->error = -EBADMSG;
+			break;
+		}
+		word = (data << 16) | (block << 6) | chain;
+		inert_word = word & ~0x1fU;
+		found = cib1_ff_previous_data(pre, start, iff_start, chain,
+					      block, &previous);
+		if (index)
+			cib1_result_raw(writer, ",");
+		cib1_result_raw(writer, "{\"expected_blank_word\":");
+		cib1_result_hex32(writer, 0);
+		cib1_result_raw(writer, ",\"final_word\":");
+		cib1_result_hex32(writer, word);
+		cib1_result_raw(writer, ",\"index\":");
+		cib1_result_number(writer, index);
+		cib1_result_raw(writer, ",\"intent_id\":");
+		cib1_result_string(writer, id.data, id.length);
+		cib1_result_raw(writer, ",\"logical_record\":{\"block\":");
+		cib1_result_number(writer, block);
+		cib1_result_raw(writer, ",\"chain\":");
+		cib1_result_number(writer, chain);
+		cib1_result_raw(writer, ",\"data\":");
+		cib1_result_hex32(writer, data);
+		cib1_result_raw(writer, ",\"previous_data\":");
+		if (found)
+			cib1_result_hex32(writer, previous);
+		else
+			cib1_result_raw(writer, "null");
+		cib1_result_raw(writer,
+				"},\"operation\":\"append-typed-ff-record\"");
+		if (inert_then_arm) {
+			cib1_result_raw(writer, ",\"phases\":[{\"after\":");
+			cib1_result_hex32(writer, inert_word);
+			cib1_result_raw(writer, ",\"expected_before\":");
+			cib1_result_hex32(writer, 0);
+			cib1_result_raw(
+				writer,
+				",\"phase\":\"inert\",\"semantic\":\"chain-zero record is not active\"},{\"after\":");
+			cib1_result_hex32(writer, word);
+			cib1_result_raw(writer, ",\"expected_before\":");
+			cib1_result_hex32(writer, inert_word);
+			cib1_result_raw(writer, ",\"one_bits_delta\":");
+			cib1_result_hex32(writer, chain);
+			cib1_result_raw(
+				writer,
+				",\"phase\":\"arm\",\"semantic\":\"activate only the typed one-hot chain\"}]");
+		}
+		cib1_result_raw(writer, ",\"row\":");
+		cib1_result_number(writer, frontier + index);
+		cib1_result_raw(writer, ",\"transaction_model\":");
+		cib1_result_literal_string(
+			writer, inert_then_arm ?
+					"inert-then-arm-review-only" :
+					"single-final-word-review-only");
+		cib1_result_raw(writer, "}");
+	}
+	cib1_result_raw(writer, "]");
+}
+
+/* Independent canonical result digest for the current FF append planner.
+ * IFF still needs result reconstruction before a trust consumer can use it. */
+static int cib1_check_ff_result_digest(
+	struct cib1_span document, struct cib1_span transaction,
+	const unsigned char *core,
+	const struct xray_cib1_stream_hash_ops *stream, void *context)
+{
+	static const char *const reserve_keys[] = {
+		"boot_buffer_rows", "correction_rows", "recovery_rows",
+		"revert_tail_rows", "sm_redisable_rows"
+	};
+	const unsigned char *pre = core + CIB1_IMAGE_OFFSET;
+	struct cib1_result_writer writer = { stream, context, 0 };
+	struct cib1_span descriptor, reserve_policy, intents, proof;
+	unsigned int start, iff_start, frontier, count, reserve = 0;
+	unsigned int index, row, final_frontier;
+	unsigned long long value;
+	unsigned char actual[32];
+	bool inert_then_arm;
+	int ret;
+
+	if (cib1_map_get(transaction, "descriptor", &descriptor) ||
+	    cib1_map_get(transaction, "reserve_policy", &reserve_policy) ||
+	    cib1_get_array(transaction, "intents", &intents, &count) ||
+	    cib1_get_bool(transaction, "inert_then_arm", &inert_then_arm) ||
+	    cib1_get_u64(descriptor, "fuseless_start", &value))
+		return -EBADMSG;
+	start = (unsigned int)value;
+	if (cib1_get_u64(descriptor, "iff_start", &value))
+		return -EBADMSG;
+	iff_start = (unsigned int)value;
+	frontier = start;
+	for (row = start; row < iff_start; ++row)
+		if (cib1_le32(pre + row * 4))
+			frontier = row + 1;
+	final_frontier = frontier + count;
+	for (index = 0; index < 5; ++index) {
+		if (cib1_get_u64(reserve_policy, reserve_keys[index], &value) ||
+		    value > 512)
+			return -EBADMSG;
+		reserve += (unsigned int)value;
+	}
+	ret = CIB1_FIELD(document, &proof, "proofs",
+			 "transaction_result_sha256");
+	if (ret)
+		return ret;
+	ret = stream->begin(context);
+	if (ret)
+		return ret;
+	cib1_result_begin(&writer);
+	cib1_result_raw(&writer, "\"base_sha256\":");
+	cib1_result_digest(&writer, core + 160);
+	cib1_result_raw(&writer, ",\"blank_rows_after_reserve\":");
+	cib1_result_number(&writer, iff_start - final_frontier - reserve);
+	cib1_result_raw(&writer, ",\"decoded_prefix_records\":");
+	cib1_result_ff_prefix(&writer, pre, start, iff_start);
+	cib1_result_raw(&writer, ",\"descriptor\":");
+	cib1_result_span(&writer, descriptor);
+	cib1_result_raw(&writer, ",\"frontier_after\":");
+	cib1_result_number(&writer, final_frontier);
+	cib1_result_raw(&writer, ",\"frontier_before\":");
+	cib1_result_number(&writer, frontier);
+	cib1_result_raw(&writer, ",\"inert_then_arm\":");
+	cib1_result_raw(&writer, inert_then_arm ? "true" : "false");
+	cib1_result_raw(&writer, ",\"operations\":");
+	cib1_result_ff_operations(&writer, intents, pre, start, iff_start,
+				  frontier, inert_then_arm);
+	cib1_result_raw(&writer, ",\"post_sha256\":");
+	cib1_result_digest(&writer, core + 192);
+	cib1_result_raw(&writer, ",\"reserve_policy\":");
+	cib1_result_reserve(&writer, reserve_policy, &reserve);
+	cib1_result_raw(&writer, ",\"reserved_contiguous_rows\":[");
+	if (reserve) {
+		cib1_result_number(&writer, final_frontier);
+		cib1_result_raw(&writer, ",");
+		cib1_result_number(&writer, final_frontier + reserve - 1);
+	}
+	cib1_result_raw(&writer, "]");
+	cib1_result_end(
+		&writer, "ff-append", "xray-blank-row-ff-append-v1",
+		inert_then_arm ?
+			"offline allocation does not qualify either irreversible pulse" :
+			"offline allocation does not qualify an irreversible pulse");
+	if (writer.error)
+		return writer.error;
+	ret = stream->finish(context, actual);
+	if (ret)
+		return ret;
+	return cib1_digest_equals(proof, actual);
+}
+
 struct cib1_fpf_policy {
 	const char *name;
 	unsigned int row_a;
 	unsigned int row_b;
 	unsigned int primary_bit;
 	unsigned int adjacent_bit;
+	const char *adjacent_semantic;
+	const char *evidence;
 };
 
 static const struct cib1_fpf_policy cib1_fpf_policies[] = {
-	{ "OPT_SM_TTU_EN", 2, 3, 20, 21 },
-	{ "OPT_SM_SPEED_SELECT_DP", 6, 7, 26, 27 },
-	{ "OPT_ECC_EN", 6, 7, 28, 29 },
-	{ "OPT_ROW_REMAPPER_EN", 48, 49, 5, 32 },
-	{ "OPT_OPENGL_EN", 6, 7, 18, 19 },
-	{ "OPT_VGX_EN", 22, 23, 19, 20 },
+	{ "OPT_SM_TTU_EN", 2, 3, 20, 21,
+	  "named-control; functional sense not proven here",
+	  "typed rows 2/3 bit-20 and bit-21 relationship" },
+	{ "OPT_SM_SPEED_SELECT_DP", 6, 7, 26, 27,
+	  "named-control; proposed undo behavior is unproven",
+	  "named DP selector and adjacent named-control column" },
+	{ "OPT_ECC_EN", 6, 7, 28, 29,
+	  "named-control; polarity and sufficiency unproven",
+	  "typed ECC data and adjacent named-control columns on rows 6/7" },
+	{ "OPT_ROW_REMAPPER_EN", 48, 49, 5, 32, "none asserted",
+	  "direct rows 48/49 bit-5 pair; no adjacent role asserted" },
+	{ "OPT_OPENGL_EN", 6, 7, 18, 19,
+	  "named-control; functional sense not proven here",
+	  "typed OpenGL data and adjacent control columns on rows 6/7" },
+	{ "OPT_VGX_EN", 22, 23, 19, 20,
+	  "named-control; functional sense not proven here",
+	  "typed VGX data and adjacent control columns on rows 22/23" },
 };
 
 static const unsigned int cib1_fpf_rows[] = { 2, 3, 6, 7, 22, 23, 48, 49 };
@@ -1259,8 +1660,8 @@ static int cib1_column_add(unsigned int columns[24], unsigned int *count,
 	return 0;
 }
 
-static bool cib1_column_has(const unsigned int columns[24],
-			    unsigned int count, unsigned int target)
+static bool cib1_column_has(const unsigned int columns[24], unsigned int count,
+			    unsigned int target)
 {
 	unsigned int index;
 
@@ -1300,23 +1701,26 @@ static int cib1_check_fpf(struct cib1_span transaction,
 		unsigned int rows[2];
 
 		ret = cib1_array_item(actions, index, &item);
-		if (ret || CIB1_EXACT(item, "action", "field_id", "intent_id") ||
+		if (ret ||
+		    CIB1_EXACT(item, "action", "field_id", "intent_id") ||
 		    cib1_get_text(item, "field_id", &field_id) ||
 		    cib1_get_text(item, "action", &action) ||
 		    cib1_get_text(item, "intent_id", &intent_id))
 			return -EBADMSG;
 		for (prior = 0; prior < index; ++prior) {
 			ret = cib1_array_item(actions, prior, &prior_item);
-			if (ret || cib1_get_text(prior_item, "intent_id", &prior_id) ||
+			if (ret ||
+			    cib1_get_text(prior_item, "intent_id", &prior_id) ||
 			    cib1_spans_equal(prior_id, intent_id))
 				return -EBADMSG;
 		}
 		for (policy_index = 0;
-		     policy_index < sizeof(cib1_fpf_policies) /
-				    sizeof(cib1_fpf_policies[0]);
+		     policy_index <
+		     sizeof(cib1_fpf_policies) / sizeof(cib1_fpf_policies[0]);
 		     ++policy_index) {
-			if (cib1_text_equals(field_id,
-					     cib1_fpf_policies[policy_index].name)) {
+			if (cib1_text_equals(
+				    field_id,
+				    cib1_fpf_policies[policy_index].name)) {
 				policy = &cib1_fpf_policies[policy_index];
 				break;
 			}
@@ -1338,18 +1742,23 @@ static int cib1_check_fpf(struct cib1_span transaction,
 		for (prior = 0; prior < 2; ++prior) {
 			ret = cib1_column_add(columns, &column_count,
 					      rows[prior] * 32 +
-					      policy->primary_bit);
+						      policy->primary_bit);
 			if (ret)
 				return ret;
 			if (policy->adjacent_bit < 32) {
-				ret = cib1_column_add(columns, &column_count,
-						      rows[prior] * 32 +
-						      policy->adjacent_bit);
+				ret = cib1_column_add(
+					columns, &column_count,
+					rows[prior] * 32 +
+						policy->adjacent_bit);
 				if (ret)
 					return ret;
 			}
 		}
 		bit = adjacent ? policy->adjacent_bit : policy->primary_bit;
+		/* Keep the 32 sentinel out of every shift even if a future policy
+		 * accidentally changes the branch above. */
+		if (bit >= 32)
+			return -EBADMSG;
 		value_a = (cib1_le32(pre + rows[0] * 4) >> bit) & 1;
 		value_b = (cib1_le32(pre + rows[1] * 4) >> bit) & 1;
 		if (value_a != value_b)
@@ -1358,13 +1767,14 @@ static int cib1_check_fpf(struct cib1_span transaction,
 			changed = true;
 		for (prior = 0; prior < 2; ++prior) {
 			for (slot = 0; slot < sizeof(cib1_fpf_rows) /
-				     sizeof(cib1_fpf_rows[0]); ++slot)
+						      sizeof(cib1_fpf_rows[0]);
+			     ++slot)
 				if (cib1_fpf_rows[slot] == rows[prior]) {
 					masks[slot] |= 1U << bit;
 					break;
 				}
-			if (slot == sizeof(cib1_fpf_rows) /
-					    sizeof(cib1_fpf_rows[0]))
+			if (slot ==
+			    sizeof(cib1_fpf_rows) / sizeof(cib1_fpf_rows[0]))
 				return -EBADMSG;
 		}
 	}
@@ -1381,7 +1791,8 @@ static int cib1_check_fpf(struct cib1_span transaction,
 	for (row = 0; row < 8; ++row) {
 		rir_word = cib1_le32(rir + row * 4);
 		for (half = 0; half < 2; ++half) {
-			unsigned int value = (rir_word >> (16 * half)) & 0xffffU;
+			unsigned int value = (rir_word >> (16 * half)) &
+					     0xffffU;
 
 			if (!(value & 1))
 				continue;
@@ -1393,8 +1804,9 @@ static int cib1_check_fpf(struct cib1_span transaction,
 	for (row = 0; row < 512; ++row) {
 		unsigned int expected = cib1_le32(pre + row * 4);
 
-		for (slot = 0; slot < sizeof(cib1_fpf_rows) /
-			     sizeof(cib1_fpf_rows[0]); ++slot)
+		for (slot = 0;
+		     slot < sizeof(cib1_fpf_rows) / sizeof(cib1_fpf_rows[0]);
+		     ++slot)
 			if (cib1_fpf_rows[slot] == row) {
 				expected |= masks[slot];
 				break;
@@ -1403,6 +1815,301 @@ static int cib1_check_fpf(struct cib1_span transaction,
 			return -EBADMSG;
 	}
 	return 0;
+}
+
+static int cib1_fpf_action(struct cib1_span actions, unsigned int index,
+			   const struct cib1_fpf_policy **policy,
+			   struct cib1_span *field_id,
+			   struct cib1_span *intent_id, bool *adjacent)
+{
+	struct cib1_span item, action;
+	unsigned int slot;
+
+	if (cib1_array_item(actions, index, &item) ||
+	    cib1_get_text(item, "field_id", field_id) ||
+	    cib1_get_text(item, "action", &action) ||
+	    cib1_get_text(item, "intent_id", intent_id))
+		return -EBADMSG;
+	*policy = NULL;
+	for (slot = 0;
+	     slot < sizeof(cib1_fpf_policies) / sizeof(cib1_fpf_policies[0]);
+	     ++slot)
+		if (cib1_text_equals(*field_id, cib1_fpf_policies[slot].name)) {
+			*policy = &cib1_fpf_policies[slot];
+			break;
+		}
+	if (!*policy)
+		return -EBADMSG;
+	if (cib1_text_equals(action, "assert-primary"))
+		*adjacent = false;
+	else if (cib1_text_equals(action, "assert-adjacent") &&
+		 (*policy)->adjacent_bit < 32)
+		*adjacent = true;
+	else
+		return -EBADMSG;
+	return 0;
+}
+
+static void cib1_result_fpf_operations(struct cib1_result_writer *writer,
+				       struct cib1_span actions,
+				       const unsigned char *pre)
+{
+	const struct cib1_fpf_policy *policy;
+	struct cib1_span field_id, intent_id;
+	unsigned int count, index, pair, row, bit;
+	bool adjacent, first = true;
+
+	if (cib1_array_count(actions, &count)) {
+		writer->error = -EBADMSG;
+		return;
+	}
+	cib1_result_raw(writer, "[");
+	for (index = 0; index < count && !writer->error; ++index) {
+		if (cib1_fpf_action(actions, index, &policy, &field_id,
+				    &intent_id, &adjacent)) {
+			writer->error = -EBADMSG;
+			break;
+		}
+		bit = adjacent ? policy->adjacent_bit : policy->primary_bit;
+		for (pair = 0; pair < 2; ++pair) {
+			row = pair ? policy->row_b : policy->row_a;
+			if ((cib1_le32(pre + row * 4) >> bit) & 1)
+				continue;
+			if (!first)
+				cib1_result_raw(writer, ",");
+			first = false;
+			cib1_result_raw(writer,
+					"{\"after\":1,\"before\":0,\"bit\":");
+			cib1_result_number(writer, bit);
+			cib1_result_raw(writer, ",\"column\":");
+			cib1_result_number(writer, row * 32 + bit);
+			cib1_result_raw(writer, ",\"field_id\":");
+			cib1_result_string(writer, field_id.data,
+					   field_id.length);
+			cib1_result_raw(writer, ",\"intent_id\":");
+			cib1_result_string(writer, intent_id.data,
+					   intent_id.length);
+			cib1_result_raw(
+				writer,
+				",\"operation\":\"assert-typed-fpf-column\",\"role\":");
+			cib1_result_literal_string(
+				writer, adjacent ? "adjacent" : "primary");
+			cib1_result_raw(writer, ",\"row\":");
+			cib1_result_number(writer, row);
+			cib1_result_raw(writer, "}");
+		}
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static void cib1_result_fpf_relationships(struct cib1_result_writer *writer,
+					  struct cib1_span actions)
+{
+	const struct cib1_fpf_policy *policy;
+	struct cib1_span field_id, intent_id;
+	unsigned int count, index, pair, row, selected, related;
+	bool adjacent, first = true;
+
+	if (cib1_array_count(actions, &count)) {
+		writer->error = -EBADMSG;
+		return;
+	}
+	cib1_result_raw(writer, "[");
+	for (index = 0; index < count && !writer->error; ++index) {
+		if (cib1_fpf_action(actions, index, &policy, &field_id,
+				    &intent_id, &adjacent)) {
+			writer->error = -EBADMSG;
+			break;
+		}
+		if (policy->adjacent_bit >= 32)
+			continue;
+		selected = adjacent ? policy->adjacent_bit :
+				      policy->primary_bit;
+		related = adjacent ? policy->primary_bit : policy->adjacent_bit;
+		for (pair = 0; pair < 2; ++pair) {
+			row = pair ? policy->row_b : policy->row_a;
+			if (!first)
+				cib1_result_raw(writer, ",");
+			first = false;
+			cib1_result_raw(writer, "{\"field_id\":");
+			cib1_result_string(writer, field_id.data,
+					   field_id.length);
+			cib1_result_raw(writer, ",\"related_column\":");
+			cib1_result_number(writer, row * 32 + related);
+			cib1_result_raw(writer, ",\"related_role\":");
+			cib1_result_literal_string(
+				writer, adjacent ? "primary" : "adjacent");
+			cib1_result_raw(writer, ",\"related_semantic\":");
+			cib1_result_literal_string(writer,
+						   policy->adjacent_semantic);
+			cib1_result_raw(
+				writer,
+				",\"relationship\":\"typed-same-row-policy\",\"selected_column\":");
+			cib1_result_number(writer, row * 32 + selected);
+			cib1_result_raw(writer, ",\"selected_role\":");
+			cib1_result_literal_string(
+				writer, adjacent ? "adjacent" : "primary");
+			cib1_result_raw(writer, "}");
+		}
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static void cib1_result_fpf_rir(struct cib1_result_writer *writer,
+				const unsigned char *rir)
+{
+	unsigned int row, half, word, value;
+	bool first = true;
+
+	cib1_result_raw(writer, "[");
+	for (row = 0; row < 8; ++row) {
+		word = cib1_le32(rir + row * 4);
+		for (half = 0; half < 2; ++half) {
+			value = (word >> (16 * half)) & 0xffffU;
+			if (!first)
+				cib1_result_raw(writer, ",");
+			first = false;
+			cib1_result_raw(writer, "{\"half\":");
+			cib1_result_number(writer, half);
+			cib1_result_raw(writer, ",\"rir_row\":");
+			cib1_result_number(writer, row);
+			cib1_result_raw(writer, ",\"target_column\":");
+			if (value & 1)
+				cib1_result_number(writer, value >> 2);
+			else
+				cib1_result_raw(writer, "null");
+			cib1_result_raw(writer, ",\"valid\":");
+			cib1_result_raw(writer, value & 1 ? "true" : "false");
+			cib1_result_raw(writer, ",\"word\":");
+			cib1_result_hex16(writer, value);
+			cib1_result_raw(writer, "}");
+		}
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static void cib1_result_fpf_evidence(struct cib1_result_writer *writer,
+				     struct cib1_span actions)
+{
+	const struct cib1_fpf_policy *policy;
+	const char *evidence[6], *swap;
+	struct cib1_span field_id, intent_id;
+	unsigned int count, used = 0, index, prior;
+	bool adjacent, duplicate;
+
+	if (cib1_array_count(actions, &count)) {
+		writer->error = -EBADMSG;
+		return;
+	}
+	for (index = 0; index < count; ++index) {
+		if (cib1_fpf_action(actions, index, &policy, &field_id,
+				    &intent_id, &adjacent)) {
+			writer->error = -EBADMSG;
+			return;
+		}
+		duplicate = false;
+		for (prior = 0; prior < used; ++prior)
+			if (!strcmp(evidence[prior], policy->evidence))
+				duplicate = true;
+		if (!duplicate) {
+			if (used == sizeof(evidence) / sizeof(evidence[0])) {
+				writer->error = -E2BIG;
+				return;
+			}
+			evidence[used++] = policy->evidence;
+		}
+	}
+	for (index = 1; index < used; ++index)
+		for (prior = index;
+		     prior && strcmp(evidence[prior - 1], evidence[prior]) > 0;
+		     --prior) {
+			swap = evidence[prior - 1];
+			evidence[prior - 1] = evidence[prior];
+			evidence[prior] = swap;
+		}
+	cib1_result_raw(writer, "[");
+	for (index = 0; index < used; ++index) {
+		if (index)
+			cib1_result_raw(writer, ",");
+		cib1_result_literal_string(writer, evidence[index]);
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static int cib1_check_fpf_result_digest(
+	struct cib1_span document, struct cib1_span transaction,
+	const unsigned char *core,
+	const struct xray_cib1_stream_hash_ops *stream, void *context)
+{
+	const unsigned char *rir =
+		core + CIB1_IMAGE_OFFSET + 2 * CIB1_MAIN_BYTES;
+	struct cib1_result_writer writer = { stream, context, 0 };
+	struct cib1_span actions, proof, field_id, intent_id;
+	const struct cib1_fpf_policy *policy;
+	unsigned int columns[24], column_count = 0;
+	unsigned int count, index, pair, row;
+	bool adjacent;
+	unsigned char actual[32];
+	int ret;
+
+	if (cib1_get_array(transaction, "actions", &actions, &count))
+		return -EBADMSG;
+	for (index = 0; index < count; ++index) {
+		if (cib1_fpf_action(actions, index, &policy, &field_id,
+				    &intent_id, &adjacent))
+			return -EBADMSG;
+		for (pair = 0; pair < 2; ++pair) {
+			row = pair ? policy->row_b : policy->row_a;
+			ret = cib1_column_add(columns, &column_count,
+					      row * 32 + policy->primary_bit);
+			if (ret)
+				return ret;
+			if (policy->adjacent_bit < 32) {
+				ret = cib1_column_add(
+					columns, &column_count,
+					row * 32 + policy->adjacent_bit);
+				if (ret)
+					return ret;
+			}
+		}
+	}
+	ret = CIB1_FIELD(document, &proof, "proofs",
+			 "transaction_result_sha256");
+	if (ret)
+		return ret;
+	ret = stream->begin(context);
+	if (ret)
+		return ret;
+	cib1_result_begin(&writer);
+	cib1_result_raw(&writer, "\"base_sha256\":");
+	cib1_result_digest(&writer, core + 160);
+	cib1_result_raw(&writer, ",\"operations\":");
+	cib1_result_fpf_operations(&writer, actions, core + CIB1_IMAGE_OFFSET);
+	cib1_result_raw(&writer, ",\"policy_evidence\":");
+	cib1_result_fpf_evidence(&writer, actions);
+	cib1_result_raw(&writer, ",\"post_sha256\":");
+	cib1_result_digest(&writer, core + 192);
+	cib1_result_raw(&writer, ",\"rchk_columns\":[");
+	for (index = 0; index < column_count; ++index) {
+		if (index)
+			cib1_result_raw(&writer, ",");
+		cib1_result_number(&writer, columns[index]);
+	}
+	cib1_result_raw(&writer, "],\"rir_checked_records\":");
+	cib1_result_fpf_rir(&writer, rir);
+	cib1_result_raw(&writer, ",\"rir_sha256\":");
+	cib1_result_digest(&writer, core + 224);
+	cib1_result_raw(&writer, ",\"typed_relationships\":");
+	cib1_result_fpf_relationships(&writer, actions);
+	cib1_result_end(
+		&writer, "fpf-columns", "xray-typed-fpf-columns-v1",
+		"RCHK relationship coverage is not proof of field semantics or burn safety");
+	if (writer.error)
+		return writer.error;
+	ret = stream->finish(context, actual);
+	if (ret)
+		return ret;
+	return cib1_digest_equals(proof, actual);
 }
 
 struct cib1_iff_descriptor {
@@ -1448,10 +2155,11 @@ static int cib1_iff_descriptor(struct cib1_span transaction,
 	int ret;
 
 	ret = cib1_map_get(transaction, "descriptor", &descriptor);
-	if (ret || CIB1_EXACT(descriptor, "active_last", "active_start",
-		"fuseless_end", "fuseless_start", "image_sha256", "live_last",
-		"live_start", "source", "suffix_sha256", "sw_fusing_active",
-		"sw_override_active") ||
+	if (ret ||
+	    CIB1_EXACT(descriptor, "active_last", "active_start",
+		       "fuseless_end", "fuseless_start", "image_sha256",
+		       "live_last", "live_start", "source", "suffix_sha256",
+		       "sw_fusing_active", "sw_override_active") ||
 	    cib1_get_u64(descriptor, "fuseless_start", &start) ||
 	    cib1_get_u64(descriptor, "fuseless_end", &end) ||
 	    cib1_get_u64(descriptor, "active_start", &active_start) ||
@@ -1473,15 +2181,15 @@ static int cib1_iff_descriptor(struct cib1_span transaction,
 		if (active_last != end || live_start != end + 1 ||
 		    live_last != end)
 			return -EBADMSG;
-	} else if (active_last < active_start ||
-		   live_start < active_start || live_start > active_last ||
-		   live_last < live_start || live_last > end) {
+	} else if (active_last < active_start || live_start < active_start ||
+		   live_start > active_last || live_last < live_start ||
+		   live_last > end) {
 		return -EBADMSG;
 	}
-	ret = sha256(pre + active_start * 4,
-		     (end + 1 - active_start) * 4, NULL, 0,
-		     digest, hash_context);
-	if (ret || cib1_digest_field_equals(descriptor, "suffix_sha256", digest))
+	ret = sha256(pre + active_start * 4, (end + 1 - active_start) * 4, NULL,
+		     0, digest, hash_context);
+	if (ret ||
+	    cib1_digest_field_equals(descriptor, "suffix_sha256", digest))
 		return -EBADMSG;
 	observed = (unsigned int)end + 1;
 	for (row = (unsigned int)start; row <= end; ++row) {
@@ -1507,7 +2215,8 @@ static int cib1_iff_record_length(unsigned int first)
 {
 	unsigned int opcode;
 
-	if (first == 0xffffffffU || first == 0 || first == 0x20U)
+	if (first == 0xffffffffU || first == 0 ||
+	    ((first & 0x20U) && !(first & 0x1fU)))
 		return 1;
 	if (!(first & 0x20U))
 		return -EBADMSG;
@@ -1525,14 +2234,16 @@ static int cib1_iff_record_length(unsigned int first)
 
 static bool cib1_iff_active(unsigned int first)
 {
-	return first != 0xffffffffU && first != 0 &&
-		(first & 0x20U) && (first & 0x1fU);
+	return first != 0xffffffffU && first != 0 && (first & 0x20U) &&
+	       (first & 0x1fU);
 }
 
-static int cib1_iff_validate_stream(const unsigned char *image,
-				     const struct cib1_iff_descriptor *descriptor)
+static int
+cib1_iff_validate_stream(const unsigned char *image,
+			 const struct cib1_iff_descriptor *descriptor)
 {
-	unsigned int row = descriptor->active_start, last_active = descriptor->end;
+	unsigned int row = descriptor->active_start,
+		     last_active = descriptor->end;
 	bool saw_active = false, saw_live_start = false, saw_live_last = false;
 	int length;
 
@@ -1540,8 +2251,8 @@ static int cib1_iff_validate_stream(const unsigned char *image,
 		unsigned int first = cib1_le32(image + row * 4);
 
 		length = cib1_iff_record_length(first);
-		if (length < 0 || (unsigned int)length >
-		    descriptor->end + 1 - row)
+		if (length < 0 ||
+		    (unsigned int)length > descriptor->end + 1 - row)
 			return -EBADMSG;
 		if (cib1_iff_active(first)) {
 			saw_active = true;
@@ -1586,12 +2297,15 @@ static int cib1_iff_effective(const unsigned char *image,
 			if (record_address == address && opcode == 0x1d) {
 				*known = 0xffffffffU;
 				*value = cib1_le32(image + (row + 1) * 4);
-			} else if (record_address == address && opcode == 0x1c) {
-				unsigned int and_mask = cib1_le32(image + (row + 1) * 4);
-				unsigned int or_mask = cib1_le32(image + (row + 2) * 4);
+			} else if (record_address == address &&
+				   opcode == 0x1c) {
+				unsigned int and_mask =
+					cib1_le32(image + (row + 1) * 4);
+				unsigned int or_mask =
+					cib1_le32(image + (row + 2) * 4);
 
-				*known = (*known & and_mask) |
-					 (~and_mask) | or_mask;
+				*known = (*known & and_mask) | (~and_mask) |
+					 or_mask;
 				*value = (*value & and_mask) | or_mask;
 			}
 		}
@@ -1607,8 +2321,8 @@ static int cib1_iff_intent(struct cib1_span intents, unsigned int index,
 	struct cib1_span item, operation, target;
 	int ret = cib1_array_item(intents, index, &item);
 
-	if (ret || CIB1_EXACT(item, "intent_id", "operation", "target_id",
-			      "value") ||
+	if (ret ||
+	    CIB1_EXACT(item, "intent_id", "operation", "target_id", "value") ||
 	    cib1_get_text(item, "operation", &operation) ||
 	    !cib1_text_equals(operation, "write-dword") ||
 	    cib1_get_text(item, "target_id", &target) ||
@@ -1630,13 +2344,11 @@ static int cib1_iff_intent(struct cib1_span intents, unsigned int index,
 	return 0;
 }
 
-static int cib1_iff_reserve(struct cib1_span transaction,
-			    unsigned int *reserve)
+static int cib1_iff_reserve(struct cib1_span transaction, unsigned int *reserve)
 {
 	struct cib1_span policy;
-	static const char *const keys[] = {
-		"correction_rows", "ff_future_rows", "recovery_rows"
-	};
+	static const char *const keys[] = { "correction_rows", "ff_future_rows",
+					    "recovery_rows" };
 	unsigned int index;
 	unsigned long long value, total = 0;
 	int ret = cib1_map_get(transaction, "reserve_policy", &policy);
@@ -1681,8 +2393,8 @@ static int cib1_iff_check_unique_ids(struct cib1_span intents,
 	return 0;
 }
 
-static int cib1_check_iff_prefix(struct cib1_span intents,
-				 unsigned int count, unsigned int reserve,
+static int cib1_check_iff_prefix(struct cib1_span intents, unsigned int count,
+				 unsigned int reserve,
 				 const struct cib1_iff_descriptor *descriptor,
 				 const unsigned char *pre,
 				 const unsigned char *post)
@@ -1711,8 +2423,9 @@ static int cib1_check_iff_prefix(struct cib1_span intents,
 			return -EBADMSG;
 	for (index = 0; index < count; ++index) {
 		ret = cib1_iff_intent(intents, index, &command, &address,
-					&value, &id);
-		if (ret || cib1_iff_check_unique_ids(intents, seen_ids, index, id))
+				      &value, &id);
+		if (ret ||
+		    cib1_iff_check_unique_ids(intents, seen_ids, index, id))
 			return -EBADMSG;
 		seen_ids[index] = (unsigned int)(id.data - intents.data);
 		ret = cib1_iff_effective(pre, descriptor->live_start,
@@ -1720,13 +2433,15 @@ static int cib1_check_iff_prefix(struct cib1_span intents,
 					 &effective);
 		if (ret || (known == 0xffffffffU && effective == value))
 			return -EBADMSG;
-		if (cib1_le32(post + (final_start + 2 * index) * 4) != command ||
-		    cib1_le32(post + (final_start + 2 * index + 1) * 4) != value)
+		if (cib1_le32(post + (final_start + 2 * index) * 4) !=
+			    command ||
+		    cib1_le32(post + (final_start + 2 * index + 1) * 4) !=
+			    value)
 			return -EBADMSG;
 	}
 	for (index = 0; index < count; ++index) {
 		ret = cib1_iff_intent(intents, index, &command, &address,
-					&value, &id);
+				      &value, &id);
 		if (ret)
 			return ret;
 		ret = cib1_iff_effective(post, final_start,
@@ -1738,8 +2453,8 @@ static int cib1_check_iff_prefix(struct cib1_span intents,
 	return 0;
 }
 
-static int cib1_check_iff_empty(struct cib1_span intents,
-				unsigned int count, unsigned int reserve,
+static int cib1_check_iff_empty(struct cib1_span intents, unsigned int count,
+				unsigned int reserve,
 				const struct cib1_iff_descriptor *descriptor,
 				const unsigned char *pre,
 				const unsigned char *post)
@@ -1761,11 +2476,11 @@ static int cib1_check_iff_empty(struct cib1_span intents,
 	for (row = descriptor->active_start; row <= descriptor->end;) {
 		int length;
 
-			old = cib1_le32(pre + row * 4);
-			length = cib1_iff_record_length(old);
-			if (length < 0 || cib1_iff_active(old))
-				return -EBADMSG;
-			row += (unsigned int)length;
+		old = cib1_le32(pre + row * 4);
+		length = cib1_iff_record_length(old);
+		if (length < 0 || cib1_iff_active(old))
+			return -EBADMSG;
+		row += (unsigned int)length;
 	}
 	immutable_frontier = descriptor->start;
 	for (row = descriptor->start; row < descriptor->active_start; ++row)
@@ -1774,15 +2489,16 @@ static int cib1_check_iff_empty(struct cib1_span intents,
 	minimum = (int)(immutable_frontier + reserve);
 	for (index = 0; index < count; ++index) {
 		ret = cib1_iff_intent(intents, index, &command, &address,
-					&value, &id);
-		if (ret || cib1_iff_check_unique_ids(intents, seen_ids, index, id))
+				      &value, &id);
+		if (ret ||
+		    cib1_iff_check_unique_ids(intents, seen_ids, index, id))
 			return -EBADMSG;
 		seen_ids[index] = (unsigned int)(id.data - intents.data);
 	}
 	cursor = (int)descriptor->end;
 	for (index = count; index > 0; --index) {
 		ret = cib1_iff_intent(intents, index - 1, &command, &address,
-					&value, &id);
+				      &value, &id);
 		if (ret)
 			return ret;
 		for (;;) {
@@ -1800,8 +2516,8 @@ static int cib1_check_iff_empty(struct cib1_span intents,
 				break;
 			}
 			old = cib1_le32(pre + cursor * 4);
-			expected = old && old != 0xffffffffU ?
-					   0xffffffffU : old;
+			expected = old && old != 0xffffffffU ? 0xffffffffU :
+							       old;
 			if (cib1_le32(post + cursor * 4) != expected)
 				return -EBADMSG;
 			--cursor;
@@ -1811,7 +2527,9 @@ static int cib1_check_iff_empty(struct cib1_span intents,
 	for (row = 0; row < (unsigned int)final_start; ++row) {
 		old = cib1_le32(pre + row * 4);
 		expected = row >= descriptor->active_start && old &&
-			   old != 0xffffffffU ? 0xffffffffU : old;
+					   old != 0xffffffffU ?
+				   0xffffffffU :
+				   old;
 		if (cib1_le32(post + row * 4) != expected)
 			return -EBADMSG;
 	}
@@ -1833,8 +2551,7 @@ static int cib1_check_iff_empty(struct cib1_span intents,
 	return 0;
 }
 
-static int cib1_check_iff_retarget(struct cib1_span intents,
-				   unsigned int count,
+static int cib1_check_iff_retarget(struct cib1_span intents, unsigned int count,
 				   const struct cib1_iff_descriptor *descriptor,
 				   const unsigned char *pre,
 				   const unsigned char *post)
@@ -1857,8 +2574,8 @@ static int cib1_check_iff_retarget(struct cib1_span intents,
 	for (row = descriptor->active_start; row <= descriptor->end;) {
 		word = cib1_le32(pre + row * 4);
 		length = cib1_iff_record_length(word);
-		if (length < 0 || (unsigned int)length >
-		    descriptor->end + 1 - row)
+		if (length < 0 ||
+		    (unsigned int)length > descriptor->end + 1 - row)
 			return -EBADMSG;
 		if (cib1_iff_active(word) && (word & 0x1fU) == 0x1dU) {
 			address = ((word >> 6) & 0x3fffffU) << 2;
@@ -1896,8 +2613,7 @@ static int cib1_check_iff_retarget(struct cib1_span intents,
 }
 
 /* Current typed policies are two exact write-dword values and one named
- * monotonic retarget. This verifies image effects and observed boundaries,
- * but not Python's complete typed-result JSON digest. */
+ * monotonic retarget. Image replay precedes the independent result digest. */
 static int cib1_check_iff(struct cib1_span transaction,
 			  const unsigned char *core, enum xray_cib1_kind kind,
 			  xray_cib1_sha256_fn sha256, void *hash_context)
@@ -1914,11 +2630,11 @@ static int cib1_check_iff(struct cib1_span transaction,
 			       "kind"))
 			return -EBADMSG;
 	} else if (CIB1_EXACT(transaction, "descriptor", "grammar", "intents",
-				 "kind", "reserve_policy")) {
+			      "kind", "reserve_policy")) {
 		return -EBADMSG;
 	}
-	ret = cib1_iff_descriptor(transaction, core, sha256,
-				  hash_context, &descriptor);
+	ret = cib1_iff_descriptor(transaction, core, sha256, hash_context,
+				  &descriptor);
 	if (ret || cib1_get_array(transaction, "intents", &intents, &count) ||
 	    !count || count > 256)
 		return -EBADMSG;
@@ -1932,30 +2648,692 @@ static int cib1_check_iff(struct cib1_span transaction,
 		ret = cib1_check_iff_prefix(intents, count, reserve,
 					    &descriptor, pre, post);
 	else if (kind == XRAY_CIB1_KIND_IFF_EMPTY)
-		ret = cib1_check_iff_empty(intents, count, reserve,
-					   &descriptor, pre, post);
+		ret = cib1_check_iff_empty(intents, count, reserve, &descriptor,
+					   pre, post);
 	else if (kind == XRAY_CIB1_KIND_IFF_RETARGET)
-		ret = cib1_check_iff_retarget(intents, count, &descriptor,
-					      pre, post);
+		ret = cib1_check_iff_retarget(intents, count, &descriptor, pre,
+					      post);
 	else
 		return -EBADMSG;
 	return ret;
 }
 
+/* Rebuild the Python IFF result from the independently replayed image and
+ * typed inputs. No claimed result object is read from the document. */
+static void cib1_result_iff_descriptor(
+	struct cib1_result_writer *writer, struct cib1_span transaction,
+	const struct cib1_iff_descriptor *descriptor, const unsigned char *core)
+{
+	struct cib1_span source, raw, input;
+
+	if (cib1_map_get(transaction, "descriptor", &input) ||
+	    cib1_get_text(input, "source", &source) ||
+	    cib1_map_get(input, "suffix_sha256", &raw)) {
+		writer->error = -EBADMSG;
+		return;
+	}
+	cib1_result_raw(writer, "{\"active_last\":");
+	cib1_result_number(writer, descriptor->active_last);
+	cib1_result_raw(writer, ",\"active_start\":");
+	cib1_result_number(writer, descriptor->active_start);
+	cib1_result_raw(writer, ",\"fuseless_end\":");
+	cib1_result_number(writer, descriptor->end);
+	cib1_result_raw(writer, ",\"fuseless_start\":");
+	cib1_result_number(writer, descriptor->start);
+	cib1_result_raw(writer, ",\"image_sha256\":");
+	cib1_result_digest(writer, core + 160);
+	cib1_result_raw(writer, ",\"live_last\":");
+	cib1_result_number(writer, descriptor->live_last);
+	cib1_result_raw(writer, ",\"live_start\":");
+	cib1_result_number(writer, descriptor->live_start);
+	cib1_result_raw(writer, ",\"source\":");
+	cib1_result_string(writer, source.data, source.length);
+	cib1_result_raw(writer, ",\"suffix_sha256\":");
+	cib1_result_span(writer, raw);
+	cib1_result_raw(writer, "}");
+}
+
+static void cib1_result_iff_words(struct cib1_result_writer *writer,
+				  const unsigned char *image, unsigned int row,
+				  unsigned int length)
+{
+	unsigned int index;
+
+	cib1_result_raw(writer, "[");
+	for (index = 0; index < length; ++index) {
+		if (index)
+			cib1_result_raw(writer, ",");
+		cib1_result_hex32(writer, cib1_le32(image + (row + index) * 4));
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static void cib1_result_iff_record(struct cib1_result_writer *writer,
+				   const unsigned char *image, unsigned int row,
+				   unsigned int length)
+{
+	unsigned int first = cib1_le32(image + row * 4);
+	unsigned int opcode = first & 0x1fU;
+	unsigned int field_spec, width;
+	bool active = cib1_iff_active(first);
+
+	cib1_result_raw(writer,
+			active ? "{\"active\":true" : "{\"active\":false");
+	if (active && opcode != 0x1eU) {
+		cib1_result_raw(writer, ",\"address\":");
+		cib1_result_hex32(writer, ((first >> 6) & 0x3fffffU) << 2);
+	}
+	if (active && opcode == 0x1cU) {
+		cib1_result_raw(writer, ",\"and_mask\":");
+		cib1_result_hex32(writer, cib1_le32(image + (row + 1) * 4));
+	}
+	if (active && opcode == 0x1eU) {
+		cib1_result_raw(writer, ",\"bit_index\":");
+		cib1_result_number(writer, (first >> 13) & 0x1fU);
+		cib1_result_raw(writer, ",\"field_spec\":");
+		cib1_result_hex32(writer, (first >> 6) & 0x7fU);
+	}
+	if (active && opcode == 0x1bU) {
+		cib1_result_raw(writer, ",\"mask\":");
+		cib1_result_hex32(writer, cib1_le32(image + (row + 1) * 4));
+	}
+	cib1_result_raw(writer, ",\"operation\":");
+	cib1_result_literal_string(writer, first == 0xffffffffU ?
+						   "invalidated" :
+					   !active	   ? "null" :
+					   opcode == 0x1bU ? "poll-dword" :
+					   opcode == 0x1cU ? "modify-dword" :
+					   opcode == 0x1dU ? "write-dword" :
+							     "set-field");
+	if (active && opcode == 0x1cU) {
+		cib1_result_raw(writer, ",\"or_mask\":");
+		cib1_result_hex32(writer, cib1_le32(image + (row + 2) * 4));
+	}
+	cib1_result_raw(writer, ",\"row_last\":");
+	cib1_result_number(writer, row + length - 1);
+	cib1_result_raw(writer, ",\"row_start\":");
+	cib1_result_number(writer, row);
+	if (active && opcode == 0x1eU) {
+		field_spec = (first >> 6) & 0x7fU;
+		width = field_spec ?
+				31U - (unsigned int)__builtin_clz(field_spec) :
+				0;
+		cib1_result_raw(writer, ",\"space\":");
+		cib1_result_number(writer, (first >> 18) & 0xfU);
+		cib1_result_raw(writer, ",\"space_offset\":");
+		cib1_result_hex32(writer, ((first >> 22) & 0x3ffU) << 2);
+		cib1_result_raw(writer, ",\"structurally_valid\":");
+		cib1_result_raw(writer, field_spec ? "true" : "false");
+		cib1_result_raw(writer, ",\"value\":");
+		if (field_spec)
+			cib1_result_number(writer,
+					   field_spec & ((1U << width) - 1));
+		else
+			cib1_result_raw(writer, "null");
+		cib1_result_raw(writer, ",\"width\":");
+		if (field_spec)
+			cib1_result_number(writer, width);
+		else
+			cib1_result_raw(writer, "-1");
+	}
+	if (active && (opcode == 0x1bU || opcode == 0x1dU)) {
+		cib1_result_raw(writer, ",\"value\":");
+		cib1_result_hex32(writer,
+				  cib1_le32(image + (row + length - 1) * 4));
+	}
+	cib1_result_raw(writer, ",\"words\":");
+	cib1_result_iff_words(writer, image, row, length);
+	cib1_result_raw(writer, "}");
+}
+
+static void cib1_result_iff_records(struct cib1_result_writer *writer,
+				    const unsigned char *image,
+				    unsigned int start, unsigned int last)
+{
+	unsigned int row = start;
+	bool first = true;
+	int length;
+
+	cib1_result_raw(writer, "[");
+	while (row <= last && !writer->error) {
+		length = cib1_iff_record_length(cib1_le32(image + row * 4));
+		if (length < 0 || (unsigned int)length > last + 1 - row) {
+			writer->error = -EBADMSG;
+			break;
+		}
+		if (!first)
+			cib1_result_raw(writer, ",");
+		first = false;
+		cib1_result_iff_record(writer, image, row,
+				       (unsigned int)length);
+		row += (unsigned int)length;
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static void cib1_result_iff_reserve(struct cib1_result_writer *writer,
+				    struct cib1_span transaction)
+{
+	struct cib1_span policy;
+	unsigned long long correction, future, recovery;
+
+	if (cib1_map_get(transaction, "reserve_policy", &policy) ||
+	    cib1_get_u64(policy, "correction_rows", &correction) ||
+	    cib1_get_u64(policy, "ff_future_rows", &future) ||
+	    cib1_get_u64(policy, "recovery_rows", &recovery) ||
+	    correction > 512 || future > 512 || recovery > 512) {
+		writer->error = -EBADMSG;
+		return;
+	}
+	cib1_result_raw(writer, "{\"correction_rows\":");
+	cib1_result_number(writer, correction);
+	cib1_result_raw(writer, ",\"ff_future_rows\":");
+	cib1_result_number(writer, future);
+	cib1_result_raw(writer, ",\"recovery_rows\":");
+	cib1_result_number(writer, recovery);
+	cib1_result_raw(writer, ",\"total_rows\":");
+	cib1_result_number(writer, correction + future + recovery);
+	cib1_result_raw(writer, "}");
+}
+
+static void cib1_result_iff_compiled(struct cib1_result_writer *writer,
+				     struct cib1_span intents)
+{
+	struct cib1_span item, id, target;
+	unsigned int index, count, command, address, value;
+
+	if (cib1_array_count(intents, &count)) {
+		writer->error = -EBADMSG;
+		return;
+	}
+	cib1_result_raw(writer, "[");
+	for (index = 0; index < count && !writer->error; ++index) {
+		if (cib1_array_item(intents, index, &item) ||
+		    cib1_get_text(item, "target_id", &target) ||
+		    cib1_iff_intent(intents, index, &command, &address, &value,
+				    &id)) {
+			writer->error = -EBADMSG;
+			break;
+		}
+		if (index)
+			cib1_result_raw(writer, ",");
+		cib1_result_raw(writer, "{\"address\":");
+		cib1_result_number(writer, address);
+		cib1_result_raw(writer, ",\"evidence\":");
+		cib1_result_literal_string(
+			writer,
+			address == 0x0082381cU ?
+				"named SS0 override target and exact retained recipe value" :
+				"named SS1/IMLA4 override target and exact retained recipe value");
+		cib1_result_raw(writer, ",\"intent_id\":");
+		cib1_result_string(writer, id.data, id.length);
+		cib1_result_raw(
+			writer,
+			",\"operation\":\"write-dword\",\"target_id\":");
+		cib1_result_string(writer, target.data, target.length);
+		cib1_result_raw(writer, ",\"words\":[");
+		cib1_result_number(writer, command);
+		cib1_result_raw(writer, ",");
+		cib1_result_number(writer, value);
+		cib1_result_raw(writer, "]}");
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static void cib1_result_iff_prefix_operations(struct cib1_result_writer *writer,
+					      struct cib1_span intents,
+					      unsigned int final_start)
+{
+	struct cib1_span item, id, target;
+	unsigned int index, count, command, address, value;
+
+	if (cib1_array_count(intents, &count)) {
+		writer->error = -EBADMSG;
+		return;
+	}
+	cib1_result_raw(writer, "[");
+	for (index = 0; index < count && !writer->error; ++index) {
+		if (cib1_array_item(intents, index, &item) ||
+		    cib1_get_text(item, "target_id", &target) ||
+		    cib1_iff_intent(intents, index, &command, &address, &value,
+				    &id)) {
+			writer->error = -EBADMSG;
+			break;
+		}
+		if (index)
+			cib1_result_raw(writer, ",");
+		cib1_result_raw(writer, "{\"after_words\":[");
+		cib1_result_hex32(writer, command);
+		cib1_result_raw(writer, ",");
+		cib1_result_hex32(writer, value);
+		cib1_result_raw(
+			writer,
+			"],\"expected_blank_words\":[\"0x00000000\",\"0x00000000\"],\"intent_id\":");
+		cib1_result_string(writer, id.data, id.length);
+		cib1_result_raw(
+			writer,
+			",\"operation\":\"append-typed-iff-prefix-record\",\"row_last\":");
+		cib1_result_number(writer, final_start + index * 2 + 1);
+		cib1_result_raw(writer, ",\"row_start\":");
+		cib1_result_number(writer, final_start + index * 2);
+		cib1_result_raw(writer, ",\"target_id\":");
+		cib1_result_string(writer, target.data, target.length);
+		cib1_result_raw(writer, "}");
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static void cib1_result_iff_transitions(struct cib1_result_writer *writer,
+					const unsigned char *pre,
+					const unsigned char *post, bool prefix)
+{
+	unsigned int row, before, after;
+	bool first = true;
+
+	cib1_result_raw(writer, "[");
+	for (row = 0; row < 512; ++row) {
+		before = cib1_le32(pre + row * 4);
+		after = cib1_le32(post + row * 4);
+		if (before == after)
+			continue;
+		if (!first)
+			cib1_result_raw(writer, ",");
+		first = false;
+		cib1_result_raw(writer, "{\"after\":");
+		cib1_result_hex32(writer, after);
+		cib1_result_raw(writer, ",\"before\":");
+		cib1_result_hex32(writer, before);
+		cib1_result_raw(writer, ",\"one_bits_delta\":");
+		cib1_result_hex32(writer, after & ~before);
+		cib1_result_raw(writer, ",\"operation\":");
+		cib1_result_literal_string(
+			writer, prefix ? "typed-iff-prefix-blank-row" :
+					 "typed-iff-monotonic-transition");
+		cib1_result_raw(writer, ",\"row\":");
+		cib1_result_number(writer, row);
+		cib1_result_raw(writer, "}");
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static int cib1_check_iff_prefix_result_digest(
+	struct cib1_span document, struct cib1_span transaction,
+	const unsigned char *core, xray_cib1_sha256_fn sha256,
+	const struct xray_cib1_stream_hash_ops *stream, void *context)
+{
+	const unsigned char *pre = core + CIB1_IMAGE_OFFSET;
+	const unsigned char *post = pre + CIB1_MAIN_BYTES;
+	struct cib1_result_writer writer = { stream, context, 0 };
+	struct cib1_iff_descriptor descriptor;
+	struct cib1_span proof, intents, input, suffix;
+	unsigned char actual[32];
+	unsigned int count, final_start, frontier, row, known, value;
+	unsigned int address, selected, index;
+	int ret;
+
+	ret = cib1_iff_descriptor(transaction, core, sha256, context,
+				  &descriptor);
+	if (ret || cib1_get_array(transaction, "intents", &intents, &count) ||
+	    count > (descriptor.active_start - descriptor.start) / 2 ||
+	    cib1_map_get(transaction, "descriptor", &input) ||
+	    cib1_map_get(input, "suffix_sha256", &suffix) ||
+	    CIB1_FIELD(document, &proof, "proofs", "transaction_result_sha256"))
+		return -EBADMSG;
+	final_start = descriptor.active_start - 2 * count;
+	frontier = descriptor.start;
+	for (row = descriptor.start; row < final_start; ++row)
+		if (cib1_le32(pre + row * 4))
+			frontier = row + 1;
+	ret = stream->begin(context);
+	if (ret)
+		return ret;
+	cib1_result_begin(&writer);
+	cib1_result_raw(&writer, "\"base_sha256\":");
+	cib1_result_digest(&writer, core + 160);
+	cib1_result_raw(&writer, ",\"compiled_records\":");
+	cib1_result_iff_compiled(&writer, intents);
+	cib1_result_raw(&writer, ",\"descriptor\":");
+	cib1_result_iff_descriptor(&writer, transaction, &descriptor, core);
+	cib1_result_raw(&writer, ",\"final_ff_frontier\":");
+	cib1_result_number(&writer, frontier);
+	cib1_result_raw(&writer, ",\"final_gap_rows\":");
+	cib1_result_number(&writer, final_start - frontier);
+	cib1_result_raw(&writer, ",\"final_iff_start\":");
+	cib1_result_number(&writer, final_start);
+	cib1_result_raw(&writer, ",\"final_target_state\":{");
+	for (index = 0, selected = 0; index < 2; ++index) {
+		address = index ? 0x00823820U : 0x0082381cU;
+		for (row = 0; row < count; ++row) {
+			unsigned int command, item_address, item_value;
+			struct cib1_span id;
+
+			if (cib1_iff_intent(intents, row, &command,
+					    &item_address, &item_value, &id)) {
+				writer.error = -EBADMSG;
+				break;
+			}
+			if (item_address == address)
+				break;
+		}
+		if (row == count || writer.error)
+			continue;
+		if (cib1_iff_effective(post, final_start, descriptor.live_last,
+				       address, &known, &value)) {
+			writer.error = -EBADMSG;
+			break;
+		}
+		if (selected++)
+			cib1_result_raw(&writer, ",");
+		cib1_result_hex32(&writer, address);
+		cib1_result_raw(&writer, ":{\"known_mask\":");
+		cib1_result_hex32(&writer, known);
+		cib1_result_raw(&writer, ",\"value\":");
+		cib1_result_hex32(&writer, value);
+		cib1_result_raw(&writer, "}");
+	}
+	cib1_result_raw(&writer, "},\"operations\":");
+	cib1_result_iff_prefix_operations(&writer, intents, final_start);
+	cib1_result_raw(
+		&writer,
+		",\"original_suffix_preserved\":true,\"original_suffix_sha256\":");
+	cib1_result_span(&writer, suffix);
+	cib1_result_raw(&writer, ",\"physical_transitions\":");
+	cib1_result_iff_transitions(&writer, pre, post, true);
+	cib1_result_raw(&writer, ",\"post_decoded_records\":");
+	cib1_result_iff_records(&writer, post, final_start,
+				descriptor.live_last);
+	cib1_result_raw(&writer, ",\"post_physical_decoded_records\":");
+	cib1_result_iff_records(&writer, post, final_start, descriptor.end);
+	cib1_result_raw(&writer, ",\"post_sha256\":");
+	cib1_result_digest(&writer, core + 192);
+	cib1_result_raw(&writer, ",\"reserve_policy\":");
+	cib1_result_iff_reserve(&writer, transaction);
+	cib1_result_end(
+		&writer, "iff", "xray-typed-iff-prefix-v1",
+		"prefix replay is an offline representation, not an eligible IFF burn");
+	if (writer.error)
+		return writer.error;
+	ret = stream->finish(context, actual);
+	return ret ? ret : cib1_digest_equals(proof, actual);
+}
+
+static void cib1_result_iff_invalidations(struct cib1_result_writer *writer,
+					  const unsigned char *pre,
+					  const unsigned char *post,
+					  unsigned int active_start,
+					  unsigned int first_placement)
+{
+	unsigned int row, before, after;
+	bool first = true;
+
+	cib1_result_raw(writer, "[");
+	for (row = 0; row < 512; ++row) {
+		before = cib1_le32(pre + row * 4);
+		after = cib1_le32(post + row * 4);
+		if (before == after || after != 0xffffffffU)
+			continue;
+		if (!first)
+			cib1_result_raw(writer, ",");
+		first = false;
+		cib1_result_raw(writer, "{\"after\":");
+		cib1_result_hex32(writer, after);
+		cib1_result_raw(writer, ",\"before\":");
+		cib1_result_hex32(writer, before);
+		cib1_result_raw(writer, ",\"reason\":");
+		cib1_result_literal_string(
+			writer,
+			row >= active_start && row < first_placement ?
+				"obsolete active IFF suffix record" :
+				"mismatching IFF tail while preserving record order");
+		cib1_result_raw(writer, ",\"row\":");
+		cib1_result_number(writer, row);
+		cib1_result_raw(writer, "}");
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static void cib1_result_iff_placements(struct cib1_result_writer *writer,
+				       struct cib1_span intents,
+				       const unsigned char *pre,
+				       const unsigned char *post,
+				       const unsigned short starts[256],
+				       unsigned int count)
+{
+	struct cib1_span item, id, target;
+	unsigned int index, command, address, value, row;
+
+	cib1_result_raw(writer, "[");
+	for (index = 0; index < count && !writer->error; ++index) {
+		if (cib1_array_item(intents, index, &item) ||
+		    cib1_get_text(item, "target_id", &target) ||
+		    cib1_iff_intent(intents, index, &command, &address, &value,
+				    &id)) {
+			writer->error = -EBADMSG;
+			break;
+		}
+		row = starts[index];
+		if (row >= 511 || cib1_le32(post + row * 4) != command ||
+		    cib1_le32(post + (row + 1) * 4) != value) {
+			writer->error = -EBADMSG;
+			break;
+		}
+		if (index)
+			cib1_result_raw(writer, ",");
+		cib1_result_raw(writer, "{\"after_words\":[");
+		cib1_result_hex32(writer, command);
+		cib1_result_raw(writer, ",");
+		cib1_result_hex32(writer, value);
+		cib1_result_raw(writer, "],\"before_words\":[");
+		cib1_result_hex32(writer, cib1_le32(pre + row * 4));
+		cib1_result_raw(writer, ",");
+		cib1_result_hex32(writer, cib1_le32(pre + (row + 1) * 4));
+		cib1_result_raw(writer, "],\"intent_id\":");
+		cib1_result_string(writer, id.data, id.length);
+		cib1_result_raw(writer, ",\"row_last\":");
+		cib1_result_number(writer, row + 1);
+		cib1_result_raw(writer, ",\"row_start\":");
+		cib1_result_number(writer, row);
+		cib1_result_raw(writer, ",\"target_id\":");
+		cib1_result_string(writer, target.data, target.length);
+		cib1_result_raw(writer, "}");
+	}
+	cib1_result_raw(writer, "]");
+}
+
+static int cib1_check_iff_empty_result_digest(
+	struct cib1_span document, struct cib1_span transaction,
+	const unsigned char *core, xray_cib1_sha256_fn sha256,
+	const struct xray_cib1_stream_hash_ops *stream, void *context)
+{
+	const unsigned char *pre = core + CIB1_IMAGE_OFFSET;
+	const unsigned char *post = pre + CIB1_MAIN_BYTES;
+	struct cib1_result_writer writer = { stream, context, 0 };
+	struct cib1_iff_descriptor descriptor;
+	struct cib1_span proof, intents;
+	unsigned short starts[256];
+	unsigned char actual[32];
+	unsigned int count, index = 0, final_start, frontier, row;
+	int ret, length;
+
+	ret = cib1_iff_descriptor(transaction, core, sha256, context,
+				  &descriptor);
+	if (ret || cib1_get_array(transaction, "intents", &intents, &count) ||
+	    !count || count > 256 ||
+	    CIB1_FIELD(document, &proof, "proofs", "transaction_result_sha256"))
+		return -EBADMSG;
+	final_start = descriptor.end + 1;
+	for (row = descriptor.start; row <= descriptor.end; ++row) {
+		unsigned int word = cib1_le32(post + row * 4);
+
+		if (word != 0xffffffffU && (word & 0x20U)) {
+			final_start = row;
+			break;
+		}
+	}
+	for (row = final_start; row <= descriptor.end;) {
+		unsigned int word = cib1_le32(post + row * 4);
+
+		length = cib1_iff_record_length(word);
+		if (length < 0 ||
+		    (unsigned int)length > descriptor.end + 1 - row)
+			return -EBADMSG;
+		if (cib1_iff_active(word)) {
+			if (index >= count)
+				return -EBADMSG;
+			starts[index++] = (unsigned short)row;
+		}
+		row += (unsigned int)length;
+	}
+	if (index != count)
+		return -EBADMSG;
+	frontier = descriptor.start;
+	for (row = descriptor.start; row < final_start; ++row)
+		if (cib1_le32(post + row * 4))
+			frontier = row + 1;
+	ret = stream->begin(context);
+	if (ret)
+		return ret;
+	cib1_result_begin(&writer);
+	cib1_result_raw(&writer, "\"base_sha256\":");
+	cib1_result_digest(&writer, core + 160);
+	cib1_result_raw(&writer, ",\"compiled_records\":");
+	cib1_result_iff_compiled(&writer, intents);
+	cib1_result_raw(&writer, ",\"descriptor\":");
+	cib1_result_iff_descriptor(&writer, transaction, &descriptor, core);
+	cib1_result_raw(&writer, ",\"final_ff_frontier\":");
+	cib1_result_number(&writer, frontier);
+	cib1_result_raw(&writer, ",\"final_gap_rows\":");
+	cib1_result_number(&writer, final_start - frontier);
+	cib1_result_raw(&writer, ",\"final_iff_start\":");
+	cib1_result_number(&writer, final_start);
+	cib1_result_raw(&writer, ",\"invalidations\":");
+	cib1_result_iff_invalidations(&writer, pre, post,
+				      descriptor.active_start, starts[0]);
+	cib1_result_raw(&writer, ",\"physical_transitions\":");
+	cib1_result_iff_transitions(&writer, pre, post, false);
+	cib1_result_raw(&writer, ",\"placements\":");
+	cib1_result_iff_placements(&writer, intents, pre, post, starts, count);
+	cib1_result_raw(&writer, ",\"post_decoded_records\":");
+	cib1_result_iff_records(&writer, post, final_start, descriptor.end);
+	cib1_result_raw(&writer, ",\"post_sha256\":");
+	cib1_result_digest(&writer, core + 192);
+	cib1_result_raw(
+		&writer,
+		",\"requires_empty_physical_stream\":true,\"reserve_policy\":");
+	cib1_result_iff_reserve(&writer, transaction);
+	cib1_result_end(
+		&writer, "iff", "xray-typed-iff-replacement-v1",
+		"monotonic representability and replay do not establish safe IFF programming");
+	if (writer.error)
+		return writer.error;
+	ret = stream->finish(context, actual);
+	return ret ? ret : cib1_digest_equals(proof, actual);
+}
+
+static int cib1_check_iff_retarget_result_digest(
+	struct cib1_span document, struct cib1_span transaction,
+	const unsigned char *core, xray_cib1_sha256_fn sha256,
+	const struct xray_cib1_stream_hash_ops *stream, void *context)
+{
+	const unsigned char *pre = core + CIB1_IMAGE_OFFSET;
+	const unsigned char *post = pre + CIB1_MAIN_BYTES;
+	const unsigned int source = (0x00122634U >> 2 << 6) | 0x3dU;
+	const unsigned int target = (0x0013affcU >> 2 << 6) | 0x3dU;
+	struct cib1_result_writer writer = { stream, context, 0 };
+	struct cib1_iff_descriptor descriptor;
+	struct cib1_span proof, intents, item, id;
+	unsigned char actual[32];
+	unsigned int row, source_row = 512;
+	int ret, length;
+
+	ret = cib1_iff_descriptor(transaction, core, sha256, context,
+				  &descriptor);
+	if (ret)
+		return ret;
+	for (row = descriptor.active_start; row <= descriptor.end;) {
+		length = cib1_iff_record_length(cib1_le32(pre + row * 4));
+		if (length < 0)
+			return -EBADMSG;
+		if (cib1_le32(pre + row * 4) == source &&
+		    cib1_le32(pre + (row + 1) * 4) == 8)
+			source_row = row;
+		row += (unsigned int)length;
+	}
+	if (source_row == 512 ||
+	    cib1_get_array(transaction, "intents", &intents, &row) ||
+	    cib1_array_item(intents, 0, &item) ||
+	    cib1_get_text(item, "intent_id", &id) ||
+	    CIB1_FIELD(document, &proof, "proofs", "transaction_result_sha256"))
+		return -EBADMSG;
+	ret = stream->begin(context);
+	if (ret)
+		return ret;
+	cib1_result_begin(&writer);
+	cib1_result_raw(&writer, "\"base_sha256\":");
+	cib1_result_digest(&writer, core + 160);
+	cib1_result_raw(&writer, ",\"descriptor\":");
+	cib1_result_iff_descriptor(&writer, transaction, &descriptor, core);
+	cib1_result_raw(&writer, ",\"operations\":[{\"after_words\":[");
+	cib1_result_hex32(&writer, target);
+	cib1_result_raw(&writer, ",");
+	cib1_result_hex32(&writer, 0xffffffffU);
+	cib1_result_raw(&writer, "],\"before_words\":[");
+	cib1_result_hex32(&writer, source);
+	cib1_result_raw(&writer, ",");
+	cib1_result_hex32(&writer, 8);
+	cib1_result_raw(&writer, "],\"evidence\":");
+	cib1_result_literal_string(
+		&writer,
+		"exact factory trap-13 WRITE_DW to P2P privilege-mask retarget; boot replay and peer access remain physically unvalidated here");
+	cib1_result_raw(&writer, ",\"intent_id\":");
+	cib1_result_string(&writer, id.data, id.length);
+	cib1_result_raw(&writer, ",\"one_bits_deltas\":[");
+	cib1_result_hex32(&writer, target & ~source);
+	cib1_result_raw(&writer, ",");
+	cib1_result_hex32(&writer, 0xffffffffU & ~8U);
+	cib1_result_raw(
+		&writer,
+		"],\"operation\":\"typed-iff-in-place-retarget\",\"policy_id\":\"P2P_PRIV_FROM_FACTORY_TRAP13\",\"row_last\":");
+	cib1_result_number(&writer, source_row + 1);
+	cib1_result_raw(&writer, ",\"row_start\":");
+	cib1_result_number(&writer, source_row);
+	cib1_result_raw(&writer, "}],\"post_decoded_records\":");
+	cib1_result_iff_records(&writer, post, descriptor.live_start,
+				descriptor.live_last);
+	cib1_result_raw(&writer, ",\"post_physical_decoded_records\":");
+	cib1_result_iff_records(&writer, post, descriptor.active_start,
+				descriptor.end);
+	cib1_result_raw(&writer, ",\"post_sha256\":");
+	cib1_result_digest(&writer, core + 192);
+	cib1_result_raw(&writer, ",\"row_count_consumed\":0");
+	cib1_result_end(
+		&writer, "iff", "xray-typed-iff-retarget-v1",
+		"strict OTP-addition representability does not prove boot replay or peer access");
+	if (writer.error)
+		return writer.error;
+	ret = stream->finish(context, actual);
+	return ret ? ret : cib1_digest_equals(proof, actual);
+}
+
 static int cib1_check_document_fields(struct cib1_span document,
-				       const unsigned char *core,
-				       enum xray_cib1_kind *kind)
+				      const unsigned char *core,
+				      enum xray_cib1_kind *kind)
 {
 	static const struct {
 		const char *kind;
 		const char *grammar;
 		enum xray_cib1_kind enum_kind;
 	} grammars[] = {
-		{ "ff-append", "xray-blank-row-ff-append-v1", XRAY_CIB1_KIND_FF },
-		{ "fpf-columns", "xray-typed-fpf-columns-v1", XRAY_CIB1_KIND_FPF },
-		{ "iff-prefix", "xray-typed-iff-prefix-v1", XRAY_CIB1_KIND_IFF_PREFIX },
-		{ "iff-retarget", "xray-typed-iff-retarget-v1", XRAY_CIB1_KIND_IFF_RETARGET },
-		{ "iff-empty-initialize", "xray-typed-iff-replacement-v1", XRAY_CIB1_KIND_IFF_EMPTY },
+		{ "ff-append", "xray-blank-row-ff-append-v1",
+		  XRAY_CIB1_KIND_FF },
+		{ "fpf-columns", "xray-typed-fpf-columns-v1",
+		  XRAY_CIB1_KIND_FPF },
+		{ "iff-prefix", "xray-typed-iff-prefix-v1",
+		  XRAY_CIB1_KIND_IFF_PREFIX },
+		{ "iff-retarget", "xray-typed-iff-retarget-v1",
+		  XRAY_CIB1_KIND_IFF_RETARGET },
+		{ "iff-empty-initialize", "xray-typed-iff-replacement-v1",
+		  XRAY_CIB1_KIND_IFF_EMPTY },
 	};
 	struct cib1_span field, proofs, post_state;
 	struct cib1_span transaction_kind, transaction_grammar;
@@ -1974,12 +3352,15 @@ static int cib1_check_document_fields(struct cib1_span document,
 	ret = CIB1_FIELD(document, &transaction_kind, "transaction", "kind");
 	if (ret)
 		return ret;
-	ret = CIB1_FIELD(document, &transaction_grammar, "transaction", "grammar");
+	ret = CIB1_FIELD(document, &transaction_grammar, "transaction",
+			 "grammar");
 	if (ret)
 		return ret;
 	for (index = 0; index < sizeof(grammars) / sizeof(grammars[0]); ++index)
-		if (!cib1_string_equals(transaction_kind, grammars[index].kind) &&
-		    !cib1_string_equals(transaction_grammar, grammars[index].grammar))
+		if (!cib1_string_equals(transaction_kind,
+					grammars[index].kind) &&
+		    !cib1_string_equals(transaction_grammar,
+					grammars[index].grammar))
 			break;
 	if (index == sizeof(grammars) / sizeof(grammars[0]))
 		return -EBADMSG;
@@ -1993,7 +3374,8 @@ static int cib1_check_document_fields(struct cib1_span document,
 	ret = CIB1_FIELD(document, &field, "campaign", "epoch_index");
 	if (ret || cib1_field_u64(field, cib1_le32(core + 120)))
 		return -EBADMSG;
-	ret = CIB1_FIELD(document, &field, "cold_capture_binding", "size_bytes");
+	ret = CIB1_FIELD(document, &field, "cold_capture_binding",
+			 "size_bytes");
 	if (ret || cib1_field_u64(field, cib1_le64(core + 112)))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "cold_capture_binding", "sha256");
@@ -2011,32 +3393,44 @@ static int cib1_check_document_fields(struct cib1_span document,
 	ret = CIB1_FIELD(document, &field, "validity", "expires_utc");
 	if (ret || cib1_utc_seconds_equals(field, cib1_le64(core + 152)))
 		return -EBADMSG;
-	ret = CIB1_FIELD(document, &field, "authorization_policy", "policy_sha256");
+	ret = CIB1_FIELD(document, &field, "authorization_policy",
+			 "policy_sha256");
 	if (ret || cib1_digest_equals(field, core + 352))
 		return -EBADMSG;
-	ret = CIB1_FIELD(document, &field, "glitch_constraints", "waveform_profile_sha256");
+	ret = CIB1_FIELD(document, &field, "glitch_constraints",
+			 "waveform_profile_sha256");
 	if (ret || cib1_digest_equals(field, core + 384))
 		return -EBADMSG;
-	ret = CIB1_FIELD(document, &field, "glitch_constraints", "adapter_type");
+	ret = CIB1_FIELD(document, &field, "glitch_constraints",
+			 "adapter_type");
 	if (ret || (cib1_string_equals(field, "pico2") &&
-	    cib1_string_equals(field, "pico") &&
-	    cib1_string_equals(field, "esp32") &&
-	    cib1_string_equals(field, "pmbus")))
+		    cib1_string_equals(field, "pico") &&
+		    cib1_string_equals(field, "esp32") &&
+		    cib1_string_equals(field, "pmbus")))
 		return -EBADMSG;
-	ret = CIB1_FIELD(document, &field, "programming_binding", "profile_sha256");
+	ret = CIB1_FIELD(document, &field, "programming_binding",
+			 "profile_sha256");
 	if (ret || cib1_digest_equals(field, core + 416))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "planes", "main", "pre_words");
 	if (ret || cib1_words_equal(field, core + CIB1_IMAGE_OFFSET, 512))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "planes", "main", "post_words");
-	if (ret || cib1_words_equal(field, core + CIB1_IMAGE_OFFSET + CIB1_MAIN_BYTES, 512))
+	if (ret ||
+	    cib1_words_equal(field, core + CIB1_IMAGE_OFFSET + CIB1_MAIN_BYTES,
+			     512))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "planes", "rir", "pre_words");
-	if (ret || cib1_words_equal(field, core + CIB1_IMAGE_OFFSET + 2 * CIB1_MAIN_BYTES, 8))
+	if (ret ||
+	    cib1_words_equal(field,
+			     core + CIB1_IMAGE_OFFSET + 2 * CIB1_MAIN_BYTES, 8))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "planes", "rir", "post_words");
-	if (ret || cib1_words_equal(field, core + CIB1_IMAGE_OFFSET + 2 * CIB1_MAIN_BYTES + CIB1_RIR_BYTES, 8))
+	if (ret ||
+	    cib1_words_equal(field,
+			     core + CIB1_IMAGE_OFFSET + 2 * CIB1_MAIN_BYTES +
+				     CIB1_RIR_BYTES,
+			     8))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "planes", "main", "pre_sha256");
 	if (ret || cib1_digest_equals(field, core + 160))
@@ -2065,7 +3459,8 @@ static int cib1_check_document_fields(struct cib1_span document,
 	ret = CIB1_FIELD(document, &field, "target", "state", "rir_sha256");
 	if (ret || cib1_digest_equals(field, core + 224))
 		return -EBADMSG;
-	ret = CIB1_FIELD(document, &field, "expected_post_state", "main_sha256");
+	ret = CIB1_FIELD(document, &field, "expected_post_state",
+			 "main_sha256");
 	if (ret || cib1_digest_equals(field, core + 192))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &field, "expected_post_state", "rir_sha256");
@@ -2074,26 +3469,31 @@ static int cib1_check_document_fields(struct cib1_span document,
 	ret = CIB1_FIELD(document, &field, "expected_post_state", "main_idv2");
 	if (ret || cib1_digest_equals(field, core + 320))
 		return -EBADMSG;
-	ret = CIB1_FIELD(document, &field, "runtime_requirements", "required_dsov");
+	ret = CIB1_FIELD(document, &field, "runtime_requirements",
+			 "required_dsov");
 	if (ret || cib1_field_u64(field, 0))
 		return -EBADMSG;
-	ret = CIB1_FIELD(document, &field, "runtime_requirements", "required_crc_status");
+	ret = CIB1_FIELD(document, &field, "runtime_requirements",
+			 "required_crc_status");
 	if (ret || cib1_field_u64(field, 0x55))
 		return -EBADMSG;
-	ret = CIB1_FIELD(document, &field, "planes", "rir", "required_unchanged");
+	ret = CIB1_FIELD(document, &field, "planes", "rir",
+			 "required_unchanged");
 	if (ret || field.length != 1 || field.data[0] != 2)
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &proofs, "proofs");
-	if (ret || CIB1_EXACT(proofs, "complete_image_replay",
-		       "cross_plane_isolation", "semantic_validator_sha256",
-		       "storage_policy_sha256", "transaction_result_sha256") ||
+	if (ret ||
+	    CIB1_EXACT(proofs, "complete_image_replay", "cross_plane_isolation",
+		       "semantic_validator_sha256", "storage_policy_sha256",
+		       "transaction_result_sha256") ||
 	    cib1_true_field(proofs, "complete_image_replay") ||
 	    cib1_true_field(proofs, "cross_plane_isolation") ||
 	    cib1_map_get(proofs, "transaction_result_sha256", &field) ||
 	    cib1_digest_format(field))
 		return -EBADMSG;
 	ret = CIB1_FIELD(document, &post_state, "expected_post_state");
-	if (ret || cib1_true_field(post_state, "functional_validation_pending") ||
+	if (ret ||
+	    cib1_true_field(post_state, "functional_validation_pending") ||
 	    cib1_true_field(post_state, "cold_rebase_required"))
 		return -EBADMSG;
 	return 0;
@@ -2114,8 +3514,8 @@ int xray_cib1_parse_structural(const void *data, size_t length,
 
 	if (summary)
 		memset(summary, 0, sizeof(*summary));
-	if (!data || !sha256 || !stream || !stream->begin ||
-	    !stream->update || !stream->finish || !summary ||
+	if (!data || !sha256 || !stream || !stream->begin || !stream->update ||
+	    !stream->finish || !summary ||
 	    length < XRAY_CIB1_HEADER_BYTES + XRAY_CIB1_CORE_BYTES + 1 ||
 	    length > XRAY_CIB1_MAX_BYTES)
 		return -EINVAL;
@@ -2123,12 +3523,12 @@ int xray_cib1_parse_structural(const void *data, size_t length,
 	    cib1_le16(bytes + 10) != 0 || cib1_le32(bytes + 12) != length ||
 	    cib1_le32(bytes + 16) != XRAY_CIB1_CORE_BYTES ||
 	    cib1_le32(bytes + 20) !=
-		length - XRAY_CIB1_HEADER_BYTES - XRAY_CIB1_CORE_BYTES)
+		    length - XRAY_CIB1_HEADER_BYTES - XRAY_CIB1_CORE_BYTES)
 		return -EBADMSG;
 	ret = cib1_hash_matches(sha256, hash_context,
 				bytes + XRAY_CIB1_HEADER_BYTES,
-				length - XRAY_CIB1_HEADER_BYTES,
-				NULL, 0, bytes + 24);
+				length - XRAY_CIB1_HEADER_BYTES, NULL, 0,
+				bytes + 24);
 	if (ret)
 		return ret;
 	core = bytes + XRAY_CIB1_HEADER_BYTES;
@@ -2147,8 +3547,8 @@ int xray_cib1_parse_structural(const void *data, size_t length,
 		return ret;
 	if (cursor.position != cursor.length)
 		return -EBADMSG;
-	ret = cib1_check_source_json(document, cursor.length, core + 48,
-				     stream, hash_context);
+	ret = cib1_check_source_json(document, cursor.length, core + 48, stream,
+				     hash_context);
 	if (ret)
 		return ret;
 	span.data = document;
@@ -2167,13 +3567,45 @@ int xray_cib1_parse_structural(const void *data, size_t length,
 		ret = CIB1_FIELD(span, &transaction, "transaction");
 		if (ret)
 			return ret;
-		if (result.kind == XRAY_CIB1_KIND_FF)
+		if (result.kind == XRAY_CIB1_KIND_FF) {
 			ret = cib1_check_ff(transaction, core);
-		else if (result.kind == XRAY_CIB1_KIND_FPF)
+			if (!ret)
+				ret = cib1_check_ff_result_digest(span,
+								  transaction,
+								  core, stream,
+								  hash_context);
+			if (!ret)
+				result.storage_result_digest_verified = 1;
+		} else if (result.kind == XRAY_CIB1_KIND_FPF) {
 			ret = cib1_check_fpf(transaction, core);
-		else
+			if (!ret)
+				ret = cib1_check_fpf_result_digest(
+					span, transaction, core, stream,
+					hash_context);
+			if (!ret)
+				result.storage_result_digest_verified = 1;
+		} else {
 			ret = cib1_check_iff(transaction, core, result.kind,
 					     sha256, hash_context);
+			if (!ret && result.kind == XRAY_CIB1_KIND_IFF_RETARGET)
+				ret = cib1_check_iff_retarget_result_digest(
+					span, transaction, core, sha256, stream,
+					hash_context);
+			if (!ret && result.kind == XRAY_CIB1_KIND_IFF_PREFIX)
+				ret = cib1_check_iff_prefix_result_digest(
+					span, transaction, core, sha256, stream,
+					hash_context);
+			if (!ret && result.kind == XRAY_CIB1_KIND_IFF_EMPTY)
+				ret = cib1_check_iff_empty_result_digest(
+					span, transaction, core, sha256, stream,
+					hash_context);
+			if (!ret && result.kind == XRAY_CIB1_KIND_IFF_RETARGET)
+				result.storage_result_digest_verified = 1;
+			if (!ret && result.kind == XRAY_CIB1_KIND_IFF_PREFIX)
+				result.storage_result_digest_verified = 1;
+			if (!ret && result.kind == XRAY_CIB1_KIND_IFF_EMPTY)
+				result.storage_result_digest_verified = 1;
+		}
 		if (ret)
 			return ret;
 	}

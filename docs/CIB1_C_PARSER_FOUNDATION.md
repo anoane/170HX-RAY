@@ -22,11 +22,35 @@ The API is `xray_cib1_parse_structural(bytes, length, sha256_callback, stream_ha
 - IFF prefix, empty initialization and exact named retarget: the current two allowlisted write-dword values and one retarget policy are checked against the complete pre-image, exact live/suffix boundaries, command lengths, hard reserves where applicable, later suffix effects and derived complete MAIN post-image. Empty initialization also replays physically monotonic null-marker placement, tail invalidation and reverse backtracking. Unknown addresses, raw row words and other target policies are rejected.
 - Typed text fields reject ASCII and Unicode whitespace-only values in accord with Python `str.strip()`. The Python cold-intent and binary codec layers wrap storage-plane grammar errors into their public error types.
 
-The parser returns a small structural summary with the selected transaction kind, epoch, sizes, and hashes. The summary contains no trusted-identity, signature, eligibility, or authorization bit.
+For all five typed storage grammars, the parser also streams independently
+reconstructed canonical JSON typed-storage results into SHA-256. It checks
+each digest against `proofs.transaction_result_sha256` after complete
+MAIN-image replay. FF reconstruction covers the decoded prefix, descriptor,
+reserves, derived rows and previous logical values, both review-only write
+models, hashes and warning. FPF reconstruction covers all named primary and
+adjacent policies, paired row operations, sorted `RCHK` columns, RIR halfword
+records, related-column relationships, sorted evidence and warning. IFF
+reconstruction covers the normalized descriptor, decoded physical and live
+records, named compiled targets, exact prefix placements, empty-stream
+placements and invalidations, monotonic transitions, final target state,
+named retarget operation, reserves and warnings. These paths allocate no
+512-word stack image and trust no caller-supplied result object.
+
+The parser returns a small structural summary with the selected transaction kind, epoch, sizes, and hashes. `storage_result_digest_verified` is one for a successfully checked typed storage result. It covers that result digest only. It is not a trusted-identity, full v3 semantic replay, signature, eligibility, or authorization bit.
 
 ## Explicitly missing before any trust consumption
 
-**The C parser is not equivalent to the Python reference validator.** It derives a bounded MAIN image for the five current typed OTP kinds but does not independently rebuild and compare Python's rich `proofs.transaction_result_sha256` object. A fully rehashed artifact with only that digest changed still passes C and fails Python; the differential test preserves this counterexample. V3 policy and identity fields outside the fixed-core projection remain grammar-checked and source-bound but are not individually semantically checked. Success is therefore never a complete cold-intent verdict.
+**The C parser is not equivalent to the Python reference validator.** All
+five typed storage-result digests are now checked, including the three IFF
+results. V3 policy, proof, identity, validity and campaign fields outside the
+fixed-core projection remain grammar-checked and source-bound but are not all
+individually semantically checked. An adversarial differential sweep found
+fully rehashed outer-field artifacts that C accepts and Python rejects,
+including empty creation time, zero capture-age limit, zero helper ABI, and
+empty policy/semantic proof digests. The proof-digest counterexamples are
+preserved in a test.
+`storage_result_digest_verified=1` is therefore not a complete cold-intent
+verdict.
 
 Before a kernel consumer is even considered, a separately reviewed implementation must close full v3 semantic replay, fuzz the complete parser, and independently compare Python/C acceptance across adversarial corpora. That work still would not supply a trusted root, trusted time, persistent rollback floor, exact current card identity/capture, two-role Ed25519 verification, electrical qualification, durable journal, or physical recovery evidence. No load or execution ioctl is wired here.
 
@@ -37,4 +61,20 @@ make -C kernel cib1-parser-test
 make -C kernel cib1-parser-test HOSTCFLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer'
 ```
 
-The differential host tests generate current Python FF, FPF, and three IFF binary vectors; cover every currently allowlisted FPF field/role and FF one-hot/word boundaries; accept current Python empty-IFF null-marker placement and backtracking vectors; reject fully rehashed ASCII/Unicode whitespace-only typed fields, including every Python Unicode whitespace code point; reject a one-bit mutation at every byte of the 27,362-byte FF vector; reject rehashed malformed tags, ordering, UTF-8, NUL, oversized integers, wrong typed kind, changed image, changed core, truncation, and oversize; verify Unicode and JSON-escape parity; reject rehashed edits to each fixed-core PCI scalar, both held/cold BDFs, both validity times, and duplicate image/capture digests; reject a fully rehashed 2 GiB capture size while accepting the 1 GiB boundary; verify equivalent UTC spellings, Unicode and JSON-escape parity; reject a rehashed adapter-serial change and unsupported adapter type; verify failed parses clear the output summary; reject fully rehashed typed-intent changes in all five modes; and retain an explicit typed-result-digest mismatch counterexample. The 24 differential host tests pass with Clang ASan/UBSan. `cppcheck`, Clang static analyzer, Ruff, and the standalone Debian 13 ARM64 `6.12.121+deb13` kernel-object compile pass on this revision without frame-size warnings. The MAIN-image checks compare against the packed core without a 512-word stack copy. The `cib1-parser-object` target is compile-only and does not link the parser into a module.
+The differential host tests generate current Python FF, FPF, and three IFF
+binary vectors; cover every currently allowlisted FPF field/role and FF
+one-hot/word boundaries; accept Python empty-IFF null-marker placement and
+backtracking vectors; reject fully rehashed ASCII/Unicode whitespace-only
+typed fields; and reject one-bit mutations at every byte of a complete FF
+vector. The added 24-case deterministic FF corpus varies prefix records,
+spent/null/invalidated rows, Unicode IDs, reserve accounting, one-to-three
+typed operations and both review-only write models. A separate 24-case FPF
+corpus varies named policies, roles, paired preasserted bits, multiple
+actions, unrelated valid/invalid RIR halves and Unicode IDs. A 36-case IFF
+corpus varies all three typed grammars, suffix positions, extra WRITE/MODIFY/
+POLL records, opcode-zero null markers, empty-stream backtracking, two target
+intents and Unicode IDs. Valid results match independent C digests; fully
+rehashed false result digests for all five kinds are rejected. The 28
+differential host tests pass with Clang ASan/UBSan on this revision. The MAIN-image checks compare against the packed core without a
+512-word stack copy. The `cib1-parser-object` target is compile-only and does
+not link the parser into a module.

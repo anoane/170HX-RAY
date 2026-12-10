@@ -34,6 +34,30 @@ TARGETS = (
     ("synthetic_nvlink", 1, 23, 0x002F, 0x0028),
 )
 
+# Native ffcalc field attributions for the changed bits in TARGETS. These are
+# producer-format declarations only; the synthetic block values do not prove
+# any feature effect. Other producers below retain their own target labels.
+FFCALC_FIELDS = (
+    ("fbpa_disable",),
+    ("tpc_gpc0_disable",),
+    ("disable_gen3_speed_bit1", "disable_gen3_speed_bit9"),
+    ("pcie_boot_gen23_dis", "pcie_boot_gen3_dis"),
+    ("pcie_magic_gen4_dis", "magic_d"),
+    ("magic_d",),
+    ("nvlink_disable",),
+)
+FFCALC_TARGETS = {
+    "fbpa_disable": "0x1c",
+    "tpc_gpc0_disable": "0xc0",
+    "disable_gen3_speed_bit1": "0x0",
+    "disable_gen3_speed_bit9": "0x0",
+    "pcie_boot_gen23_dis": "0x0",
+    "pcie_boot_gen3_dis": "0x0",
+    "pcie_magic_gen4_dis": "0x0",
+    "magic_d": "0x200000",
+    "nvlink_disable": "0x0",
+}
+
 
 def _images():
     base = [0] * 512
@@ -53,7 +77,7 @@ def _ffcalc_dump(base):
         "uuid": "GPU-multitarget-format",
         "fingerprint": "synthetic",
         "ff_rows": {
-            f"{index:03d}": f"0x{value:08x}" for index, value in enumerate(base)
+            str(index): f"0x{value:08x}" for index, value in enumerate(base)
         },
         "option_words": {},
         "info": {},
@@ -72,14 +96,12 @@ def _ffcalc_plan():
                 "old": f"0x{before:04x}",
                 "new": f"0x{after:04x}",
                 "record": f"0x{_record(chain, block, after):08x}",
-                "fields": [name],
+                "fields": list(FFCALC_FIELDS[ordinal]),
             }
             for ordinal, (name, chain, block, before, after) in enumerate(TARGETS)
         ],
         "column": [],
-        "targets": {
-            name: f"0x{after:x}" for name, _chain, _block, _before, after in TARGETS
-        },
+        "targets": FFCALC_TARGETS,
         "incomplete": [],
     }
 

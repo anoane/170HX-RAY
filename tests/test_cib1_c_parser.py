@@ -17,6 +17,7 @@ import xray_storage_planes as storage
 from tests.test_cold_intent_v3 import intent_fixture
 from tests.test_native_plan_v2 import (
     base_v2,
+    descriptor_dict,
     ff_plan,
     fpf_plan,
     iff_empty_plan,
@@ -127,6 +128,10 @@ class Cib1CParserTests(unittest.TestCase):
                 self.assertEqual(self.check(data).returncode, 0)
                 self.assertIn(
                     f"structural-only kind={expected} ", self.check(data).stdout
+                )
+                self.assertIn(
+                    "storage-result-digest=1",
+                    self.check(data).stdout,
                 )
                 self.assertEqual(
                     binary.decode_binary_intent(data)["transaction_kind"],
@@ -485,6 +490,280 @@ class Cib1CParserTests(unittest.TestCase):
             "iff-empty-initialize",
         )
 
+    def test_ff_result_digest_matches_randomized_python_planner_vectors(self):
+        rng = random.Random(0xC1B1)
+        for case in range(24):
+            with self.subTest(case=case):
+                pre = [0] * 512
+                for offset in range(case % 6):
+                    chain = (1, 2, 4, 8, 16)[offset % 5]
+                    pre[222 + offset] = (
+                        ((rng.randrange(1, 0x10000) & 0xFFFF) << 16)
+                        | ((offset % 3) << 6)
+                        | chain
+                    )
+                if case % 5 == 0:
+                    pre[222 + case % 6] = 0xFFFFFFFF
+                elif case % 7 == 0:
+                    pre[222 + case % 6] = (0x1234 << 16) | (9 << 6)
+                elif case % 11 == 0:
+                    pre[222 + case % 6] = (0x5678 << 16) | (9 << 6) | 31
+                source = "unicode-λ" if case % 4 == 0 else "randomized FF prefix"
+                descriptor = storage.FFWindowDescriptor(
+                    222, 511, 512, storage.words_sha256(pre), source
+                )
+                intents = [
+                    storage.FFRecordIntent(
+                        (1, 2, 4, 8, 16)[index % 5],
+                        20 + case * 3 + index,
+                        rng.randrange(1, 0x10000),
+                        f"case-{case}-μ-{index}" if case % 4 == 0 else f"case-{case}-{index}",
+                    )
+                    for index in range(1 + case % 3)
+                ]
+                reserve = storage.FFReservePolicy(1, 2, 1, 1, 1)
+                inert_then_arm = bool(case % 2)
+                result = storage.plan_ff_append(
+                    pre, descriptor, intents, reserve,
+                    inert_then_arm=inert_then_arm,
+                )
+                self.assertTrue(result["evidence_stages"]["plannable"])
+                post = pre[:]
+                for operation in result["details"]["operations"]:
+                    post[operation["row"]] = int(operation["final_word"], 16)
+                transaction = {
+                    "kind": "ff-append",
+                    "grammar": storage.FF_GRAMMAR,
+                    "descriptor": {
+                        "fuseless_start": 222,
+                        "fuseless_end": 511,
+                        "iff_start": 512,
+                        "image_sha256": descriptor.image_sha256,
+                        "source": source,
+                    },
+                    "reserve_policy": {
+                        "boot_buffer_rows": 1,
+                        "correction_rows": 2,
+                        "recovery_rows": 1,
+                        "sm_redisable_rows": 1,
+                        "revert_tail_rows": 1,
+                    },
+                    "intents": [
+                        {
+                            "chain": intent.chain,
+                            "block": intent.block,
+                            "data": intent.data,
+                            "intent_id": intent.intent_id,
+                        }
+                        for intent in intents
+                    ],
+                    "inert_then_arm": inert_then_arm,
+                }
+                rir = [0] * 8
+                plan = base_v2("ff-append", pre, post, rir, rir, transaction, result)
+                data = self.artifact(plan)
+                checked = self.check(data)
+                self.assertEqual(checked.returncode, 0, checked.stderr)
+                self.assertIn("storage-result-digest=1", checked.stdout)
+                self.assertEqual(
+                    binary.decode_binary_intent(data)["transaction_kind"],
+                    "ff-append",
+                )
+
+    def test_fpf_result_digest_matches_randomized_python_planner_vectors(self):
+        rng = random.Random(0xF0F1)
+        fields = tuple(storage.FPF_FIELD_POLICIES)
+        for case in range(24):
+            with self.subTest(case=case):
+                pre = [0] * 512
+                rir = [0] * 8
+                if case % 2:
+                    rir[0] = 0x12340005  # One unrelated valid and one invalid half.
+                selected = rng.sample(fields, 1 + case % 3)
+                actions = []
+                for index, field_id in enumerate(selected):
+                    policy = storage.FPF_FIELD_POLICIES[field_id]
+                    role = (
+                        "adjacent"
+                        if index and policy["adjacent"] and case % 2
+                        else "primary"
+                    )
+                    if index and case % 3 == 0:
+                        for row, bit in policy[role]:
+                            pre[row] |= 1 << bit
+                    actions.append(
+                        storage.FPFAction(
+                            field_id,
+                            "assert-adjacent" if role == "adjacent" else "assert-primary",
+                            f"fpf-{case}-μ-{index}" if case % 4 == 0 else f"fpf-{case}-{index}",
+                        )
+                    )
+                result = storage.plan_fpf_actions(pre, actions, rir)
+                self.assertTrue(result["evidence_stages"]["plannable"])
+                post = pre[:]
+                for operation in result["details"]["operations"]:
+                    post[operation["row"]] |= 1 << operation["bit"]
+                transaction = {
+                    "kind": "fpf-columns",
+                    "grammar": storage.FPF_GRAMMAR,
+                    "actions": [
+                        {
+                            "field_id": action.field_id,
+                            "action": action.action,
+                            "intent_id": action.intent_id,
+                        }
+                        for action in actions
+                    ],
+                    "rchk_columns": result["details"]["rchk_columns"],
+                }
+                plan = base_v2("fpf-columns", pre, post, rir, rir, transaction, result)
+                data = self.artifact(plan)
+                checked = self.check(data)
+                self.assertEqual(checked.returncode, 0, checked.stderr)
+                self.assertIn("storage-result-digest=1", checked.stdout)
+                self.assertEqual(
+                    binary.decode_binary_intent(data)["transaction_kind"],
+                    "fpf-columns",
+                )
+
+    def test_iff_result_digests_match_randomized_python_planner_vectors(self):
+        rng = random.Random(0x1FF)
+        rir = [0] * 8
+        for case in range(36):
+            kind = ("iff-prefix", "iff-retarget", "iff-empty-initialize")[case % 3]
+            with self.subTest(case=case, kind=kind):
+                pre = [0] * 512
+                if case % 4:
+                    pre[222] = 1  # An existing FF row outside the IFF suffix.
+                source = f"IFF source λ-{case}" if case % 2 else f"IFF source {case}"
+                if kind == "iff-prefix":
+                    start = 492 + rng.randrange(0, 10)
+                    pre[start : start + 2] = iff_write(0x000D568, rng.randrange(1, 0xFFFF))
+                    active_last = start + 1
+                    if case % 2 and start + 4 <= 511:
+                        # A distinct existing MODIFY_DW tests generic record decoding.
+                        command = ((0x000D56C >> 2) << 6) | 0x3C
+                        pre[start + 2 : start + 5] = [command, 0xFFFFFFFE, 1]
+                        active_last = start + 4
+                    if start + 6 <= 511:
+                        pre[start + 6] = 0x60  # Python treats opcode-zero as null.
+                    live_last = 511 if case % 2 else active_last
+                    descriptor = storage.IFFDescriptor(
+                        222, 511, start, active_last,
+                        storage.words_sha256(pre),
+                        storage.words_sha256(pre[start:]), source,
+                        live_start=start, live_last=live_last,
+                    )
+                    intents = [
+                        storage.IFFWriteDwordIntent(
+                            "FEAT_OVR_SM_SPD", 0x88888888, f"ss0-μ-{case}"
+                        )
+                    ]
+                    if case % 2:
+                        intents.append(storage.IFFWriteDwordIntent(
+                            "FEAT_OVR_SM_SPD_1", 8, f"ss1-{case}"
+                        ))
+                    reserve = storage.IFFReservePolicy(1, 2, 1)
+                    result = storage.plan_iff_prefix(pre, descriptor, intents, reserve)
+                elif kind == "iff-retarget":
+                    start = 482 + rng.randrange(0, 16)
+                    source_row = start
+                    if case % 2:
+                        pre[start : start + 2] = iff_write(0x000D568, 0xEF8F)
+                        source_row += 2
+                    policy = storage.IFF_RETARGET_POLICIES[
+                        "P2P_PRIV_FROM_FACTORY_TRAP13"
+                    ]
+                    pre[source_row : source_row + 2] = policy["source_words"]
+                    active_last = source_row + 1
+                    if case % 4 == 1:
+                        command = ((0x000D56C >> 2) << 6) | 0x3B
+                        pre[active_last + 1 : active_last + 4] = [command, 0xFFFF, 0xAB]
+                        active_last += 3
+                    if active_last + 2 <= 511:
+                        pre[active_last + 2] = 0x60
+                    live_last = 511 if case % 2 else active_last
+                    descriptor = storage.IFFDescriptor(
+                        222, 511, start, active_last,
+                        storage.words_sha256(pre),
+                        storage.words_sha256(pre[start:]), source,
+                        live_start=start, live_last=live_last,
+                    )
+                    intents = [storage.IFFRetargetIntent(
+                        "P2P_PRIV_FROM_FACTORY_TRAP13", f"p2p-μ-{case}"
+                    )]
+                    result = storage.plan_iff_retargets(pre, descriptor, intents)
+                else:
+                    marker_rows = ((500, 501), (510, 511), (500, 510), ())[
+                        case % 4
+                    ]
+                    for row in marker_rows:
+                        pre[row] = 0x20 if row % 2 else 0x60
+                    start = min(marker_rows) if marker_rows else 512
+                    descriptor = storage.IFFDescriptor(
+                        222, 511, start, 511,
+                        storage.words_sha256(pre),
+                        storage.words_sha256(pre[start:]), source,
+                        live_start=start, live_last=511,
+                    )
+                    intents = [storage.IFFWriteDwordIntent(
+                        "FEAT_OVR_SM_SPD", 0x88888888, f"ss0-μ-{case}"
+                    )]
+                    if case % 3 == 2:
+                        intents.append(storage.IFFWriteDwordIntent(
+                            "FEAT_OVR_SM_SPD_1", 8, f"ss1-{case}"
+                        ))
+                    reserve = storage.IFFReservePolicy(1, 2, 1)
+                    result = storage.plan_iff_replacement(
+                        pre, descriptor, intents, reserve
+                    )
+                self.assertTrue(result["evidence_stages"]["plannable"], result)
+                post = pre[:]
+                if kind == "iff-retarget":
+                    for operation in result["details"]["operations"]:
+                        for offset, value in enumerate(operation["after_words"]):
+                            post[operation["row_start"] + offset] = int(value, 16)
+                else:
+                    for transition in result["details"]["physical_transitions"]:
+                        post[transition["row"]] = int(transition["after"], 16)
+                transaction = {
+                    "kind": kind,
+                    "grammar": result["grammar"],
+                    "descriptor": descriptor_dict(
+                        pre, descriptor.active_start, descriptor.active_last,
+                        descriptor.live_start, descriptor.live_last,
+                    ),
+                }
+                transaction["descriptor"]["source"] = source
+                if kind == "iff-retarget":
+                    transaction["intents"] = [
+                        {"policy_id": intent.policy_id, "intent_id": intent.intent_id}
+                        for intent in intents
+                    ]
+                else:
+                    transaction["reserve_policy"] = {
+                        "ff_future_rows": reserve.ff_future_rows,
+                        "correction_rows": reserve.correction_rows,
+                        "recovery_rows": reserve.recovery_rows,
+                    }
+                    transaction["intents"] = [
+                        {
+                            "operation": "write-dword",
+                            "target_id": intent.target_id,
+                            "value": f"0x{intent.value:08x}",
+                            "intent_id": intent.intent_id,
+                        }
+                        for intent in intents
+                    ]
+                plan = base_v2(kind, pre, post, rir, rir, transaction, result)
+                data = self.artifact(plan)
+                checked = self.check(data)
+                self.assertEqual(checked.returncode, 0, checked.stderr)
+                self.assertIn("storage-result-digest=1", checked.stdout)
+                self.assertEqual(
+                    binary.decode_binary_intent(data)["transaction_kind"], kind
+                )
+
     def test_rehashed_whitespace_only_typed_text_is_rejected_by_both(self):
         cases = (
             (ff_plan, ("transaction", "intents", 0, "intent_id")),
@@ -778,15 +1057,43 @@ class Cib1CParserTests(unittest.TestCase):
                 ):
                     binary.decode_binary_intent(forged)
 
-    def test_typed_result_digest_parity_remains_unimplemented_in_c(self):
-        value = copy.deepcopy(intent_fixture())
-        value["proofs"]["transaction_result_sha256"] = "c" * 64
-        forged = self.forge_with_matching_source_hash(value, self.artifact())
-        self.assertEqual(self.check(forged).returncode, 0)
-        with self.assertRaisesRegex(
-            binary.BinaryColdIntentError, "typed cold intent replay"
+    def test_rehashed_typed_result_digest_is_checked_for_all_five_kinds(self):
+        for factory in (
+            ff_plan,
+            fpf_plan,
+            iff_prefix_plan,
+            iff_retarget_plan,
+            iff_empty_plan,
         ):
-            binary.decode_binary_intent(forged)
+            with self.subTest(factory=factory.__name__):
+                value = copy.deepcopy(intent_fixture(factory()))
+                value["proofs"]["transaction_result_sha256"] = "c" * 64
+                forged = self.forge_with_matching_source_hash(
+                    value, self.artifact(factory())
+                )
+                checked = self.check(forged)
+                self.assertNotEqual(checked.returncode, 0)
+                with self.assertRaisesRegex(
+                    binary.BinaryColdIntentError, "typed cold intent replay"
+                ):
+                    binary.decode_binary_intent(forged)
+
+    def test_outer_v3_proof_gap_keeps_storage_digest_out_of_trust(self):
+        # These fully rehashed counterexamples have correct typed storage
+        # results, but fail Python's surrounding v3 policy validation. Keep
+        # the narrow C summary flag distinct from full validator parity.
+        for field in ("storage_policy_sha256", "semantic_validator_sha256"):
+            with self.subTest(field=field):
+                value = copy.deepcopy(intent_fixture(ff_plan()))
+                value["proofs"][field] = ""
+                forged = self.forge_with_matching_source_hash(
+                    value, self.artifact(ff_plan())
+                )
+                checked = self.check(forged)
+                self.assertEqual(checked.returncode, 0, checked.stderr)
+                self.assertIn("storage-result-digest=1", checked.stdout)
+                with self.assertRaises(binary.BinaryColdIntentError):
+                    binary.decode_binary_intent(forged)
 
     def test_rehashed_proof_and_post_review_gates_cannot_be_weakened(self):
         for path in (

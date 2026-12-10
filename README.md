@@ -213,9 +213,9 @@ storage backend. The [XRAYCIB1 binary cold-intent candidate](./docs/BINARY_COLD_
 adds bounded offline typed encoding and distinct two-person detached-signature
 verification. An [unlinked C parser](./docs/CIB1_C_PARSER_FOUNDATION.md)
 checks structural bytes, canonical source hashing and a bounded subset of
-typed FF/FPF/IFF MAIN-image replay. Rich result-digest reconstruction, full
-Python-v3 semantic parity, kernel trust consumption and execution authority
-remain absent. The
+typed FF/FPF/IFF MAIN-image replay, including the five typed storage-result
+digests. Full Python-v3 outer policy, identity and proof parity, kernel trust
+consumption and execution authority remain absent. The
 workspace CLI `tools/170hx_otp_executor_spec.py` preserves the older inert v1
 oracle. The v3 compiler/reviewer/cold verifier is
 `tools/170hx_vfi_append_manifest.py`; the only live v3 transport is the
@@ -879,6 +879,13 @@ python3 ./170HX-XRAY.py bind-ga100-plan capture.ga100dmp plan.bin \
   --output dmp-plan-binding.json
 ```
 
+The binding also compares each plan `COND` mask with any retained DMP `REGB`
+and `REGA` register snapshots. It reports `MATCH`, `MISMATCH` or
+`NOT_CAPTURED` per condition; missing addresses stay unknown. These are
+historical snapshots and do not establish live execution preconditions. The
+plan's row-range plane labels remain producer conventions rather than a
+verified GA100 physical descriptor.
+
 Validated binary artifacts can be preserved byte-for-byte with
 `reemit-ga100-artifact`; the command has no semantic editor because changing a
 signed-plan byte invalidates its signature.
@@ -901,6 +908,13 @@ into that post image. Valid record encoding alone is never feature-policy proof.
 The current `ga100-ff-tools` codec checks supplied SM/HBM/NVLink field
 declarations against decoded baseline/post images and reports a separate loss
 when equivalent values use spellings that its pinned producer cannot emit.
+The pinned ffcalc codec separately checks all 36 known declared targets and
+each named record field against changed bits. It distinguishes a pending
+target from a producer-rejected contradiction, and refuses native-simulator
+collateral-field or FBP-geometry errors. Its field-overlap check does not prove
+that the plan lists every field a native generator would name; this remains
+explicitly unverified. These results remain separate from physical `B4`
+replay and runtime feature proof.
 GA100DMP inspection preserves exact unknown four-byte tag identities in its
 JSON projection, preventing whitespace-distinct tags from overwriting one
 another. Neither check authenticates defects or a hardware effect.

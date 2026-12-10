@@ -33,14 +33,16 @@ def sections(items):
     return b"".join(frame(tag, payload) for tag, payload in items)
 
 
-def register_snapshot(seed=0):
+def register_snapshot(seed=0, overrides=None):
+    overrides = {} if overrides is None else dict(overrides)
     return b"".join(
-        struct.pack("<II", address, (address ^ seed) & 0xFFFFFFFF)
+        struct.pack("<II", address, overrides.get(address, address ^ seed) & 0xFFFFFFFF)
         for address in sorted(ART.GA100DMP_REGISTER_ADDRESSES)
     )
 
 
-def make_dmp(rows=None, rir=None, bdf="0000:01:00.0", version=2):
+def make_dmp(rows=None, rir=None, bdf="0000:01:00.0", version=2,
+             before_registers=None, after_registers=None):
     rows = list(range(ART.MAIN_ROWS)) if rows is None else list(rows)
     packed = struct.pack("<512I", *rows)
     meta = sections((
@@ -61,10 +63,10 @@ def make_dmp(rows=None, rir=None, bdf="0000:01:00.0", version=2):
         (b"RSRC", b"resource-map"),
         (b"DRVR", b"unbound"),
         (b"PCIC", bytes(256)),
-        (b"REGB", register_snapshot(0x11111111)),
+        (b"REGB", register_snapshot(0x11111111, before_registers)),
         (b"ROW0", packed),
         (b"ROW1", packed),
-        (b"REGA", register_snapshot(0x22222222)),
+        (b"REGA", register_snapshot(0x22222222, after_registers)),
     ]
     if version == 2:
         card_items.append((b"IDV2", ART.state_id_v2(rows)))
@@ -172,6 +174,12 @@ class Ga100ArtifactTests(unittest.TestCase):
         self.assertTrue(parsed["signature"]["verified"])
         self.assertTrue(parsed["verification"]["ordered_step_replay"])
         self.assertTrue(parsed["verification"]["typed_adjacent_rchk_complete"])
+        self.assertFalse(parsed["verification"]["runtime_condition_values_verified"])
+        self.assertFalse(parsed["verification"]["physical_plane_descriptor_verified"])
+        self.assertTrue(all(
+            step["plane_assignment_verified"] is False
+            for step in parsed["cards"][0]["steps"]
+        ))
         self.assertFalse(parsed["authority"]["plan_correct"])
         self.assertFalse(parsed["authority"]["authorized"])
         self.assertFalse(parsed["authority"]["execution_eligible"])
@@ -264,10 +272,16 @@ class Ga100ArtifactTests(unittest.TestCase):
         missing_adjacent = sign_plan(
             plan_unsigned(rchk=[2 * 32 + 21]), self.private_key
         )
-        parsed = ART.parse_ga100pln(missing_adjacent)
+        parsed = ART.parse_ga100pln(
+            missing_adjacent, public_key=self.public_key,
+            require_valid_signature=True,
+        )
         analysis = parsed["cards"][0]["rchk"]
+        self.assertTrue(parsed["signature"]["verified"])
         self.assertEqual(analysis["missing_typed_adjacent_columns"], [2 * 32 + 20])
         self.assertFalse(analysis["typed_complete"])
+        self.assertFalse(parsed["authority"]["plan_correct"])
+        self.assertFalse(parsed["authority"]["execution_eligible"])
 
         unknown = sign_plan(plan_unsigned(unknown_direct=True), self.private_key)
         unknown_analysis = ART.parse_ga100pln(unknown)["cards"][0]["rchk"]
@@ -378,11 +392,84 @@ class Ga100ArtifactTests(unittest.TestCase):
         self.assertTrue(binding["signature"]["verified"])
         self.assertFalse(binding["authority"]["plan_correct"])
         self.assertFalse(binding["authority"]["authorized"])
+        self.assertFalse(binding["condition_snapshot_comparison"]["execution_preconditions_verified"])
 
         changed = list(rows)
         changed[511] = 1
         with self.assertRaisesRegex(ART.ArtifactError, "IDV2 does not match"):
             ART.bind_ga100dmp_to_ga100pln(make_dmp(rows=changed), plan)
+
+    def test_dmp_plan_binding_compares_masked_conditions_without_authority(self):
+        address = 0x00820158
+        dump = make_dmp(
+            rows=[0] * ART.MAIN_ROWS,
+            before_registers={address: 0xABCD0155},
+            after_registers={address: 0xABCD0055},
+        )
+        signed = sign_plan(plan_unsigned(), self.private_key)
+        binding = ART.bind_ga100dmp_to_ga100pln(
+            dump, signed, public_key=self.public_key,
+            require_valid_signature=True,
+        )
+        snapshots = binding["condition_snapshot_comparison"]["snapshots"]
+        self.assertEqual(snapshots["REGB"]["status"], "MATCH")
+        self.assertEqual(snapshots["REGB"]["counts"], {
+            "MATCH": 2, "MISMATCH": 0, "NOT_CAPTURED": 0,
+        })
+        self.assertEqual(snapshots["REGA"]["status"], "MISMATCH")
+        self.assertEqual(snapshots["REGA"]["counts"]["MISMATCH"], 1)
+        self.assertEqual(
+            snapshots["REGA"]["entries"][1]["observed_masked"], "0x00000000"
+        )
+        self.assertFalse(binding["condition_snapshot_comparison"]["execution_preconditions_verified"])
+        self.assertTrue(binding["signature"]["verified"])
+        self.assertFalse(binding["authority"]["execution_eligible"])
+
+    def test_missing_condition_register_is_unknown_not_zero(self):
+        outside_census = 0x00830000
+        self.assertNotIn(outside_census, ART.GA100DMP_REGISTER_ADDRESSES)
+        unsigned = plan_unsigned(conditions=[
+            (outside_census, 0, 0xFFFFFFFF),
+        ])
+        binding = ART.bind_ga100dmp_to_ga100pln(
+            make_dmp(rows=[0] * ART.MAIN_ROWS),
+            sign_plan(unsigned, self.private_key),
+            public_key=self.public_key,
+            require_valid_signature=True,
+        )
+        for snapshot in binding["condition_snapshot_comparison"]["snapshots"].values():
+            self.assertEqual(snapshot["status"], "INCOMPLETE")
+            self.assertEqual(snapshot["counts"]["NOT_CAPTURED"], 1)
+            self.assertIsNone(snapshot["entries"][0]["observed"])
+            self.assertTrue(snapshot["missing_register_is_not_zero"])
+
+    def test_empty_condition_list_is_not_reported_as_a_live_pass(self):
+        binding = ART.bind_ga100dmp_to_ga100pln(
+            make_dmp(rows=[0] * ART.MAIN_ROWS),
+            sign_plan(plan_unsigned(conditions=[]), self.private_key),
+            public_key=self.public_key,
+            require_valid_signature=True,
+        )
+        for snapshot in binding["condition_snapshot_comparison"]["snapshots"].values():
+            self.assertEqual(snapshot["status"], "NO_CONDITIONS")
+            self.assertEqual(snapshot["entries"], [])
+        self.assertFalse(binding["authority"]["execution_eligible"])
+
+    def test_condition_aggregate_keeps_mismatch_and_absence_distinct(self):
+        unsigned = plan_unsigned(conditions=[
+            (0x00820158, 0x55, 0xFF),
+            (0x00830000, 0, 0xFFFFFFFF),
+        ])
+        binding = ART.bind_ga100dmp_to_ga100pln(
+            make_dmp(rows=[0] * ART.MAIN_ROWS),
+            sign_plan(unsigned, self.private_key),
+            public_key=self.public_key,
+            require_valid_signature=True,
+        )
+        for snapshot in binding["condition_snapshot_comparison"]["snapshots"].values():
+            self.assertEqual(snapshot["status"], "MISMATCH_AND_INCOMPLETE")
+            self.assertEqual(snapshot["counts"]["MISMATCH"], 1)
+            self.assertEqual(snapshot["counts"]["NOT_CAPTURED"], 1)
 
     def test_public_dump_formats_have_identical_rows_and_decode(self):
         rows = [((index * 0x01010101) ^ 0xA55A5AA5) & 0xFFFFFFFF

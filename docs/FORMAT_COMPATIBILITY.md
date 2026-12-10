@@ -27,7 +27,7 @@ imply `B4`, and a signature does not upgrade any level.
 |---|---|---|
 | GA100DMP v1/v2 | Strict frame/hash/image parsing, unique BDF and per-card IDV2 image check; validated unmodified artifacts can be re-emitted at `B0` | IDV2 hashes MAIN state, not die identity: distinct BDFs may share it; v1 `IDV1` is structurally checked but its legacy digest algorithm is not independently established |
 | GA100PLN v2 | Strict Ed25519/IDV2/BASE/POST/ordered STEP/masked COND/typed RCHK parsing; unmodified signed bytes can be re-emitted at `B0` | Signature validity is provenance, never correctness, review, authorization or eligibility |
-| GA100DMP↔GA100PLN | Exact `IDV2` and complete 512-word DMP MAIN = plan BASE binding | A matching base does not prove the plan is safe or current at execution time |
+| GA100DMP↔GA100PLN | Exact `IDV2` and complete 512-word DMP MAIN = plan BASE binding; masked `COND` predicates are separately compared with the captured `REGB` and `REGA` register sets | The two register snapshots are historical observations, not a held-state precondition check. Missing register addresses remain unknown rather than zero; a matching base or condition snapshot grants no execution authority |
 | Danylo backup directory | Manifest closure, every file digest, exact backup MAIN/RIR hashes, and two equal complete MAIN JSONL passes (`B1/B2`); validated directory re-emission is `B0` | Directory validation is separate from plan-policy validation; neither grants write authority |
 | XRAY portable JSON/JSONL/raw/indexed | Row semantics described by each exporter and its loss report | Metadata-free transports cannot preserve container semantics |
 | `ffcalc-json`, `xpatrik-json`, `dstoro-projection-json` | `P` | These are actionable producer-shaped projections and require explicit risk acknowledgement |
@@ -72,6 +72,12 @@ A deterministic pairwise model checks the linear masked-`COND` conflict
 algorithm. A synthetic PLN with steps at rows 500 and 511 proves that the
 binary reader does not impose a fixed row-487 FF endpoint; it still labels
 those records `ff-or-iff` and makes no burnability or allocation claim.
+The signed producer report describes `APPEND_START=222` as its own parser's
+row-range rule. XRAY's per-STEP `plane` label retains that convention for
+compatibility but now marks `plane_assignment_verified=false`; GA100PLN has
+no plane tag or official physical descriptor. The parser also reports
+`runtime_condition_values_verified=false`. Internal consistency of masked
+conditions is not a check of live register values.
 
 ## Current JSON and console compatibility
 
@@ -124,7 +130,7 @@ has no GPU, MMIO, programming, semantic rewrite or execution command.
 
 | Artifact | Implemented guarantee | Important limit |
 |---|---|---|
-| ffcalc snapshot/plan | Unknown JSON members and source bytes survive at `B0/B1`; all uncaptured rows remain unknown at `B2`; conventional FF replay reaches `B3`; the current three opt-in redundant column groups are also applied to the physical post image, which can reach `B4` only with a caller-supplied complete match and empty `incomplete` | The current native ffcalc replay rejects any IFF-bit word in rows 222–487, including `0xffffffff`; XRAY now refuses such ffcalc plans rather than reporting false `B4` parity. Chain-1 RECONFIG blocks 24–28 remain inspect-only because native card-specific eligibility is not independently re-derived; logical target names and feature effects are not independently validated |
+| ffcalc snapshot/plan | Unknown JSON members and source bytes survive at `B0/B1`; all uncaptured rows remain unknown at `B2`; conventional FF replay reaches `B3`; the current three opt-in redundant column groups are also applied to the physical post image, which can reach `B4` only with a caller-supplied complete match and empty `incomplete`. A pinned 36-field registry separately checks declared target values and changed-bit record attributions | The current native ffcalc replay rejects any IFF-bit word in rows 222–487, including `0xffffffff`; XRAY refuses such plans rather than reporting false `B4` parity. Chain-1 RECONFIG blocks 24–28 remain inspect-only because native card-specific eligibility is not independently re-derived. Unknown, pending or misattributed declarations are named losses; a contradicted changed target is refused as a native simulation error. Physical `B4` and feature effects remain separate |
 | xPatrik/CMPGlitch dump/plan | Unknowns/source survive; timeout rows remain unknown; conventional records are independently decoded/replayed; complete expected post can reach `B4` | The retained tool has no standalone strict plan-loader API; its native replay helper is exercised, and mode-specific targets remain a declared loss |
 | ga100-ff-tools dump/plan | Native occupancy/fingerprint is independently recomputed; complete raw-only rows import at `B2`, while any occupied bit-5 word in rows 222–487 (including all-ones) withholds `B3` regardless of a matching generic replay claim. Plan mode/order, forbidden device-ID blocks, mode-specific coordinate and mask grammar, exact PCIe tuple sequence, contiguous rows and noop shape (including an existing chain-1 block-7 operand) are checked before complete-post `B4`. Declared SM/HBM and NVLink `expect_fields`, three `unchanged_fields`, `sets_bits`, and pinned PCIe expected-register literals are independently checked when supplied | Missing declarations remain explicit losses; native `load_rows()` also accepts sparse hand-transcribed rows completed by `blank_rows`, which XRAY refuses at physical `B2`. `B4` proves a caller-supplied physical post image, not defect-mask provenance, runtime register effects, feature effects or write eligibility |
 | Danylo backup/plan | Pinned map hash and complete backup, exact selected fields/change coordinates, record masks, defect/identity invariants, independent replay and complete-post `B4`; retained real plan also passes native `validate_plan()` | The 2026-11-21 fixed policy and 80-GiB geometry ceiling are specimen/revision specific; native differential needs an external retained fixture; no physical feature or burn proof follows |
@@ -133,6 +139,22 @@ has no GPU, MMIO, programming, semantic rewrite or execution command.
 | Console localStorage queue | Exact `B0/B1`, including the current omission of JavaScript `undefined` members | Rows are unresolved; it cannot reach physical replay or `B4` |
 | Console API queue | Direct/FF/IFF kinds, exact queue fingerprint, complete-baseline replay, typed known RCHK adjacency and optional `B4` | Rows 484–487 are only the current console macro format. Unknown direct fields remain explicitly untyped; the service's generic `column ^ 1` rule is not imported as authority |
 | Console planner journal | Exact JSONL bytes, typed plan binding, ordered intent/durable-command/verification phases, blank-IFF-operand handling, ambiguity classification and complete-image digest | A journal records an attempted transaction; it does not authorize another one |
+
+The current ffcalc target registry is pinned to 36 fields from its retained
+`optionmap` implementation. XRAY independently extracts each declared target
+from the replayed FF state and checks that every named burn attribution
+intersects a changed bit in its declared field. Unknown field names, target
+values still pending in the plan, and record attributions without a changed
+bit become explicit losses. This overlap check is one-way: an omitted second
+field can still be native-simulator accepted, so
+`emitter_field_list_complete_verified=false` is reported. The pinned
+simulator's non-opt-in collateral-field and four-word FBP-geometry refusals
+are checked separately before native-plan compatibility is claimed.
+A target that changed but still disagrees with its
+declaration, or that remains wrong after its named record, is refused as a
+native simulation contradiction. The retained native fixture checks matching,
+contradicted and pending cases. These declaration checks do not raise a
+physical `B4` image match into a feature-effect or hardware-authority claim.
 
 All JSON codecs reject duplicate textual keys, booleans as integers, floats,
 non-finite values, out-of-range words and missing complete plan baselines.
@@ -236,6 +258,15 @@ Because GA100PLN CARD does not carry a BDF, this binds a state image to the
 selected capture, not the signer's intent to a unique physical die. A DMP
 containing two cards with the same IDV2 requires BDF or index selection; an
 IDV2-only selector correctly refuses the ambiguity.
+The binding also gives a separate `condition_snapshot_comparison` for `REGB`
+and `REGA`: each masked predicate is `MATCH`, `MISMATCH`, or `NOT_CAPTURED`,
+and the aggregate is `NO_CONDITIONS`, `INCOMPLETE`, `MISMATCH`,
+`MISMATCH_AND_INCOMPLETE`, or `MATCH`.
+An absent address is never inferred to read zero. Both snapshots are
+historical, potentially from a different runtime state than the planned
+held window, so even `MATCH` leaves `execution_preconditions_verified=false`.
+The synthetic [masked-snapshot regression](../R&D/research-evidence/ga100pln-cond-snapshot-2026-12-10.md)
+documents the exact test boundary.
 
 ## Byte-preserving re-emission
 

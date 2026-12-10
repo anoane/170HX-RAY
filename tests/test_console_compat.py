@@ -525,10 +525,13 @@ class CrossProducerDifferentialTests(unittest.TestCase):
                         "old": "0x1234",
                         "new": "0x5678",
                         "record": "0x%08x" % encoded,
-                        "fields": ["fixture_target"],
+                        # Chain-1 block 7 is wholly inside the pinned
+                        # producer's 24-bit FBPA-disable field. This fixture
+                        # is producer-valid without claiming an HBM effect.
+                        "fields": ["fbpa_disable"],
                     }
                 ],
-                "targets": {"fixture_target": "0x5678"},
+                "targets": {"fbpa_disable": "0xacf00"},
             },
             ff_base,
             expected,

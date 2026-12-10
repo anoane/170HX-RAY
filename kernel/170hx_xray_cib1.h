@@ -18,9 +18,9 @@
 /* A pure digest callback keeps this parser free of PCI, crypto allocation,
  * mutable policy, and execution dependencies. The second segment may be NULL
  * only when its length is zero. It must compute SHA-256(a || b). */
-typedef int (*xray_cib1_sha256_fn)(const void *a, size_t a_bytes,
-				   const void *b, size_t b_bytes,
-				   unsigned char out[32], void *context);
+typedef int (*xray_cib1_sha256_fn)(const void *a, size_t a_bytes, const void *b,
+				   size_t b_bytes, unsigned char out[32],
+				   void *context);
 
 /* A separate incremental SHA-256 interface hashes the canonical JSON
  * reconstructed from the typed map without allocating a large scratch
@@ -39,10 +39,14 @@ enum xray_cib1_kind {
 	XRAY_CIB1_KIND_IFF_EMPTY = 5,
 };
 
-/* Structural/integrity and bounded image-replay results only. There is no
- * authority, eligibility, trusted-time, trusted-identity, or hardware bit. */
+/* Structural/integrity, bounded image replay and storage-result digest facts
+ * only. There is no authority, eligibility, trusted time/identity or
+ * hardware bit. */
 struct xray_cib1_summary {
 	enum xray_cib1_kind kind;
+	/* Independent typed storage-result digest check for all five grammars.
+	 * This does not cover the surrounding v3 policy and identity semantics. */
+	unsigned char storage_result_digest_verified;
 	unsigned int epoch_index;
 	size_t binary_bytes;
 	size_t document_bytes;

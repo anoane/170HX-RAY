@@ -7405,13 +7405,14 @@ kernel **trust consumer**, immutable trust root, rollback-resistant floor,
 card-owned cold/held bytes, or execution authority. A separate
 [hardware-inert C parser](project-docs/CIB1_C_PARSER_FOUNDATION.md)
 checks exact binary/image shape, canonical source hashing and a bounded
-subset of typed FF/FPF/IFF MAIN-image replay. It does not reconstruct the
-rich transaction-result digest, cover every Python-v3 policy semantic,
-consume signatures in the kernel or issue a trust verdict. A differential
-test retains the fully rehashed rich-result-digest C-accept/Python-reject
-counterexample. The separately found whitespace-only text and inactive
-IFF-null-marker disagreements have been fixed and regression-tested; replay
-success still cannot become authorization.
+subset of typed FF/FPF/IFF MAIN-image replay. The later §77 work closed the
+specific typed storage-result-digest disagreement for all five grammars;
+the earlier fully rehashed false-digest C-accept/Python-reject case is now a
+reject-by-both regression. Outer v3 proof, identity, validity and policy
+semantics are still incomplete in C. The parser does not consume signatures
+in the kernel or issue a trust verdict. The separately found whitespace-only
+text and inactive IFF-null-marker disagreements have been fixed and
+regression-tested; replay success still cannot become authorization.
 
 The [kernel journal foundation](project-docs/KERNEL_JOURNAL_FOUNDATION.md)
 adds a fixed 96-byte record/replay grammar, a declared anchor-pair cut matrix
@@ -7466,3 +7467,57 @@ Physical acceptance additionally needs same-die held `2080` and converted
 loss and recovery, cold persistence, isolated feature effects and independent
 reproduction. Volatile and OTP execution remain **NO-GO** for the staged
 workflow; the live kernel execution ioctls continue to refuse.
+
+## 76. 2026-12-10 repeated source watch and Phase-1 native-plan cross-checks
+
+The [second Phase-0 source check](research-evidence/upstream-watch-repeat-2026-12-10.md)
+again found all 45 pinned Git refs and all nine priority refs unchanged.
+The CMP Wiki revision and search APIs returned HTTP 403; neither call
+verified the 138-page inventory or 31-hit discovery baseline. Four rendered
+priority-page permanent links matched their pinned revisions, a bounded
+four-page observation only. Source recency and source agreement do not
+promote a fuse coordinate or write policy.
+
+The [GA100PLN condition check](research-evidence/ga100pln-cond-snapshot-2026-12-10.md)
+now compares each signed plan masked `COND` predicate against both retained
+GA100DMP `REGB` and `REGA` snapshots. A missing register is `NOT_CAPTURED`,
+never zero; each observed value is historical and cannot attest a later held
+window. The plan's row-range plane label is marked unverified because its
+producer convention is not an authoritative physical-plane descriptor.
+The original correction-author signed DMP/PLN/public-key pair is still
+absent, so this is synthetic signed-artifact coverage rather than native-byte
+parity with an original specimen.
+
+The [pinned ffcalc target differential](research-evidence/ffcalc-declared-target-replay-2026-12-10.md)
+adds 36 producer-defined target positions and independent decoded-value
+checks. It distinguishes a pending unchanged target from a target contradicted
+by a changed record, refuses non-opt-in collateral changes and a newly
+inconsistent four-word FBP-disable geometry, and marks unknown or irrelevant
+field attributions as losses. Fixed-seed 240-case one-record and 300-case
+two-record native simulator differentials found no acceptance disagreement.
+The field-list
+overlap check is deliberately one-way; completeness against the native
+generator is reported false. These software tests neither validate GA100
+electrical programming nor prove an unlocked feature or undamaged silicon.
+
+## 77. 2026-12-10 scoped C/Python typed-result parity and its trust boundary
+
+The hardware-inert [XRAYCIB1 C parser](project-docs/CIB1_C_PARSER_FOUNDATION.md)
+independently reconstructs the typed storage-result SHA-256 after bounded
+MAIN-image replay for FF append, FPF columns, IFF prefix, IFF retarget and
+IFF empty initialization. The summary flag is
+`storage_result_digest_verified`, deliberately narrower than a full v3
+document verdict. The parser is unlinked from the OTP module and does not
+authorize any physical operation.
+
+An independent [differential review](research-evidence/cib1-five-kind-result-digest-parity-2026-12-10.md)
+found no C-accept/Python-reject result across 924 fully rehashed mutations
+inside those five typed transactions, plus 745 generated IFF layouts and
+Unicode/control-string vectors. This finite corpus supports the *scoped*
+serializer and replay claim only. A fully rehashed document with an empty
+`proofs.storage_policy_sha256` still passes the C structural/typed-result
+check while the Python full validator rejects it; outer proof, identity and
+timestamp semantics remain incomplete. Therefore no C parser result is a
+trusted identity, two-person approval, live eligibility or write command.
+Full-v3 parity, independent wire review and a production trust boundary
+remain Phase-2 gates.

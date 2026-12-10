@@ -366,6 +366,11 @@ python3 "$XRAY" bind-ga100-plan capture.ga100dmp plan.bin \
   --require-valid-signature --output dmp-plan-binding.json
 ```
 
+Inspect `condition_snapshot_comparison` for each masked `COND` against the
+captured `REGB` and `REGA` values. `NOT_CAPTURED` means the address was absent,
+not zero; `MATCH` describes an earlier dump and is not a live precondition
+attestation. `plane_assignment_verified` remains false for producer row labels.
+
 Preserve a validated artifact without changing a byte:
 
 ```sh
@@ -407,6 +412,16 @@ misreported as complete intended-target equivalence. The current ffcalc
 `column` array is independently replayed as typed factory-row deltas and is
 listed under `column_writes` in the report. A nonempty `incomplete` marker
 blocks B4 even when the listed operations match the supplied post image.
+For ffcalc plans, inspect `validation.declared_target_values`,
+`validation.pending_declared_targets`,
+`validation.declared_record_field_overlap_verified`,
+`validation.emitter_field_list_complete_verified` and `projection_losses`.
+An unmet target may be pending; a changed target that contradicts its declared
+value is refused in line with the pinned producer simulator. A matching
+declaration is a decoded-plan check, not a feature-effect test. The complete
+emitter-field list remains unverified even when listed fields overlap changed
+bits. Collateral non-opt-in changes and newly inconsistent FBP-disable words
+are refused as native-simulation errors.
 For `ga100-ff-tools`, inspect `validation.native_declared_encoding_verified`
 and `projection_losses` separately from B4: equivalent numeric declarations
 may replay to the same physical rows without matching the pinned producer's
@@ -1682,6 +1697,11 @@ The author and reviewer must sign the binary-domain statement separately;
 earlier v3 JSON signatures cannot be reused. The caller supplies the root
 pin, time and epoch floor, so even a successful offline verification is not a
 kernel eligibility verdict. See the [binary contract](docs/BINARY_COLD_INTENT_V1.md).
+The separate unlinked C parser can check the five typed FF/FPF/IFF
+storage-result digests against bounded MAIN-image replay in host tests. It
+does not validate all outer v3 proof, identity or policy semantics, nor does
+it consume these approvals in a kernel trust path. Its summary flag must not
+be read as execution permission.
 
 ## Offline operational console and headless API
 

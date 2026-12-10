@@ -47,8 +47,9 @@ BDF_RE = re.compile(
     r"^[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:(?P<slot>[0-9a-fA-F]{2})\.[0-7]$"
 )
 
-# These are typed relationships seen in the signed GA100 plans and tied to
-# named GA100 primary/redundant control columns.  This must never be replaced
+# These typed relationships are reported by a retained signed-plan analysis;
+# the original signed bytes are not present in this public checkout. They are
+# tied to named GA100 primary/redundant control columns. Never replace them
 # by a generic ``bit ^ 1`` rule: many unrelated columns do not have that
 # relationship.  Rows 48/49 bit 5 are protected directly; no adjacent column
 # is asserted by the retained signed-plan evidence.
@@ -472,6 +473,60 @@ def _condition_analysis(payload, card_index):
     return conditions, duplicate_count
 
 
+def _compare_conditions_to_snapshot(conditions, register_pairs):
+    """Compare a plan's masked COND predicates to one retained DMP snapshot.
+
+    This is a historical readout comparison, never live precondition
+    revalidation. A plan may intentionally target a later held state, so a
+    mismatch here does not make the binary malformed; an absent address must
+    never be treated as register zero.
+    """
+    values = {int(pair["address"], 16): int(pair["value"], 16)
+              for pair in register_pairs}
+    entries = []
+    counts = {"MATCH": 0, "MISMATCH": 0, "NOT_CAPTURED": 0}
+    for condition in conditions:
+        address = int(condition["address"], 16)
+        expected = int(condition["expected"], 16)
+        mask = int(condition["mask"], 16)
+        observed = values.get(address)
+        if observed is None:
+            result = "NOT_CAPTURED"
+        elif (observed & mask) == (expected & mask):
+            result = "MATCH"
+        else:
+            result = "MISMATCH"
+        counts[result] += 1
+        entries.append({
+            "order": condition["order"],
+            "address": condition["address"],
+            "expected_masked": _hex32(expected & mask),
+            "mask": condition["mask"],
+            "observed": _hex32(observed) if observed is not None else None,
+            "observed_masked": (
+                _hex32(observed & mask) if observed is not None else None
+            ),
+            "status": result,
+        })
+    if not conditions:
+        status = "NO_CONDITIONS"
+    elif counts["MISMATCH"] and counts["NOT_CAPTURED"]:
+        status = "MISMATCH_AND_INCOMPLETE"
+    elif counts["MISMATCH"]:
+        status = "MISMATCH"
+    elif counts["NOT_CAPTURED"]:
+        status = "INCOMPLETE"
+    else:
+        status = "MATCH"
+    return {
+        "status": status,
+        "counts": counts,
+        "entries": entries,
+        "snapshot_not_live_precondition": True,
+        "missing_register_is_not_zero": True,
+    }
+
+
 def _rchk_analysis(rchk_values, direct_delta_coordinates):
     rchk_set = set(rchk_values)
     required_primary = set()
@@ -682,6 +737,11 @@ def parse_ga100pln(data, public_key=None, require_valid_signature=False, openssl
                 "after": _hex32(after),
                 "delta_bits": bits,
                 "plane": "direct-fpf" if row < 222 else "ff-or-iff",
+                "plane_assignment_verified": False,
+                "plane_assignment_basis": (
+                    "signed-producer APPEND_START=222 row-range heuristic; "
+                    "GA100PLN has no plane tag or physical descriptor"
+                ),
             })
         computed_post = state_id_v2(image)
         if computed_post != sections[b"POST"]:
@@ -754,8 +814,10 @@ def parse_ga100pln(data, public_key=None, require_valid_signature=False, openssl
             "ordered_step_replay": True,
             "post_idv2": True,
             "masked_condition_consistency": True,
+            "runtime_condition_values_verified": False,
             "direct_delta_rchk": True,
             "typed_adjacent_rchk_complete": typed_complete,
+            "physical_plane_descriptor_verified": False,
         },
         "authority": {
             "signature_valid": signature_result.get("verified") is True,
@@ -881,6 +943,12 @@ def bind_ga100dmp_to_ga100pln(dump_data, plan_data, dump_card=None,
         raise ArtifactError(
             "GA100PLN BASE differs from the complete selected GA100DMP MAIN image"
         )
+    snapshot_conditions = {
+        name: _compare_conditions_to_snapshot(
+            selected_plan["conditions"], selected_dump["register_snapshots"][name]
+        )
+        for name in ("REGB", "REGA")
+    }
     return {
         "dump_sha256": dump["sha256"],
         "plan_sha256": plan["sha256"],
@@ -896,6 +964,14 @@ def bind_ga100dmp_to_ga100pln(dump_data, plan_data, dump_card=None,
         },
         "idv2_equal": True,
         "complete_base_equal": True,
+        "condition_snapshot_comparison": {
+            "scope": (
+                "historical DMP REGB/REGA masked comparison only; not a fresh "
+                "held-state or execution precondition verdict"
+            ),
+            "snapshots": snapshot_conditions,
+            "execution_preconditions_verified": False,
+        },
         "signature": plan["signature"],
         "verification": plan["verification"],
         "roundtrip_level": "B4-input-binding",

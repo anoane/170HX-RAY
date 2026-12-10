@@ -323,23 +323,27 @@ class PlanIRTests(unittest.TestCase):
         self.baseline = IR.parse_ffcalc_snapshot(ffcalc_dump(full=True))
 
     def test_ffcalc_record_replay_and_complete_post_b4(self):
-        encoded = word(1, 7, 0x5678)
+        source = ffcalc_dump(full=True)
+        source["ff_rows"]["222"] = "0x%08x" % word(1, 23, 0x002F)
+        baseline = IR.parse_ffcalc_snapshot(source)
+        encoded = word(1, 23, 0x0028)
         plan = {
             "sku": "8gb",
             "source": "fixture.json",
             "uuid": "GPU-test",
             "fingerprint": "fixture",
             "burn": [{
-                "row": 223, "chain": 1, "block": 7,
-                "old": "0x1234", "new": "0x5678",
-                "record": "0x%08x" % encoded, "fields": ["test"],
+                "row": 223, "chain": 1, "block": 23,
+                "old": "0x002f", "new": "0x0028",
+                "record": "0x%08x" % encoded, "fields": ["nvlink_disable"],
             }],
-            "targets": {"test": "0x1"},
+            "targets": {"nvlink_disable": "0x0"},
             "analysis": {}, "warnings": [],
         }
         expected = main_rows()
+        expected[222] = word(1, 23, 0x002F)
         expected[223] = encoded
-        parsed = IR.parse_ffcalc_plan(plan, self.baseline, expected)
+        parsed = IR.parse_ffcalc_plan(plan, baseline, expected)
         self.assertIn("B4", parsed.roundtrip_levels)
         self.assertEqual(parsed.post_rows[223], encoded)
         self.assertTrue(parsed.validation["complete_expected_post_match"])

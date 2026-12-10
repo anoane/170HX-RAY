@@ -72,8 +72,9 @@ otp-journal-test:
 otp-journal-object:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) 170hx_xray_otp_journal.o
 
-# XRAYCIB1 remains a structural-only parser. This build cannot touch PCI,
-# load a capsule into the OTP owner, verify authorizations, or advance state.
+# XRAYCIB1 remains an unlinked, hardware-inert parser with five-kind independent
+# storage-result digest parity. This build cannot touch PCI, load an OTP capsule,
+# verify authorizations, or advance state.
 cib1-parser-host:
 	$(HOSTCC) $(HOSTCFLAGS) -DXRAY_CIB1_HOST_TEST -std=c11 \
 		-Wall -Wextra -Werror -pedantic -I$(CURDIR) \
