@@ -875,6 +875,16 @@ empty producer `incomplete` marker and replays its opt-in factory-column writes
 into that post image. Valid record encoding alone is never feature-policy proof. See
 [FORMAT_COMPATIBILITY.md](docs/FORMAT_COMPATIBILITY.md).
 
+Danylo plans additionally require a complete backup satisfying the pinned
+2026-11-21 native field, defect, identity and FF-replay policy. An arbitrary
+Danylo-shaped row list with no valid change ledger is refused. The retained
+real plan's FF-only post must not be confused with a later cold image whose
+IFF suffix changed independently.
+The native differential fixture lives in the retained research sources outside
+the public checkout and skips when those files are absent. XRAY's pinned
+policy is deliberately stricter than the native validator for repeated FF
+blocks and declared resource predictions.
+
 The current pico-console needs a separate typed codec because its direct
 columns, conventional FF append, IFF append and in-place IFF patch have
 different baselines and safety conditions. Inspect those artifacts with the

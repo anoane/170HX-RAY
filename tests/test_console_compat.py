@@ -506,7 +506,7 @@ class CrossProducerDifferentialTests(unittest.TestCase):
         shared = {"rows": entries, "blank_rows": [], "read_errors": []}
         return rows, ffcalc, shared
 
-    def test_same_complete_base_and_target_reach_b4_in_all_ff_formats(self):
+    def test_same_complete_base_and_target_reach_b4_in_common_ff_formats(self):
         rows, ffcalc_dump, shared_dump = self._dump_documents()
         expected = list(rows)
         encoded = ff_word(1, 7, 0x5678)
@@ -584,37 +584,38 @@ class CrossProducerDifferentialTests(unittest.TestCase):
         backup_hash = hashlib.sha256(
             json.dumps(backup, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
-        dstoro_plan = IR.parse_dstoro_plan(
-            {
-                "schema": 1,
-                "policy": "fixture-policy",
-                "backup_hash": backup_hash,
-                "identity": backup["identity"],
-                "features": ["compute"],
-                "changes": [],
-                "prediction": {},
-                "limits": [],
-                "records": [
-                    {
-                        "row": 223,
-                        "chain": 1,
-                        "block": 7,
-                        "old": 0x1234,
-                        "new": 0x5678,
-                        "record": encoded,
-                    }
-                ],
-            },
-            backup,
-            expected,
-        )
+        with self.assertRaisesRegex(IR.FormatIRError, "no declared target"):
+            IR.parse_dstoro_plan(
+                {
+                    "schema": 1,
+                    "policy": "fixture-policy",
+                    "backup_hash": backup_hash,
+                    "identity": backup["identity"],
+                    "features": ["compute"],
+                    "changes": [],
+                    "prediction": {},
+                    "limits": [],
+                    "records": [
+                        {
+                            "row": 223,
+                            "chain": 1,
+                            "block": 7,
+                            "old": 0x1234,
+                            "new": 0x5678,
+                            "record": encoded,
+                        }
+                    ],
+                },
+                backup,
+                expected,
+            )
 
         console_snapshot = CONSOLE.parse_console_snapshot(snapshot_document(rows))
         console_document = typed_plan_document(console_snapshot, full=False)
         console_plan = CONSOLE.parse_console_plan(
             console_document, console_snapshot, expected
         )
-        plans = [ff_plan, cmp_plan, tools_plan, dstoro_plan]
+        plans = [ff_plan, cmp_plan, tools_plan]
         for plan in plans:
             self.assertIn("B4", plan.roundtrip_levels)
             self.assertEqual(

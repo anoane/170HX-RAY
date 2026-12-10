@@ -27,11 +27,27 @@ post-state.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import re
 from copy import deepcopy
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple
+
+
+def _load_dstoro_policy():
+    """Load the adjacent pinned policy when this IR is imported by file path."""
+    source = Path(__file__).resolve().with_name("xray_dstoro_plan_policy.py")
+    spec = importlib.util.spec_from_file_location("xray_dstoro_plan_policy_runtime", source)
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load Danylo plan policy")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+DANYLO_POLICY = _load_dstoro_policy()
 
 
 class FormatIRError(ValueError):
@@ -465,7 +481,9 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
             for raw_block, raw_data in _mapping(blocks, "chain blocks").items():
                 block = _bounded(raw_block, 1023, "block key")
                 claimed[(chain, block)] = _bounded(raw_data, 0xFFFF, "chain data")
-        replayed = replay_ff(rows, min(rows) if rows else FF_FIRST, max(rows) if rows else FF_LAST)
+        # A dump may include factory rows. Their raw bit 5 has no FF command
+        # meaning and must not truncate replay before the producer's FF pool.
+        replayed = replay_ff(rows, FF_FIRST, FF_LAST)
         if claimed != replayed:
             raise FormatIRError("declared chains disagree with known row replay")
     missing_default = tuple(
@@ -717,8 +735,8 @@ def _parse_ffcalc_columns(value, base_rows):
 
 def _finish_plan(producer, variant, document, source_bytes, records, base_rows,
                  expected_post, losses, extra_validation=None, *,
-                 column_writes=(), incomplete=()):
-    post = _replay_plan_records(base_rows, records)
+                 column_writes=(), incomplete=(), ff_last=FF_LAST):
+    post = _replay_plan_records(base_rows, records, FF_FIRST, ff_last)
     for write in column_writes:
         post[write.row] = write.after
     expected = _expected_post_rows(expected_post)
@@ -943,6 +961,60 @@ def _danylo_baseline(value):
     )
 
 
+def _extract_ff_bits(state, chain, bit, width):
+    value = 0
+    for offset in range(width):
+        location, shift = divmod(bit + offset, 16)
+        value |= ((state.get((chain, location), 0) >> shift) & 1) << offset
+    return value
+
+
+def _validate_danylo_declared_changes(changes, base_rows, post_rows, records):
+    if not changes:
+        raise FormatIRError("Danylo plan has no declared target changes")
+    # This producer's declared FF pool ends at 486. Row 487 may carry an
+    # IFF operand whose payload happens to decode as a conventional record.
+    before_state = replay_ff(base_rows, FF_FIRST, FF_LAST - 1)
+    after_state = replay_ff(post_rows, FF_FIRST, FF_LAST - 1)
+    names = set()
+    masks = {}
+    for index, entry in enumerate(changes):
+        label = "Danylo changes[%d]" % index
+        if not isinstance(entry, Mapping):
+            raise FormatIRError("%s is not an object" % label)
+        name = entry.get("name")
+        if not isinstance(name, str) or not name or name in names:
+            raise FormatIRError("%s name is absent or repeated" % label)
+        names.add(name)
+        chain = _bounded(entry.get("chain"), 31, "%s chain" % label)
+        bit = _bounded(entry.get("bit"), 16383, "%s bit" % label)
+        width = _bounded(entry.get("width"), 32, "%s width" % label)
+        if width == 0 or bit + width > 16384:
+            raise FormatIRError("%s bit range is invalid" % label)
+        ceiling = (1 << width) - 1
+        before = _bounded(entry.get("before"), ceiling, "%s before" % label)
+        after = _bounded(entry.get("after"), ceiling, "%s after" % label)
+        if _extract_ff_bits(before_state, chain, bit, width) != before:
+            raise FormatIRError("%s before differs from complete FF replay" % label)
+        if _extract_ff_bits(after_state, chain, bit, width) != after:
+            raise FormatIRError("%s target after is not reached" % label)
+        for offset in range(width):
+            block, shift = divmod(bit + offset, 16)
+            loc = (chain, block)
+            flag = 1 << shift
+            if masks.get(loc, 0) & flag:
+                raise FormatIRError("%s overlaps another declared change" % label)
+            masks[loc] = masks.get(loc, 0) | flag
+    for record in records:
+        location = (record.chain, record.block)
+        if (record.before ^ record.after) & ~masks.get(location, 0):
+            raise FormatIRError("Danylo record changes an undeclared field bit")
+    for location in set(before_state) | set(after_state):
+        if (before_state.get(location, 0) ^ after_state.get(location, 0)) & ~masks.get(location, 0):
+            raise FormatIRError("Danylo plan has a collateral chain change")
+    return {"declared_targets_reached": True, "declared_masks_cover_changes": True}
+
+
 def parse_dstoro_plan(value, backup, expected_post=None):
     document, source_bytes = _document_and_bytes(value)
     backup_document, baseline = _danylo_baseline(backup)
@@ -961,7 +1033,9 @@ def parse_dstoro_plan(value, backup, expected_post=None):
         _normalize_plan_record(entry, "dstoro", "Danylo records[%d]" % index)
         for index, entry in enumerate(records_value)
     ]
-    used = [row for row in range(FF_FIRST, FF_LAST + 1) if baseline.rows[row]]
+    # This pinned producer's own FF window stops at row 486; row 487 may be
+    # part of a separately described IFF boundary and is not append history.
+    used = [row for row in range(FF_FIRST, FF_LAST) if baseline.rows[row]]
     if not used:
         raise FormatIRError("Danylo backup has no existing FF history")
     last_used = max(used)
@@ -970,21 +1044,50 @@ def parse_dstoro_plan(value, backup, expected_post=None):
     if any(record.row <= last_used for record in records):
         raise FormatIRError("Danylo plan record is not after the existing FF history")
     features = document.get("features")
-    if not isinstance(features, list) or not features or features != sorted(set(features)):
+    if (
+        not isinstance(features, list)
+        or not features
+        or not all(type(name) is str for name in features)
+        or features != sorted(set(features))
+    ):
         raise FormatIRError("Danylo plan features must be a sorted unique nonempty list")
     changes = document.get("changes")
     if not isinstance(changes, list):
         raise FormatIRError("Danylo plan changes must be a list")
+    post_preview = _replay_plan_records(
+        dict(baseline.rows), records, FF_FIRST, FF_LAST - 1
+    )
+    declared_validation = _validate_danylo_declared_changes(
+        changes, dict(baseline.rows), post_preview, records
+    )
+    try:
+        native_policy = DANYLO_POLICY.validate_danylo_plan(
+            backup_document, document
+        )
+    except DANYLO_POLICY.DanyloPolicyError as exc:
+        raise FormatIRError(
+            "Danylo pinned native-plan policy is not satisfied: %s" % exc
+        ) from exc
+    if native_policy["post_rows"] != [post_preview[row] for row in range(MAIN_ROWS)]:
+        raise FormatIRError("Danylo independent and generic FF replays disagree")
     return _finish_plan(
         "dstoro-ga100-unlock-tools", "dstoro-plan-v1", document, source_bytes,
         records, dict(baseline.rows), expected_post,
-        ("complete intended post-image was not supplied", "fixed Danylo feature policy/defect floor was not independently supplied"),
+        (
+            "complete intended post-image was not supplied",
+            "physical feature effects and electrical safety remain unverified",
+        ),
         {
             "backup_hash": True,
             "identity_binding": True,
             "policy_binding": True,
             "append_after_history": True,
+            "pinned_native_policy": True,
+            "pinned_map_hash": native_policy["map_hash"],
+            "source_sha256": native_policy["source_sha256"],
+            **declared_validation,
         },
+        ff_last=FF_LAST - 1,
     )
 
 

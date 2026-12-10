@@ -146,6 +146,17 @@ class DumpIRTests(unittest.TestCase):
         with self.assertRaises(IR.FormatIRError):
             IR.parse_cmpglitch_dump(source)
 
+    def test_public_ff_chain_claim_ignores_factory_row_bit_five(self):
+        source = cmp_dump()
+        source["rows"].append({
+            "row": 6,
+            "raw": "0x00000020",
+            "record": {"chain": 0, "iff": 1, "block": 0, "data": 0},
+        })
+        parsed = IR.parse_cmpglitch_dump(source)
+        self.assertIn("B3", parsed.roundtrip_levels)
+        self.assertEqual(IR.replay_ff(parsed.rows)[(1, 7)], 0x1234)
+
     def test_blank_list_never_invents_an_uncaptured_physical_row(self):
         source = cmp_dump()
         source["rows"] = [entry for entry in source["rows"] if entry["row"] != 300]
@@ -296,7 +307,7 @@ class PlanIRTests(unittest.TestCase):
         with self.assertRaises(IR.FormatIRError):
             IR.parse_ga100_ff_tools_plan(plan, baseline)
 
-    def test_dstoro_plan_binds_backup_identity_policy_hash_and_history(self):
+    def test_dstoro_plan_rejects_undeclared_change_and_stale_backup(self):
         rows = [main_rows()[index] for index in range(512)]
         backup = {
             "schema": 1, "policy": "ga100-20c2-xpatrik-pcie-v2",
@@ -317,11 +328,10 @@ class PlanIRTests(unittest.TestCase):
             }],
             "prediction": {}, "limits": [],
         }
-        parsed = IR.parse_dstoro_plan(plan, backup)
-        self.assertTrue(parsed.validation["backup_hash"])
-        self.assertTrue(parsed.validation["append_after_history"])
+        with self.assertRaisesRegex(IR.FormatIRError, "no declared target"):
+            IR.parse_dstoro_plan(plan, backup)
         plan["backup_hash"] = "0" * 64
-        with self.assertRaises(IR.FormatIRError):
+        with self.assertRaisesRegex(IR.FormatIRError, "backup_hash"):
             IR.parse_dstoro_plan(plan, backup)
 
     def test_incomplete_baseline_never_defaults_missing_rows_to_zero(self):

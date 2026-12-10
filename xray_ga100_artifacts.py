@@ -271,9 +271,10 @@ def parse_ga100dmp(data):
         bdf = _decode_text(sections[b"BDF "], "CARD %d BDF" % index)
         if BDF_RE.fullmatch(bdf) is None:
             raise ArtifactError("GA100DMP CARD %d BDF is not canonical" % index)
-        if bdf in bdfs:
+        canonical_bdf = bdf.lower()
+        if canonical_bdf in bdfs:
             raise ArtifactError("GA100DMP repeats one CARD BDF")
-        bdfs.add(bdf)
+        bdfs.add(canonical_bdf)
         timestamp = _parse_iso8601(
             _decode_text(sections[b"TIME"], "CARD %d TIME" % index),
             "CARD %d TIME" % index,

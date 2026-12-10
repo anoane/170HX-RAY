@@ -33,13 +33,25 @@ imply `B4`, and a signature does not upgrade any level.
 | `ffcalc-json`, `xpatrik-json`, `dstoro-projection-json` | `P` | These are actionable producer-shaped projections and require explicit risk acknowledgement |
 
 The Danylo row above describes the directory codec. The separate plan codec
-has now also replayed the retained `plan.json` through the 2026-11-21
-`validate_plan()` implementation and independently reached the same complete
-post image at `B4`; that does not make the plan portable or authorized.
+now independently enforces the pinned 2026-11-21 backup/policy/field/defect
+grammar before it can claim `B4`. It also replayed the retained `plan.json`
+through the producer's `validate_plan()` and reached the same complete
+**FF-only planned** post image. The retained later cold image has a separately
+changed IFF suffix at rows 488–507; it must not be presented as this plan's
+complete post-cold physical result. Native agreement does not make the plan
+portable, electrically qualified or authorized.
+That differential uses the retained research-source checkout adjacent to this
+public tree and skips in a standalone public clone without it. XRAY's policy
+is an intentionally stricter subset of the pinned native validator: it also
+refuses repeated chain/block records and checks the declared resource
+prediction. Matching results on the tested fixture do not imply that every
+native-accepted JSON has the same acceptance result.
 
 ## Current JSON and console compatibility
 
-The original five-producer common-FF differential uses the older pins below.
+The original common-FF fixture used the older pins below. Its former synthetic
+Danylo member had no native change ledger and was invalid; that B4 claim was
+removed rather than retained as apparent five-way parity.
 Additional December 10 tests now exercise ffcalc
 `30f46ff663fe6d631a70b42d0399926aab06b943` against its native
 `simulate` behavior for FF-plus-column plans and console
@@ -89,7 +101,7 @@ has no GPU, MMIO, programming, semantic rewrite or execution command.
 | ffcalc snapshot/plan | Unknown JSON members and source bytes survive at `B0/B1`; all uncaptured rows remain unknown at `B2`; FF replay reaches `B3`; the current three opt-in redundant column groups are also applied to the physical post image, which can reach `B4` only with a caller-supplied complete match and empty `incomplete` | Logical target names and feature effects are not independently validated; the column coordinates are source-format constraints, not execution authority |
 | xPatrik/CMPGlitch dump/plan | Unknowns/source survive; timeout rows remain unknown; conventional records are independently decoded/replayed; complete expected post can reach `B4` | The retained tool has no standalone strict plan-loader API; its native replay helper is exercised, and mode-specific targets remain a declared loss |
 | ga100-ff-tools dump/plan | Producer occupancy/fingerprint is independently recomputed and compared with the current loader; record replay and complete-post `B4` are supported | Its contiguous-prefix/fixed-range assumptions are producer-format constraints, not GA100 facts |
-| Danylo backup/plan | Exact identity/policy/backup-hash binding, append-history replay and complete-post `B4`; the retained real plan also passes its native `validate_plan()` | The fixed policy and defect floor are not portable to another card |
+| Danylo backup/plan | Pinned map hash and complete backup, exact selected fields/change coordinates, record masks, defect/identity invariants, independent replay and complete-post `B4`; retained real plan also passes native `validate_plan()` | The 2026-11-21 fixed policy and 80-GiB geometry ceiling are specimen/revision specific; native differential needs an external retained fixture; no physical feature or burn proof follows |
 | Console typed `Snapshot` | Exact 512 MAIN and optional eight RIR words, dynamic physical/live IFF geometry, operand-aware IFF decoding, FF replay, `B0`–`B3` | Named option readouts are preserved but their hardware meaning is not re-proven by the codec |
 | Console typed `Plan` | Four distinct planes, exact executor order, dynamic free interval, complete IFF suffix preservation, sequential multi-bit rows, complete primary/redundant column pairs, typed adjacent RCHK columns, RIR collision refusal when rows are supplied, exact paired P2P retarget and optional complete-post `B4` | Feature/target names are producer claims; live held-window and runtime rebuild gates are not serialized. A missing RIR image remains an explicit unresolved loss |
 | Console localStorage queue | Exact `B0/B1`, including the current omission of JavaScript `undefined` members | Rows are unresolved; it cannot reach physical replay or `B4` |
@@ -115,19 +127,23 @@ The console typed codec models adjacent RCHK columns by field relation:
 
 ## B4 differential result
 
-The test suite constructs one complete physical baseline, including its
-existing IFF suffix, and one conventional chain-1 append that changes the
-same `(chain, block)` target. It imports producer-shaped ffcalc,
-xPatrik/CMPGlitch, ga100-ff-tools, Danylo and console plans, independently
-replays each, and requires all five to equal the same complete post image and
-decoded target before any is labelled `B4`.
+The test suite constructs complete physical baselines, including an existing
+IFF suffix. A one-block fixture and a newer four-block fixture independently
+compare producer-shaped ffcalc, xPatrik/CMPGlitch, ga100-ff-tools and console
+plans. The four-block case covers representative HBM, SM, PCIe and NVLink
+**block values**, not independently proven feature effects. ga100-ff-tools
+uses three separately validated mode plans against the same base; XRAY checks
+their disjoint row union to obtain the final four-block image without claiming
+that producer emits one compound plan. Danylo requires its own fixed policy
+and complete change ledger, so an arbitrary common synthetic row plan is
+refused. Its retained real plan has a separate native-versus-XRAY `B4` check.
 
 This common intersection is deliberately small:
 
 | Intended change | ffcalc | xPatrik/CMPGlitch | ga100-ff-tools | Danylo | console typed |
 |---|---:|---:|---:|---:|---:|
-| Conventional FF append with complete base/post | `B4` | `B4` | `B4` | `B4` | `B4` |
-| Direct conventional/FPF column | current ffcalc has typed opt-in FP64/ECC/remapper pairs; outside five-way FF intersection | unrepresentable | unrepresentable | unrepresentable | typed |
+| Conventional FF append with complete base/post | `B4` | `B4` | `B4` per mode | `B4` only under pinned native policy; separate real fixture | `B4` |
+| Direct conventional/FPF column | current ffcalc has typed opt-in FP64/ECC/remapper pairs; outside the common FF intersection | unrepresentable | unrepresentable | unrepresentable | typed |
 | Dynamic IFF append | unrepresentable | unrepresentable | unrepresentable | unrepresentable | typed |
 | In-place allowlisted IFF patch | unrepresentable | unrepresentable | unrepresentable | unrepresentable | typed |
 | Typed adjacent RCHK condition | unrepresentable | unrepresentable | unrepresentable | unrepresentable | typed known fields only |
@@ -212,9 +228,13 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
   physical semantics are complete.
 - No correction-author native GA100DMP/GA100PLN file/public-key pair was
   supplied, so those historical signature/execution claims remain untested.
-- Cross-producer `B4` is proven only for the conventional FF intersection.
-  Direct columns and IFF are correctly reported unrepresentable by the four
-  FF-only formats, rather than flattened. Topology/HBM, PCIe and NVLink still
+- Cross-producer `B4` is proven only for the four-producer conventional FF
+  intersection, with ga100-ff-tools represented as separate mode plans.
+  Danylo's strict-policy `B4` is separately established on its retained real
+  plan; the former synthetic five-way claim was withdrawn.
+  Direct columns and IFF remain outside this common FF intersection; the
+  three FF-only producers cannot represent them, while current ffcalc has
+  its own limited typed column extension. Topology/HBM, PCIe and NVLink still
   need real producer-native fixtures whose target registries describe the
   same intended state.
 - The December 10 ffcalc FF-plus-column fixture reaches single-producer `B4`,

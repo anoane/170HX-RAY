@@ -3,18 +3,22 @@
 
 # Extended 170HX-XRAY roadmap: remaining work and acceptance gates
 
-Status: **2026-12-10, audited baseline `6900900`**. This extends the original ordered
+Status: **2026-12-10, current Phase-1 audit**. This extends the original ordered
 ten-phase goal with a recurring source-refresh gate and two explicit end-to-end
 qualification phases. The status of a tested offline model is never promoted
 to a working or safe hardware operation. See the [staged workflow](STAGED_UNLOCK_WORKFLOW.md)
 for the per-card two-window sequence.
+
+Phases remain ordered **acceptance gates**. Software for a later phase may be
+developed and tested offline while an earlier physical gate is open; this does
+not promote that later phase or permit a live irreversible operation.
 
 ## Executive status
 
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
 | 0. Recurring upstream reconciliation | December 10 inventory attempted 57 Git trees (56 accessible remote tips, one historical local-only copy) and indexed all 138 CMP Wiki search pages | Continue date-pinned differential review, obtain missing original artifacts, and audit newly linked sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc FF-plus-column and current console typed-format tests now supplement the older five-way FF fixture | Producer-native correction-author DMP/PLN/key pair and broader same-target cross-producer fixtures; validate more native acceptance boundaries and unsupported producer planes |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; current ffcalc/console tests, four-producer multi-block FF comparison, and pinned native-policy Danylo validation replace the old invalid synthetic five-way claim | Producer-native correction-author DMP/PLN/key pair and broader same-field cross-producer fixtures; validate unsupported producer planes and physical semantics separately |
 | 2. Authenticated native planning | Offline v1/v2 plans, detached two-role Ed25519 approvals and capsule bridges | Trusted kernel consumption of exact v2 semantics, signatures, revocation and rollback policy; split preapproved cold-baseline intent from fresh runtime held-state attestation; independently held signing keys |
 | 3. Kernel-owned executor | Sealed-memory byte admission and fake owner/fault model; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier | Live bounded Pico 2/Pico/ESP32/PMBus transports, raw waveform/reply integrity, source-low and board-specific measured qualification |
@@ -53,7 +57,11 @@ The [compatibility contract](FORMAT_COMPATIBILITY.md) has strict GA100DMP and
 signed GA100PLN parsers, byte-preserving re-emission, source-shaped codecs and
 a conventional-FF cross-producer `B4` differential. December 10 tests also
 exercise ffcalc's current FF-plus-column format and the console's unchanged
-typed plan format. The newer console HBM endpoint is read telemetry, not a
+typed plan format. A four-block fixture checks ffcalc, CMPGlitch, console and
+three separate ga100-ff-tools mode plans, while Danylo's fixed-policy plan is
+validated separately against its retained native implementation. The former
+synthetic five-way claim was withdrawn because that Danylo member had no valid
+change ledger. The newer console HBM endpoint is read telemetry, not a
 plan or passive fuse snapshot. A duplicate-BDF native DMP ambiguity and a
 state-digest-versus-die-identity conflation, plus a public-FF-dump missing-row
 inference, were fixed, but no original correction-

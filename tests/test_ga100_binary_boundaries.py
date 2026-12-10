@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Synthetic, fully rehashed boundary cases for GA100 binary imports.
+
+No test value is represented as a native producer artifact or hardware proof.
+The independent builders keep malformed semantic cases past frame validation.
+"""
+
+import hashlib
+import struct
+import unittest
+
+import xray_ga100_artifacts as reader
+
+
+def sha256(data):
+    return hashlib.sha256(data).digest()
+
+
+def frame(tag, payload):
+    return struct.pack("<4sI32s", tag, len(payload), sha256(payload)) + payload
+
+
+def sections(items):
+    return b"".join(frame(tag, payload) for tag, payload in items)
+
+
+def state_id(rows):
+    return sha256(b"GA100-OTP-state-v2\0" + struct.pack("<512I", *rows))
+
+
+REGISTER_IMAGE = b"".join(
+    struct.pack("<II", address, 0)
+    for address in sorted(reader.GA100DMP_REGISTER_ADDRESSES)
+)
+
+
+def dmp_card(bdf="0000:01:00.0", rows0=None, rows1=None, identity=None, edit=None):
+    rows0 = [0] * 512 if rows0 is None else list(rows0)
+    rows1 = list(rows0) if rows1 is None else list(rows1)
+    packed0 = struct.pack("<512I", *rows0)
+    packed1 = struct.pack("<512I", *rows1)
+    entries = [
+        (b"BDF ", bdf.encode("ascii")),
+        (b"TIME", b"2026-12-10T12:00:00Z"),
+        (b"VEND", b"0x10de"),
+        (b"DEVI", b"0x20c2"),
+        (b"SVID", b"0x10de"),
+        (b"SDID", b"0x145f"),
+        (b"REVI", b"0xa1"),
+        (b"CLAS", b"0x030200"),
+        (b"RSRC", b"synthetic-resource"),
+        (b"DRVR", b"unbound"),
+        (b"PCIC", bytes(256)),
+        (b"REGB", REGISTER_IMAGE),
+        (b"ROW0", packed0),
+        (b"ROW1", packed1),
+        (b"REGA", REGISTER_IMAGE),
+        (b"IDV2", state_id(rows0) if identity is None else identity),
+    ]
+    return sections(edit(entries) if edit else entries)
+
+
+def dmp(cards=None):
+    if cards is None:
+        cards = [dmp_card()]
+    meta = sections(
+        (
+            (b"TIME", b"2026-12-10T12:00:00Z"),
+            (b"BOOT", b"synthetic-boot"),
+            (b"UUID", bytes(range(16))),
+            (b"HASH", sha256(b"synthetic-collector")),
+        )
+    )
+    payload = frame(b"META", meta)
+    payload += b"".join(frame(b"CARD", card) for card in cards)
+    payload += frame(b"DONE", struct.pack("<II", len(cards), len(cards)))
+    return struct.pack("<8sII", b"GA100DMP", 2, 0) + payload
+
+
+def plan(
+    steps=None,
+    rchk=None,
+    conditions=None,
+    base=None,
+    base_identity=None,
+    post_identity=None,
+    edit=None,
+):
+    base = [0] * 512 if base is None else list(base)
+    if steps is None:
+        steps = [(2, 0, 1 << 21, 1 << 21), (222, 0, 0x40, 0x40)]
+    if rchk is None:
+        rchk = [2 * 32 + 20, 2 * 32 + 21]
+    if conditions is None:
+        conditions = [(0x820158, 0x55, 0xFF)]
+    image = list(base)
+    for row, _before, _delta, after in steps:
+        image[row] = after
+    entries = [
+        (b"IDV2", state_id(base) if base_identity is None else base_identity),
+        (b"BASE", struct.pack("<512I", *base)),
+        (b"RCHK", b"".join(struct.pack("<I", value) for value in rchk)),
+        (b"COND", b"".join(struct.pack("<III", *item) for item in conditions)),
+        (b"STEP", b"".join(struct.pack("<IIII", *item) for item in steps)),
+        (b"POST", state_id(image) if post_identity is None else post_identity),
+    ]
+    card = sections(edit(entries) if edit else entries)
+    meta = sections(
+        (
+            (b"UUID", bytes(range(16))),
+            (b"TIME", b"2026-12-10T12:00:00Z"),
+        )
+    )
+    payload = frame(b"META", meta) + frame(b"CARD", card)
+    return struct.pack("<8sII", b"GA100PLN", 2, len(payload)) + payload + bytes(64)
+
+
+class BinaryBoundaryTests(unittest.TestCase):
+    def test_dmp_missing_and_duplicate_required_section_fail_after_rehash(self):
+        def missing(entries):
+            return [(tag, value) for tag, value in entries if tag != b"ROW1"]
+
+        def duplicate(entries):
+            return entries + [(b"REGA", REGISTER_IMAGE)]
+
+        with self.assertRaisesRegex(reader.ArtifactError, "missing required section"):
+            reader.parse_ga100dmp(dmp([dmp_card(edit=missing)]))
+        with self.assertRaisesRegex(reader.ArtifactError, "duplicate section"):
+            reader.parse_ga100dmp(dmp([dmp_card(edit=duplicate)]))
+
+    def test_plan_missing_duplicate_and_unknown_sections_fail_after_rehash(self):
+        def missing(entries):
+            return [(tag, value) for tag, value in entries if tag != b"COND"]
+
+        def duplicate(entries):
+            return entries + [(b"POST", entries[-1][1])]
+
+        def unknown(entries):
+            return entries + [(b"XTRA", b"opaque")]
+
+        for edit in (missing, duplicate, unknown):
+            with self.subTest(edit=edit.__name__):
+                with self.assertRaises(reader.ArtifactError):
+                    reader.parse_ga100pln(plan(edit=edit))
+
+    def test_valid_frames_do_not_hide_dmp_image_or_digest_disagreement(self):
+        rows0 = [0] * 512
+        rows1 = list(rows0)
+        rows1[511] = 1
+        with self.assertRaisesRegex(reader.ArtifactError, "MAIN passes disagree"):
+            reader.parse_ga100dmp(dmp([dmp_card(rows0=rows0, rows1=rows1)]))
+        with self.assertRaisesRegex(reader.ArtifactError, "IDV2 does not match"):
+            reader.parse_ga100dmp(dmp([dmp_card(identity=state_id(rows1))]))
+
+    def test_valid_frames_do_not_hide_plan_base_post_or_step_mismatch(self):
+        with self.assertRaisesRegex(reader.ArtifactError, "BASE does not hash"):
+            reader.parse_ga100pln(plan(base_identity=bytes(32)))
+        with self.assertRaisesRegex(reader.ArtifactError, "POST"):
+            reader.parse_ga100pln(plan(post_identity=bytes(32)))
+        with self.assertRaisesRegex(reader.ArtifactError, "before mismatch"):
+            reader.parse_ga100pln(plan(steps=[(222, 1, 0x40, 0x41)]))
+
+    def test_cond_overlap_is_masked_and_conflict_is_rejected(self):
+        consistent = [
+            (0x820158, 0xAB55, 0xFF),
+            (0x820158, 0x1255, 0xFF),
+            (0x820158, 0xAB55, 0xFF),
+            (0x820158, 0x1200, 0xFF00),
+        ]
+        parsed = reader.parse_ga100pln(plan(conditions=consistent))
+        card = parsed["cards"][0]
+        self.assertEqual(card["condition_duplicate_count"], 1)
+        self.assertEqual(card["conditions"][0]["expected_outside_mask"], "0x0000ab00")
+        self.assertFalse(parsed["authority"]["authorized"])
+
+        conflict = [(0x820158, 0x55, 0xFF), (0x820158, 0x54, 0x03)]
+        with self.assertRaisesRegex(reader.ArtifactError, "COND entries conflict"):
+            reader.parse_ga100pln(plan(conditions=conflict))
+
+    def test_unknown_direct_rchk_never_infers_generic_adjacent_column(self):
+        row, bit = 10, 12
+        steps = [(row, 0, 1 << bit, 1 << bit)]
+        parsed = reader.parse_ga100pln(
+            plan(steps=steps, rchk=[row * 32 + bit, row * 32 + bit + 1])
+        )
+        analysis = parsed["cards"][0]["rchk"]
+        self.assertFalse(analysis["typed_complete"])
+        self.assertEqual(
+            analysis["unknown_direct_delta_coordinates"],
+            [{"row": row, "bit": bit, "column": row * 32 + bit}],
+        )
+        self.assertEqual(analysis["extra_protected_columns"], [row * 32 + bit + 1])
+        self.assertFalse(parsed["authority"]["execution_eligible"])
+
+    def test_dmp_unknown_extension_is_byte_preserved_but_plan_rejects_it(self):
+        value = dmp([dmp_card(edit=lambda entries: entries + [(b"XTRA", b"future")])])
+        parsed = reader.parse_ga100dmp(value)
+        self.assertEqual(parsed["cards"][0]["unknown_sections"], ["XTRA"])
+        emitted, report = reader.reemit_unmodified_artifact(value)
+        self.assertEqual(emitted, value)
+        self.assertEqual(report["roundtrip_level"], "B0")
+        self.assertFalse(report["authority_created"])
+
+    def test_bdf_case_variants_cannot_alias_one_device(self):
+        value = dmp(
+            [
+                dmp_card(bdf="0000:0A:00.0", rows0=[1] + [0] * 511),
+                dmp_card(bdf="0000:0a:00.0", rows0=[2] + [0] * 511),
+            ]
+        )
+        with self.assertRaisesRegex(reader.ArtifactError, "BDF"):
+            reader.parse_ga100dmp(value)
+
+    def test_truncation_and_signed_region_bit_flip_grid_fail_closed(self):
+        for value, parse in (
+            (dmp(), reader.parse_ga100dmp),
+            (plan(), reader.parse_ga100pln),
+        ):
+            for cut in sorted({0, 1, 7, 15, 16, 17, len(value) // 2, len(value) - 1}):
+                with self.subTest(format=value[:8], cut=cut):
+                    with self.assertRaises(reader.ArtifactError):
+                        parse(value[:cut])
+            for offset in (20, 75, len(value) // 2):
+                with self.subTest(format=value[:8], flip=offset):
+                    altered = bytearray(value)
+                    altered[offset] ^= 1
+                    with self.assertRaises(reader.ArtifactError):
+                        parse(bytes(altered))
+
+    def test_unverified_signature_mutation_never_creates_authority(self):
+        value = bytearray(plan())
+        value[-1] ^= 1
+        parsed = reader.parse_ga100pln(bytes(value))
+        self.assertIsNone(parsed["signature"]["verified"])
+        self.assertFalse(parsed["authority"]["signature_valid"])
+        self.assertFalse(parsed["authority"]["authorized"])
+        self.assertFalse(parsed["authority"]["execution_eligible"])
+
+
+if __name__ == "__main__":
+    unittest.main()

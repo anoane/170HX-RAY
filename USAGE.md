@@ -389,6 +389,24 @@ The directory verifier checks the manifest, every file digest, `backup.json`
 MAIN/RIR hashes and both MAIN JSONL passes. It never fills missing rows with
 zero and does not run or impersonate Danylo's semantic planner.
 
+Inspect a Danylo plan against its exact complete backup through the separate
+pinned, read-only 2026-11-21 plan-policy validator:
+
+```sh
+python3 "$XRAY" inspect-public-format plan.json \
+  --kind plan --variant dstoro-plan-v1 \
+  --baseline before/backup.json --baseline-variant dstoro-backup-v1 \
+  --output dstoro-plan-inspection.json
+```
+
+This checks the selected field ledger, row masks, defects, identity and FF
+replay. A B4 comparison additionally needs a **separately supplied complete
+FF-only planned post image** through `--expected-post`; the retained later
+cold image includes IFF changes outside this plan and is not interchangeable
+with that image. Successful inspection never authorizes a burn.
+The native Danylo differential test needs the retained research-source bundle
+outside this public checkout; it skips when that bundle is unavailable.
+
 Verify a GA100PLN reference while generating a non-executable XRAY plan:
 
 ```sh

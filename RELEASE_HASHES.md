@@ -3,7 +3,30 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 current-format Phase-1 hardening seal (current)
+## 2026-12-10 producer-policy Phase-1 audit seal (current)
+
+This revision withdraws the invalid synthetic five-way FF parity claim,
+compares four producers on representative HBM/SM/PCIe/NVLink FF blocks, and
+checks a retained real Danylo plan against an independent pinned policy and
+the retained native validator. It adds GA100 binary mutation tests, refuses
+case-variant duplicate BDFs, and excludes Danylo row 487 from its FF replay
+even when an IFF operand resembles a conventional record. The Danylo native
+differential needs retained source/specimen files outside the public checkout
+and skips in a standalone clone. These are offline format claims; physical
+feature effects and all irreversible operations remain unqualified.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 344 | 342 | 1 | `c7eb99a1c58b00df1ce75cccad8ec61a7b3fda03c0a9b0bc046d645b07982411` |
+
+The public R&D archive has 167 Markdown documents; its checksum manifest
+SHA-256 is `303ef902f4ebf8151c7e946c2c2a8b3602b4b62293fa5059efab87a3e57392bc`.
+The full offline suite passed **731 tests with five explicit skips**. Focused
+Ruff critical and new-file E/F/I/format checks, Pylint error checks, Bandit
+high-severity checks, the generated unlock-plan contract and R&D sanitization
+checks passed. No GPU was accessed.
+
+## 2026-12-10 current-format Phase-1 hardening seal (previous)
 
 Current ffcalc FF-plus-column plans now replay both physical planes, enforce
 the three producer-typed redundant column groups, and retain `incomplete` as

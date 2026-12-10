@@ -7135,8 +7135,10 @@ phase numbering is a work order, not a claim that later-looking offline
 artifacts satisfy earlier physical gates.
 
 Phase 1 now exercises the current ffcalc FF-plus-column plan format and the
-current console typed format in addition to the older five-way conventional-
-FF differential. The missing original correction-author signed DMP/PLN/key
+current console typed format in addition to the four-producer conventional-
+FF differential. The earlier synthetic Danylo fifth member was invalid; its
+retained real plan is validated separately under a pinned policy. The missing
+original correction-author signed DMP/PLN/key
 pair and broader same-target producer fixtures remain external evidence. The
 kernel sealed module stops at `CAPSULE_LOADED`, live glitch and
 SW-IFF transports are absent, functional runners are incomplete, and the
@@ -7185,3 +7187,22 @@ does not identify a die. The GA100PLN CARD grammar carries no BDF, so exact
 state binding still cannot prove signer intent for one physical card. Original signed
 DMP/PLN bytes and the correction author's public key are still unavailable,
 so independent producer-byte parity remains open.
+
+A later same-day Danylo audit withdrew the earlier synthetic five-way B4
+claim. That fixture had FF records but no declared field changes; the native
+validator would refuse it. XRAY now checks every declared change against
+before/after FF replay and runs an independently implemented, pinned read-only
+Danylo policy validator before awarding B4. The retained real 16-record plan
+agrees with the native validator's FF-only post image, 80-GiB geometry ceiling
+and 108-SM RECONFIG-retained estimate. The retained after-cold MAIN differs
+from that FF-only image at IFF rows 488–507; a complete post-cold physical
+match is therefore **not** claimed from this plan. A separate four-producer
+multi-block differential covers representative HBM/SM/PCIe/NVLink FF blocks,
+with ga100-ff-tools' three modes kept separate. These are format/decoded-state
+checks, not proof of each named feature's effect.
+The Danylo policy deliberately ends FF replay at row 486, so a row-487 IFF
+operand is not interpreted as an FF command even if its payload resembles
+one. XRAY's validator is stricter than the pinned native validator on repeated
+chain/block records and prediction fields. The native differential uses
+retained sources and specimen artifacts outside the public tree and skips
+in a standalone public clone without them.
