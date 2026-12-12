@@ -3,7 +3,26 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-12 Wiki stability, plan parity and live read checkpoint (current)
+## 2026-12-12 Allspark MIG catalog correction (current)
+
+A source check of the dated 18–20 November Allspark guide found that its
+80-GB conversion discussion lists the 40-GB A100 MIG profile names.
+NVIDIA's current A100 supported-profile table gives a different 80-GB
+catalog. The R&D answer matrix and runbook now record that distinction and
+retain the need for an exact-card profile query, create/use/destroy test, and
+post-reset memory-geometry validation. This is a documentation correction;
+no fuse, glitch, SW-IFF, OTP or MIG hardware authority changed.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 586 | 584 | 1 | `4de605dfec23d1b8225436b4cd630620aa808a347b1c2b8b84638403bffea42a` |
+
+The public R&D archive has 279 Markdown files. Its `SHA256SUMS` SHA-256 is
+`2a8cb440d8b302d6b650b22fc8ab15cc5bfe4277f83ef6bc417409ab28594c06`.
+These hashes bind source bytes, not hardware behavior. The remaining ordered
+roadmap gates stay open.
+
+## 2026-12-12 Wiki stability, plan parity and live read checkpoint (previous)
 
 This checkpoint makes the CMP Wiki capture recheck File upload metadata at
 the end of acquisition and makes its archive verifier reject traversal and

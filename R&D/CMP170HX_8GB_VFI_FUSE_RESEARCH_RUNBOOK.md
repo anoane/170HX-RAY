@@ -8607,6 +8607,16 @@ SENSE-followed SW-IFF effect, or establish a cold-persistent DSOV bypass.
 Its 96-GiB, generic pre-write row and one-session/late-DEVIDB instructions
 also conflict internally. These remain review leads, not execution targets.
 
+Allspark's MIG list at [lines 544–551](core/allspark.md#L544) gives 40-GB
+A100 names (`1g.5gb` through `7g.40gb`) while discussing an 80-GB
+conversion. [NVIDIA's current A100 supported-profile guide](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/supported-mig-profiles.html)
+instead names `1g.10gb`, `1g.10gb+me`, `1g.20gb`, `2g.20gb`,
+`3g.40gb`, `4g.40gb` and `7g.80gb` for native A100-SXM4-80GB.
+That catalog does not prove what a converted CMP PCIe card exposes or can
+run. Profile claims require an exact-card driver query, then create/use/destroy
+and memory-geometry checks after reset; the guide's list grants no MIG
+functional or fuse-plan authority.
+
 The [03:03 UTC full Wiki watch](research-evidence/phase0-local-wiki-full-watch-2026-12-12.md)
 found no metadata drift across 456 pages and 52 requests. The
 [four-ref Git review](research-evidence/phase0-upstream-delta-2026-12-12-0303.md)
