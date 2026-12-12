@@ -25,8 +25,8 @@ not promote that later phase or permit a live irreversible operation.
 | 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append. IFF decode now refuses malformed SET_FIELD records and typed target planning refuses an active SET_FIELD with unmapped effects | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; named SET_FIELD effect mapping before mixed suffix planning; RIR polarity/precedence/recovery proof before any RIR execution |
 | 6. Planner feature coverage | Non-skippable 22-feature evidence matrix and 26 candidate profiles; report-side SM ceilings now require GPC/PES/TPC closure and consistent defect/disable/effective masks | Resolve unknown coordinates/relationships with per-die evidence; promote each feature only through explicit stage and functional gates |
 | 7. Multi-epoch routes | Signed offline retain-`20c2`/convert-`20b5` state machines and cold-rebase checks | Authoritative receipts, actual cold captures, automatic safe advancement, trust rotation and tested VBIOS/EFI/driver continuation |
-| 8. Functional validation | Content-closed 22-family **cold-epoch** verifier, bounded diagnostics and an offline volatile A/B byte-semantic check | Run full-range/per-SM/media/MIG/ECC/NVLink and live volatile A/B suites with independent evidence |
-| 9. Operational UX | Authenticated loopback API/web, offline preflight/history/support and read-only VBIOS inventory | Integrate approved read/glitch/SW-IFF/route operations with ownership, recovery and hardware controls; no generic write surface |
+| 8. Functional validation | Content-closed 22-family **cold-epoch** verifier, bounded diagnostics, an offline volatile A/B byte-semantic check and one live seven-pattern 64-MiB CUDA-allocatable HBM result | Run full-range/per-SM/media/MIG/ECC/NVLink and live volatile A/B suites with independent evidence |
+| 9. Operational UX | Authenticated loopback API/web, offline preflight/history/support, read-only VBIOS inventory and an opt-in query-only HBM owner preflight | Integrate approved read/glitch/SW-IFF/route operations with ownership, recovery and hardware controls; no generic write surface |
 | 10. Physical evidence | Nine strict evidence-package grammars, including a volatile SW-IFF A/B envelope with claimed commands and conditional transition log. Two new user-supplied BAR1/ECC field notes are indexed as leads without raw captures or original message metadata | Actual held `2080` and converted `20b5` specimens, electrical/power-loss/plane-cold/feature/NVLink evidence and independent reproduction |
 | 11. Reversible qualification route **(extension)** | The order and coverage are specified; offline retained-byte semantic verifier exists; live route is absent | Normal full dump → first Goldilocks → held capture → one SW-IFF hypothesis → feature A/B → physical restore → genuine cold recapture |
 | 12. Permanent convergence **(extension)** | Offline planning and experimental userspace blank-FF backend exist | Preapprove cold-rebased plan → second Goldilocks → fresh held attestation → qualified typed operation only if needed → cold functional validation and rebase |
@@ -203,6 +203,17 @@ found the same four changed Git refs, zero remote errors, and no metadata drift
 across all 456 pinned Wiki pages and uploads. The scheduled priority Git watch
 correctly raised a CiMP drift alarm; the hosted full Wiki no-change run was
 manual, so scheduled full-watch behavior remains unverified.
+A [04:20 UTC full capture](../research-evidence/phase0-file-upload-drift-2026-12-12.md)
+adds a final `imageinfo` comparison for all 38 File pages, because an upload
+can change without a wikitext revision. The 456-page, 38-upload capture made
+194 requests and reported no drift; exact page/upload bytes matched the prior
+snapshot. The archive verifies saved bytes and two metadata instants, not the
+truth of any fuse claim or future upload stability.
+The same audit tightened offline verification of manifest-controlled Cargo
+and File paths: exact v1 path/token grammar and no-follow regular-file reads
+reject lexical escapes and file or parent-directory symlinks. Both retained
+456-page captures still verify. This protects local archive interpretation,
+not the authenticity of the remote wiki.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
@@ -562,6 +573,11 @@ A [signed review-evidence size differential](../research-evidence/phase2-review-
 aligns the Python and C host limits at an inclusive 1-TiB maximum. The five
 boundary cases verify metadata admission only; accepted decisions still have
 `execution_authorized = 0`.
+A [zero-core-digest differential](../research-evidence/phase2-cib1-zero-core-digest-parity-2026-12-12.md)
+closes a v3 JSON/CIB1 mismatch for four fixed binding SHA-256 fields. Twenty
+kind-by-field negative cases and changed-nonzero controls agree across v3,
+the binary encoder and the C structural reader. Full v3/C semantic parity,
+kernel-held trust and real signed specimen admission remain open.
 The
 [Linux v6.12 API audit](../research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md)
 also finds that generic `crypto_sig` exists without an established upstream
@@ -787,12 +803,15 @@ anti-alias and data patterns before releasing them. Offline fake-CUDA fault
 tests pass. A [live read-only preflight](../research-evidence/phase8-cuda-driver-preflight-2026-12-12.md)
 bound its exact source bytes, Linux CUDA symbols, PCI identities and query
 telemetry while a profiling job occupied every GPU; no CUDA allocation or
-copy workload ran. A future PASS would establish only a tested allocatable
-span lower bound, not a complete physical HBM map, ECC correction or OTP
-eligibility. An [exact-source owner-gate preflight](../research-evidence/phase8-hbm-owner-gate-2026-12-12.md)
+copy workload ran **at that preflight**. An [exact-source owner-gate preflight](../research-evidence/phase8-hbm-owner-gate-2026-12-12.md)
 on a busy CMP returned `BLOCKED` before any CUDA context or memory workload.
-The owner query is only a single compute-process snapshot, not exclusive
-ownership; no live HBM integrity test is claimed.
+A later [live seven-pattern test](../research-evidence/phase8-live-hbm-64m-2026-12-12.md)
+passed on 64 MiB of CUDA-allocatable memory on one `20c2` card, twice; the
+second run had clear preflight and postflight owner snapshots and 15 sampled
+power readings under a 150-W reported cap. Another card's raced owner was
+blocked. The two snapshots are not an exclusive lock. This gives a bounded
+64-MiB lower bound, not a complete 64/80/96-GiB physical map, ECC correction,
+post-unlock stability or OTP eligibility.
 
 Remaining work: physical-source-validated volatile A/B and cold-epoch evidence;
 independently reviewed and physically exercised runners for full-range
@@ -814,6 +833,17 @@ No finite suite proves zero future failures; report bounded coverage.
 
 The [local console](OPERATIONAL_UX.md) supports authenticated loopback API,
 offline preflight/history/support bundles and read-only VBIOS inventory.
+A [query-only HBM owner preflight](../research-evidence/phase9-readonly-hbm-preflight-api-2026-12-12.md)
+can now be enabled explicitly for the loopback API and web page. It uses the
+same exact-BDF PCI/power/compute-owner readers as the CLI, requires bearer
+authentication and CSRF, serializes requests, and creates no CUDA context or
+memory workload. It does not check CUDA free capacity or the requested
+reserve. The default remains offline. API tests use mocked readers;
+two [live loopback HTTP calls](../research-evidence/phase9-readonly-hbm-preflight-api-2026-12-12.md#live-loopback-http-smoke)
+returned `BLOCKED` on one occupied `20c2` card and `PREFLIGHT_CLEAR` on
+another with no visible compute PID. Neither created a CUDA context or
+workload. They prove both bounded HTTP/auth/query branches at their observed
+instants, not exclusive ownership, capacity readiness or any later workflow.
 A [version-bound full-report admission regression](../research-evidence/phase9-full-report-completeness-2026-12-12.md)
 now refuses a handcrafted one-component report that claims `complete`; it
 requires the current producer's 17 invariant component IDs and explicit

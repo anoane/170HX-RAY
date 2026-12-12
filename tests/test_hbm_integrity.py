@@ -672,6 +672,162 @@ class HBMIntegrityTests(unittest.TestCase):
             self.assertTrue(report["shared_run_acknowledged"])
             self.assertEqual(report["owner_guard"]["other_compute_pids"], [4321])
 
+    def test_postflight_new_owner_downgrades_unshared_pass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "raced-owner.json"
+            snapshots = [
+                fake_owner_snapshot("0000:02:00.0"),
+                fake_owner_snapshot("0000:02:00.0", (4321,)),
+            ]
+            with (
+                mock.patch.object(
+                    HBM, "read_ga100_pci_identity", side_effect=fake_pci_identity
+                ),
+                mock.patch.object(
+                    HBM, "nvidia_smi_compute_owners", side_effect=snapshots
+                ) as owner_query,
+                mock.patch.object(HBM, "CudaDriver", return_value=mock.Mock()),
+                mock.patch.object(
+                    HBM,
+                    "run_integrity",
+                    return_value={"schema": HBM.SCHEMA, "status": "PASS"},
+                ),
+            ):
+                status = HBM.main(
+                    [
+                        "--bdf",
+                        "0000:02:00.0",
+                        "--bytes",
+                        str(HBM.PAGE_BYTES),
+                        "--output",
+                        str(destination),
+                    ]
+                )
+            report = HBM.json.loads(destination.read_text())
+            self.assertEqual(status, 2)
+            self.assertEqual(owner_query.call_count, 2)
+            self.assertEqual(report["status"], "INCOMPLETE")
+            self.assertEqual(
+                report["owner_guard_postflight"]["other_compute_pids"], [4321]
+            )
+            self.assertFalse(report["shared_run_acknowledged"])
+
+    def test_postflight_query_failure_downgrades_pass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "missing-postflight.json"
+            with (
+                mock.patch.object(
+                    HBM, "read_ga100_pci_identity", side_effect=fake_pci_identity
+                ),
+                mock.patch.object(
+                    HBM,
+                    "nvidia_smi_compute_owners",
+                    side_effect=[
+                        fake_owner_snapshot("0000:02:00.0"),
+                        HBM.HBMError("postflight telemetry missing"),
+                    ],
+                ),
+                mock.patch.object(HBM, "CudaDriver", return_value=mock.Mock()),
+                mock.patch.object(
+                    HBM,
+                    "run_integrity",
+                    return_value={"schema": HBM.SCHEMA, "status": "PASS"},
+                ),
+            ):
+                status = HBM.main(
+                    [
+                        "--bdf",
+                        "0000:02:00.0",
+                        "--bytes",
+                        str(HBM.PAGE_BYTES),
+                        "--output",
+                        str(destination),
+                    ]
+                )
+            report = HBM.json.loads(destination.read_text())
+            self.assertEqual(status, 2)
+            self.assertEqual(report["status"], "INCOMPLETE")
+            self.assertEqual(
+                report["owner_guard_postflight_error"], "postflight telemetry missing"
+            )
+
+    def test_postflight_uuid_change_downgrades_pass(self):
+        after = fake_owner_snapshot("0000:02:00.0")
+        after["uuid"] = "GPU-replaced"
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "changed-uuid.json"
+            with (
+                mock.patch.object(
+                    HBM, "read_ga100_pci_identity", side_effect=fake_pci_identity
+                ),
+                mock.patch.object(
+                    HBM,
+                    "nvidia_smi_compute_owners",
+                    side_effect=[fake_owner_snapshot("0000:02:00.0"), after],
+                ),
+                mock.patch.object(HBM, "CudaDriver", return_value=mock.Mock()),
+                mock.patch.object(
+                    HBM,
+                    "run_integrity",
+                    return_value={"schema": HBM.SCHEMA, "status": "PASS"},
+                ),
+            ):
+                status = HBM.main(
+                    [
+                        "--bdf",
+                        "0000:02:00.0",
+                        "--bytes",
+                        str(HBM.PAGE_BYTES),
+                        "--output",
+                        str(destination),
+                    ]
+                )
+            report = HBM.json.loads(destination.read_text())
+            self.assertEqual(status, 2)
+            self.assertEqual(report["status"], "INCOMPLETE")
+            self.assertIn("UUID changed", report["reason"])
+
+    def test_explicit_shared_flag_records_late_owner_without_downgrade(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "acknowledged-late-owner.json"
+            with (
+                mock.patch.object(
+                    HBM, "read_ga100_pci_identity", side_effect=fake_pci_identity
+                ),
+                mock.patch.object(
+                    HBM,
+                    "nvidia_smi_compute_owners",
+                    side_effect=[
+                        fake_owner_snapshot("0000:02:00.0"),
+                        fake_owner_snapshot("0000:02:00.0", (4321,)),
+                    ],
+                ),
+                mock.patch.object(HBM, "CudaDriver", return_value=mock.Mock()),
+                mock.patch.object(
+                    HBM,
+                    "run_integrity",
+                    return_value={"schema": HBM.SCHEMA, "status": "PASS"},
+                ),
+            ):
+                status = HBM.main(
+                    [
+                        "--bdf",
+                        "0000:02:00.0",
+                        "--bytes",
+                        str(HBM.PAGE_BYTES),
+                        "--allow-shared",
+                        "--output",
+                        str(destination),
+                    ]
+                )
+            report = HBM.json.loads(destination.read_text())
+            self.assertEqual(status, 0)
+            self.assertEqual(report["status"], "PASS")
+            self.assertTrue(report["shared_run_acknowledged"])
+            self.assertEqual(
+                report["owner_guard_postflight"]["other_compute_pids"], [4321]
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

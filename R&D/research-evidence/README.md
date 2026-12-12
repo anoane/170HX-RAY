@@ -21,6 +21,12 @@ The [03:52 Git and Wiki repeat](phase0-upstream-watch-2026-12-12-0352.md)
 found the same four changed refs, zero remote errors, and unchanged metadata
 for all 456 pinned Wiki pages and uploads. The scheduled priority Git watch
 raised the expected drift alarm; the hosted full Wiki run was manual.
+The [04:20 full Wiki capture](phase0-file-upload-drift-2026-12-12.md)
+adds a final imageinfo pass for all 38 File uploads and closes a during-capture
+upload-drift gap. Its 456 page captures and saved upload bytes matched the
+earlier snapshot. The verifier now refuses manifest path escapes and symlink
+members while accepting both retained full captures; source-claim truth is a
+separate question.
 The [trust-time parity check](phase2-trust-zero-offset-parity-2026-12-12.md)
 aligns seven whole-second UTC spellings in bounded C/Python host admission.
 The [journal constructor regression](phase3-journal-init-fail-stop-2026-12-12.md)
@@ -39,18 +45,34 @@ grade when the producer replay diverges. Its extra row is synthetic.
 The [review-evidence size differential](phase2-review-evidence-size-parity-2026-12-12.md)
 aligns the Python and C host 1-TiB inclusive boundary; it grants no hardware
 execution authority.
+The [zero-core-digest differential](phase2-cib1-zero-core-digest-parity-2026-12-12.md)
+rejects four all-zero v3 binding digests already refused by CIB1 encoding and
+the C reader, with 20 five-kind forged-core negative cases and nonzero
+controls. Full trust parity remains open.
 The [allocatable HBM integrity runner](phase8-hbm-allocatable-integrity-2026-12-12.md)
 adds an opt-in held-allocation anti-alias and pattern test with offline fault
-tests. It has not run on the occupied CMP GPUs; a future pass cannot prove
-the physical HBM map, ECC correction or an OTP route.
+tests. A later live 64-MiB pass cannot prove the whole physical HBM map, ECC
+correction or an OTP route.
 The [Linux CUDA preflight](phase8-cuda-driver-preflight-2026-12-12.md)
 confirmed exact committed source bytes, GA100 PCI identities, required driver
 symbols and query telemetry without retaining a context or running a memory
-workload. An active profiler on all five cards still prevents an uncontended
-live HBM integrity run.
+workload at that earlier observation.
 The [exact-source owner-gate preflight](phase8-hbm-owner-gate-2026-12-12.md)
 returned `BLOCKED` on one CMP with an active compute process and started no
 CUDA workload. It is an owner-observation result, not a memory test.
+The [first live CUDA HBM run](phase8-live-hbm-64m-2026-12-12.md) passed seven
+patterns over a 64-MiB CUDA-allocatable span. A rerun also found zero other
+compute PIDs in its separate preflight and postflight snapshots. Both raw
+JSON reports are retained privately by hash; neither proves 64/80/96-GiB
+coverage or ECC correction.
+The [opt-in loopback HBM preflight API](phase9-readonly-hbm-preflight-api-2026-12-12.md)
+reuses exact-BDF PCI/power/owner queries behind bearer and CSRF checks. It is
+disabled by default and creates no CUDA context or memory workload; API
+tests use mocked readers. A later exact-source live loopback HTTP call
+returned `BLOCKED` on one occupied `20c2` card without starting a workload;
+a second exact-source call returned `PREFLIGHT_CLEAR` on another `20c2` card
+with zero visible compute PIDs. Neither result establishes CUDA capacity or
+exclusive ownership.
 
 The [signed-plan RCHK regression](phase1-rchk-console-adjacency-2026-12-12.md)
 records six Console-described typed column relations and their source-only

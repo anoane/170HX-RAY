@@ -389,6 +389,18 @@ def validate_cold_intent(intent: Mapping[str, Any]) -> dict[str, Any]:
         typed = native.validate_plan(_semantic_projection(intent))
     except (crypto.NativePlanError, storage.StoragePlaneError) as exc:
         raise ColdIntentError("typed cold intent replay failed: %s" % exc) from exc
+    # These four hashes are embedded in the fixed CIB1 core.  The binary
+    # encoder and C reader reject a zero digest, so signed v3 JSON must not
+    # claim a plan is valid when that core cannot represent it.
+    for path in (
+        ("cold_capture_binding", "sha256"),
+        ("authorization_policy", "policy_sha256"),
+        ("glitch_constraints", "waveform_profile_sha256"),
+        ("programming_binding", "profile_sha256"),
+    ):
+        value = intent[path[0]][path[1]]
+        if _digest(value, "$." + ".".join(path)) == "0" * 64:
+            _fail("$.%s cannot be the zero CIB1 digest" % ".".join(path))
     if (
         typed["transaction_kind"] not in native.OTP_MAIN_KINDS
         or typed["maximum_evidence_stage"] != "plannable"

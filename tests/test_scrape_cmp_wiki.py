@@ -336,9 +336,62 @@ class ScraperTests(unittest.TestCase):
                 (root / second["outbound_links_path"]).write_text("tampered\n")
                 self.assertEqual("failed", wiki.verify(root)[0]["status"])
 
+    def test_capture_detects_upload_drift_without_page_revision_change(self):
+        page = discovered(7, "File:Board.png", 6)
+        current = {**metadata(7, "File:Board.png", 17, "File"), "ns": 6}
+
+        def fake_discover(_client, namespace):
+            return [page] if namespace == 6 else []
+
+        def fake_metadata(_client, pages):
+            self.assertEqual([page], pages)
+            return {7: current}
+
+        def fake_contents(_client, pages):
+            self.assertEqual([current], pages)
+            return {7: ({"contentmodel": "wikitext"}, b"File")}
+
+        for upload_changed in (False, True):
+            with self.subTest(upload_changed=upload_changed):
+                observations = [
+                    {"status": "no-upload"},
+                    (
+                        {"status": "metadata-only", "sha1": "0" * 40}
+                        if upload_changed
+                        else {"status": "no-upload"}
+                    ),
+                ]
+
+                def fake_file_metadata(_client, pages):
+                    self.assertEqual([page], pages)
+                    return {7: observations.pop(0)}
+
+                class LocalClient:
+                    requests = 0
+
+                with tempfile.TemporaryDirectory() as name:
+                    with (
+                        mock.patch.object(wiki, "discover_namespace", fake_discover),
+                        mock.patch.object(wiki, "latest_metadata", fake_metadata),
+                        mock.patch.object(wiki, "exact_contents", fake_contents),
+                        mock.patch.object(wiki, "file_metadata", fake_file_metadata),
+                    ):
+                        report, status = wiki.capture(
+                            LocalClient(), Path(name) / "archive", include_cargo=False
+                        )
+                self.assertEqual(2, status)  # Cargo was explicitly skipped.
+                self.assertEqual([], observations)
+                self.assertEqual([], report["errors"])
+                self.assertEqual(
+                    ["file 7 upload metadata changed during capture"]
+                    if upload_changed
+                    else [],
+                    report["drift"],
+                )
+
     def test_complete_verify_binds_file_metadata_to_file_pages(self):
         with tempfile.TemporaryDirectory() as name:
-            root = Path(name)
+            root = Path(name) / "archive"
             pages = [
                 wiki._store_page(root, metadata(), "wikitext", b"Example"),
                 wiki._store_page(
@@ -386,7 +439,14 @@ class ScraperTests(unittest.TestCase):
                 relative = f"{folder}/{table}.json"
                 wiki._immutable_bytes(root / relative, raw)
                 tables.append(
-                    {"table": table, "path": relative, "sha256": wiki._sha256(raw)}
+                    {
+                        "table": table,
+                        "url": f"https://cmp.wiki/data/{table}.json",
+                        "count": 0,
+                        "path": relative,
+                        "sha256": wiki._sha256(raw),
+                        "bytes": len(raw),
+                    }
                 )
             manifest = {
                 "schema": wiki.SCHEMA,
@@ -404,6 +464,7 @@ class ScraperTests(unittest.TestCase):
                 "cargo": {
                     "index_path": f"{folder}/index.json",
                     "index_sha256": wiki._sha256(index_raw),
+                    "index_url": wiki.DATA_INDEX_URL,
                     "generated": stamp,
                     "license": "CC BY-SA 4.0",
                     "tables": tables,
@@ -414,6 +475,62 @@ class ScraperTests(unittest.TestCase):
             }
             wiki._atomic_json(root / "manifest.json", manifest)
             self.assertEqual("verified-complete", wiki.verify(root)[0]["status"])
+
+            # A matching file outside the archive must not satisfy a
+            # manifest-controlled Cargo path, even if its digest is correct.
+            outside = Path(name) / "outside-index.json"
+            outside.write_bytes(index_raw)
+            manifest["cargo"]["index_path"] = "../outside-index.json"
+            wiki._atomic_json(root / "manifest.json", manifest)
+            self.assertIn("Cargo index identity", wiki.verify(root)[0]["error"])
+            manifest["cargo"]["index_path"] = f"{folder}/index.json"
+
+            outside_table = Path(name) / "outside-Recipe.json"
+            outside_table.write_bytes((root / folder / "Recipe.json").read_bytes())
+            recipe = next(
+                entry
+                for entry in manifest["cargo"]["tables"]
+                if entry["table"] == "Recipe"
+            )
+            recipe["path"] = "../outside-Recipe.json"
+            wiki._atomic_json(root / "manifest.json", manifest)
+            self.assertIn("Cargo table identity", wiki.verify(root)[0]["error"])
+            recipe["path"] = f"{folder}/Recipe.json"
+
+            # Exact lexical paths are still unsafe if a member or parent
+            # directory is replaced by a symlink after capture.
+            recipe_path = root / folder / "Recipe.json"
+            recipe_bytes = recipe_path.read_bytes()
+            recipe_path.unlink()
+            recipe_path.symlink_to(outside_table)
+            wiki._atomic_json(root / "manifest.json", manifest)
+            self.assertIn("unsafe", wiki.verify(root)[0]["error"])
+            recipe_path.unlink()
+            recipe_path.write_bytes(recipe_bytes)
+            data_path = root / "data"
+            saved_data = root / "data.saved"
+            data_path.rename(saved_data)
+            data_path.symlink_to(saved_data, target_is_directory=True)
+            self.assertIn("unsafe", wiki.verify(root)[0]["error"])
+            data_path.unlink()
+            saved_data.rename(data_path)
+            self.assertEqual("verified-complete", wiki.verify(root)[0]["status"])
+
+            # An intentionally incomplete capture may retain imageinfo for
+            # an upload above the download cap without any local file bytes.
+            manifest["status"] = "incomplete"
+            manifest["file_metadata"]["2"] = {
+                "status": "metadata-only",
+                "size": wiki.MAX_FILE_BYTES + 1,
+                "sha1": "0" * 40,
+                "mime": "application/octet-stream",
+                "url": "https://cmp.wiki/w/images/a/aa/Large.bin",
+                "timestamp": stamp,
+            }
+            wiki._atomic_json(root / "manifest.json", manifest)
+            self.assertEqual("verified-incomplete", wiki.verify(root)[0]["status"])
+            manifest["status"] = "complete"
+            manifest["file_metadata"]["2"] = {"status": "no-upload"}
 
             manifest["pages"][1]["ns"] = 99
             manifest["summary"]["discovered_files"] = 0

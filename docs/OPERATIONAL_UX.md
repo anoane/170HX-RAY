@@ -1,14 +1,14 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# Offline operational UX and API
+# Operational UX and read-only API
 
-> **Phase 9 offline integration — hardware-inert.** This service does not run shell
-> commands, open GPU or controller devices, bind drivers, change power state,
-> flash a Pico, read or write SPI/VBIOS, write MMIO, or program fuses. Every
-> response carries `execution_authorized: false`. A successful preflight means
-> only that the offline request was represented; it never means that a hardware
-> action is safe, supported, complete, approved, or authorized.
+> **Offline by default.** The server runs no GPU query unless started with
+> `--enable-hbm-preflight`. That opt-in mode can query PCI identity, power limit
+> and compute owners through `sysfs` and `nvidia-smi`. It starts no CUDA
+> workload, changes no power state and grants no execution authority. No mode
+> binds drivers, controls rails, flashes firmware, writes MMIO or programs
+> fuses. A clear owner snapshot is not workload readiness or approval.
 
 The operational UX is a Python-standard-library service over a private local
 artifact store. It supplies a loopback web console, a headless JSON API, an
@@ -33,6 +33,7 @@ plan, runs a report, or connects either artifact to an executor.
 | VBIOS backup execution, restore, or flash | `not-supported` | No SPI access and no `nvflash` invocation |
 | Candidate-plan admission | `implemented-offline-admission` | Strict schema/safety/self-digest checks and an immutable hash summary; no semantic approval or promotion |
 | Full-report admission | `implemented-offline-admission` | Manifest closure, report-index/safety/status/skip checks and immutable hash inventory; no workload execution or physical-truth claim |
+| HBM owner preflight | `disabled-by-default`; opt-in `implemented-read-only-observation` | Authenticated exact-BDF PCI, power and compute-owner queries; no CUDA context, free-memory check, workload or write |
 | OTP or other irreversible execution | `not-supported` | No generic MMIO writer and no sealed executor connection |
 
 `implemented` always means “implemented within the narrow offline scope shown
@@ -163,10 +164,17 @@ $ python3 tools/170hx_xray_console.py serve \
     --host 127.0.0.1 --port 8765
 ```
 
+For the optional query-only owner check, add `--enable-hbm-preflight` to that
+`serve` command. The authenticated page then enables **Check owners** for a
+full PCI BDF and requested byte count. The endpoint reports
+`cuda_free_memory_checked: false`, `reserve_satisfied: null`, and
+`workload_eligibility_assessed: false`. `PREFLIGHT_CLEAR` means no other
+compute PID was seen in one snapshot; it is not an exclusive lock.
+
 Open `http://127.0.0.1:8765/`, then paste the content of
 `offline-state/api-token` into the password field. The page itself contains no
 store data and is available before authentication. Every API route requires
-exactly one `Authorization: Bearer …` header. Mutating routes additionally
+exactly one `Authorization: Bearer …` header. POST routes additionally
 require the HMAC-derived token returned by `GET /api/v1/session` in exactly one
 `X-XRAY-CSRF` header.
 
@@ -188,6 +196,7 @@ deliberately.
 | `GET` | `/api/v1/artifact-admissions` | Read-only plan/report admission index; admission is CLI-only |
 | `GET` | `/api/v1/vbios/backups` | Read-only ROM names, sizes, mtimes, and SHA-256 |
 | `POST` | `/api/v1/workflows/preflight` | Typed prerequisites and unavailable/manual gate |
+| `POST` | `/api/v1/hbm/preflight` | Opt-in exact-BDF read-only PCI, power and compute-owner snapshot; disabled by default |
 | `POST` | `/api/v1/recovery` | Stop-first manual recovery guidance |
 | `GET` | `/api/v1/support-bundles` | Bundle names, sizes, and SHA-256 |
 | `POST` | `/api/v1/support-bundles` | Generate and validate before atomic publication |
@@ -293,13 +302,15 @@ promote them.
 
 ## Deliberate parity gaps
 
-This offline integration does **not** provide:
+This integration does **not** provide:
 
 - plan generation, plan promotion, report generation, route promotion, or
   automatic epoch advancement (only structural/hash admission exists);
 - a multi-user identity system, TLS, remote bind, upload service, database, or
   cryptographically signed history ledger;
 - workload stop, driver bind/unbind, module management, or device ownership;
+- CUDA free-memory or reserve validation through the read-only HBM owner
+  endpoint; a later owner or graphics user may appear after its snapshot;
 - rail control, cold-cycle sensing, boot-ID attestation, or automatic recapture;
 - Pico/Pico 2/ESP32/PMBus discovery, firmware flashing, campaign execution, or
   waveform telemetry;
@@ -330,8 +341,15 @@ ZIP closure and hidden metadata, bearer/CSRF enforcement, Host/Origin policy,
 duplicate length and transfer-encoding rejection, loopback-only binding,
 shutdown policy, candidate-plan self-digest/authority checks, full-report
 manifest closure/status/skip/safety checks, immutable admission listing, typed
-unavailable/manual gates, and the absence of a command runner or hardware
-execution command.
+unavailable/manual gates, the opt-in HBM preflight's bearer/CSRF, request and
+identity checks, and the absence of a command runner or hardware execution
+command. The current operational UX module passes 45 tests.
+
+Two [12 December live loopback HTTP calls](../R&D/research-evidence/phase9-readonly-hbm-preflight-api-2026-12-12.md)
+returned `BLOCKED` for one occupied `20c2` card and `PREFLIGHT_CLEAR` for
+another with no visible compute PID. Both used authentication and CSRF; both
+reported no CUDA workload or free-memory check. They verify the two query
+branches at their observed instants, not memory capacity or data integrity.
 
 Before artifact admission was added on 2026-12-02, a real loopback instance was
 also queried with Postman CLI

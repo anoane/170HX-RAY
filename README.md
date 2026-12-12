@@ -1295,16 +1295,20 @@ See [Post-epoch functional validation](docs/FUNCTIONAL_VALIDATION.md).
 
 ### Offline operational console and headless API
 
-`tools/170hx_xray_console.py` provides a private, loopback-only Phase-9 offline
-integration: a web console and JSON API, typed preflight/recovery guidance,
+`tools/170hx_xray_console.py` provides a private, loopback-only Phase-9
+integration that is offline by default: a web console and JSON API, typed preflight/recovery guidance,
 no-overwrite campaign history, a read-only VBIOS-backup inventory, closed
 support bundles, and immutable structural/hash admission records for
 pre-generated candidate plans and full-report directories. The state root is
 `0700`, the bearer token is `0600`, API writes require CSRF, and archive/path
 handling is fail-closed.
 
-This service is deliberately hardware-inert. Admission never certifies plan
-semantics or physical truth and has no promotion endpoint. It has no shell
+With `serve --enable-hbm-preflight`, the authenticated console can query one
+exact GA100 PCI identity, power limit and compute-owner snapshot through
+`sysfs` and `nvidia-smi`. A clear result does not check CUDA free memory,
+reserve headroom or workload readiness. The opt-in endpoint creates no CUDA
+context and runs no memory test. Admission never certifies plan semantics or
+physical truth and has no promotion endpoint. The service has no shell
 runner, plan/report generator, driver/rail control, adapter transport, VBIOS
 flash path, MMIO writer, or OTP executor. Every result keeps
 `execution_authorized=false`; an offline workflow shown as complete does not
@@ -2206,14 +2210,17 @@ python3 170HX-XRAY.py hbm-integrity \
 ```
 
 Run only during an idle maintenance window; this is a memory workload run
-explicitly outside `full-report` and `full-report-bench`. The first release
-has offline fake-CUDA fault tests but no live 64/80/96-GiB run. A clear
-preflight is only a one-instant owner observation. `--allow-shared` explicitly
-overrides the compute-owner refusal and records that choice, but it does not
-reserve the GPU or detect graphics and later owners. A `PASS` establishes a
-lower bound for the CUDA-allocatable span and pattern suite actually tested. It does not
-prove the complete physical HBM map, inaccessible addresses, ECC correction,
-or safety of a future unlock. See [USAGE.md](./USAGE.md#hbm-integrity-check).
+explicitly outside `full-report` and `full-report-bench`. A live 64-MiB run
+passed all seven patterns; no full 64/80/96-GiB run has been completed. The
+normal workload queries compute owners again after CUDA context release and
+downgrades an unshared `PASS` if another owner appears or that query fails.
+Two clear snapshots cannot exclude a transient owner. `--allow-shared`
+explicitly overrides the compute-owner refusal and records that choice, but
+it does not reserve the GPU or detect graphics owners. A `PASS` establishes a
+lower bound for the CUDA-allocatable span and pattern suite actually tested.
+It does not prove the complete physical HBM map, inaccessible addresses, ECC
+correction, or safety of a future unlock. See
+[USAGE.md](./USAGE.md#hbm-integrity-check).
 
 ## Per-SM health checks
 

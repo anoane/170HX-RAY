@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Loopback-only offline operational API and web console for 170HX-XRAY."""
+"""Loopback operational API; optional read-only HBM owner preflight."""
 
 import argparse
 import hmac
@@ -33,9 +33,10 @@ body{font:15px system-ui,sans-serif;background:#0b1020;color:#e8ecf5;max-width:1
 h1{color:#76d7ff}.warn{border:2px solid #ffbf69;background:#2b1d08;padding:1rem}.card{background:#151d32;padding:1rem;margin:1rem 0;border-radius:8px}input,button,select{padding:.55rem;margin:.25rem;background:#202b48;color:#fff;border:1px solid #577}button{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#060a12;padding:1rem}.bad{color:#ff8e8e}.ok{color:#83f3b4}
 </style></head><body>
 <h1>170HX-XRAY offline operational console</h1>
-<div class="warn"><strong>Hardware-inert:</strong> this console cannot bind drivers, power-cycle a card, flash Pico/VBIOS, write MMIO, or program OTP. A completed UI workflow is never execution authorization.</div>
+<div class="warn"><strong>Hardware-inert by default:</strong> this console cannot bind drivers, power-cycle a card, flash Pico/VBIOS, write MMIO, or program OTP. An explicitly enabled HBM preflight only queries PCI identity, power limit and compute owners; it never creates a CUDA context. A completed UI workflow is never execution authorization.</div>
 <div class="card"><h2>Session</h2><label>API token <input id="token" type="password" size="55"></label><button onclick="connect()">Connect</button><span id="state"></span></div>
 <div class="card"><h2>Status</h2><button onclick="get('/api/v1/status')">Refresh</button><button onclick="get('/api/v1/capabilities')">Capabilities</button><button onclick="get('/api/v1/history')">History</button><button onclick="get('/api/v1/artifact-admissions')">Artifact admissions</button><button onclick="get('/api/v1/vbios/backups')">VBIOS backups</button><button onclick="get('/api/v1/support-bundles')">Support bundles</button></div>
+<div class="card"><h2>Read-only HBM owner preflight</h2><input id="hbm-bdf" placeholder="0000:01:00.0" required aria-label="Full PCI BDF"><input id="hbm-bytes" type="number" value="1073741824" min="4096" step="4096" aria-label="Requested bytes"><button id="hbm-check" onclick="hbmPreflight()" disabled>Check owners</button><span>Available only when the server starts with --enable-hbm-preflight. A clear result is one instant, not an exclusive GPU lock.</span></div>
 <div class="card"><h2>Guided workflow</h2><select id="kind"><option>driver-management</option><option>cold-power-cycle</option><option>pico-firmware-flash</option><option>vbios-backup</option><option>vbios-restore</option><option>vbios-flash</option><option>irreversible-otp</option></select><input id="campaign" value="review-001"><button onclick="workflow()">Review</button></div>
 <div class="card"><h2>Recovery guidance</h2><select id="scenario"><option>controller-uncertain</option><option>link-loss</option><option>failed-vbios</option><option>ambiguous-pulse</option><option>post-cold-mismatch</option></select><button onclick="recovery()">Review stop-first guidance</button></div>
 <div class="card"><h2>Campaign history</h2><input id="summary" value="Offline review recorded" size="45"><button onclick="historyAdd()">Append immutable observation</button></div>
@@ -44,7 +45,7 @@ h1{color:#76d7ff}.warn{border:2px solid #ffbf69;background:#2b1d08;padding:1rem}
 <script>
 let bearer='',csrf=''; const out=document.getElementById('output');
 async function request(path,options={}){options.headers=Object.assign({'Authorization':'Bearer '+bearer},options.headers||{});let r=await fetch(path,options);let t=await r.text();let v;try{v=JSON.parse(t)}catch(e){v={error:t}}out.textContent=JSON.stringify(v,null,2);if(!r.ok)throw new Error(v.error||r.status);return v}
-async function connect(){bearer=document.getElementById('token').value;try{let v=await request('/api/v1/session');csrf=v.csrf_token;document.getElementById('state').textContent=' connected';document.getElementById('state').className='ok';await get('/api/v1/status')}catch(e){document.getElementById('state').textContent=' refused';document.getElementById('state').className='bad'}}
+async function connect(){bearer=document.getElementById('token').value;try{let v=await request('/api/v1/session');csrf=v.csrf_token;document.getElementById('state').textContent=' connected';document.getElementById('state').className='ok';let caps=await request('/api/v1/capabilities');document.getElementById('hbm-check').disabled=caps.operations['hbm-preflight']!=='implemented-read-only-observation';await get('/api/v1/status')}catch(e){document.getElementById('state').textContent=' refused';document.getElementById('state').className='bad'}}
 async function get(path){try{return await request(path)}catch(e){}}
 async function post(path,value){try{return await request(path,{method:'POST',headers:{'Content-Type':'application/json','X-XRAY-CSRF':csrf},body:JSON.stringify(value)})}catch(e){}}
 async function workflow(){let campaign=document.getElementById('campaign').value;await post('/api/v1/workflows/preflight',{kind:document.getElementById('kind').value,context:{campaign_id:campaign,card_identity_sha256:null,artifact_sha256:null}})}
@@ -52,6 +53,7 @@ async function recovery(){await post('/api/v1/recovery',{scenario:document.getEl
 async function historyAdd(){let now=new Date();await post('/api/v1/history',{schema:'170hx-xray-campaign-history-event-v1',event_id:'event-'+now.getTime(),campaign_id:document.getElementById('campaign').value,created_utc:now.toISOString(),category:'operator-observation',status:'observed',artifact_sha256:null,summary:document.getElementById('summary').value,details:{source:'local-web-console'},execution_authorized:false,hardware_access_performed:false})}
 async function supportCreate(){await post('/api/v1/support-bundles',{bundle_id:document.getElementById('bundle').value})}
 async function supportInspect(){await get('/api/v1/support-bundles/'+encodeURIComponent(document.getElementById('bundle').value+'.zip'))}
+async function hbmPreflight(){await post('/api/v1/hbm/preflight',{bdf:document.getElementById('hbm-bdf').value,requested_bytes:Number(document.getElementById('hbm-bytes').value)})}
 </script></body></html>"""
 
 
@@ -74,8 +76,75 @@ def read_json(path):
     return UX.strict_json_loads(data)
 
 
-def handler_factory(store, token):
+def _load_hbm_preflight():
+    spec = importlib.util.spec_from_file_location(
+        "xray_hbm_preflight_console", ROOT / "diagnostics" / "hbm_integrity.py"
+    )
+    if spec is None or spec.loader is None:
+        raise UX.OperationalUXError("HBM preflight module is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class ReadOnlyPreflightError(UX.OperationalUXError):
+    """The read-only query was attempted but could not establish a result."""
+
+
+def _observe_hbm_preflight(body, hbm):
+    UX._exact(body, ("bdf", "requested_bytes"), "HBM preflight request")
+    try:
+        selected = hbm.validate_request(
+            body["bdf"],
+            body["requested_bytes"],
+            64 * hbm.MIB,
+            1024 * hbm.MIB,
+            hbm.PATTERNS,
+            1.0,
+        )
+    except hbm.HBMError as exc:
+        raise UX.OperationalUXError(str(exc)) from exc
+    try:
+        identity = hbm.read_ga100_pci_identity(selected)
+        owners = hbm.nvidia_smi_compute_owners(selected)
+        if hbm.read_ga100_pci_identity(selected) != identity:
+            raise ReadOnlyPreflightError("GA100 PCI identity changed during preflight")
+    except ReadOnlyPreflightError:
+        raise
+    except hbm.HBMError as exc:
+        raise ReadOnlyPreflightError(str(exc)) from exc
+    busy = bool(owners["other_compute_process_count"])
+    return {
+        "schema": "170hx-xray-hbm-owner-preflight-api-v1",
+        "status": "BLOCKED" if busy else "PREFLIGHT_CLEAR",
+        "reason": (
+            "other compute process active on selected GPU"
+            if busy
+            else "no other compute PID seen in one preflight query"
+        ),
+        "bdf": selected,
+        "requested_bytes": body["requested_bytes"],
+        "pci_identity": identity,
+        "owner_guard": owners,
+        "owner_observation_scope": (
+            "one PCI identity, power-limit and compute-owner snapshot; "
+            "graphics and later owners not excluded"
+        ),
+        "cuda_free_memory_checked": False,
+        "reserve_satisfied": None,
+        "workload_eligibility_assessed": False,
+        "gpu_workload_started": False,
+        "physical_hbm_map_proven": False,
+        "ecc_correction_proven": False,
+        "execution_authorized": False,
+        "hardware_access_performed": True,
+        "read_only_observation": True,
+    }
+
+
+def handler_factory(store, token, hbm_preflight=None):
     csrf = UX.csrf_for_token(token)
+    hbm_preflight_lock = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "170HX-XRAY-Offline/1"
@@ -110,14 +179,15 @@ def handler_factory(store, token):
             self._headers(status, "application/json; charset=ascii", len(body))
             self.wfile.write(body)
 
-        def _error(self, status, message):
+        def _error(self, status, message, *, hardware_access_performed=False):
             self.close_connection = True
             self._json(
                 status,
                 {
                     "error": message,
                     "execution_authorized": False,
-                    "hardware_access_performed": False,
+                    "hardware_access_performed": hardware_access_performed,
+                    "gpu_workload_started": False,
                 },
             )
 
@@ -224,6 +294,15 @@ def handler_factory(store, token):
                     }
                 elif path == "/api/v1/capabilities":
                     value = UX.capabilities()
+                    if hbm_preflight is not None:
+                        value["operations"]["hbm-preflight"] = (
+                            "implemented-read-only-observation"
+                        )
+                        value["hardware_transport"] = "sysfs-and-nvidia-smi-query-only"
+                        value["completion_claim"] = (
+                            "operational-ux-offline-artifact-integration"
+                            "+readonly-hbm-owner-preflight"
+                        )
                 elif path == "/api/v1/status":
                     value = store.status()
                 elif path == "/api/v1/history":
@@ -282,10 +361,23 @@ def handler_factory(store, token):
                 elif path == "/api/v1/support-bundles":
                     UX._exact(body, ("bundle_id",), "support request")
                     value = store.create_support_bundle(body["bundle_id"])
+                elif path == "/api/v1/hbm/preflight":
+                    if hbm_preflight is None:
+                        self._error(404, "HBM preflight is disabled")
+                        return
+                    if not hbm_preflight_lock.acquire(blocking=False):
+                        self._error(429, "HBM preflight already running")
+                        return
+                    try:
+                        value = hbm_preflight(body)
+                    finally:
+                        hbm_preflight_lock.release()
                 else:
                     self._error(404, "endpoint not found")
                     return
                 self._json(200, value)
+            except ReadOnlyPreflightError as exc:
+                self._error(422, str(exc), hardware_access_performed=True)
             except (OSError, ValueError) as exc:
                 self._error(422, str(exc))
 
@@ -326,7 +418,9 @@ class SafeThreadingHTTPServer(ThreadingHTTPServer):
         return connection, address
 
 
-def make_server(store, token, host="127.0.0.1", port=8765):
+def make_server(
+    store, token, host="127.0.0.1", port=8765, *, enable_hbm_preflight=False
+):
     try:
         address = ipaddress.ip_address(host)
     except ValueError as exc:
@@ -337,8 +431,19 @@ def make_server(store, token, host="127.0.0.1", port=8765):
         raise UX.OperationalUXError("API binds only to an IPv4 loopback address")
     if isinstance(port, bool) or not isinstance(port, int) or not 0 <= port <= 65535:
         raise UX.OperationalUXError("API port is out of range")
+    hbm_preflight = None
+    if enable_hbm_preflight:
+        hbm = _load_hbm_preflight()
+
+        def bound_hbm_preflight(body):
+            return _observe_hbm_preflight(body, hbm)
+
+        hbm_preflight = bound_hbm_preflight
+
     try:
-        return SafeThreadingHTTPServer((host, port), handler_factory(store, token))
+        return SafeThreadingHTTPServer(
+            (host, port), handler_factory(store, token, hbm_preflight)
+        )
     except OSError as exc:
         raise UX.OperationalUXError(f"could not bind loopback API: {exc}") from exc
 
@@ -384,6 +489,11 @@ def parser():
     serve.add_argument("--state-root", required=True)
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument(
+        "--enable-hbm-preflight",
+        action="store_true",
+        help="opt in to authenticated, query-only PCI/power/compute-owner checks",
+    )
     return ap
 
 
@@ -446,18 +556,27 @@ def main(argv=None):
             elif args.command == "history-add":
                 value = store.add_history(read_json(args.event))
             elif args.command == "artifact-admit":
-                value = store.admit_artifact(
-                    args.admission_id, args.kind, args.source
-                )
+                value = store.admit_artifact(args.admission_id, args.kind, args.source)
             elif args.command == "support-create":
                 value = store.create_support_bundle(args.bundle_id)
             elif args.command == "support-inspect":
                 value = store.inspect_support_bundle(args.bundle)
             elif args.command == "serve":
                 token = store.read_token()
-                with make_server(store, token, args.host, args.port) as server:
+                with make_server(
+                    store,
+                    token,
+                    args.host,
+                    args.port,
+                    enable_hbm_preflight=args.enable_hbm_preflight,
+                ) as server:
                     print(
-                        "offline console: http://{}:{}/".format(*server.server_address),
+                        "{} console: http://{}:{}/".format(
+                            "read-only HBM preflight"
+                            if args.enable_hbm_preflight
+                            else "offline",
+                            *server.server_address,
+                        ),
                         file=sys.stderr,
                     )
                     try:

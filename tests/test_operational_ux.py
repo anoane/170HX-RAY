@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import xray_operational_ux as UX
+import xray_operational_ux as UX  # noqa: E402 - repository root is injected above
 
 SPEC = importlib.util.spec_from_file_location(
     "xray_console_test", ROOT / "tools" / "170hx_xray_console.py"
@@ -96,9 +96,9 @@ def write_full_report(root):
             "id": identifier,
             "status": UX.FULL_REPORT_FIXED_STATUSES.get(
                 identifier,
-                "completed" if identifier in (
-                    "host-inventory", "nvidia-driver-patch-assessment"
-                ) else "skipped",
+                "completed"
+                if identifier in ("host-inventory", "nvidia-driver-patch-assessment")
+                else "skipped",
             ),
         }
         for identifier in sorted(UX.FULL_REPORT_REQUIRED_COMPONENTS)
@@ -377,10 +377,16 @@ class StoreTests(unittest.TestCase):
         for mode in ("report", "report+bench"):
             with self.subTest(mode=mode):
                 source = Path(self.temporary.name) / f"producer-{mode}"
-                args = TOOL.build_parser().parse_args([
-                    str(source), "--bdf", "0000:01:00.0",
-                    "--no-live-capture", "--report-mode", mode,
-                ])
+                args = TOOL.build_parser().parse_args(
+                    [
+                        str(source),
+                        "--bdf",
+                        "0000:01:00.0",
+                        "--no-live-capture",
+                        "--report-mode",
+                        mode,
+                    ]
+                )
                 TOOL.build_report(args, project=PROJECT, runner=FakeRunner())
                 with UX.OperationalStore(self.root) as store:
                     record = store.admit_artifact(
@@ -429,7 +435,9 @@ class StoreTests(unittest.TestCase):
         total = sum(counts.values())
         for name in counts:
             counts[name] = total if name == "completed" else 0
-        with self.assertRaisesRegex(UX.OperationalUXError, "disagrees with component counts"):
+        with self.assertRaisesRegex(
+            UX.OperationalUXError, "disagrees with component counts"
+        ):
             UX.validate_artifact_admission(record)
 
     def test_unreviewed_report_producer_version_is_not_promoted(self):
@@ -494,9 +502,13 @@ class StoreTests(unittest.TestCase):
             return original(path)
 
         with (
-            mock.patch.object(UX, "_open_directory", side_effect=mutate_before_second_pass),
+            mock.patch.object(
+                UX, "_open_directory", side_effect=mutate_before_second_pass
+            ),
             UX.OperationalStore(self.root) as store,
-            self.assertRaisesRegex(UX.OperationalUXError, "independent admission passes"),
+            self.assertRaisesRegex(
+                UX.OperationalUXError, "independent admission passes"
+            ),
         ):
             store.admit_artifact("mixed-epoch", "full-report", source)
 
@@ -566,6 +578,7 @@ class WorkflowTests(unittest.TestCase):
             value["operations"]["planner-integration"],
             "implemented-offline-admission",
         )
+        self.assertEqual(value["operations"]["hbm-preflight"], "disabled-by-default")
         self.assertEqual(value["hardware_transport"], "absent")
 
 
@@ -616,6 +629,278 @@ class ApiTests(unittest.TestCase):
         status = response.status
         connection.close()
         return status, payload
+
+    def enable_hbm_preflight(self, hbm):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        with mock.patch.object(CONSOLE, "_load_hbm_preflight", return_value=hbm):
+            self.server = CONSOLE.make_server(
+                self.store,
+                self.token,
+                "127.0.0.1",
+                0,
+                enable_hbm_preflight=True,
+            )
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.port = self.server.server_address[1]
+
+    def test_hbm_preflight_is_disabled_by_default(self):
+        _, session = self.request("GET", "/api/v1/session")
+        csrf = json.loads(session)["csrf_token"]
+        with mock.patch.object(
+            CONSOLE, "_load_hbm_preflight", side_effect=AssertionError("loaded")
+        ):
+            status, payload = self.request(
+                "POST",
+                "/api/v1/hbm/preflight",
+                {"bdf": "0000:01:00.0", "requested_bytes": 4096},
+                csrf=csrf,
+            )
+        self.assertEqual(status, 404, payload)
+        self.assertFalse(json.loads(payload)["hardware_access_performed"])
+        status, payload = self.request("GET", "/api/v1/capabilities")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            json.loads(payload)["operations"]["hbm-preflight"],
+            "disabled-by-default",
+        )
+
+    def test_opt_in_hbm_preflight_is_authenticated_read_only_and_exact_bdf(self):
+        hbm = CONSOLE._load_hbm_preflight()
+        self.enable_hbm_preflight(hbm)
+        body = {"bdf": "0000:01:00.0", "requested_bytes": 4096}
+        with (
+            mock.patch.object(
+                hbm,
+                "read_ga100_pci_identity",
+                return_value={
+                    "bdf": body["bdf"],
+                    "vendor_id": "0x10de",
+                    "device_id": "0x20c2",
+                },
+            ) as identity,
+            mock.patch.object(
+                hbm,
+                "nvidia_smi_compute_owners",
+                side_effect=[
+                    {
+                        "bdf": body["bdf"],
+                        "uuid": "GPU-test",
+                        "other_compute_pids": [],
+                        "other_compute_process_count": 0,
+                        "preflight_power_limit_watts": 150.0,
+                    },
+                    {
+                        "bdf": body["bdf"],
+                        "uuid": "GPU-test",
+                        "other_compute_pids": [42],
+                        "other_compute_process_count": 1,
+                        "preflight_power_limit_watts": 150.0,
+                    },
+                ],
+            ) as owners,
+            mock.patch.object(
+                hbm, "CudaDriver", side_effect=AssertionError("CUDA context")
+            ),
+        ):
+            status, _ = self.request("POST", "/api/v1/hbm/preflight", body, auth=False)
+            self.assertEqual(status, 401)
+            status, _ = self.request(
+                "POST", "/api/v1/hbm/preflight", body, csrf="wrong"
+            )
+            self.assertEqual(status, 403)
+            self.assertEqual(identity.call_count, 0)
+            self.assertEqual(owners.call_count, 0)
+            _, session = self.request("GET", "/api/v1/session")
+            csrf = json.loads(session)["csrf_token"]
+            status, payload = self.request(
+                "POST", "/api/v1/hbm/preflight", body, csrf=csrf
+            )
+            self.assertEqual(status, 200, payload)
+            clear = json.loads(payload)
+            self.assertEqual(clear["status"], "PREFLIGHT_CLEAR")
+            self.assertTrue(clear["read_only_observation"])
+            self.assertTrue(clear["hardware_access_performed"])
+            self.assertFalse(clear["gpu_workload_started"])
+            self.assertFalse(clear["execution_authorized"])
+            self.assertFalse(clear["cuda_free_memory_checked"])
+            self.assertIsNone(clear["reserve_satisfied"])
+            self.assertFalse(clear["workload_eligibility_assessed"])
+            self.assertIn("one PCI identity", clear["owner_observation_scope"])
+            status, payload = self.request(
+                "POST", "/api/v1/hbm/preflight", body, csrf=csrf
+            )
+            self.assertEqual(status, 200, payload)
+            self.assertEqual(json.loads(payload)["status"], "BLOCKED")
+            self.assertEqual(identity.call_count, 4)
+            self.assertEqual(owners.call_count, 2)
+            self.assertEqual(identity.call_args.args, (body["bdf"],))
+            self.assertEqual(owners.call_args.args, (body["bdf"],))
+        status, payload = self.request("GET", "/api/v1/capabilities")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            json.loads(payload)["operations"]["hbm-preflight"],
+            "implemented-read-only-observation",
+        )
+        self.assertIn(
+            "readonly-hbm-owner-preflight", json.loads(payload)["completion_claim"]
+        )
+
+    def test_hbm_preflight_refuses_invalid_request_before_reads_and_marks_failed_query(
+        self,
+    ):
+        hbm = CONSOLE._load_hbm_preflight()
+        self.enable_hbm_preflight(hbm)
+        _, session = self.request("GET", "/api/v1/session")
+        csrf = json.loads(session)["csrf_token"]
+        with (
+            mock.patch.object(
+                hbm,
+                "read_ga100_pci_identity",
+                return_value={
+                    "bdf": "0000:01:00.0",
+                    "vendor_id": "0x10de",
+                    "device_id": "0x20c2",
+                },
+            ) as identity,
+            mock.patch.object(
+                hbm,
+                "nvidia_smi_compute_owners",
+                side_effect=hbm.HBMError("owner query unavailable"),
+            ) as owners,
+        ):
+            for body in (
+                {"bdf": "01:00.0", "requested_bytes": 4096},
+                {"bdf": "0000:01:00.0", "requested_bytes": -1},
+                {"bdf": "0000:01:00.0", "requested_bytes": 4096, "output": "-"},
+            ):
+                status, payload = self.request(
+                    "POST", "/api/v1/hbm/preflight", body, csrf=csrf
+                )
+                self.assertEqual(status, 422, payload)
+                self.assertFalse(json.loads(payload)["hardware_access_performed"])
+            self.assertEqual(identity.call_count, 0)
+            self.assertEqual(owners.call_count, 0)
+            status, payload = self.request(
+                "POST",
+                "/api/v1/hbm/preflight",
+                {"bdf": "0000:01:00.0", "requested_bytes": 4096},
+                csrf=csrf,
+            )
+            self.assertEqual(status, 422, payload)
+            self.assertTrue(json.loads(payload)["hardware_access_performed"])
+            self.assertEqual(identity.call_count, 1)
+            self.assertEqual(owners.call_count, 1)
+
+    def test_hbm_preflight_refuses_pci_identity_drift_after_owner_query(self):
+        hbm = CONSOLE._load_hbm_preflight()
+        self.enable_hbm_preflight(hbm)
+        _, session = self.request("GET", "/api/v1/session")
+        csrf = json.loads(session)["csrf_token"]
+        with (
+            mock.patch.object(
+                hbm,
+                "read_ga100_pci_identity",
+                side_effect=[
+                    {
+                        "bdf": "0000:01:00.0",
+                        "vendor_id": "0x10de",
+                        "device_id": "0x20c2",
+                    },
+                    {
+                        "bdf": "0000:01:00.0",
+                        "vendor_id": "0x10de",
+                        "device_id": "0x20b5",
+                    },
+                ],
+            ) as identity,
+            mock.patch.object(
+                hbm,
+                "nvidia_smi_compute_owners",
+                return_value={
+                    "bdf": "0000:01:00.0",
+                    "uuid": "GPU-test",
+                    "other_compute_pids": [],
+                    "other_compute_process_count": 0,
+                    "preflight_power_limit_watts": 150.0,
+                },
+            ) as owners,
+        ):
+            status, payload = self.request(
+                "POST",
+                "/api/v1/hbm/preflight",
+                {"bdf": "0000:01:00.0", "requested_bytes": 4096},
+                csrf=csrf,
+            )
+            self.assertEqual(status, 422, payload)
+            result = json.loads(payload)
+            self.assertIn("identity changed", result["error"])
+            self.assertTrue(result["hardware_access_performed"])
+            self.assertFalse(result["gpu_workload_started"])
+            self.assertEqual(identity.call_count, 2)
+            self.assertEqual(owners.call_count, 1)
+
+    def test_hbm_preflight_serializes_read_queries(self):
+        hbm = CONSOLE._load_hbm_preflight()
+        self.enable_hbm_preflight(hbm)
+        _, session = self.request("GET", "/api/v1/session")
+        csrf = json.loads(session)["csrf_token"]
+        entered = threading.Event()
+        release = threading.Event()
+        result = []
+
+        def held_owner_query(bdf):
+            entered.set()
+            self.assertTrue(release.wait(4))
+            return {
+                "bdf": bdf,
+                "uuid": "GPU-test",
+                "other_compute_pids": [],
+                "other_compute_process_count": 0,
+                "preflight_power_limit_watts": 150.0,
+            }
+
+        with (
+            mock.patch.object(
+                hbm,
+                "read_ga100_pci_identity",
+                return_value={
+                    "bdf": "0000:01:00.0",
+                    "vendor_id": "0x10de",
+                    "device_id": "0x20c2",
+                },
+            ),
+            mock.patch.object(
+                hbm, "nvidia_smi_compute_owners", side_effect=held_owner_query
+            ) as owners,
+        ):
+
+            def first_request():
+                result.append(
+                    self.request(
+                        "POST",
+                        "/api/v1/hbm/preflight",
+                        {"bdf": "0000:01:00.0", "requested_bytes": 4096},
+                        csrf=csrf,
+                    )
+                )
+
+            worker = threading.Thread(target=first_request)
+            worker.start()
+            self.assertTrue(entered.wait(2))
+            status, payload = self.request(
+                "POST",
+                "/api/v1/hbm/preflight",
+                {"bdf": "0000:01:00.0", "requested_bytes": 4096},
+                csrf=csrf,
+            )
+            self.assertEqual(status, 429, payload)
+            self.assertEqual(owners.call_count, 1)
+            release.set()
+            worker.join(timeout=4)
+            self.assertEqual(result[0][0], 200)
 
     def test_root_is_static_but_api_requires_bearer_and_csrf(self):
         status, html = self.request("GET", "/", auth=False)
@@ -687,9 +972,7 @@ class ApiTests(unittest.TestCase):
         self.assertFalse(value["execution_authorized"])
         _, session = self.request("GET", "/api/v1/session")
         csrf = json.loads(session)["csrf_token"]
-        status, _ = self.request(
-            "POST", "/api/v1/artifact-admissions", {}, csrf=csrf
-        )
+        status, _ = self.request("POST", "/api/v1/artifact-admissions", {}, csrf=csrf)
         self.assertEqual(status, 404)
 
     def test_unknown_and_traversal_endpoints_fail_closed(self):
@@ -865,9 +1148,12 @@ class CliTests(unittest.TestCase):
             with redirect_stdout(StringIO()):
                 self.assertEqual(CONSOLE.main(["init", "--state-root", state]), 0)
             stderr = StringIO()
-            with mock.patch.object(
-                CONSOLE, "make_server", return_value=InterruptedServer()
-            ), redirect_stderr(stderr):
+            with (
+                mock.patch.object(
+                    CONSOLE, "make_server", return_value=InterruptedServer()
+                ),
+                redirect_stderr(stderr),
+            ):
                 result = CONSOLE.main(
                     ["serve", "--state-root", state, "--port", "8765"]
                 )

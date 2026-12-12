@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 
 import xray_cold_intent_binary_v1 as binary
+import xray_cold_intent_v3 as cold
 import xray_crypto as crypto
 import xray_storage_planes as storage
 from tests.test_cold_intent_v3 import intent_fixture
@@ -76,6 +77,49 @@ class Cib1CParserTests(unittest.TestCase):
                 intent_fixture(ff_plan() if source is None else source)
             )
         )
+
+    def test_zero_core_binding_digests_refused_by_v3_and_c(self):
+        for factory in (
+            ff_plan,
+            fpf_plan,
+            iff_prefix_plan,
+            iff_retarget_plan,
+            iff_empty_plan,
+        ):
+            original = self.artifact(factory())
+            self.assertEqual(self.check(original).returncode, 0)
+            for label, path, offset in (
+                ("cold capture", ("cold_capture_binding", "sha256"), 80),
+                ("policy", ("authorization_policy", "policy_sha256"), 352),
+                ("waveform", ("glitch_constraints", "waveform_profile_sha256"), 384),
+                ("programming", ("programming_binding", "profile_sha256"), 416),
+            ):
+                with self.subTest(kind=factory.__name__, binding=label):
+                    # The same rehashed-envelope construction must accept a
+                    # changed nonzero digest, so zero rejection is isolated.
+                    nonzero = intent_fixture(factory())
+                    nonzero[path[0]][path[1]] = "1" * 64
+                    if label == "cold capture":
+                        nonzero["target"]["state"]["capture_sha256"] = "1" * 64
+                    nonzero_forged = self.forge_with_matching_source_hash(
+                        nonzero, original, ((offset, bytes.fromhex("11" * 32)),)
+                    )
+                    self.assertEqual(self.check(nonzero_forged).returncode, 0)
+                    value = intent_fixture(factory())
+                    value[path[0]][path[1]] = "0" * 64
+                    if label == "cold capture":
+                        value["target"]["state"]["capture_sha256"] = "0" * 64
+                    raw = crypto.canonical_json_bytes(value)
+                    with self.assertRaisesRegex(
+                        cold.ColdIntentError, "zero CIB1 digest"
+                    ):
+                        cold.load_cold_intent(raw)
+                    with self.assertRaises(binary.BinaryColdIntentError):
+                        binary.encode_binary_intent(raw)
+                    forged = self.forge_with_matching_source_hash(
+                        value, original, ((offset, bytes(32)),)
+                    )
+                    self.assertNotEqual(self.check(forged).returncode, 0)
 
     def check(self, data, *extra):
         with tempfile.NamedTemporaryFile(dir=self.temporary.name) as artifact:

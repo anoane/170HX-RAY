@@ -967,7 +967,10 @@ The normal workload command below also checks compute owners before loading
 the CUDA driver and refuses a busy card by default. `--allow-shared` explicitly
 overrides that refusal and records the owner snapshot and acknowledgment in
 the result; use it only when the competing workload is understood. It does
-not reserve exclusive ownership.
+not reserve exclusive ownership. A second owner query follows CUDA context
+release. A new owner, changed UUID or failed postflight query downgrades an
+unshared `PASS` to `INCOMPLETE`; the result includes both snapshots or the
+postflight error. Two clear snapshots cannot exclude a transient owner.
 
 ```sh
 python3 "$XRAY" hbm-integrity \
@@ -997,6 +1000,8 @@ average. The test establishes only a lower bound for CUDA-allocatable bytes
 verified by its
 patterns. It does not prove a full 64/80/96-GiB physical address map or ECC
 correction and should be repeated after every cold epoch if the card changes.
+A first live 64-MiB seven-pattern run passed on one CMP 170HX, including clear
+preflight and postflight owner snapshots. No full 64/80/96-GiB run is claimed.
 It is not included in `full-report` or `full-report-bench`; run it explicitly.
 
 ## Per-SM health checks
@@ -1990,6 +1995,24 @@ python3 tools/170hx_xray_console.py serve \
   --host 127.0.0.1 --port 8765
 ```
 
+For an explicitly enabled, read-only HBM owner check, start a separate local
+session with:
+
+```sh
+python3 tools/170hx_xray_console.py serve \
+  --state-root "$XRAY_OUT/offline-console" \
+  --host 127.0.0.1 --port 8765 --enable-hbm-preflight
+```
+
+Open `http://127.0.0.1:8765/`, connect with the state root's private
+`api-token`, enter a full PCI BDF and requested byte count, then select
+**Check owners**. The authenticated and CSRF-protected
+`POST /api/v1/hbm/preflight` endpoint performs only `sysfs` and `nvidia-smi`
+PCI, power and owner queries. `PREFLIGHT_CLEAR` means no other compute PID was
+visible in that single observation. It does not check CUDA free memory,
+reserve headroom or workload eligibility, and it creates no CUDA context.
+The normal `serve` command keeps this endpoint disabled.
+
 The API can record immutable-through-the-API history, inventory operator-
 supplied `.rom` backups, emit stop-first recovery guidance, expose a read-only
 admission index, and create a manifest-closed support ZIP. The local CLI can
@@ -1997,8 +2020,9 @@ admit already-generated candidate plans and content-closed full reports; this
 does not validate their semantics, authorize them, or prove physical truth.
 It cannot run the planner or full report, bind a
 driver, control rails, flash firmware/VBIOS, pulse a glitch adapter, write
-MMIO, or execute OTP. All hardware workflows are `manual-only` or
-`not-supported`, never silently completed. Complete CLI/API examples and the
+MMIO, or execute OTP. Apart from the explicitly enabled query above, all
+hardware workflows are `manual-only` or `not-supported`, never silently
+completed. Complete CLI/API examples and the
 security boundary are in `docs/OPERATIONAL_UX.md`.
 
 ## Experimental Level 6 review and preflight

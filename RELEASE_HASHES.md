@@ -3,7 +3,48 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-12 source-native range, trust boundary and occupied-GPU preflight checkpoint (current)
+## 2026-12-12 Wiki stability, plan parity and live read checkpoint (current)
+
+This checkpoint makes the CMP Wiki capture recheck File upload metadata at
+the end of acquisition and makes its archive verifier reject traversal and
+symlink members through bounded no-follow reads. A fresh 456-page,
+38-upload capture completed and verified with zero drift. Python v3 plan
+validation now agrees with the CIB1 encoder/reader on four all-zero core
+binding digests across five typed kinds. The loopback operational API gains
+an explicitly enabled, authenticated and CSRF-protected PCI/power/owner
+preflight. Its default remains offline and it performs no CUDA workload.
+
+The HBM diagnostic now checks exact-UUID compute owners again after CUDA
+context release and downgrades an unshared `PASS` if a new owner or query
+failure appears. Two real seven-pattern, 64-MiB CUDA-allocatable runs on one
+`20c2` card reported `PASS` with zero mismatches; the later run had zero
+visible compute owners in both endpoint snapshots. A separate exact-source
+HTTP smoke returned `BLOCKED` on one occupied card and `PREFLIGHT_CLEAR` on
+another. The raw local JSON and complete Wiki snapshot are retained outside
+the public tree and bound by hashes in the R&D notes. These are bounded
+reads and a small data test; they do not prove full 64/80/96-GiB HBM, ECC,
+glitch, SW-IFF, electrical programming or OTP safety.
+
+The owner Python 3.15.3 suite passed **1,184 tests with five expected skips**
+in 225.063 seconds. Focused Wiki (46), v3/CIB1 (77), HBM (32), and
+operational UX (45) suites passed. Ruff E4/E7/E9/F, Pylint errors-only,
+Bandit high-severity, formatting for the changed files without pre-existing
+whole-file debt, `git diff --check`, and the public private-reference scan
+passed. The previous committed `xray_operational_ux.py` and
+`tests/test_cib1_c_parser.py` already had Ruff whole-file formatting debt;
+the new changes do not create it. The live OTP ioctl remains `EOPNOTSUPP`,
+and physical acceptance gates remain **NO-GO**.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 586 | 584 | 1 | `f8a0b588094cb692b21f6b8efc6745fa703db69da1a6e3c90b2d4e1becf4bbc6` |
+
+The public R&D archive has 279 Markdown files. Its `SHA256SUMS` SHA-256 is
+`a862644e9672f540379258ad34350c7425afeeb76d53f7f292599a2569399fa1`.
+These hashes bind source bytes, not hardware behavior. The remaining ordered
+roadmap gates stay open.
+
+## 2026-12-12 source-native range, trust boundary and occupied-GPU preflight checkpoint (previous)
 
 This checkpoint reconciles a pinned CMPGlitch custom-range dump with its
 all-captured-row chain decoder while preserving the distinct ga100-ff-tools

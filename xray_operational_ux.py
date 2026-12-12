@@ -1625,6 +1625,7 @@ def capabilities():
         "vbios-backup-browser": "implemented-read-only",
         "planner-integration": "implemented-offline-admission",
         "report-integration": "implemented-offline-admission",
+        "hbm-preflight": "disabled-by-default",
         "driver-management": "manual-only",
         "cold-power-cycle": "manual-only",
         "pico-firmware-flashing": "not-supported",
@@ -1643,6 +1644,12 @@ def capabilities():
             "implemented-offline-admission": (
                 "structural/hash admission of pre-generated artifacts only; "
                 "no generation, promotion, execution, or physical truth claim"
+            ),
+            "implemented-read-only-observation": (
+                "bounded sysfs and nvidia-smi queries; no CUDA context or workload"
+            ),
+            "disabled-by-default": (
+                "start serve with --enable-hbm-preflight to permit queries"
             ),
             "manual-only": "operator coordination outside this service",
             "not-supported": "no implementation or execution surface",

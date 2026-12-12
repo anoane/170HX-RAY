@@ -137,8 +137,11 @@ class SourceCatalogTests(unittest.TestCase):
             tables.append(
                 {
                     "table": name,
+                    "url": f"https://cmp.wiki/data/{name}.json",
+                    "count": 0,
                     "path": relative,
                     "sha256": hashlib.sha256(raw).hexdigest(),
+                    "bytes": len(raw),
                 }
             )
         (archive / "manifest.json").write_text(
@@ -162,6 +165,7 @@ class SourceCatalogTests(unittest.TestCase):
                     "cargo": {
                         "index_path": f"{folder}/index.json",
                         "index_sha256": hashlib.sha256(index_bytes).hexdigest(),
+                        "index_url": "https://cmp.wiki/data/index.json",
                         "generated": stamp,
                         "license": "CC BY-SA 4.0",
                         "tables": tables,

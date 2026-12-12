@@ -17,6 +17,7 @@ import http.client
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 import time
@@ -36,6 +37,7 @@ MAX_TOTAL_FILE_BYTES = 100_000_000
 MAX_PAGES = 10_000
 MAX_DISCOVERY_BATCHES = 100
 MAX_LINKS = 500_000
+MAX_LINK_ARCHIVE_BYTES = 512_000_000
 EXPECTED_CARGO_TABLES = frozenset(
     {"Recipe", "Platform", "Confirmation", "Unlocks", "SellerReport"}
 )
@@ -806,6 +808,10 @@ def capture(
                     {"pageid": page["pageid"], "stage": "imageinfo", "error": str(exc)}
                     for page in chunk
                 )
+        # Keep the first imageinfo observation separate from entries that gain
+        # a local `download` member below. Uploads can change without a new
+        # File-page wikitext revision, so revision checks alone are insufficient.
+        initial_file_info = {pageid: dict(info) for pageid, info in file_info.items()}
         if download_files:
             total_file_bytes = 0
             for pageid, info in file_info.items():
@@ -854,6 +860,18 @@ def capture(
                                 drift.append(
                                     f"page {page['pageid']} changed revision during capture"
                                 )
+                for start in range(0, len(files), batch_size):
+                    chunk = files[start : start + batch_size]
+                    latest_files = file_metadata(client, chunk)
+                    for page in chunk:
+                        pageid = page["pageid"]
+                        if (
+                            pageid in initial_file_info
+                            and latest_files[pageid] != initial_file_info[pageid]
+                        ):
+                            drift.append(
+                                f"file {pageid} upload metadata changed during capture"
+                            )
             except (OSError, UnicodeError, ScrapeError) as exc:
                 errors.append({"stage": "stability", "error": str(exc)})
     except (OSError, UnicodeError, ScrapeError) as exc:
@@ -936,9 +954,48 @@ def capture(
     return manifest, 0 if manifest["status"] == "complete" else 2
 
 
+def _read_archive_file(root: Path, relative: str, maximum: int) -> bytes:
+    """Read a bounded regular archive file without following component links."""
+    if (
+        not isinstance(relative, str)
+        or not relative
+        or "\\" in relative
+        or any(part in ("", ".", "..") for part in relative.split("/"))
+        or not hasattr(os, "O_NOFOLLOW")
+        or not hasattr(os, "O_DIRECTORY")
+    ):
+        raise ScrapeError("archive path is malformed or safe opening is unavailable")
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    file_flags = os.O_RDONLY | os.O_NOFOLLOW
+    descriptors = []
+    try:
+        descriptors.append(os.open(root, directory_flags))
+        parts = relative.split("/")
+        for component in parts[:-1]:
+            descriptors.append(
+                os.open(component, directory_flags, dir_fd=descriptors[-1])
+            )
+        descriptors.append(os.open(parts[-1], file_flags, dir_fd=descriptors[-1]))
+        metadata = os.fstat(descriptors[-1])
+        if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > maximum:
+            raise ScrapeError("archive member is not a bounded regular file")
+        with os.fdopen(os.dup(descriptors[-1]), "rb") as stream:
+            raw = stream.read(maximum + 1)
+        if len(raw) > maximum:
+            raise ScrapeError("archive member exceeds its size cap")
+        return raw
+    except OSError as exc:
+        raise ScrapeError(
+            f"archive member is unavailable or unsafe: {relative}"
+        ) from exc
+    finally:
+        for descriptor in reversed(descriptors):
+            os.close(descriptor)
+
+
 def verify(root: Path) -> tuple[dict, int]:
     try:
-        manifest = _json_bytes((root / "manifest.json").read_bytes())
+        manifest = _json_bytes(_read_archive_file(root, "manifest.json", MAX_API_BYTES))
         if manifest.get("schema") != SCHEMA or not isinstance(
             manifest.get("pages"), list
         ):
@@ -960,7 +1017,7 @@ def verify(root: Path) -> tuple[dict, int]:
             expected = f"pages/{page['pageid']:06d}/{page['revision_id']}.wikitext"
             if page.get("path") != expected:
                 raise ScrapeError("archive page path differs")
-            raw = (root / expected).read_bytes()
+            raw = _read_archive_file(root, expected, MAX_API_BYTES)
             if (
                 len(raw) != page.get("bytes")
                 or len(raw) != page.get("expected_length")
@@ -1006,16 +1063,30 @@ def verify(root: Path) -> tuple[dict, int]:
                 continue
             if info.get("status") != "metadata-only":
                 raise ScrapeError("file metadata status is malformed")
+            if (
+                type(info.get("size")) is not int
+                or info["size"] < 0
+                or not isinstance(info.get("sha1"), str)
+                or re.fullmatch(r"[0-9a-f]{40}", info["sha1"]) is None
+                or not isinstance(info.get("url"), str)
+                or not _same_origin(info["url"], "/w/images/")
+                or not isinstance(info.get("mime"), str)
+            ):
+                raise ScrapeError("saved imageinfo facts are malformed")
+            _utc(info.get("timestamp"))
             entry = info.get("download")
             if entry is None:
                 continue
+            if not isinstance(entry, dict):
+                raise ScrapeError("downloaded file entry is malformed")
             expected = f"files/{int(pageid_text):06d}/{info['sha1']}.bin"
             if (
                 entry.get("path") != expected
                 or entry.get("source_sha1") != info["sha1"]
+                or entry.get("source_url") != info["url"]
             ):
                 raise ScrapeError("downloaded file identity differs from imageinfo")
-            raw = (root / expected).read_bytes()
+            raw = _read_archive_file(root, expected, MAX_FILE_BYTES)
             if (
                 len(raw) != info["size"]
                 or len(raw) != entry.get("bytes")
@@ -1032,34 +1103,81 @@ def verify(root: Path) -> tuple[dict, int]:
             raise ScrapeError("complete archive omitted uploaded file bytes")
         cargo = manifest.get("cargo")
         if cargo is not None:
+            if not isinstance(cargo, dict):
+                raise ScrapeError("saved Cargo manifest is malformed")
+            generated = _utc(cargo.get("generated"))
+            folder = "data/" + generated.replace("-", "").replace(":", "")
+            if (
+                cargo.get("license") != "CC BY-SA 4.0"
+                or cargo.get("index_url") != DATA_INDEX_URL
+                or cargo.get("index_path") != f"{folder}/index.json"
+                or not isinstance(cargo.get("index_sha256"), str)
+                or re.fullmatch(r"[0-9a-f]{64}", cargo["index_sha256"]) is None
+                or not isinstance(cargo.get("tables"), list)
+                or len(cargo["tables"]) != len(EXPECTED_CARGO_TABLES)
+            ):
+                raise ScrapeError("saved Cargo index identity is malformed")
+            seen_tables = set()
+            for entry in cargo["tables"]:
+                if not isinstance(entry, dict):
+                    raise ScrapeError("saved Cargo table entry is malformed")
+                name = entry.get("table")
+                if (
+                    name not in EXPECTED_CARGO_TABLES
+                    or name in seen_tables
+                    or entry.get("url") != f"https://cmp.wiki/data/{name}.json"
+                    or entry.get("path") != f"{folder}/{name}.json"
+                    or not isinstance(entry.get("sha256"), str)
+                    or re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]) is None
+                    or type(entry.get("bytes")) is not int
+                    or not 0 <= entry["bytes"] <= MAX_DATA_BYTES
+                    or type(entry.get("count")) is not int
+                    or entry["count"] < 0
+                ):
+                    raise ScrapeError("saved Cargo table identity is malformed")
+                seen_tables.add(name)
+            if seen_tables != EXPECTED_CARGO_TABLES:
+                raise ScrapeError("saved Cargo table names are incomplete")
+            cargo_raw = {}
             for path, digest in [(cargo["index_path"], cargo["index_sha256"])] + [
                 (table["path"], table["sha256"]) for table in cargo["tables"]
             ]:
-                if _sha256((root / path).read_bytes()) != digest:
+                raw = _read_archive_file(root, path, MAX_DATA_BYTES)
+                if _sha256(raw) != digest:
                     raise ScrapeError(f"Cargo archive hash differs: {path}")
-            index = _json_bytes((root / cargo["index_path"]).read_bytes())
+                cargo_raw[path] = raw
+            index = _json_bytes(cargo_raw[cargo["index_path"]])
+            index_tables = index.get("tables")
             if (
                 index.get("generated") != cargo.get("generated")
                 or index.get("license") != cargo.get("license")
-                or len(index.get("tables", [])) != len(EXPECTED_CARGO_TABLES)
+                or not isinstance(index_tables, list)
+                or len(index_tables) != len(EXPECTED_CARGO_TABLES)
+                or any(not isinstance(table, dict) for table in index_tables)
             ):
                 raise ScrapeError("saved Cargo index metadata differs from manifest")
-            inventory = {table.get("table"): table for table in index["tables"]}
+            inventory = {table.get("table"): table for table in index_tables}
             if set(inventory) != EXPECTED_CARGO_TABLES or len(cargo["tables"]) != len(
                 inventory
             ):
                 raise ScrapeError("saved Cargo table inventory is incomplete")
             for entry in cargo["tables"]:
                 metadata = inventory.get(entry["table"])
-                document = _json_bytes((root / entry["path"]).read_bytes())
+                document = _json_bytes(cargo_raw[entry["path"]])
                 if (
                     metadata is None
+                    or metadata.get("url") != entry["url"]
+                    or metadata.get("count") != entry["count"]
+                    or not isinstance(metadata.get("fields"), list)
                     or document.get("table") != entry["table"]
                     or document.get("generated") != index["generated"]
                     or document.get("license") != index["license"]
                     or document.get("fields") != metadata.get("fields")
                     or document.get("count") != metadata.get("count")
-                    or len(document.get("rows", [])) != metadata.get("count")
+                    or not isinstance(document.get("rows"), list)
+                    or len(document["rows"]) != metadata.get("count")
+                    or any(not isinstance(row, dict) for row in document["rows"])
+                    or len(cargo_raw[entry["path"]]) != entry["bytes"]
                 ):
                     raise ScrapeError(
                         f"saved Cargo table {entry['table']} differs from index"
@@ -1070,7 +1188,7 @@ def verify(root: Path) -> tuple[dict, int]:
                 r"outbound-links/[0-9a-f]{64}\.jsonl", links_path
             ):
                 raise ScrapeError("outbound link path is malformed")
-            link_bytes = (root / links_path).read_bytes()
+            link_bytes = _read_archive_file(root, links_path, MAX_LINK_ARCHIVE_BYTES)
             if (
                 _sha256(link_bytes) != manifest.get("outbound_links_sha256")
                 or links_path != f"outbound-links/{_sha256(link_bytes)}.jsonl"

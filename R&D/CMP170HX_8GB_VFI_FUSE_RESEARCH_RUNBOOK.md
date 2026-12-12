@@ -8711,9 +8711,10 @@ electrical interlock or command callback. The live OTP ioctl still returns
 The [Phase 8 diagnostic](research-evidence/phase8-hbm-allocatable-integrity-2026-12-12.md)
 holds an explicitly requested CUDA allocation span across every write/read
 pattern and embeds a page-specific marker to detect allocation aliases.
-Offline fake-CUDA fault tests pass. It has not run on the occupied CMP GPUs.
-A future PASS is bounded to the requested CUDA-allocatable span and observed
-patterns. It does not prove complete physical HBM addressing, ECC correction,
+Offline fake-CUDA fault tests pass. At this earlier checkpoint it had not yet
+run on the occupied CMP GPUs. A PASS is bounded to the requested
+CUDA-allocatable span and observed patterns. It does not prove complete
+physical HBM addressing, ECC correction,
 hidden-unit health or any permanent-unlock/OTP eligibility. Full-range
 post-unlock testing remains a separate Phase 8 acceptance gate.
 
@@ -8721,8 +8722,8 @@ A later [Linux read-only CUDA preflight](research-evidence/phase8-cuda-driver-pr
 verified the committed runner's source hash, four `20c2` PCI identities,
 required CUDA symbols, five-device BDF enumeration and query-only power
 telemetry. It retained no context, allocated no GPU memory and performed no
-copy or pattern test. The active profiler on every GPU keeps real HBM data
-validation open.
+copy or pattern test. The active profiler on every GPU kept real HBM data
+validation open at that time; a later 64-MiB run is recorded in section 143.
 
 ## 140. 2026-12-12 source-range, trust-boundary and HBM-owner follow-up
 
@@ -8745,5 +8746,60 @@ The [HBM owner-gate preflight](research-evidence/phase8-hbm-owner-gate-2026-12-1
 on one occupied CMP returned `BLOCKED` before a CUDA context, allocation or
 data workload. Twenty-eight offline cases cover the diagnostic and preflight
 behavior. One `nvidia-smi` compute-process observation is not exclusive
-ownership, and no live HBM integrity result, ECC correction or physical-map
-validation is claimed.
+ownership. This preflight alone claims no HBM integrity, ECC correction or
+physical-map validation; the later bounded workload is recorded in section 143.
+
+## 141. 2026-12-12 complete Wiki capture and upload-stability pass
+
+The [Phase 0 capture](research-evidence/phase0-file-upload-drift-2026-12-12.md)
+adds a final `imageinfo` requery for every captured File page. File uploads
+can change independently of the page's wikitext revision; a mismatched
+second observation now marks the archive incomplete. The live 04:20 UTC
+capture saved 456 page texts and 38 uploads in 194 requests and found zero
+drift or errors. Offline archive verification passed, and content/upload
+hashes matched the prior complete snapshot. This verifies capture consistency
+at two observation times, not any claimed GA100 field or physical operation.
+The archive verifier now applies exact v1 Cargo/File path and token grammar
+and walks every member through no-follow regular-file opens. Lexical path
+escapes and file/parent-directory symlinks refuse; both retained complete
+captures still verify. This is local archive integrity, not a remote source
+signature.
+
+## 142. 2026-12-12 v3/CIB1 zero-digest parity
+
+The [Phase 2 differential](research-evidence/phase2-cib1-zero-core-digest-parity-2026-12-12.md)
+closes a JSON/CIB1 mismatch: v3 validation now refuses an all-zero SHA-256
+for cold capture, policy, waveform and programming-profile core bindings.
+Twenty kind-by-field negative cases across five typed kinds, each with a
+changed-nonzero positive control, agree with the binary encoder and C
+structural reader. This finite parity check does not authenticate a source,
+complete v3/C semantics or enable the kernel OTP path.
+
+## 143. 2026-12-12 first live bounded CUDA HBM run
+
+The [Phase 8 live report](research-evidence/phase8-live-hbm-64m-2026-12-12.md)
+records an initial raced-owner refusal on one card, then two seven-pattern
+`PASS` results over a 64-MiB CUDA-allocatable span on another `20c2` card.
+The later result used revised source that checks exact-UUID compute owners
+again after CUDA context release; both endpoint snapshots found zero other
+compute PIDs. The raw JSON reports are retained outside this public tree and
+bound by SHA-256 in the evidence note. The second run sampled 70.00–71.05 W
+draw under a constant reported 150-W limit. These results validate a small
+real transfer/pattern path, **not** full 64/80/96-GiB addressing, hidden
+aliases, ECC correction, long-duration stability or fuse-plan safety.
+
+## 144. 2026-12-12 opt-in query-only HBM owner API
+
+The [Phase 9 addition](research-evidence/phase9-readonly-hbm-preflight-api-2026-12-12.md)
+exposes PCI identity, power limit and compute-owner observation on the
+authenticated loopback API only when `serve --enable-hbm-preflight` is set.
+It accepts a bounded exact-BDF request, serializes queries and creates no CUDA
+context or memory workload; it cannot check CUDA free capacity or reserve
+satisfaction. The headless and default web capability remains
+disabled. The API tests use mocked readers. An exact-source live loopback
+HTTP call returned `BLOCKED` on one occupied `20c2` card with no CUDA context
+or workload. A second exact-source authenticated call returned
+`PREFLIGHT_CLEAR` for another `20c2` card with no visible compute PID.
+Both prove only their bounded query result at the observed instant, not
+capacity readiness or exclusive ownership. They grant no glitch, SW-IFF or
+OTP authority.

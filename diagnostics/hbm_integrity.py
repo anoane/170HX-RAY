@@ -791,13 +791,34 @@ def main(argv=None):
             power_sampler=nvidia_smi_power_sample,
         )
         report["owner_guard"] = owners
-        report["shared_run_acknowledged"] = bool(busy and arguments.allow_shared)
+        report["shared_run_acknowledged"] = bool(arguments.allow_shared)
         try:
             driver.close()
         except HBMError as exc:
             report["status"] = "ERROR"
             report["reason"] = "CUDA context release failed: %s" % exc
         driver = None
+        try:
+            after = nvidia_smi_compute_owners(selected)
+            report["owner_guard_postflight"] = after
+            if report["status"] == "PASS" and after["uuid"] != owners["uuid"]:
+                report["status"] = "INCOMPLETE"
+                report["reason"] = "GPU UUID changed between owner queries"
+            elif (
+                report["status"] == "PASS"
+                and after["other_compute_process_count"]
+                and not arguments.allow_shared
+            ):
+                report["status"] = "INCOMPLETE"
+                report["reason"] = (
+                    "another compute process was present at postflight; "
+                    "uncontended execution is unproven"
+                )
+        except HBMError as exc:
+            report["owner_guard_postflight_error"] = str(exc)
+            if report["status"] == "PASS":
+                report["status"] = "INCOMPLETE"
+                report["reason"] = "postflight compute-owner query failed"
         _publish_result(output, temporary, report)
         temporary = None
         return 0 if report["status"] == "PASS" else 2
