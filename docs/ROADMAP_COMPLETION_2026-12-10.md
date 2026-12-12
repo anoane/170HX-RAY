@@ -438,6 +438,21 @@ policy cases; fuzz missing/unknown blocks, shifted
 IFF, failed reads, duplicate keys and loss reports. Keep a valid signature
 separate from plan correctness and permission.
 
+A December 12 [public-plan extension regression](../R&D/research-evidence/phase1-public-unknown-plan-members-2026-12-12.md)
+now withholds `B3/B4` from ffcalc, CMPGlitch, ga100-ff-tools and CiMP JSON
+plans that carry detected unknown top-level, operation-entry, selected
+analysis/word-change or nested-baseline members; it also catches a non-string
+ga100-ff-tools source label. Deeper dynamic metadata remains outside this
+bounded schema guard.
+The bytes remain preserved for review. This closes a false complete-replay
+grade for a future operation member without asserting any new physical
+coordinate or native source revision.
+A separate [native DMP version regression](../R&D/research-evidence/phase1-ga100dmp-v1-extension-binding-2026-12-12.md)
+now prevents a version-1 GA100DMP with an added, correctly rehashed IDV2
+extension from earning a version-2 DMP-to-PLN `B4` binding grade. The v1
+container remains byte-preservable for inspection; the original correction
+author's signed bytes and key remain absent.
+
 **Acceptance:** exact binary round trips and semantic equivalence for every
 *representable* producer/plane intersection, with explicit loss for anything
 not representable; no missing-to-zero or fixed-FF-window assumption.
@@ -447,6 +462,13 @@ not representable; no missing-to-zero or fixed-FF-window assumption.
 Offline [native v2 planning](AUTHENTICATED_NATIVE_PLANS_V2.md) supports
 detached author/reviewer signatures and typed storage-plane payloads. Its
 capsule bridge does not turn an offline approval into kernel authorization.
+An [exact-host hardware-inert probe](../R&D/research-evidence/phase2-ai-ws-kernel-ed25519-probe-2026-12-12.md)
+on the running Debian `6.12.116+deb13-amd64` kernel built and loaded an
+out-of-tree module, but `crypto_alloc_sig("ed25519", 0, 0)` returned `-ENOENT`.
+The probe was unloaded without GPU access. `CONFIG_CRYPTO_SIG=y` and exported
+generic symbols therefore do not provide this host with a verified Ed25519
+provider. Kernel trust consumption remains fail-closed pending a qualified
+exact-byte provider, XRAY root, rollback floor, trusted time and journal.
 
 Remaining work: independently review and freeze the selected production v3
 binary contract; implement kernel parsing and Ed25519 verification of its

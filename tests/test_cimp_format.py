@@ -244,6 +244,7 @@ class CiMPFormatTests(unittest.TestCase):
         future["new_plane_writes"] = [{"row": 5}]
         downgraded = parse_cimp_fuseplan(future, clean, post)
         self.assertNotIn("B4", downgraded.roundtrip_levels)
+        self.assertNotIn("B3", downgraded.roundtrip_levels)
         self.assertTrue(downgraded.validation["producer_declared_incomplete"])
         future_column = deepcopy(plan)
         future_column["column_writes"][0]["new_bytecode"] = "0x1234"

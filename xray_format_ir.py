@@ -1241,12 +1241,15 @@ def _finish_plan(
     incomplete=(),
     ff_last=FF_LAST,
     unsupported_operation_grammar=False,
+    unknown_operation_grammar=False,
 ):
     post = _replay_plan_records(base_rows, records, FF_FIRST, ff_last)
     for write in column_writes:
         post[write.row] = write.after
     expected = _expected_post_rows(expected_post)
-    levels = list(_levels(source_bytes, "B3"))
+    levels = list(
+        _levels(source_bytes, *(() if unknown_operation_grammar else ("B3",)))
+    )
     complete_match = None
     if expected is not None:
         missing_base = set(range(MAIN_ROWS)) - set(post)
@@ -1267,7 +1270,11 @@ def _finish_plan(
             for loss in losses
             if loss != "complete expected physical post-image was not supplied"
         )
-        if not incomplete and not unsupported_operation_grammar:
+        if (
+            not incomplete
+            and not unsupported_operation_grammar
+            and not unknown_operation_grammar
+        ):
             levels.append("B4")
     validation = {
         "record_encoding": True,
@@ -1277,6 +1284,7 @@ def _finish_plan(
         "complete_expected_post_match": complete_match,
         "producer_declared_incomplete": bool(incomplete),
         "unsupported_operation_grammar": bool(unsupported_operation_grammar),
+        "unknown_operation_grammar": bool(unknown_operation_grammar),
         "valid_signature_implies_authority": False,
     }
     if extra_validation:
@@ -1294,6 +1302,42 @@ def _finish_plan(
         source_bytes=source_bytes,
         column_writes=tuple(column_writes),
     )
+
+
+def _unrecognized_plan_members(document, top_keys, entry_keys, object_keys=None):
+    """Find members whose effects are absent from a pinned producer grammar.
+
+    Keep the original container at B0/B1. A future operation can be encoded
+    under a new member, so replay of only today's known operations cannot
+    establish complete B3 or B4 semantics for that artifact.
+    """
+    unknown = [str(key) for key in set(document) - set(top_keys)]
+    for array_name, allowed in entry_keys.items():
+        entries = document.get(array_name)
+        if array_name in document and not isinstance(entries, list):
+            unknown.append("%s (non-array)" % array_name)
+        elif isinstance(entries, list):
+            for index, entry in enumerate(entries):
+                if isinstance(entry, Mapping):
+                    unknown.extend(
+                        "%s[%d].%s" % (array_name, index, key)
+                        for key in set(entry) - set(allowed)
+                    )
+    for object_name, allowed in (object_keys or {}).items():
+        obj = document
+        present = True
+        for component in object_name.split("."):
+            if not isinstance(obj, Mapping) or component not in obj:
+                present = False
+                break
+            obj = obj[component]
+        if present and not isinstance(obj, Mapping):
+            unknown.append("%s (non-object)" % object_name)
+        elif present:
+            unknown.extend(
+                "%s.%s" % (object_name, key) for key in set(obj) - set(allowed)
+            )
+    return tuple(sorted(unknown))
 
 
 def parse_ffcalc_plan(value, baseline, expected_post=None):
@@ -1373,6 +1417,94 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
             "ffcalc RECONFIG card-specific readout eligibility was not "
             "independently re-derived; physical row replay is inspect-only"
         )
+    unrecognized = _unrecognized_plan_members(
+        document,
+        {
+            "sku",
+            "source",
+            "uuid",
+            "fingerprint",
+            "burn",
+            "column",
+            "targets",
+            "analysis",
+            "warnings",
+            "incomplete",
+        },
+        {
+            "burn": {"row", "chain", "block", "old", "new", "record", "fields"},
+            "column": {"group", "name", "row", "bit", "delta_mask", "before", "after"},
+        },
+        {
+            "analysis": {
+                "usable_fbp",
+                "fb_gib",
+                "fb_declared_fbp",
+                "fb_phantom_fbp",
+                "fb_words",
+                "sm_count",
+                "sm_per_gpc",
+                "media",
+                "reconfig",
+                "nvlink_ok",
+                "pcie_gen4_ok",
+                "hard",
+            },
+            "analysis.fb_words": {
+                "consistent",
+                "disagrees",
+                "mismatch",
+                "missing",
+                "reference",
+                "sets",
+            },
+            "analysis.hard": {
+                "beyond",
+                "ceiling_fbp",
+                "ceiling_gib",
+                "dead",
+                "ff_headroom_gib",
+                "located",
+                "read",
+                "records",
+                "rir",
+            },
+            "analysis.hard.dead": {
+                "anomalous",
+                "consistent",
+                "list",
+                "mask",
+                "mismatch",
+                "sources",
+            },
+            "analysis.hard.rir": {"free", "known", "text"},
+            "analysis.media": {"display", "engines", "mig", "sw_override"},
+            "analysis.media.display": {"disp_head", "read", "status"},
+            "analysis.media.mig": {"after", "defective", "now", "read"},
+            "analysis.media.sw_override": {"dead", "dsov", "en", "read"},
+            "analysis.reconfig": {
+                "asked",
+                "blocks",
+                "closes",
+                "counts",
+                "gpc",
+                "gpc_off_after",
+                "gpc_off_now",
+                "keys",
+                "override_armed",
+                "read",
+                "reason",
+                "sm_after",
+                "sm_gain",
+                "sm_now",
+                "sm_partial",
+                "unassigned",
+                "window",
+            },
+        },
+    )
+    if unrecognized:
+        losses.append("unrecognized ffcalc plan members: %s" % ", ".join(unrecognized))
     result = _finish_plan(
         "cmp170hx-ffcalc",
         "ffcalc-plan-vcurrent",
@@ -1389,10 +1521,12 @@ def parse_ffcalc_plan(value, baseline, expected_post=None):
             "column_pair_complete": True,
             "reconfig_record_present": has_reconfig,
             "reconfig_card_specific_eligibility_checked": False,
+            "unrecognized_plan_members": unrecognized,
         },
         column_writes=columns,
         incomplete=tuple(incomplete),
-        unsupported_operation_grammar=has_reconfig,
+        unsupported_operation_grammar=has_reconfig or bool(unrecognized),
+        unknown_operation_grammar=bool(unrecognized),
     )
     target_validation, target_losses = _ffcalc_declared_target_evidence(result)
     return replace(
@@ -1424,6 +1558,30 @@ def parse_cmpglitch_plan(value, baseline, expected_post=None):
         if record.before is None and mode == "noop" and record.after != current:
             raise FormatIRError("CMPGlitch no-op record changes decoded state")
         state[(record.chain, record.block)] = record.after
+    unrecognized = _unrecognized_plan_members(
+        document,
+        {"mode", "verified", "defects_source", "word_changes", "records"},
+        {
+            "records": {
+                "row",
+                "chain",
+                "block",
+                "old_data",
+                "new_data",
+                "encoded",
+                "noop",
+            },
+            "word_changes": {"word", "chain", "bits", "current", "target"},
+        },
+    )
+    losses = [
+        "complete expected physical post-image was not supplied",
+        "mode-specific logical targets were not independently supplied",
+    ]
+    if unrecognized:
+        losses.append(
+            "unrecognized CMPGlitch plan members: %s" % ", ".join(unrecognized)
+        )
     result = _finish_plan(
         "CMPGlitch",
         "cmpglitch-plan-v1",
@@ -1432,11 +1590,10 @@ def parse_cmpglitch_plan(value, baseline, expected_post=None):
         records,
         base_rows,
         expected_post,
-        (
-            "complete expected physical post-image was not supplied",
-            "mode-specific logical targets were not independently supplied",
-        ),
-        {"mode": mode},
+        tuple(losses),
+        {"mode": mode, "unrecognized_plan_members": unrecognized},
+        unsupported_operation_grammar=bool(unrecognized),
+        unknown_operation_grammar=bool(unrecognized),
     )
     # The pinned ff_derive.py producer has only --noop and ordinary unlock
     # output.  Defer this producer-shape check until after physical replay so
@@ -1735,6 +1892,44 @@ def parse_ga100_ff_tools_plan(value, baseline, expected_post=None):
             "native expect/unchanged/sets_bits declaration encoding or coverage "
             "is not exact to the pinned emitter"
         )
+    unrecognized = _unrecognized_plan_members(
+        document,
+        {
+            "mode",
+            "records",
+            "card",
+            "order",
+            "source_dump",
+            "source_defects",
+            "baseline",
+            "unchanged_fields",
+            "expect_fields",
+            "expect_registers",
+        },
+        {
+            "records": {
+                "row",
+                "chain",
+                "block",
+                "old_data",
+                "new_data",
+                "encoded",
+                "note",
+                "sets_bits",
+            }
+        },
+        {"baseline": {"last_row", "fingerprint"}},
+    )
+    non_string_labels = tuple(
+        "%s (non-string)" % key
+        for key in ("card", "source_dump", "source_defects")
+        if key in document and type(document[key]) is not str
+    )
+    unrecognized = tuple(sorted((*unrecognized, *non_string_labels)))
+    if unrecognized:
+        losses.append(
+            "unrecognized ga100-ff-tools plan members: %s" % ", ".join(unrecognized)
+        )
 
     return _finish_plan(
         "ga100-ff-tools",
@@ -1757,7 +1952,10 @@ def parse_ga100_ff_tools_plan(value, baseline, expected_post=None):
             "native_sets_bits_shape_verified": sets_bits_complete,
             "native_declared_encoding_verified": declared_encoding_exact,
             "declared_expectations_syntax": True,
+            "unrecognized_plan_members": unrecognized,
         },
+        unsupported_operation_grammar=bool(unrecognized),
+        unknown_operation_grammar=bool(unrecognized),
     )
 
 

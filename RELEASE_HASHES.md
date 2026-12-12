@@ -3,7 +3,40 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-12 Allspark boundary, trust continuity and route refresh (current)
+## 2026-12-12 public-plan grammar and exact-kernel trust boundary (current)
+
+The December 12 Allspark answer matrix remains the bounded candidate account
+for native chain-2 block 81, `MAGIC_D`, ECC/DP, DEVIDB and NV_P2P. The new
+format pass closes two false grades: detected unknown members in ffcalc, CMPGlitch,
+ga100-ff-tools or CiMP plans no longer earn decoded-state `B3` or physical
+`B4`, and a v1 GA100DMP carrying an inserted IDV2 frame cannot earn a v2
+DMP-to-PLN binding grade. These are source-container corrections, not new
+field coordinates or fuse-effect validations.
+
+An exact-host hardware-inert probe built and loaded on ai-ws Debian
+`6.12.116+deb13-amd64`. The generic `crypto_sig` API was present, but its
+`ed25519` provider lookup returned `-ENOENT`; the module was unloaded without
+GPU access. Kernel trust consumption remains fail-closed. No rooted key,
+rollback floor, trusted clock, persistent journal, electrical qualification,
+held `2080`, converted `20b5` or cold-recovery evidence was established.
+The live OTP ioctl still returns `EOPNOTSUPP`.
+
+The final Python 3.15.3 suite passed **1,198 tests with five expected skips**
+in 288.145 seconds. The pinned-source native provenance gate passed 22 tests
+with zero skips, and focused compatibility and binary-artifact suites passed.
+Ruff E9/F, Python formatting for the changed parser files, and
+`git diff --check` passed. All 321 local links in the changed compatibility,
+roadmap and new evidence documents resolve. The R&D archive contains 288
+Markdown files;
+its `SHA256SUMS` SHA-256 is
+`3cc4894717e27a8185cb6d895bff881e7506fb4efb9dddf7f6304456ebb1dcda`.
+These hashes bind source bytes and do not authorize a hardware action.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 597 | 595 | 1 | `0349322f01722321eb0b9bca6f3f7b3a4fc61c20e14c1b38df059ccd35894530` |
+
+## 2026-12-12 Allspark boundary, trust continuity and route refresh (previous)
 
 The dated Allspark guide supplies candidate Gen4, ECC/DP and DEVIDB answers,
 plus an unmeasured P2P IFF retarget proposal. It does not identify native

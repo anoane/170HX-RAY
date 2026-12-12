@@ -50,7 +50,8 @@ def pci_config_snapshot():
 
 
 def make_dmp(rows=None, rir=None, bdf="0000:01:00.0", version=2,
-             before_registers=None, after_registers=None):
+             before_registers=None, after_registers=None,
+             v1_idv2_extension=False):
     rows = list(range(ART.MAIN_ROWS)) if rows is None else list(rows)
     packed = struct.pack("<512I", *rows)
     meta = sections((
@@ -86,6 +87,8 @@ def make_dmp(rows=None, rir=None, bdf="0000:01:00.0", version=2,
             (b"RIR1", packed_rir),
             (b"IDV1", hashlib.sha256(b"synthetic-v1").digest()),
         ))
+        if v1_idv2_extension:
+            card_items.append((b"IDV2", ART.state_id_v2(rows)))
     card = sections(card_items)
     body = frame(b"META", meta) + frame(b"CARD", card) + frame(
         b"DONE", struct.pack("<II", 1, 1)
@@ -420,6 +423,25 @@ class Ga100ArtifactTests(unittest.TestCase):
         changed[511] = 1
         with self.assertRaisesRegex(ART.ArtifactError, "IDV2 does not match"):
             ART.bind_ga100dmp_to_ga100pln(make_dmp(rows=changed), plan)
+
+    def test_v1_idv2_extension_cannot_upgrade_legacy_dump_to_b4_binding(self):
+        rows = [0] * ART.MAIN_ROWS
+        v1 = make_dmp(rows=rows, version=1, v1_idv2_extension=True)
+        parsed = ART.parse_ga100dmp(v1)
+        self.assertEqual(parsed["version"], 1)
+        self.assertEqual(parsed["cards"][0]["idv2"], ART.state_id_v2(rows).hex())
+        self.assertEqual(parsed["cards"][0]["idv2_format_role"], "V1_EXTENSION_ONLY")
+        self.assertEqual(
+            parsed["cards"][0]["rir_capture_status"], "TWO_EQUAL_RAW_PASSES"
+        )
+        self.assertEqual(ART.reemit_unmodified_artifact(v1)[0], v1)
+
+        signed = sign_plan(plan_unsigned(), self.private_key)
+        with self.assertRaisesRegex(ART.ArtifactError, "GA100DMP v2"):
+            ART.bind_ga100dmp_to_ga100pln(
+                v1, signed, public_key=self.public_key,
+                require_valid_signature=True,
+            )
 
     def test_signed_plan_with_missing_adjacent_rchk_cannot_earn_b4_binding(self):
         dump = make_dmp(rows=[0] * ART.MAIN_ROWS)

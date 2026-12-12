@@ -25,15 +25,15 @@ imply `B4`, and a signature does not upgrade any level.
 
 | Artifact | Current guarantee | Hard boundary |
 |---|---|---|
-| GA100DMP v1/v2 | Strict frame/hash/image parsing, unique BDF, per-card IDV2 image check and agreement of six sysfs PCI identity fields with the retained type-0 config image; validated unmodified artifacts can be re-emitted at `B0` | Native v2 captures two MAIN passes but no RIR image. The importer now reports `rir_capture_status=NOT_CAPTURED`; equal v1 raw RIR passes do not by themselves prove effective correction semantics. IDV2 hashes MAIN state, not die identity: distinct BDFs may share it; both PCI copies can be altered and rehashed by a producer; v1 `IDV1` is structurally checked but its legacy digest algorithm is not independently established |
+| GA100DMP v1/v2 | Strict frame/hash/image parsing, unique BDF, v2 per-card IDV2 image check and agreement of six sysfs PCI identity fields with the retained type-0 config image; validated unmodified artifacts can be re-emitted at `B0` | Native v2 captures two MAIN passes but no RIR image. The importer now reports `rir_capture_status=NOT_CAPTURED`; equal v1 raw RIR passes do not by themselves prove effective correction semantics. IDV2 hashes MAIN state, not die identity: distinct BDFs may share it; both PCI copies can be altered and rehashed by a producer; v1 `IDV1` is structurally checked but its legacy digest algorithm is not independently established. A syntactically valid IDV2 extension on v1 is labeled `V1_EXTENSION_ONLY` and cannot promote the container to v2 binding |
 | GA100PLN v2 | Strict Ed25519/IDV2/BASE/POST/ordered STEP/masked COND/typed RCHK parsing; unmodified signed bytes can be re-emitted at `B0` | Signature validity is provenance, never correctness, review, authorization or eligibility |
-| GA100DMP↔GA100PLN | Exact `IDV2` and complete 512-word DMP MAIN = plan BASE binding; masked `COND` predicates are separately compared with the captured `REGB` and `REGA` register sets | The returned grade is `B4-MAIN-image-input-binding` only when typed `RCHK` coverage is complete; an unexplained or missing adjacent protected column downgrades it to `P-MAIN-image-input-binding`, even with a valid signature. Both grades expose RIR capture and effective-state limits. GA100PLN has no RIR BASE, so it cannot bind the effective RIR-corrected fuse state even when raw RIR passes are present. The two register snapshots are historical observations, not a held-state precondition check. Missing register addresses remain unknown rather than zero; a matching base or condition snapshot grants no execution authority |
+| GA100DMP↔GA100PLN | Exact `IDV2` and complete 512-word **v2** DMP MAIN = plan BASE binding; masked `COND` predicates are separately compared with the captured `REGB` and `REGA` register sets | A legacy v1 DMP cannot be upgraded by inserting a computed `IDV2` extension: its `IDV1` grammar remains unverified. The returned grade is `B4-MAIN-image-input-binding` only when typed `RCHK` coverage is complete; an unexplained or missing adjacent protected column downgrades it to `P-MAIN-image-input-binding`, even with a valid signature. Both grades expose RIR capture and effective-state limits. GA100PLN has no RIR BASE, so it cannot bind the effective RIR-corrected fuse state even when raw RIR passes are present. The two register snapshots are historical observations, not a held-state precondition check. Missing register addresses remain unknown rather than zero; a matching base or condition snapshot grants no execution authority |
 | Danylo backup directory | Manifest closure, every file digest, exact backup MAIN/RIR hashes, and two equal complete MAIN JSONL passes (`B1/B2`); validated directory re-emission is `B0` | Directory validation is separate from plan-policy validation; neither grants write authority |
 | XRAY portable JSON/JSONL/raw/indexed | Row semantics described by each exporter and its loss report | Metadata-free transports cannot preserve container semantics |
 | `ffcalc-json`, `xpatrik-json`, `dstoro-projection-json` | `P` | These are actionable producer-shaped projections and require explicit risk acknowledgement |
 | Historical `ff_calc.py` `FF-TABLE` text | `B0/P`: exact source bytes and internally consistent claimed FF rows | It contains no complete physical baseline or post image. All 512 MAIN rows remain unknown; printed `reg w` commands are untrusted text and confer no `B3/B4` or write authority |
 | CiMP `vfi_snap.py --rows` JSON | `B0/B1/B2` with all 512 typed MAIN rows and affirmative producer two-pass/stability flags | Those flags and card identity are self-reported. No RIR or post image is inferred |
-| CiMP `fuseplan_export.js` JSON | `B0/B1/B3` with a complete caller-supplied MAIN; physical `B4` only against a complete matching post image | Typed FF and four known column groups are replayed under the pinned producer grammar. Identity, targets, native policy and effects remain unverified; unknown operation members withhold `B4` |
+| CiMP `fuseplan_export.js` JSON | `B0/B1`; `B3` for recognized operations with a complete caller-supplied MAIN; physical `B4` only against a complete matching post image | Typed FF and four known column groups are replayed under the pinned producer grammar. Identity, targets, native policy and effects remain unverified; unknown operation members withhold `B3/B4` |
 
 The Danylo row above describes the directory codec. The separate plan codec
 now independently enforces the pinned 2026-11-21 backup/policy/field/defect
@@ -194,6 +194,16 @@ physical `B4` image match into a feature-effect or hardware-authority claim.
 
 All JSON codecs reject duplicate textual keys, booleans as integers, floats,
 non-finite values, out-of-range words and missing complete plan baselines.
+The [public JSON extension regression](../R&D/research-evidence/phase1-public-unknown-plan-members-2026-12-12.md)
+also withholds decoded-state `B3` and physical `B4` from ffcalc, CMPGlitch,
+ga100-ff-tools and CiMP plans with detected unknown top-level, operation-entry,
+selected analysis/word-change or nested-baseline members, or a non-string
+ga100-ff-tools source label.
+Their source members remain losslessly retained and the specific unknown paths
+are reported. A matching replay of known operations alone cannot prove that
+an unrecognized member has no physical effect; this conservative boundary
+does not imply that every extra member is an operation. Deeper dynamic
+analysis maps and nested lists are not exhaustively schema-closed.
 ffcalc's own numeric grammar accepts padded decimal and `0x` hex, and its
 snapshot accepts equal-value logical row aliases while rejecting conflicting
 values. An ffcalc snapshot may have no physical rows; all 512 then remain

@@ -457,6 +457,10 @@ def parse_ga100dmp(data):
                 _sha256(sections[b"ROW1"]).hex(),
             ],
             "idv2": idv2.hex() if idv2 is not None else None,
+            "idv2_format_role": (
+                "V2_NATIVE" if version == 2 else
+                "V1_EXTENSION_ONLY" if idv2 is not None else "NOT_CAPTURED"
+            ),
             "idv2_matches_passes": [
                 idv2 == computed0 if idv2 is not None else None,
                 idv2 == computed1 if idv2 is not None else None,
@@ -1019,6 +1023,14 @@ def bind_ga100dmp_to_ga100pln(dump_data, plan_data, dump_card=None,
         require_valid_signature=require_valid_signature,
         openssl=openssl,
     )
+    # A v1 capture is RIR-bound by its original IDV1 grammar. An extra,
+    # rehashed IDV2 section is parseable as preserved extension data, but it
+    # cannot promote that legacy container to the native v2 input-binding
+    # grade: the original v1 IDV1 algorithm is not independently verified.
+    if dump["version"] != 2:
+        raise ArtifactError(
+            "GA100DMP/GA100PLN input binding requires a GA100DMP v2 capture"
+        )
     selected_dump = _select_dmp_card_for_binding(dump, dump_card)
     if isinstance(plan_card, bool) or not isinstance(plan_card, int):
         raise ArtifactError("plan card selector must be an integer index")

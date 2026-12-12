@@ -476,4 +476,5 @@ def parse_cimp_fuseplan(value: Any, baseline: DumpIR, expected_post: Any = None)
         column_writes=columns,
         incomplete=tuple(unknown_members),
         ff_last=486,
+        unknown_operation_grammar=bool(unknown_members),
     )

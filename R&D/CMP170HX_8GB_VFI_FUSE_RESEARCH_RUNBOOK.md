@@ -8880,3 +8880,28 @@ cycle. No epoch advances, and neither execution eligibility nor physical
 validation changes. A second review fixed two proof-revalidation omissions:
 the signed origin-capture digest is checked against the state, and the proof's
 campaign, route and card bindings are checked again on state validation.
+
+## 147. 2026-12-12 public plan grammar, v1 extension and exact kernel trust gates
+
+The [public JSON extension regression](research-evidence/phase1-public-unknown-plan-members-2026-12-12.md)
+prevents ffcalc, CMPGlitch, ga100-ff-tools and CiMP importers from granting
+decoded-state `B3` or complete physical-plan `B4` when a plan carries a
+detected unknown top-level, operation-entry, selected analysis/word-change or
+nested-baseline member. A non-string ga100-ff-tools source label also loses
+those grades. Deeper dynamic metadata remains outside this bounded guard.
+Those bytes remain preserved for review. A matching replay of only the known
+operations cannot certify the effect of an unknown member. This is a
+compatibility grade correction; it identifies no new fuse coordinate.
+
+The [GA100DMP v1 extension regression](research-evidence/phase1-ga100dmp-v1-extension-binding-2026-12-12.md)
+keeps a legacy v1 capture with an inserted IDV2 frame at read-only `B0`, but
+refuses v2 DMP-to-PLN binding. The legacy IDV1 digest formula and original
+correction-author signed bytes remain unavailable.
+
+The [exact ai-ws kernel probe](research-evidence/phase2-ai-ws-kernel-ed25519-probe-2026-12-12.md)
+found the generic `crypto_sig` API on Debian `6.12.116+deb13-amd64`, but an
+exact `ed25519` provider lookup returned `-ENOENT`. The temporary module was
+unloaded and did not touch a GPU. Native approval verification cannot be
+claimed in that running kernel; the XRAY root, rollback floor, trusted clock
+and durable journal are also unqualified. The live OTP ioctl remains
+`EOPNOTSUPP`.
