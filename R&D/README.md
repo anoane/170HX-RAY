@@ -16,7 +16,8 @@ A100-class device.
   the dated public questions and current evidence-graded answers.
 - `core/` — the runbook plus current correction, fuse-map, BAR1, and synthesis notes.
 - `project-docs/` — design, safety, compatibility, validation, and
-  generated unlock-contract documents. The staged workflow, extended roadmap, and December 10 upstream/wiki
+  generated unlock-contract documents, including per-card backup coverage.
+  The staged workflow, extended roadmap, and December 10 upstream/wiki
   reconciliation, CiMP code audit and identity/RECONFIG caveats are included.
 - `research-evidence/` — authored Markdown evidence and audit notes,
   including the wiki revision index, native A100/CMP primary-dump comparison,

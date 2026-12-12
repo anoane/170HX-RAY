@@ -27,6 +27,7 @@ private provenance labels or an absolute local path were replaced.
 | `project-docs/FORMAT_COMPATIBILITY.md` | `public-tree/docs/FORMAT_COMPATIBILITY.md` | `no` |
 | `project-docs/FUNCTIONAL_VALIDATION.md` | `public-tree/docs/FUNCTIONAL_VALIDATION.md` | `no` |
 | `project-docs/GLITCH_BENCH.md` | `public-tree/docs/GLITCH_BENCH.md` | `no` |
+| `project-docs/GPU_BACKUPS.md` | `public-tree/docs/GPU_BACKUPS.md` | `no` |
 | `project-docs/KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md` | `public-tree/docs/KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md` | `no` |
 | `project-docs/KERNEL_SEALED_EXECUTOR.md` | `public-tree/docs/KERNEL_SEALED_EXECUTOR.md` | `no` |
 | `project-docs/MULTI_EPOCH_ROUTES.md` | `public-tree/docs/MULTI_EPOCH_ROUTES.md` | `no` |

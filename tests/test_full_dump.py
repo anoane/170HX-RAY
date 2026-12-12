@@ -5,12 +5,14 @@
 
 import importlib.util
 import ast
+import copy
 import hashlib
 import json
 import os
 from pathlib import Path
 import stat
 import tempfile
+import types
 import unittest
 
 
@@ -512,6 +514,178 @@ class FullDumpTests(unittest.TestCase):
         parsed = XRAY.build_parser().parse_args(["full-dump", "new-bundle"])
         self.assertEqual(parsed.max_access, "passive")
         self.assertEqual(parsed.controller_helper, "/dev/170hx_xray")
+
+    def test_per_card_passive_backups_are_private_and_semantically_verified(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            sysfs = base / "sysfs"
+            output = base / "bundle"
+            bdfs = ("0000:01:00.0", "0000:02:00.0")
+            for bdf in bdfs:
+                card_path = sysfs / bdf
+                card_path.mkdir(parents=True)
+                (card_path / "config").write_bytes(b"\xde\x10\xc2\x20" + bytes(252))
+            original = XRAY.command_live
+
+            def offline_capture(args):
+                value = capture_fixture()
+                second = copy.deepcopy(value["cards"][0])
+                second["card"]["domain_bdf"] = bdfs[1]
+                value["cards"].append(second)
+                value["access"]["requested_access"] = args.access
+                value["access"]["effective_access"] = args.access
+                for card in value["cards"]:
+                    card["access"]["requested_access"] = args.access
+                    card["access"]["effective_access"] = args.access
+                XRAY.emit_json(value, args.output)
+                return 0
+
+            XRAY.command_live = offline_capture
+            try:
+                args = XRAY.build_parser().parse_args([
+                    "full-dump", str(output), "--level", "passive",
+                    "--no-driver-queries", "--sysfs-root", str(sysfs),
+                    "--backup-area", "pci-config",
+                    "--backup-serial", bdfs[0] + "=board-A",
+                ])
+                self.assertEqual(XRAY.command_full_dump(args), 0)
+            finally:
+                XRAY.command_live = original
+            index_path = output / "index.json"
+            index = json.loads(index_path.read_text(encoding="utf-8"))
+            self.assertEqual(index["completion"]["status"], "COMPLETE")
+            self.assertEqual(len(index["backups"]["cards"]), 2)
+            paths = [item["directory"] for item in index["backups"]["cards"]]
+            self.assertEqual(len(set(paths)), 2)
+            self.assertIn("serial-board-A", paths[0])
+            for item in index["backups"]["cards"]:
+                self.assertEqual(item["areas"]["pci-config"]["status"], "captured")
+                self.assertEqual(item["areas"]["nvflash"]["status"], "not_requested")
+                self.assertEqual(item["areas"]["main"]["status"], "unavailable")
+                self.assertEqual(stat.S_IMODE((output / item["directory"]).stat().st_mode), 0o700)
+            self.assertTrue(XRAY.verify_full_dump_bundle(str(output))["valid"])
+
+            first = index["backups"]["cards"][0]["areas"]["pci-config"]
+            config = output / first["artifact"]
+            config.write_bytes(b"\xde\x10\xb5\x20" + bytes(252))
+            changed_hash = hashlib.sha256(config.read_bytes()).hexdigest()
+            first["sha256"] = changed_hash
+            for artifact in index["artifacts"]:
+                if artifact["path"] == first["artifact"]:
+                    artifact["sha256"] = changed_hash
+            index_path.write_text(json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            manifest = output / "SHA256SUMS"
+            manifest.write_text(XRAY._full_dump_manifest(output), encoding="utf-8")
+            report = XRAY.verify_full_dump_bundle(str(output))
+            self.assertFalse(report["valid"])
+            self.assertTrue(any("PCI config bytes disagree" in error for error in report["errors"]))
+
+    def test_requested_missing_pci_config_marks_partial(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            original = XRAY.command_live
+
+            def offline_capture(args):
+                value = capture_fixture()
+                value["access"]["requested_access"] = args.access
+                value["access"]["effective_access"] = args.access
+                value["cards"][0]["access"]["requested_access"] = args.access
+                value["cards"][0]["access"]["effective_access"] = args.access
+                XRAY.emit_json(value, args.output)
+                return 0
+
+            XRAY.command_live = offline_capture
+            try:
+                args = XRAY.build_parser().parse_args([
+                    "full-dump", str(base / "bundle"), "--level", "passive",
+                    "--no-driver-queries", "--sysfs-root", str(base / "empty-sysfs"),
+                    "--backup-area", "pci-config",
+                ])
+                self.assertEqual(XRAY.command_full_dump(args), 2)
+            finally:
+                XRAY.command_live = original
+            index = json.loads((base / "bundle" / "index.json").read_text(encoding="utf-8"))
+            self.assertEqual(index["completion"]["status"], "PARTIAL")
+            self.assertTrue(XRAY.verify_full_dump_bundle(str(base / "bundle"))["valid"])
+
+    def test_semantic_accessory_partial_nvflash_and_complete_vrm_are_indexed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "bundle"
+            bdf = "0000:01:00.0"
+            original_live = XRAY.command_live
+            original_loader = XRAY._full_dump_backup_module
+            vrm_module = original_loader("xray_vrm_backup")
+
+            def offline_capture(args):
+                value = capture_fixture()
+                value["access"]["requested_access"] = args.access
+                value["access"]["effective_access"] = args.access
+                value["cards"][0]["access"]["requested_access"] = args.access
+                value["cards"][0]["access"]["effective_access"] = args.access
+                XRAY.emit_json(value, args.output)
+                return 0
+
+            def partial_nvflash(_bdf, output_dir, **_kwargs):
+                output_dir.mkdir(mode=0o700)
+                partial = output_dir / "original.ifr"
+                partial.write_bytes(b"retained partial export")
+                partial.chmod(0o600)
+                raise RuntimeError("simulated interrupted export")
+
+            def good_vrm(_port, *, identity):
+                def reader(reg, width):
+                    value = 0xC2EA if reg == 0xE1 else 0x00 if reg == 0x13 else 0x08 if reg == 0x7E else 0x2010 + reg
+                    return value.to_bytes(width, "little")
+                result = vrm_module.capture_vrm_profile(reader, identity=identity)
+                result["bridge_release_confirmed"] = True
+                result["transport_errors"] = []
+                return result
+
+            def module_loader(name):
+                if name == "xray_inforom_backup":
+                    return types.SimpleNamespace(capture_nvflash_card=partial_nvflash)
+                if name == "xray_vrm_backup":
+                    return types.SimpleNamespace(
+                        capture_pico_vrm_profile=good_vrm,
+                        capture_vrm_profile=vrm_module.capture_vrm_profile,
+                        REGISTERS=vrm_module.REGISTERS)
+                return original_loader(name)
+
+            XRAY.command_live = offline_capture
+            XRAY._full_dump_backup_module = module_loader
+            try:
+                args = XRAY.build_parser().parse_args([
+                    "full-dump", str(output), "--level", "semantic-read",
+                    "--no-driver-queries", "--backup-area", "nvflash",
+                    "--backup-area", "vrm", "--backup-vrm-port", bdf + "=/dev/fake-pico",
+                ])
+                self.assertEqual(XRAY.command_full_dump(args), 2)
+            finally:
+                XRAY.command_live = original_live
+                XRAY._full_dump_backup_module = original_loader
+            index = json.loads((output / "index.json").read_text(encoding="utf-8"))
+            areas = index["backups"]["cards"][0]["areas"]
+            self.assertEqual(areas["nvflash"]["status"], "error")
+            self.assertEqual(len(areas["nvflash"]["artifacts"]), 1)
+            self.assertEqual(areas["vrm"]["status"], "captured")
+            self.assertEqual((output / areas["vrm"]["artifacts"][0]).stat().st_size, 12)
+            self.assertEqual(areas["main"]["status"], "captured")
+            self.assertEqual(len(areas["main"]["artifacts"]), 2)
+            report = XRAY.verify_full_dump_bundle(str(output))
+            self.assertTrue(report["valid"], report["errors"])
+
+    def test_one_pico_port_cannot_claim_two_cards_in_one_capture(self):
+        args = XRAY.build_parser().parse_args([
+            "full-dump", "/tmp/offline-unused-backup-output",
+            "--backup-area", "vrm",
+            "--backup-vrm-port", "0000:01:00.0=/dev/ttyACM0",
+            "--backup-vrm-port", "0000:02:00.0=/dev/ttyACM0",
+        ])
+        with self.assertRaisesRegex(XRAY.AuditError, "one Pico port"):
+            XRAY._full_dump_capture_backups(
+                {"observations": []}, {"requested_failures": 0},
+                Path("/tmp"), args, ["semantic-read"],
+            )
 
     def test_live_orchestration_never_exceeds_explicit_ceiling(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -3,7 +3,44 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-12 native A100/CMP comparison and bounded firmware trace (current)
+## 2026-12-12 per-card backup capture and open questions (current)
+
+XRAY's opt-in `full-dump` backup path now keeps each live card in a separate
+private directory with caller-supplied serial, two-pass fuse-row fingerprint
+when qualified, and current BDF. It materializes qualified MAIN/RIR images,
+conditional IFF decode, named BAR/shadow observations, PCI config/VPD, and
+separate NVFlash IFR/VBIOS and Pico MP2888B profile artifacts. Each requested
+area has an explicit coverage status; interrupted accessory exports retain
+their partial bytes. Verification replays the card-private image, IFR and VRM
+bindings and refuses contradictory completion claims. The public R&D questions
+now ask for same-card IFR/SPI/VRM evidence rather than treating an export as a
+complete physical backup.
+
+NVFlash IFR/VBIOS and Pico PMBus capture require an explicit semantic-read
+maintenance request. The live NVFlash and Pico paths have not yet been run on
+the target hardware; the Pico result is a selected live-register snapshot, not
+controller NVM, and the NVFlash `.rom` may not be a full SPI image. A supplied
+serial or Pico-port mapping is a caller claim, not hardware attestation. No
+glitch, flash, volatile write or OTP qualification changed.
+
+The stable Python 3.15.3 regression suite passed **1,226 tests with five
+expected skips** in 270.162 seconds. The focused full-dump, IFR and VRM suite
+passed 42 tests. Python 3.9 grammar, Ruff critical E4/E7/E9/F/B023, full Ruff
+lint/format for the new standalone modules and tests, Mypy for the two new
+modules, Pylint errors-only, Bandit high-severity and `git diff --check`
+passed. Semgrep reported three private-directory `0700` chmod findings; the
+suggested `0644` mode is unsuitable for card backups, so those findings were
+triaged as false positives. No live hardware capture was part of these tests.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 609 | 607 | 1 | `a2e319bf18e59be8ce385332672c4d7b520977fddc8ebed837ac996e4a01e09f` |
+
+The R&D archive contains 294 Markdown files; its `SHA256SUMS` SHA-256 is
+`8c76f2cc334f1e39fa85f5bc787d6624f1708a96819288309100b4cf6797fb70`.
+These hashes bind source bytes, not authorization or hardware behavior.
+
+## 2026-12-12 native A100/CMP comparison and bounded firmware trace (previous)
 
 A recovered native A100 SXM4 40-GB primary capture adds one complete
 512-word MAIN controller-read pass, shadow apertures and raw IFF words. A

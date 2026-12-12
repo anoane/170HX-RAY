@@ -191,6 +191,9 @@ DUMP_OUTPUT_FORMATS = (
 FULL_DUMP_OBSERVATION_LEVELS = (
     "passive", "bar-read", "semantic-read", "glitch-read",
 )
+FULL_DUMP_BACKUP_AREAS = (
+    "pci-config", "pci-vpd", "nvflash", "vrm",
+)
 FULL_DUMP_EFFECT_COUNTERS = (
     "direct_user_mmio_reads",
     "direct_user_mmio_writes",
@@ -1374,6 +1377,7 @@ GA100_SHADOW_MANIFEST_SUMMARY = {
     "represented_name_count": len(_shadow_manifest_names),
     "missing_names": [],
 }
+GA100_SHADOW_REGISTER_ADDRESSES = frozenset(_shadow_manifest_addresses)
 del _curated_by_address
 del _registered_shadow_names
 del _missing_shadow_names
@@ -13310,6 +13314,346 @@ def _full_dump_parse_rir_export(path, kind):
     return loaded["passes"][0]
 
 
+def _verify_full_dump_backups(root, index_document, entries, artifact_by_path,
+                              errors):
+    """Rebind card-private backups to live captures and indexed raw bytes."""
+    request = index_document.get("request", {})
+    requested = request.get("backup_areas", [])
+    spi_bdfs = request.get("backup_external_spi_bdfs", [])
+    if (not isinstance(requested, list) or any(not isinstance(area, str) for area in requested)
+            or len(requested) != len(set(requested))
+            or any(area not in FULL_DUMP_BACKUP_AREAS for area in requested)):
+        errors.append("backup requested-area inventory is invalid")
+        requested = []
+    if (not isinstance(spi_bdfs, list) or any(not isinstance(bdf, str) for bdf in spi_bdfs)
+            or len(spi_bdfs) != len(set(spi_bdfs))
+            or any(not isinstance(bdf, str) or BDF_RE.fullmatch(bdf) is None
+                   for bdf in spi_bdfs)):
+        errors.append("backup external-SPI BDF inventory is invalid")
+        spi_bdfs = []
+    backup = index_document.get("backups")
+    if not requested and not spi_bdfs:
+        if backup is not None:
+            errors.append("unrequested backup inventory is present")
+        return
+    if not isinstance(backup, dict) or backup.get("schema") != "170hx-xray-card-backups-v1":
+        errors.append("requested backup inventory is absent or malformed")
+        return
+    if backup.get("requested_areas") != requested or backup.get("external_spi_imports") != spi_bdfs:
+        errors.append("backup request/index inventories disagree")
+    cards = backup.get("cards")
+    if not isinstance(cards, list):
+        errors.append("backup card inventory is not a list")
+        return
+    live = _full_dump_backup_cards(index_document, root)
+    if set(live) != {item.get("bdf") for item in cards if isinstance(item, dict)}:
+        errors.append("backup card inventory differs from live observation")
+    if len(cards) != len(live):
+        errors.append("backup card count differs from live observation")
+    referenced = set()
+    seen_bdf = set()
+    unavailable = index_document.get("unavailable", [])
+    serial_counts = {}
+    for candidate in cards:
+        if isinstance(candidate, dict) and isinstance(candidate.get("serial"), str):
+            serial_counts[candidate["serial"]] = serial_counts.get(candidate["serial"], 0) + 1
+    category_by_area = {"pci-config": "pci-config", "pci-vpd": "pci-vpd",
+                        "nvflash": "nvflash-backup", "vrm": "vrm-backup"}
+    for ordinal, card in enumerate(cards, 1):
+        if not isinstance(card, dict):
+            errors.append("backup card %d is malformed" % ordinal)
+            continue
+        bdf = card.get("bdf")
+        if not isinstance(bdf, str) or BDF_RE.fullmatch(bdf) is None or bdf in seen_bdf:
+            errors.append("backup card %d has invalid or duplicate BDF" % ordinal)
+            continue
+        seen_bdf.add(bdf)
+        baseline = live.get(bdf)
+        if baseline is None:
+            continue
+        if card.get("pci_identity") != baseline["pci_identity"]:
+            errors.append("%s backup PCI identity differs from live capture" % bdf)
+        if card.get("die_rows_8_15_sha256") != baseline["die_rows_8_15_sha256"]:
+            errors.append("%s backup die-row binding differs from live capture" % bdf)
+        serial = card.get("serial")
+        if serial is not None and (not isinstance(serial, str) or not serial):
+            errors.append("%s backup serial is malformed" % bdf)
+            serial = None
+        provenance = "caller-asserted" if serial else "unavailable"
+        if card.get("serial_provenance") != provenance:
+            errors.append("%s backup serial provenance mismatch" % bdf)
+        expected_conflicts = sorted(set(baseline["identity_conflicts"]))
+        if serial and serial_counts.get(serial, 0) > 1:
+            expected_conflicts.append("duplicate_caller_serial")
+        if card.get("identity_conflicts", []) != expected_conflicts:
+            errors.append("%s backup identity-conflict inventory mismatch" % bdf)
+        if expected_conflicts and not any(
+                isinstance(item, dict) and item.get("bdf") == bdf
+                and item.get("category") == "backup-identity"
+                and item.get("required_for_requested_bundle") is True
+                for item in unavailable):
+            errors.append("%s identity conflict lacks required failure" % bdf)
+        expected_dir = "backups/cards/" + _full_dump_backup_label(
+            ordinal, bdf, serial, baseline["die_rows_8_15_sha256"])
+        directory = card.get("directory")
+        if directory != expected_dir or not (root / expected_dir).is_dir():
+            errors.append("%s backup directory/label mismatch" % bdf)
+            continue
+        areas = card.get("areas")
+        if not isinstance(areas, dict):
+            errors.append("%s backup areas are malformed" % bdf)
+            continue
+        mandatory = {"main", "rir", "iff", "shadow", "mmio", "pci-config",
+                     "pci-vpd", "nvflash", "vrm", "external-full-spi",
+                     "vrm-nvm", "secure-falcon-memory", "unknown-mmio", "hbm-contents"}
+        if set(areas) != mandatory:
+            errors.append("%s backup area coverage is incomplete" % bdf)
+        external = areas.get("external-full-spi", {})
+        external_status = external.get("status") if isinstance(external, dict) else None
+        if bdf in spi_bdfs and external_status != "captured_external_unverified":
+            matching = [item for item in unavailable if isinstance(item, dict)
+                        and item.get("bdf") == bdf
+                        and item.get("category") in ("external-spi-import", "backup-identity")
+                        and item.get("required_for_requested_bundle") is True]
+            if not matching:
+                errors.append("%s requested external SPI lacks required failure" % bdf)
+        if bdf not in spi_bdfs and external_status not in ("not_captured", "blocked"):
+            errors.append("%s unrequested external SPI has active status" % bdf)
+        for area in FULL_DUMP_BACKUP_AREAS:
+            value = areas.get(area)
+            if not isinstance(value, dict):
+                continue
+            status = value.get("status")
+            if area not in requested and status != "not_requested":
+                errors.append("%s unrequested %s backup has active status" % (bdf, area))
+            if area in requested and status != "captured":
+                if status == "not_requested":
+                    errors.append("%s requested %s backup says not requested" % (bdf, area))
+                matching = [item for item in unavailable if isinstance(item, dict)
+                            and item.get("bdf") == bdf
+                            and item.get("category") == category_by_area[area]
+                            and item.get("required_for_requested_bundle") is True]
+                if not matching and not card.get("identity_conflicts"):
+                    errors.append("%s requested %s backup lacks required failure" % (bdf, area))
+        if not card.get("identity_conflicts"):
+            for plane in ("main", "rir", "iff", "shadow", "mmio"):
+                observed_plane = areas.get(plane)
+                expected_plane = _full_dump_backup_existing_plane(baseline, plane)
+                if isinstance(observed_plane, dict) and (
+                    observed_plane.get("status") != expected_plane.get("status")
+                    or observed_plane.get("artifact") != expected_plane.get("artifact")):
+                    errors.append("%s %s backup status/source differs from live observation" % (bdf, plane))
+        for area, value in areas.items():
+            if not isinstance(value, dict) or not isinstance(value.get("status"), str):
+                errors.append("%s %s backup status is malformed" % (bdf, area))
+                continue
+            paths = []
+            if "artifact" in value:
+                paths.append(value["artifact"])
+            if "artifacts" in value:
+                if not isinstance(value["artifacts"], list):
+                    errors.append("%s %s backup artifact list is malformed" % (bdf, area))
+                else:
+                    paths.extend(value["artifacts"])
+            if area in ("pci-config", "pci-vpd", "nvflash", "vrm", "external-full-spi"):
+                for path in paths:
+                    file_path = _full_dump_index_path(
+                        root, entries, path, "%s %s backup" % (bdf, area), errors)
+                    if file_path is None:
+                        continue
+                    if path not in artifact_by_path:
+                        errors.append("%s %s backup file is absent from index" % (bdf, area))
+                    if not path.startswith(expected_dir + "/"):
+                        errors.append("%s %s backup file escaped card directory" % (bdf, area))
+                    if path in referenced:
+                        errors.append("backup file referenced more than once: %s" % path)
+                    referenced.add(path)
+            elif paths:
+                for path in paths:
+                    _full_dump_index_path(root, entries, path,
+                                          "%s %s observation" % (bdf, area), errors)
+                    if isinstance(path, str) and path.startswith(expected_dir + "/"):
+                        if path in referenced:
+                            errors.append("backup file referenced more than once: %s" % path)
+                        referenced.add(path)
+            if area in ("main", "rir", "iff", "shadow", "mmio") and value["status"].startswith("captured"):
+                source_capture = next((item["capture"] for item in baseline["observations"]
+                                       if item["artifact"] == value.get("artifact")), None)
+                private = value.get("artifacts")
+                if source_capture is None or not isinstance(private, list):
+                    errors.append("%s %s private backup lacks matching card source" % (bdf, area))
+                elif area in ("main", "rir"):
+                    section = source_capture.get("physical_rows" if area == "main" else "rir_rows", {})
+                    expected_words = MAX_FUSE_ROWS if area == "main" else XRAY_RIR_ROWS
+                    if len(private) != 2 or not isinstance(section, dict):
+                        errors.append("%s %s private image pass count mismatch" % (bdf, area))
+                    else:
+                        for pass_index, path in enumerate(private):
+                            try:
+                                observed = (root / path).read_bytes()
+                                words = section["passes"][pass_index]
+                                expected = struct.pack("<%dI" % expected_words, *[
+                                    int(word, 0) if isinstance(word, str) else word
+                                    for word in words])
+                                if observed != expected:
+                                    errors.append("%s %s private image differs from source pass" % (bdf, area))
+                            except (OSError, KeyError, IndexError, TypeError, ValueError, struct.error):
+                                errors.append("%s %s private image cannot be replayed" % (bdf, area))
+                elif len(private) != 1:
+                    errors.append("%s %s private snapshot count mismatch" % (bdf, area))
+                else:
+                    try:
+                        private_document = json.loads((root / private[0]).read_text(encoding="utf-8"))
+                        if private_document.get("bdf") != bdf or private_document.get("source_capture") != value.get("artifact"):
+                            errors.append("%s %s private snapshot binding mismatch" % (bdf, area))
+                        if area == "iff":
+                            if private_document.get("analysis") != source_capture.get("analysis"):
+                                errors.append("%s private IFF decode differs from source" % bdf)
+                        else:
+                            registers = source_capture.get("registers", {})
+                            expected_registers = {
+                                name: reading for name, reading in registers.items()
+                                if isinstance(reading, dict) and "raw" in reading
+                                and (area != "shadow" or (name in REGISTER_BY_NAME and
+                                     REGISTER_BY_NAME[name]["address"] in GA100_SHADOW_REGISTER_ADDRESSES))
+                            }
+                            if private_document.get("registers") != expected_registers:
+                                errors.append("%s %s private snapshot differs from source" % (bdf, area))
+                    except (OSError, TypeError, ValueError, UnicodeError, json.JSONDecodeError):
+                        errors.append("%s %s private snapshot cannot be parsed" % (bdf, area))
+            if area == "pci-config" and value["status"] == "captured":
+                path = value.get("artifact")
+                if isinstance(path, str) and path in entries and path.startswith(expected_dir + "/"):
+                    raw = (root / path).read_bytes()
+                    try:
+                        vendor, device = struct.unpack_from("<HH", raw, 0)
+                        expected = baseline["pci_identity"]
+                        if vendor != int(expected["vendor"], 0) or device != int(expected["device"], 0):
+                            errors.append("%s PCI config bytes disagree with observed ID" % bdf)
+                    except (struct.error, ValueError, TypeError, KeyError):
+                        errors.append("%s PCI config header cannot be verified" % bdf)
+            if area == "external-full-spi" and value["status"] == "captured_external_unverified":
+                path = value.get("artifact")
+                if isinstance(path, str) and path.startswith(expected_dir + "/") and path in entries:
+                    raw = (root / path).read_bytes()
+                    if (not 1 <= len(raw) <= 4 * 1024 * 1024
+                            or value.get("sha256") != hashlib.sha256(raw).hexdigest()):
+                        errors.append("%s external SPI import bytes/digest mismatch" % bdf)
+                else:
+                    errors.append("%s external SPI import path is invalid" % bdf)
+            if area == "nvflash" and value["status"] == "captured":
+                expected_files = {"original.ifr", "verify.ifr", "original.rom",
+                                  "verify.rom", "manifest.json"}
+                actual_files = {Path(path).name for path in paths if isinstance(path, str)}
+                if not expected_files.issubset(actual_files):
+                    errors.append("%s NVFlash backup lacks required double-pass files" % bdf)
+                manifest = root / expected_dir / "nvflash" / "manifest.json"
+                try:
+                    nv = json.loads(manifest.read_text(encoding="utf-8"))
+                    if nv.get("status") != "complete" or nv.get("errors"):
+                        errors.append("%s NVFlash complete claim differs from module manifest" % bdf)
+                    if (nv.get("identity_before") != nv.get("identity_after")
+                            or nv.get("identity_before", {}).get("bdf") != bdf):
+                        errors.append("%s NVFlash before/after PCI identity mismatch" % bdf)
+                    live_pci = baseline["pci_identity"]
+                    for field in ("vendor", "device", "subsystem_vendor", "subsystem_device"):
+                        if nv.get("identity_before", {}).get(field) != int(live_pci[field], 0):
+                            errors.append("%s NVFlash live PCI %s mismatch" % (bdf, field))
+                    expected_identity = {"bdf": bdf, "serial": serial,
+                                         "die_id_sha256": baseline["die_rows_8_15_sha256"],
+                                         "pci_identity": live_pci}
+                    if nv.get("card_identity") != expected_identity:
+                        errors.append("%s NVFlash caller identity binding mismatch" % bdf)
+                    module = _full_dump_backup_module("xray_inforom_backup")
+                    documented = nv.get("artifacts", {})
+                    if not isinstance(documented, dict):
+                        raise ValueError("NVFlash artifact map malformed")
+                    manifest_files = {Path(path).name for path in paths if isinstance(path, str)}
+                    if manifest_files != set(documented) | {"manifest.json"}:
+                        errors.append("%s NVFlash file list differs from module manifest" % bdf)
+                    for name, metadata in documented.items():
+                        if not isinstance(name, str) or "/" in name or name in ("", ".", ".."):
+                            raise ValueError("NVFlash artifact name malformed")
+                        raw = (manifest.parent / name).read_bytes()
+                        if (not isinstance(metadata, dict) or metadata.get("bytes") != len(raw)
+                                or metadata.get("sha256") != hashlib.sha256(raw).hexdigest()):
+                            errors.append("%s NVFlash %s metadata differs from raw bytes" % (bdf, name))
+                        if name.endswith(".ifr") and isinstance(metadata, dict):
+                            try:
+                                if metadata.get("inventory") != module.inspect_flat_ifr(raw):
+                                    errors.append("%s NVFlash %s IFR inventory mismatch" % (bdf, name))
+                                if metadata.get("format_status") != "recognized" or metadata.get("nvflash_exit_code") != 0:
+                                    errors.append("%s NVFlash %s IFR export was not successful" % (bdf, name))
+                            except (TypeError, ValueError):
+                                errors.append("%s NVFlash %s IFR cannot be parsed" % (bdf, name))
+                        if name.endswith(".rom") and isinstance(metadata, dict) and (
+                                len(raw) < 0x40000 or raw[:2] != b"\x55\xaa"
+                                or metadata.get("prefix_55aa") is not True
+                                or metadata.get("nvflash_exit_code") != 0):
+                            errors.append("%s NVFlash %s ROM export is not qualified" % (bdf, name))
+                    for suffix in ("ifr", "rom"):
+                        a = (manifest.parent / ("original." + suffix)).read_bytes()
+                        z = (manifest.parent / ("verify." + suffix)).read_bytes()
+                        if a != z or nv.get("double_export_equal_" + suffix) is not True:
+                            errors.append("%s NVFlash %s double exports disagree" % (bdf, suffix))
+                except (OSError, ValueError, TypeError, KeyError, UnicodeError, json.JSONDecodeError, AuditError):
+                    errors.append("%s NVFlash manifest cannot be parsed" % bdf)
+            if area == "vrm" and value["status"] == "captured":
+                path = value.get("artifact")
+                try:
+                    if not isinstance(path, str) or not path.startswith(expected_dir + "/"):
+                        raise ValueError("VRM path escaped card directory")
+                    vrm = json.loads((root / path).read_text(encoding="utf-8"))
+                    if vrm.get("status") not in ("matches-known-fast-profile",
+                            "complete-observed-gpu-control", "complete-observed-pmbus-control") or vrm.get("bridge_release_confirmed") is not True:
+                        errors.append("%s VRM captured claim differs from module result" % bdf)
+                    if vrm.get("identity", {}).get("bdf") != bdf:
+                        errors.append("%s VRM BDF binding mismatch" % bdf)
+                    expected_vrm_identity = {"bdf": bdf}
+                    if serial:
+                        expected_vrm_identity["serial"] = serial
+                    if baseline["die_rows_8_15_sha256"]:
+                        expected_vrm_identity["die_id_sha256"] = baseline["die_rows_8_15_sha256"]
+                    if vrm.get("identity") != expected_vrm_identity:
+                        errors.append("%s VRM serial/die binding mismatch" % bdf)
+                    if vrm.get("transport_errors"):
+                        errors.append("%s VRM complete claim contains transport errors" % bdf)
+                    vrm_module = _full_dump_backup_module("xray_vrm_backup")
+                    pass_maps = []
+                    for entries_pass in vrm["passes"]:
+                        pass_maps.append({int(item["register"], 16): bytes.fromhex(item["raw_hex"])
+                                          for item in entries_pass})
+                    reads = 0
+                    def replay_vrm(reg, width, _passes=tuple(pass_maps),
+                                   _stride=len(vrm_module.REGISTERS)):
+                        nonlocal reads
+                        pass_number = reads // _stride
+                        reads += 1
+                        raw = _passes[pass_number][reg]
+                        if len(raw) != width:
+                            raise ValueError("VRM pass register width mismatch")
+                        return raw
+                    replayed = vrm_module.capture_vrm_profile(
+                        replay_vrm, identity=expected_vrm_identity)
+                    for field in ("passes", "status", "rail_control", "stable_mismatches",
+                                  "all_pass_mismatches", "full_known_fast_profile_match",
+                                  "profile_u16le_hex", "profile_sha256"):
+                        if vrm.get(field) != replayed.get(field):
+                            errors.append("%s VRM %s differs from replay" % (bdf, field))
+                    profile = bytes.fromhex(vrm["profile_u16le_hex"])
+                    if len(profile) != 12 or hashlib.sha256(profile).hexdigest() != vrm.get("profile_sha256"):
+                        errors.append("%s VRM profile bytes/digest mismatch" % bdf)
+                    image = root / expected_dir / "vrm" / "profile-u16le.bin"
+                    if image.read_bytes() != profile or str(image.relative_to(root)) not in paths:
+                        errors.append("%s VRM private profile image mismatch" % bdf)
+                except (OSError, KeyError, IndexError, TypeError, ValueError, UnicodeError, json.JSONDecodeError):
+                    errors.append("%s VRM result cannot be parsed" % bdf)
+    actual = {path for path in entries if path.startswith("backups/cards/")}
+    if actual != referenced:
+        errors.append("backup private-file inventory mismatch: missing=%s extra=%s" % (
+            sorted(actual - referenced), sorted(referenced - actual)))
+
+
 def _verify_full_dump_semantics(root, index_document, entries, artifact_by_path,
                                 errors):
     """Independently replay the level-local layout-v3 index and every transport.
@@ -13829,6 +14173,10 @@ def _verify_full_dump_semantics(root, index_document, entries, artifact_by_path,
             ):
                 errors.append("%s %s readiness artifact is not inert" % (specimen_id, model))
 
+    if layout_version >= 3:
+        _verify_full_dump_backups(
+            root, index_document, entries, artifact_by_path, errors)
+
 
 def verify_full_dump_bundle(bundle):
     root = Path(bundle)
@@ -14036,6 +14384,524 @@ def _full_dump_requested_levels(args):
     return list(ordinary[:ordinary.index(args.max_access) + 1])
 
 
+def _full_dump_backup_selection(args):
+    selected = set(getattr(args, "backup_area", []) or [])
+    if getattr(args, "backup_areas", False) and not selected:
+        selected.update(FULL_DUMP_BACKUP_AREAS)
+    return tuple(area for area in FULL_DUMP_BACKUP_AREAS if area in selected)
+
+
+def _full_dump_backup_assignments(values, label):
+    result = {}
+    for raw in values or []:
+        if not isinstance(raw, str) or "=" not in raw:
+            raise AuditError("%s requires BDF=VALUE" % label)
+        bdf, value = raw.split("=", 1)
+        bdf = bdf.lower()
+        parse_bdf(bdf)
+        if not value or "\x00" in value or "\n" in value or "\r" in value:
+            raise AuditError("%s has an empty or unsafe value" % label)
+        if bdf in result:
+            raise AuditError("duplicate %s for %s" % (label, bdf))
+        result[bdf] = value
+    return result
+
+
+def _full_dump_backup_label(ordinal, bdf, serial, die_digest):
+    serial_label = re.sub(r"[^A-Za-z0-9._-]", "-", serial or "unknown")[:48]
+    if serial_label in ("", ".", ".."):
+        serial_label = "unknown"
+    return "card-%03d__serial-%s__die-%s__bdf-%s" % (
+        ordinal, serial_label, (die_digest or "unknown")[:12],
+        bdf.replace(":", "-").replace(".", "-"),
+    )
+
+
+def _full_dump_die_rows_digest(card_capture):
+    """Bind a physical row observation without promoting it to a serial number."""
+    if not _full_dump_backup_main_qualified(card_capture):
+        return None
+    physical = card_capture.get("physical_rows", {})
+    if not isinstance(physical, dict) or not physical.get("available") or not physical.get("coherent"):
+        return None
+    certification = physical.get("certification", {})
+    if not isinstance(certification, dict) or not (
+            certification.get("available") is True or certification.get("certified") is True):
+        return None
+    passes = physical.get("passes")
+    if not isinstance(passes, list) or len(passes) < 2:
+        return None
+    try:
+        rows = []
+        for item in passes[:2]:
+            if not isinstance(item, list) or len(item) != MAX_FUSE_ROWS:
+                return None
+            if any(type(value) not in (int, str) for value in item[8:16]):
+                return None
+            words = [int(value, 0) if isinstance(value, str) else int(value)
+                     for value in item[8:16]]
+            if any(value < 0 or value > 0xffffffff for value in words):
+                return None
+            rows.append(words)
+        if rows[0] != rows[1]:
+            return None
+        return hashlib.sha256(struct.pack("<8I", *rows[0])).hexdigest()
+    except (TypeError, ValueError, struct.error):
+        return None
+
+
+def _full_dump_backup_cards(index, root):
+    """Correlate live observations by full BDF, retaining the best row binding."""
+    cards = {}
+    for observation in index.get("observations", []):
+        if observation.get("origin") != "live" or not observation.get("artifact"):
+            continue
+        path = root / observation["artifact"]
+        try:
+            document, _, _ = load_json_artifact(str(path))
+        except (AuditError, OSError, UnicodeError):
+            continue
+        for captured in document.get("cards", []):
+            if not isinstance(captured, dict):
+                continue
+            identity = captured.get("card", {})
+            if not isinstance(identity, dict):
+                continue
+            bdf = identity.get("domain_bdf")
+            if not isinstance(bdf, str) or BDF_RE.fullmatch(bdf) is None:
+                continue
+            bdf = bdf.lower()
+            entry = cards.setdefault(bdf, {
+                "bdf": bdf, "pci_identity": identity, "observations": [],
+                "die_rows_8_15_sha256": None, "identity_conflicts": [],
+            })
+            for field in ("vendor", "device", "subsystem_vendor", "subsystem_device", "revision", "uuid", "serial"):
+                first = entry["pci_identity"].get(field)
+                current = identity.get(field)
+                if first is not None and current is not None and first != current:
+                    entry["identity_conflicts"].append(field)
+            entry["observations"].append({
+                "access": observation.get("requested_access"),
+                "artifact": observation["artifact"],
+                "capture": captured,
+            })
+            if (observation.get("requested_access") == "semantic-read"
+                    and captured.get("access", {}).get("effective_access") == "semantic-read"):
+                digest = _full_dump_die_rows_digest(captured)
+                if digest:
+                    if (entry["die_rows_8_15_sha256"] is not None
+                            and entry["die_rows_8_15_sha256"] != digest):
+                        entry["identity_conflicts"].append("die_rows_8_15_sha256")
+                    entry["die_rows_8_15_sha256"] = digest
+    return cards
+
+
+def _full_dump_backup_main_qualified(captured):
+    rows = captured.get("physical_rows", {})
+    if not isinstance(rows, dict):
+        return False
+    certification = rows.get("certification", {})
+    passes = rows.get("passes")
+    return bool(
+        rows.get("available") is True and rows.get("coherent") is True
+        and isinstance(certification, dict)
+        and (certification.get("available") is True or certification.get("certified") is True)
+        and certification.get("software_iff_redirection_excluded") is not False
+        and rows.get("view") in (None, "locked_controller_main")
+        and isinstance(passes, list) and len(passes) >= 2
+        and all(isinstance(item, list) and len(item) == MAX_FUSE_ROWS
+                for item in passes[:2])
+        and passes[0] == passes[1] == rows.get("rows")
+    )
+
+
+def _full_dump_backup_existing_plane(card, plane):
+    for observation in card["observations"]:
+        captured = observation["capture"]
+        if plane in ("main", "rir", "iff") and (
+                observation["access"] != "semantic-read"
+                or captured.get("access", {}).get("effective_access") != "semantic-read"):
+            continue
+        if plane == "main":
+            available = _full_dump_backup_main_qualified(captured)
+        elif plane == "rir":
+            rows = captured.get("rir_rows", {})
+            available = (isinstance(rows, dict) and rows.get("available")
+                         and rows.get("coherent") and isinstance(rows.get("rows"), list)
+                         and isinstance(rows.get("certification"), dict)
+                         and (rows["certification"].get("available") is True
+                              or rows["certification"].get("certified") is True)
+                         and _full_dump_backup_main_qualified(captured)
+                         and len(rows["rows"]) == XRAY_RIR_ROWS
+                         and isinstance(rows.get("passes"), list)
+                         and len(rows["passes"]) >= 2
+                         and all(isinstance(item, list) and len(item) == XRAY_RIR_ROWS
+                                 for item in rows["passes"][:2])
+                         and rows["passes"][0] == rows["passes"][1]
+                         and rows["rows"] == rows["passes"][0])
+        elif plane == "iff":
+            analysis = captured.get("analysis", {})
+            available = (isinstance(analysis, dict)
+                         and isinstance(analysis.get("iff_records"), list)
+                         and analysis.get("structurally_complete") is True
+                         and _full_dump_backup_main_qualified(captured))
+        else:
+            registers = captured.get("registers", {})
+            registers = registers if isinstance(registers, dict) else {}
+            if plane == "shadow":
+                names = [name for name, value in registers.items()
+                         if isinstance(value, dict) and "raw" in value
+                         and name in REGISTER_BY_NAME
+                         and REGISTER_BY_NAME[name]["address"] in GA100_SHADOW_REGISTER_ADDRESSES]
+            else:
+                names = [name for name, value in registers.items()
+                         if isinstance(value, dict) and "raw" in value]
+            available = observation["access"] in ("bar-read", "semantic-read") and bool(names)
+        if available:
+            result = {"status": "captured", "artifact": observation["artifact"],
+                      "scope": "capture-declared certified matching two-pass observation"}
+            if plane in ("shadow", "mmio"):
+                result.update({"status": "captured_partial", "register_count": len(names),
+                               "scope": "stable allowlisted subset; no arbitrary BAR sweep"})
+            elif plane == "iff":
+                result.update({"status": "captured_conditional",
+                               "scope": "decoded under explicit FF/IFF bounds; not independent native IFF proof"})
+            return result
+    return {"status": "unavailable", "reason": "no complete matching live observation"}
+
+
+def _full_dump_backup_materialize_plane(index, root, card_root, bdf, card,
+                                         plane, area):
+    """Store each card's observed values in its own private, replayable files."""
+    if not area["status"].startswith("captured"):
+        return
+    source = next((item["capture"] for item in card["observations"]
+                   if item["artifact"] == area["artifact"]), None)
+    if source is None:
+        raise AuditError("backup observation disappeared for %s %s" % (bdf, plane))
+    leaf = card_root / plane
+    _full_dump_make_directory(leaf)
+    outputs = []
+    if plane in ("main", "rir"):
+        section = source["physical_rows" if plane == "main" else "rir_rows"]
+        expected = MAX_FUSE_ROWS if plane == "main" else XRAY_RIR_ROWS
+        for pass_index, values in enumerate(section["passes"][:2], 1):
+            if len(values) != expected or any(type(value) not in (int, str)
+                                               for value in values):
+                raise AuditError("%s %s has malformed physical pass" % (bdf, plane))
+            words = [int(value, 0) if isinstance(value, str) else value
+                     for value in values]
+            if any(value < 0 or value > 0xffffffff for value in words):
+                raise AuditError("%s %s pass has non-u32 word" % (bdf, plane))
+            path = leaf / ("pass-%d.u32le.bin" % pass_index)
+            emit_bytes(struct.pack("<%dI" % expected, *words), str(path))
+            outputs.append(_full_dump_record_artifact(
+                index, root, path, "per-card-%s-image" % plane,
+                {"bdf": bdf, "source_capture": area["artifact"],
+                 "pass_index": pass_index, "encoding": "u32le"})["path"])
+        area["encoding"] = "u32le"
+        area["image_provenance"] = "repacked without reinterpretation from certified capture pass"
+    else:
+        if plane == "iff":
+            payload = {"schema": "170hx-xray-card-iff-decode-v1", "bdf": bdf,
+                       "source_capture": area["artifact"],
+                       "bounds_provenance": source["analysis"].get("bounds_provenance"),
+                       "analysis": source["analysis"],
+                       "scope": "derived MAIN decode under explicit bounds; not a separate physical plane"}
+        else:
+            registers = source.get("registers", {})
+            selected = {
+                name: value for name, value in registers.items()
+                if isinstance(value, dict) and "raw" in value
+                and (plane != "shadow" or (
+                    name in REGISTER_BY_NAME and
+                    REGISTER_BY_NAME[name]["address"] in GA100_SHADOW_REGISTER_ADDRESSES))
+            }
+            payload = {"schema": "170hx-xray-card-register-snapshot-v1", "bdf": bdf,
+                       "source_capture": area["artifact"], "plane": plane,
+                       "registers": selected,
+                       "scope": "allowlisted stable observation only; no arbitrary BAR sweep"}
+        path = leaf / ("decode.json" if plane == "iff" else "snapshot.json")
+        emit_json(payload, str(path))
+        outputs.append(_full_dump_record_artifact(
+            index, root, path, "per-card-%s-snapshot" % plane,
+            {"bdf": bdf, "source_capture": area["artifact"]})["path"])
+    area["artifacts"] = outputs
+
+
+def _full_dump_backup_sysfs(index, root, card_root, bdf, card_identity, area,
+                            args):
+    name = "config.bin" if area == "pci-config" else "vpd.bin"
+    source = Path(args.sysfs_root) / bdf / ("config" if area == "pci-config" else "vpd")
+    if source.is_symlink() or not source.is_file():
+        return {"status": "unavailable", "reason": "sysfs %s file absent or not regular" % area}
+    limit = 4096 if area == "pci-config" else 65536
+    flags = (os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+             | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        fd = os.open(str(source), flags)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                return {"status": "error", "reason": "%s is not a regular file" % area}
+            raw = os.read(fd, limit + 1)
+        finally:
+            os.close(fd)
+    except OSError as exc:
+        return {"status": "error", "reason": "%s: %s" % (type(exc).__name__, exc)}
+    if not raw or len(raw) > limit:
+        return {"status": "error", "reason": "%s returned empty or exceeded %d-byte cap" % (area, limit)}
+    if area == "pci-config":
+        if len(raw) < 64:
+            return {"status": "error", "reason": "PCI config shorter than type-0 header"}
+        vendor, device = struct.unpack_from("<HH", raw, 0)
+        if (vendor != int(card_identity["vendor"], 0)
+                or device != int(card_identity["device"], 0)):
+            return {"status": "error", "reason": "PCI config vendor/device differs from capture"}
+    path = card_root / name
+    emit_bytes(raw, str(path))
+    artifact = _full_dump_record_artifact(index, root, path, area,
+                                          {"bdf": bdf, "source": str(source)})
+    return {"status": "captured", "artifact": artifact["path"],
+            "bytes": len(raw), "sha256": artifact["sha256"],
+            "scope": ("standard+extended when exposed; mutable one-pass config image"
+                      if area == "pci-config" else "sysfs VPD bytes returned by one bounded read")}
+
+
+def _full_dump_backup_module(name):
+    path = Path(__file__).resolve().with_name(name + ".py")
+    if not path.is_file():
+        raise AuditError("backup module is absent: %s" % path)
+    spec = importlib.util.spec_from_file_location(name + "_full_dump_runtime", str(path))
+    if spec is None or spec.loader is None:
+        raise AuditError("cannot load backup module: %s" % name)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _full_dump_read_external_spi(source):
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(str(source), flags)
+    try:
+        before = os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode) or not 1 <= before.st_size <= 4 * 1024 * 1024:
+            raise AuditError("external SPI input must be a regular 1..4 MiB file")
+        chunks = []
+        total = 0
+        while total <= 4 * 1024 * 1024:
+            chunk = os.read(fd, min(65536, 4 * 1024 * 1024 + 1 - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+        after = os.fstat(fd)
+        if (total != before.st_size or total > 4 * 1024 * 1024
+                or (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+                != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)):
+            raise AuditError("external SPI input changed or exceeded the bounded read")
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
+def _full_dump_capture_backups(index, state, root, args, requested_levels):
+    selected = _full_dump_backup_selection(args)
+    serials = _full_dump_backup_assignments(args.backup_serial, "--backup-serial")
+    ports = _full_dump_backup_assignments(args.backup_vrm_port, "--backup-vrm-port")
+    spi_sources = _full_dump_backup_assignments(args.backup_spi, "--backup-spi")
+    if len(set(ports.values())) != len(ports):
+        raise AuditError("one Pico port cannot be assigned to multiple cards in one capture")
+    if not selected and not spi_sources:
+        return
+    if args.no_live_capture or requested_levels == ["glitch-read"]:
+        raise AuditError("backups require ordinary live observations; glitch-read stays isolated")
+    cards = _full_dump_backup_cards(index, root)
+    assigned_serial_counts = {
+        serial: list(serials.values()).count(serial) for serial in set(serials.values())
+    }
+    unknown = (set(serials) | set(ports) | set(spi_sources)) - set(cards)
+    if unknown:
+        raise AuditError("backup assignment refers to an unobserved card: %s" % ", ".join(sorted(unknown)))
+    if not cards:
+        _full_dump_note_unavailable(index, state, "backup", "no live cards observed", required=True)
+    semantic = "semantic-read" in requested_levels
+    index["backups"] = {
+        "schema": "170hx-xray-card-backups-v1",
+        "requested_areas": list(selected),
+        "external_spi_imports": sorted(spi_sources),
+        "external_access_accounting": "NVFlash and Pico/PMBus effects are separate from XRAY MMIO counters",
+        "cards": [],
+    }
+    for ordinal, (bdf, card) in enumerate(sorted(cards.items()), 1):
+        serial = serials.get(bdf)
+        die_digest = card["die_rows_8_15_sha256"]
+        label = _full_dump_backup_label(ordinal, bdf, serial, die_digest)
+        card_root = root / "backups" / "cards" / label
+        _full_dump_make_directory(card_root)
+        record = {
+            "bdf": bdf, "directory": _full_dump_relative(root, card_root),
+            "serial": serial, "serial_provenance": "caller-asserted" if serial else "unavailable",
+            "die_rows_8_15_sha256": die_digest,
+            "die_digest_provenance": "two matching complete physical MAIN passes" if die_digest else "unavailable",
+            "pci_identity": card["pci_identity"], "areas": {},
+            "association_scope": ("BDF plus certified die-row digest" if die_digest
+                                  else "BDF-only across this live capture; reuse after hotplug cannot be excluded"),
+        }
+        index["backups"]["cards"].append(record)
+        areas = record["areas"]
+        for plane in ("main", "rir", "iff", "shadow", "mmio"):
+            areas[plane] = _full_dump_backup_existing_plane(card, plane)
+        conflicts = sorted(set(card["identity_conflicts"]))
+        if serial and assigned_serial_counts[serial] > 1:
+            conflicts.append("duplicate_caller_serial")
+        if conflicts:
+            record["identity_conflicts"] = conflicts
+            reason = "live captures disagree on PCI identity fields: %s" % ", ".join(conflicts)
+            _full_dump_note_unavailable(index, state, "backup-identity", reason,
+                                        required=True, bdf=bdf)
+            for plane in ("main", "rir", "iff", "shadow", "mmio"):
+                areas[plane] = {"status": "blocked", "reason": reason}
+            for area in FULL_DUMP_BACKUP_AREAS:
+                areas[area] = ({"status": "blocked", "reason": reason} if area in selected
+                               else {"status": "not_requested"})
+            areas["external-full-spi"] = {"status": "blocked", "reason": reason}
+            areas["vrm-nvm"] = {"status": "unsupported", "reason": "complete NVM not exposed"}
+            areas["secure-falcon-memory"] = {"status": "unsupported", "reason": "secure memory not exposed"}
+            areas["unknown-mmio"] = {"status": "unsupported", "reason": "arbitrary BAR sweep not safe"}
+            areas["hbm-contents"] = {"status": "not_captured", "reason": "volatile memory contents"}
+            continue
+        for plane in ("main", "rir", "iff", "shadow", "mmio"):
+            _full_dump_backup_materialize_plane(
+                index, root, card_root, bdf, card, plane, areas[plane])
+        for area in ("pci-config", "pci-vpd"):
+            if area in selected:
+                areas[area] = _full_dump_backup_sysfs(
+                    index, root, card_root, bdf, card["pci_identity"], area, args)
+                if areas[area]["status"] != "captured":
+                    _full_dump_note_unavailable(index, state, area, areas[area].get("reason", "capture incomplete"),
+                                                required=True, bdf=bdf)
+            else:
+                areas[area] = {"status": "not_requested"}
+        identity = {"bdf": bdf, "serial": serial, "die_id_sha256": die_digest,
+                    "pci_identity": card["pci_identity"]}
+        if "nvflash" in selected:
+            if not semantic:
+                areas["nvflash"] = {"status": "blocked", "reason": "semantic-read access was not explicitly requested"}
+                _full_dump_note_unavailable(index, state, "nvflash-backup", areas["nvflash"]["reason"],
+                                            required=True, bdf=bdf)
+            else:
+                leaf = card_root / "nvflash"
+                result = None
+                failure = None
+                try:
+                    module = _full_dump_backup_module("xray_inforom_backup")
+                    result = module.capture_nvflash_card(
+                        bdf, leaf, nvflash_path=args.backup_nvflash,
+                        card_identity=identity, sysfs_root=Path(args.sysfs_root))
+                except (AuditError, OSError, RuntimeError, ValueError, ImportError) as exc:
+                    failure = "%s: %s" % (type(exc).__name__, exc)
+                artifacts = []
+                if leaf.is_dir() and not leaf.is_symlink():
+                    for path in sorted(leaf.rglob("*")):
+                        if path.is_file() and not path.is_symlink():
+                            artifacts.append(_full_dump_record_artifact(
+                                index, root, path, "nvflash-backup", {"bdf": bdf})["path"])
+                complete = isinstance(result, dict) and result.get("status") == "complete" and failure is None
+                areas["nvflash"] = {
+                    "status": "captured" if complete else "error",
+                    "artifacts": artifacts,
+                    "manifest": result.get("status") if isinstance(result, dict) else None,
+                    "scope": "native IFR and NVFlash VBIOS export; not proven full SPI",
+                    "operational_effects": "external NVFlash may make device control writes while exporting",
+                }
+                if not complete:
+                    areas["nvflash"]["reason"] = (
+                        failure or "; ".join(result.get("errors", []) if isinstance(result, dict) else [])
+                        or "incomplete NVFlash export")
+                    _full_dump_note_unavailable(index, state, "nvflash-backup", areas["nvflash"]["reason"],
+                                                required=True, bdf=bdf)
+        else:
+            areas["nvflash"] = {"status": "not_requested"}
+        if "vrm" in selected:
+            port = ports.get(bdf)
+            if not port:
+                areas["vrm"] = {"status": "not_configured", "reason": "no BDF-bound Pico port supplied"}
+                _full_dump_note_unavailable(index, state, "vrm-backup", areas["vrm"]["reason"],
+                                            required=True, bdf=bdf)
+            elif not semantic or not die_digest and not serial:
+                areas["vrm"] = {"status": "blocked", "reason": "semantic-read plus die hash or serial required"}
+                _full_dump_note_unavailable(index, state, "vrm-backup", areas["vrm"]["reason"],
+                                            required=True, bdf=bdf)
+            else:
+                try:
+                    module = _full_dump_backup_module("xray_vrm_backup")
+                    result = module.capture_pico_vrm_profile(port, identity=identity)
+                    leaf = card_root / "vrm"
+                    _full_dump_make_directory(leaf)
+                    path = leaf / "observed-profile.json"
+                    emit_json(result, str(path))
+                    artifact = _full_dump_record_artifact(index, root, path, "vrm-observed-profile",
+                                                          {"bdf": bdf, "port": port})
+                    complete = result.get("status") in (
+                        "matches-known-fast-profile", "complete-observed-gpu-control",
+                        "complete-observed-pmbus-control") and result.get("bridge_release_confirmed") is True
+                    profile = None
+                    if complete:
+                        try:
+                            profile = bytes.fromhex(result["profile_u16le_hex"])
+                        except (TypeError, ValueError, KeyError):
+                            complete = False
+                        if profile is not None and (len(profile) != 12 or
+                                hashlib.sha256(profile).hexdigest() != result.get("profile_sha256")):
+                            complete = False
+                    areas["vrm"] = {"status": "captured" if complete else "error",
+                                    "artifact": artifact["path"], "scope": "live register profile, not controller NVM",
+                                    "operational_effects": "Pico PMBus register-pointer writes before reads; no profile-value writes"}
+                    if complete:
+                        profile_path = leaf / "profile-u16le.bin"
+                        emit_bytes(profile, str(profile_path))
+                        profile_artifact = _full_dump_record_artifact(
+                            index, root, profile_path, "vrm-selected-live-register-profile",
+                            {"bdf": bdf, "source_capture": artifact["path"],
+                             "scope": "selected transient registers; not VRM NVM"})
+                        areas["vrm"]["artifacts"] = [profile_artifact["path"]]
+                    if not complete:
+                        areas["vrm"]["reason"] = "VRM two-pass profile is partial"
+                        _full_dump_note_unavailable(index, state, "vrm-backup", areas["vrm"]["reason"],
+                                                    required=True, bdf=bdf)
+                except (AuditError, OSError, RuntimeError, ValueError, ImportError) as exc:
+                    areas["vrm"] = {"status": "error", "reason": "%s: %s" % (type(exc).__name__, exc)}
+                    _full_dump_note_unavailable(index, state, "vrm-backup", areas["vrm"]["reason"],
+                                                required=True, bdf=bdf)
+        else:
+            areas["vrm"] = {"status": "not_requested"}
+        if bdf in spi_sources:
+            source = Path(spi_sources[bdf])
+            try:
+                raw_spi = _full_dump_read_external_spi(source)
+                leaf = card_root / "external-full-spi"
+                _full_dump_make_directory(leaf)
+                path = leaf / "imported-image.bin"
+                emit_bytes(raw_spi, str(path))
+                artifact = _full_dump_record_artifact(index, root, path, "external-spi-import",
+                                                      {"bdf": bdf, "original_path": str(source.resolve())})
+                areas["external-full-spi"] = {"status": "captured_external_unverified",
+                                              "artifact": artifact["path"], "sha256": artifact["sha256"],
+                                              "provenance": "caller-supplied bytes; physical origin not authenticated"}
+            except (AuditError, OSError) as exc:
+                areas["external-full-spi"] = {"status": "error", "reason": "%s: %s" % (type(exc).__name__, exc)}
+            if areas["external-full-spi"]["status"] == "error":
+                _full_dump_note_unavailable(index, state, "external-spi-import",
+                                            areas["external-full-spi"]["reason"], required=True, bdf=bdf)
+        else:
+            areas["external-full-spi"] = {"status": "not_captured", "reason": "external programmer image not supplied"}
+        areas["vrm-nvm"] = {"status": "unsupported", "reason": "live PMBus profile does not expose complete controller NVM"}
+        areas["secure-falcon-memory"] = {"status": "unsupported", "reason": "secure IMEM/DMEM cannot be backed up by this read API"}
+        areas["unknown-mmio"] = {"status": "unsupported", "reason": "arbitrary BAR scanning can have side effects"}
+        areas["hbm-contents"] = {"status": "not_captured", "reason": "volatile memory contents are not persistent device configuration"}
+
+
 def command_full_dump(args):
     if args.output_dir in ("", "-"):
         raise AuditError("full-dump requires a new output directory")
@@ -14051,6 +14917,13 @@ def command_full_dump(args):
         raise AuditError("full-dump has no source: remove --no-live-capture or add --source")
 
     requested_levels = _full_dump_requested_levels(args)
+    backup_requested = bool(_full_dump_backup_selection(args) or args.backup_spi)
+    if backup_requested and (args.no_live_capture or requested_levels == ["glitch-read"]):
+        raise AuditError("per-card backups require ordinary live observations; glitch-read stays isolated")
+    for values, label in ((args.backup_serial, "--backup-serial"),
+                          (args.backup_vrm_port, "--backup-vrm-port"),
+                          (args.backup_spi, "--backup-spi")):
+        _full_dump_backup_assignments(values, label)
     root = Path(args.output_dir)
     if root.exists() or root.is_symlink():
         raise AuditError("refusing to overwrite full-dump output: %s" % root)
@@ -14082,6 +14955,10 @@ def command_full_dump(args):
             "planning_models": list(PLANNING_MODELS),
             "goals": list(args.goal) if args.goal else sorted(GOALS),
             "writes_requested": False,
+            "backup_areas": list(_full_dump_backup_selection(args)),
+            "backup_external_spi_bdfs": sorted(
+                _full_dump_backup_assignments(args.backup_spi, "--backup-spi")
+            ),
         },
         "observations": [],
         "specimens": [],
@@ -14215,6 +15092,8 @@ def command_full_dump(args):
                 index, state, root, observation, args, reference_plans,
                 rir_source,
             )
+
+        _full_dump_capture_backups(index, state, root, args, requested_levels)
 
         for observation in index["observations"]:
             observation.pop("absolute_path", None)
@@ -16075,6 +16954,31 @@ def build_parser():
     full_dump.add_argument(
         "--no-live-capture", action="store_true",
         help="package only --source evidence; perform no device discovery/access",
+    )
+    full_dump.add_argument(
+        "--backup-areas", action="store_true",
+        help="opt in to all supported per-card backup areas; access gates still apply",
+    )
+    full_dump.add_argument(
+        "--backup-area", action="append", choices=FULL_DUMP_BACKUP_AREAS,
+        default=[],
+        help="opt in to one per-card backup area; repeatable and overrides --backup-areas",
+    )
+    full_dump.add_argument(
+        "--backup-serial", action="append", default=[], metavar="BDF=SERIAL",
+        help="caller-asserted per-card serial label; not a hardware identity proof",
+    )
+    full_dump.add_argument(
+        "--backup-vrm-port", action="append", default=[], metavar="BDF=PORT",
+        help="caller-associate a Pico PMBus port with BDF; this link is not hardware-attested",
+    )
+    full_dump.add_argument(
+        "--backup-nvflash", default="nvflash", metavar="PATH",
+        help="NVFlash executable for explicit IFR/VBIOS export",
+    )
+    full_dump.add_argument(
+        "--backup-spi", action="append", default=[], metavar="BDF=PATH",
+        help="import an independently captured full-SPI image with unverified provenance",
     )
     full_dump.add_argument(
         "--max-access", choices=FULL_DUMP_OBSERVATION_LEVELS, default="passive",

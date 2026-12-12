@@ -30,7 +30,7 @@
   <img src="assets/logo-readme.png" alt="170HX-XRAY logo" width="520">
 </p>
 
-**[Usage](./USAGE.md) · [R&D archive](./R&D/README.md) · [unlock-plan contract](./UNLOCK_PLAN.md) · [public-tool comparison](./docs/TOOL_COMPARISON.md) · [plan models](./docs/PLAN_MODELS.md) · [credits](./docs/CREDITS.md) · [contributing and release gates](./PR.md)**
+**[Usage](./USAGE.md) · [Per-card backups](./docs/GPU_BACKUPS.md) · [R&D archive](./R&D/README.md) · [unlock-plan contract](./UNLOCK_PLAN.md) · [public-tool comparison](./docs/TOOL_COMPARISON.md) · [plan models](./docs/PLAN_MODELS.md) · [credits](./docs/CREDITS.md) · [contributing and release gates](./PR.md)**
 
 **[Staged unlock workflow and completion gates](./docs/STAGED_UNLOCK_WORKFLOW.md) · [Extended roadmap and remaining work](./docs/ROADMAP_COMPLETION_2026-12-10.md)**
 
@@ -1677,6 +1677,18 @@ inserted into that prefix: use `--max-access glitch-read` or
 `--level` is refused so a prior controller write cannot contaminate a claimed
 zero-write window. `apply` and `full-write` are invoked only in
 their non-executing offline validation/readiness modes.
+
+Optional `--backup-areas` adds a **per-card private backup inventory** to a
+live full-dump. Passive capture can save the raw PCI configuration and a
+readable PCI VPD. A semantic-read maintenance request can additionally export
+each selected card's own flat InfoROM (`.ifr`) and NVFlash VBIOS (`.rom`), plus
+a double-read MP2888B live register profile through a caller-associated Pico. These
+accessory reads are not part of a default passive request. NVFlash needs the
+card unbound and NVIDIA modules unloaded; Pico reads need a caller-associated serial
+port and issue PMBus command-pointer writes. An NVFlash ROM export does not
+prove that the entire physical SPI chip was copied. The backup index records
+unavailable and unsupported areas instead of claiming universal coverage.
+See [Per-card GPU backups](./docs/GPU_BACKUPS.md) and [usage examples](./USAGE.md).
 
 The output directory must not exist. XRAY creates it as mode `0700`, creates
 every contained directory as `0700`, and creates every file as `0600`. There is

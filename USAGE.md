@@ -310,8 +310,64 @@ python3 "$XRAY" verify-full-dump "$XRAY_OUT/full-dump" \
   --output "$XRAY_OUT/full-dump-verification.json"
 ```
 
-That command always emits every admissible XRAY-native format. To request all
-burner-shaped compatibility projections as well, add the following options to
+### Per-card IFR, VBIOS, PCI and VRM backups
+
+The [backup coverage contract](docs/GPU_BACKUPS.md) distinguishes a physical
+byte export from a decoded register summary. No auxiliary backup runs by
+default. `--backup-areas` requests every supported accessory area;
+`--backup-area` can instead select `pci-config`, `pci-vpd`, `nvflash`, or
+`vrm` separately. Every card receives an isolated private directory and a
+coverage entry with captured, unavailable, or unsupported reasons. Serial
+labels are caller claims; a double-read hash of fuse rows 8–15 is an additional
+card fingerprint, and a BDF is only the current slot.
+
+Capture passive PCI configuration and a readable VPD while cards are bound:
+
+```sh
+python3 "$XRAY" full-dump "$XRAY_OUT/pci-backup" \
+  --max-access passive --all-targets \
+  --backup-area pci-config --backup-area pci-vpd
+python3 "$XRAY" verify-full-dump "$XRAY_OUT/pci-backup"
+```
+
+In a driver-unbound maintenance window, request the complete supported
+accessory set for **one** identified card, with the Pico wired to that card:
+
+```sh
+sudo python3 "$XRAY" full-dump "$XRAY_OUT/card-backup" \
+  --max-access semantic-read --bdf "$XRAY_BDF" \
+  --backend xray-helper --controller-helper /dev/170hx_xray \
+  --passes 2 --register-profile all-safe --no-driver-queries \
+  --backup-areas --backup-nvflash /absolute/path/to/nvflash \
+  --backup-vrm-port "$XRAY_BDF=/dev/ttyACM0"
+python3 "$XRAY" verify-full-dump "$XRAY_OUT/card-backup"
+```
+
+Repeat with a **new output directory** for each card or explicitly select
+multiple BDFs and associate each with its own Pico port. An omitted or
+unreadable area is recorded, never filled with zeros or a donor-card image.
+The NVFlash accessory saves both the card's original flat `.ifr` InfoROM and
+the VBIOS image chosen by that NVFlash version. It requires the GPU unbound
+and all NVIDIA modules unloaded. Its `.rom` is not automatically a full raw
+SPI-chip image. If an independent full-SPI read already exists, import it as
+separate external evidence with `--backup-spi "$XRAY_BDF=/secure/card-spi.bin"`;
+its source remains caller asserted. The Pico capture is a double-read of named
+live MP2888B registers; it is not a VRM EEPROM/NVM dump. The Pico port mapping
+does not physically authenticate that controller to the GPU die, so record the
+wiring and board identity alongside the backup.
+
+The Pico reader needs the optional `pyserial` package in the Python environment
+used for XRAY. A driver-bound inventory with `nvidia-smi` and a driverless
+NVFlash export are separate maintenance sessions; compare their die hashes and
+other identity evidence before treating them as one card history.
+
+If the card's serial has been independently recorded, add
+`--backup-serial "$XRAY_BDF=ACTUAL_SERIAL"` to the creation command;
+XRAY labels this value as caller asserted.
+
+The full-dump planner command at the start of this section always emits every
+admissible XRAY-native format. To request all burner-shaped compatibility
+projections as well, add the following options to
 the create command *before* running it:
 
 ```sh
