@@ -57,14 +57,23 @@ CUDA tidy gate is unqualified; the NVCC compile was compile-only.
 | `170hx_xray_therm.ko` | `39f7a32c02e5da4fad392eb91e5216175c7b8d63d40dbfe0682ce974c735ebcb` |
 | `170hx_xray_otp_contract.ko` | `3acc80191d661c0beec4cdb99419228975c060f2ad56515279c05065a9e67c32` |
 
+These are build-instance hashes; embedded build paths make kernel module bytes
+path-dependent. The source package is identified by the manifests below.
+
 | Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
 | 609 | 607 | 1 | `dfc0db2d0c1c6a1ad53e81ea7452b2b7dcb279c881f13ab5215d925e23bcea14` |
 
 The R&D archive contains 294 Markdown files; its `SHA256SUMS` SHA-256 is
 `dfb94a97949143229a8b7f92cb0f1eb591e50e01237e572ed7b273838c827753`.
-The fresh public-clone admission result is recorded after the reviewed
-candidate has been pushed. These hashes bind source bytes, not authorization
+A fresh GitHub clone with the locked ArchBench submodule restored passed the
+public release admission check both before and after testing. In that
+public-only checkout, XRAY passed 1,228 tests on Python 3.15.3 with 118
+expected skips, and ArchBench passed 134 host tests. Mypy on all 182 files,
+Ruff E9/F, Pylint errors-only, Bandit high-severity, the generated plan
+contract, self-test, register audit, Clang kernel builds and C host tests also
+passed from the clone. The public-only skip count does not replace the local
+fuller fixture runs above. These hashes bind source bytes, not authorization
 or hardware behavior.
 
 ## 2026-12-12 frontend 4.6.0 and identity/PCIe question correction (previous)
