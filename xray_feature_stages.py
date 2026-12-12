@@ -367,7 +367,10 @@ class FeatureState:
             if value is True
         }
         missing = set(required) - proven_claims
-        known_coordinates = any(
+        # A known record cannot launder a second, still-active unknown target
+        # into a merged card or route.  The latter needs an explicit same-stage
+        # supersession before the feature can advance.
+        known_coordinates = bool(supports) and all(
             record.coordinate_status == "known" for record in supports
         )
         if (

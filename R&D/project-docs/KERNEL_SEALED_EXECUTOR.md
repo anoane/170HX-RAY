@@ -162,6 +162,13 @@ source-low, verification or success. An independent modeled idle observation
 is still required by the policy state machine. There is no callback that could
 reach hardware.
 
+The hardware-inert owner model now requires all-zero, never-used context
+storage at construction. A second `xray_otp_model_init()` call on the same
+object returns `-EALREADY` without clearing an open or poisoned fake command
+state. This is a local object invariant only; a trusted persistent journal
+and high-water anchor are still required across object replacement, module
+reload and power loss.
+
 ## State and poison rules
 
 The modeled state sequence is:

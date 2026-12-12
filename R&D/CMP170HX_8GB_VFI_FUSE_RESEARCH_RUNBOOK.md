@@ -8440,6 +8440,13 @@ remained false before and after this correction. The backend manifest paths
 were reviewed separately and already perform stricter per-field projection
 checks, so their broad preliminary predicate was retained.
 
+A separate [mixed-coordinate route regression](research-evidence/phase6-mixed-coordinate-route-2026-12-12.md)
+closes a merge gap in the common stage engine: one known supporting coordinate
+used to hide a second active unknown coordinate for the same feature. A route
+including both profiles now remains review-only at `representable` until the
+unknown record is explicitly superseded at its own stage. The correction
+changes an offline evidence label and grants no programming authority.
+
 ## 123. 2026-12-12 Phase 7 signed-route chronology and freshness
 
 A correctly re-signed offline receipt could previously claim completion
@@ -8813,3 +8820,33 @@ or workload. A second exact-source authenticated call returned
 Both prove only their bounded query result at the observed instant, not
 capacity readiness or exclusive ownership. They grant no glitch, SW-IFF or
 OTP authority.
+
+## 145. 2026-12-12 MAIN binding, typed IFF, owner model and route evidence corrections
+
+The [GA100DMP/GA100PLN scope check](research-evidence/phase1-dmp-main-rir-scope-2026-12-12.md)
+narrows a signed artifact's complete input grade to **MAIN image binding**.
+Native DMP v2 does not require RIR and the plan has no RIR BASE, so an exact
+512-row MAIN match and a valid signature cannot certify the effective
+RIR-corrected state. An incomplete protected-column `RCHK` receives only a
+projection grade. The original signed author artifacts are still absent.
+
+The [full-envelope C/Python differential](research-evidence/phase2-cib1-iff-set-field-parity-2026-12-12.md)
+found that a correctly rehashed XRAYCIB1 IFF plan with an active, unmapped
+`SET_FIELD` command passed the former C typed parser while Python refused
+its target-state replay. The C typed-IFF admission now refuses that opcode
+until a named effect mapping is established. This closes the demonstrated
+disagreement, not all v3 semantic parity or physical IFF semantics.
+
+The [hardware-inert owner-model regression](research-evidence/phase3-model-reinit-fail-stop-2026-12-12.md)
+refuses same-object initialization after a fake command opens or the model
+is poisoned. The old model fails the new assertion; strict-warning and
+sanitized Linux host tests pass, and KUnit objects compile. Replacing the
+memory object can still erase local state; only a trusted persistent journal
+and high-water anchor can close that production gap. The live OTP ioctl
+remains `EOPNOTSUPP`.
+
+The [mixed-coordinate route regression](research-evidence/phase6-mixed-coordinate-route-2026-12-12.md)
+prevents one known profile from making an included unknown-coordinate
+feature look plannable. All active supporting coordinates must be known or
+explicitly superseded. These are offline evidence and trust corrections;
+none promotes a feature to execution eligibility or validates a burn.

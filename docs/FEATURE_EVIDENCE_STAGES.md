@@ -23,6 +23,11 @@ Each arrow is a hard gate. Passing one stage never implies the next stage,
 and evidence cannot be inserted at a later stage until the immediately
 preceding stage has passed. A feature with unknown coordinates may reach
 `representable`, but it remains **review-only** and cannot become `plannable`.
+When several active supporting records at one stage describe the same feature,
+**every** coordinate must be known before that stage can shed review-only
+status. One known profile cannot make another included profile's unknown
+coordinate plannable. A later record can resolve the unknown only through
+explicit same-stage supersession of its evidence ID.
 
 ## Stage contract
 
@@ -123,6 +128,9 @@ A `RouteDefinition` names required and optional feature-stage floors.
 Missing, contradictory, or review-only required features fail closed. Route
 aggregation never promotes a feature, fills missing coordinates, or turns a
 valid artifact into authorization.
+Merging a fully mapped profile with a second profile that still has an active
+unknown target for the same required feature fails the route's `plannable`
+floor, even if the first profile alone would pass.
 
 For candidate routes, the frontend also checks every referenced profile ID
 against the card's exact profile inventory. Duplicate profile or route IDs and stale

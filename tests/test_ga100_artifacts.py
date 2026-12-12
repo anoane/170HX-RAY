@@ -316,6 +316,9 @@ class Ga100ArtifactTests(unittest.TestCase):
         parsed = ART.parse_ga100dmp(value)
         self.assertTrue(parsed["container_integrity_verified"])
         self.assertTrue(parsed["cards"][0]["main_passes_match"])
+        self.assertEqual(parsed["cards"][0]["rir_capture_status"], "NOT_CAPTURED")
+        self.assertIsNone(parsed["cards"][0]["rir_passes_match"])
+        self.assertFalse(parsed["cards"][0]["rir_effective_state_verified"])
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "capture.bin"
             path.write_bytes(value)
@@ -337,6 +340,10 @@ class Ga100ArtifactTests(unittest.TestCase):
         v1 = make_dmp(version=1)
         parsed = ART.parse_ga100dmp(v1)
         self.assertTrue(parsed["cards"][0]["rir_passes_match"])
+        self.assertEqual(
+            parsed["cards"][0]["rir_capture_status"], "TWO_EQUAL_RAW_PASSES"
+        )
+        self.assertFalse(parsed["cards"][0]["rir_effective_state_verified"])
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "capture-v1.bin"
             path.write_bytes(v1)
@@ -398,6 +405,13 @@ class Ga100ArtifactTests(unittest.TestCase):
         self.assertTrue(binding["idv2_equal"])
         self.assertTrue(binding["complete_base_equal"])
         self.assertTrue(binding["signature"]["verified"])
+        self.assertEqual(binding["roundtrip_level"], "B4-MAIN-image-input-binding")
+        self.assertEqual(binding["binding_scope"]["rir_capture_status"], "NOT_CAPTURED")
+        self.assertTrue(binding["binding_scope"]["typed_rchk_complete"])
+        self.assertTrue(binding["binding_scope"]["typed_main_plan_binding_complete"])
+        self.assertIsNone(binding["binding_scope"]["rir_raw_passes_equal"])
+        self.assertFalse(binding["binding_scope"]["effective_fuse_state_bound"])
+        self.assertFalse(binding["binding_scope"]["plan_contains_rir_base"])
         self.assertFalse(binding["authority"]["plan_correct"])
         self.assertFalse(binding["authority"]["authorized"])
         self.assertFalse(binding["condition_snapshot_comparison"]["execution_preconditions_verified"])
@@ -406,6 +420,22 @@ class Ga100ArtifactTests(unittest.TestCase):
         changed[511] = 1
         with self.assertRaisesRegex(ART.ArtifactError, "IDV2 does not match"):
             ART.bind_ga100dmp_to_ga100pln(make_dmp(rows=changed), plan)
+
+    def test_signed_plan_with_missing_adjacent_rchk_cannot_earn_b4_binding(self):
+        dump = make_dmp(rows=[0] * ART.MAIN_ROWS)
+        plan = sign_plan(
+            plan_unsigned(rchk=[2 * 32 + 21]), self.private_key
+        )
+        binding = ART.bind_ga100dmp_to_ga100pln(
+            dump, plan, public_key=self.public_key,
+            require_valid_signature=True,
+        )
+        self.assertTrue(binding["signature"]["verified"])
+        self.assertTrue(binding["complete_base_equal"])
+        self.assertEqual(binding["roundtrip_level"], "P-MAIN-image-input-binding")
+        self.assertFalse(binding["binding_scope"]["typed_rchk_complete"])
+        self.assertFalse(binding["binding_scope"]["typed_main_plan_binding_complete"])
+        self.assertFalse(binding["authority"]["execution_eligible"])
 
     def test_dmp_plan_binding_compares_masked_conditions_without_authority(self):
         address = 0x00820158

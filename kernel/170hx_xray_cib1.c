@@ -2443,6 +2443,11 @@ cib1_iff_validate_stream(const unsigned char *image,
 		    (unsigned int)length > descriptor->end + 1 - row)
 			return -EBADMSG;
 		if (cib1_iff_active(first)) {
+			/* The typed IFF policy has no named SET_FIELD effect.
+			 * Python refuses even a structurally valid active record; the
+			 * C admission boundary must not silently skip that effect. */
+			if ((first & 0x1fU) == 0x1eU)
+				return -EBADMSG;
 			saw_active = true;
 			last_active = row + (unsigned int)length - 1;
 			if (row == descriptor->live_start)

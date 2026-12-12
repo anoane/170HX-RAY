@@ -100,6 +100,9 @@ static void prepare_attempt(struct xray_otp_policy_ctx *policy,
 {
 	struct xray_otp_device_model device = test_device();
 
+	/* Each call starts an independent fixture, not a second initialization
+	 * of the same transaction. */
+	memset(model, 0, sizeof(*model));
 	memset(policy, 0, sizeof(*policy));
 	policy->state = XRAY_OTP_STATE_ATTEMPT_DURABLE;
 	policy->setup_started = true;
@@ -120,6 +123,7 @@ static void prepare_pre_command(struct xray_otp_policy_ctx *policy,
 {
 	struct xray_otp_device_model device = test_device();
 
+	memset(model, 0, sizeof(*model));
 	memset(policy, 0, sizeof(*policy));
 	policy->state = XRAY_OTP_STATE_PREFLIGHT_OK;
 	policy->source_proven_low = true;
@@ -134,7 +138,7 @@ static void prepare_pre_command(struct xray_otp_policy_ctx *policy,
 static void test_lock_order(void)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 	struct xray_otp_device_model device = test_device();
 
 	memset(&policy, 0, sizeof(policy));
@@ -156,7 +160,7 @@ static void test_policy_device_epoch_binding(void)
 {
 	struct xray_otp_device_model device = test_device();
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	prepare_attempt(&policy, &model);
 	policy.probe_generation++;
@@ -172,6 +176,7 @@ static void test_policy_device_epoch_binding(void)
 	assert(model.fake_command_count == 1 && model.command_window_open);
 
 	memset(&policy, 0, sizeof(policy));
+	memset(&model, 0, sizeof(model));
 	policy.probe_generation = device.probe_generation + 1;
 	policy.device_epoch = device.device_epoch;
 	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
@@ -185,7 +190,7 @@ static void test_policy_device_epoch_binding(void)
 static void test_command_and_post_boundary_change(void)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	prepare_attempt(&policy, &model);
 	assert(xray_otp_model_fake_command(&model) == 0);
@@ -205,7 +210,7 @@ static void test_command_and_post_boundary_change(void)
 static void test_ownership_handoff_boundaries(void)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	/* A failed attempt to release the owner during an uncertain command
 	 * must poison the session without dropping any modeled lock. */
@@ -282,7 +287,7 @@ static void test_ownership_handoff_boundaries(void)
 static void test_pending_cold_handoff_revalidation(void)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	prepare_attempt(&policy, &model);
 	assert(xray_otp_model_fake_command(&model) == 0);
@@ -336,7 +341,7 @@ static void test_pending_cold_handoff_revalidation(void)
 static void test_complete_before_handoff_cannot_release_owner(void)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	prepare_attempt(&policy, &model);
 	assert(xray_otp_model_fake_command(&model) == 0);
@@ -375,7 +380,7 @@ static void test_complete_before_handoff_cannot_release_owner(void)
 static void test_failed_journal_flush_and_ambiguous_command(void)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	/* A failed attempt-record flush must never be treated as ATTEMPT_FLUSHED. */
 	prepare_pre_command(&policy, &model);
@@ -496,7 +501,7 @@ static void require_result(const char *name, const char *phase, int actual,
 static void test_exact_revalidation(void)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 	size_t index;
 
 	for (index = 0;
@@ -537,7 +542,7 @@ static void test_lifecycle_and_power_loss(void)
 		XRAY_OTP_STATE_PENDING_COLD,
 	};
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 	size_t index;
 	unsigned int event;
 
@@ -573,7 +578,7 @@ static void test_initialization_refusals(void)
 {
 	struct xray_otp_device_model device = test_device();
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	memset(&policy, 0, sizeof(policy));
 	policy.probe_generation = device.probe_generation;
@@ -605,6 +610,30 @@ static void test_initialization_refusals(void)
 	device.pci_command = 0;
 	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
 	       -EINVAL);
+}
+
+static void test_same_object_reinitialization_is_fail_stop(void)
+{
+	struct xray_otp_device_model device = test_device();
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model = { 0 }, before;
+
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command_begin(&model) == 0);
+	before = model;
+	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
+	       -EALREADY);
+	assert(memcmp(&model, &before, sizeof(model)) == 0);
+	assert(model.command_window_open && model.fake_command_count == 1);
+
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_device_event(&model, XRAY_OTP_DEVICE_AER) ==
+	       -EUCLEAN);
+	before = model;
+	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
+	       -EALREADY);
+	assert(memcmp(&model, &before, sizeof(model)) == 0);
+	assert(policy.poisoned && policy.terminal);
 }
 
 static void test_capsule_binding_is_immutable(void)
@@ -651,6 +680,7 @@ int main(void)
 	test_policy_device_epoch_binding();
 	test_lifecycle_and_power_loss();
 	test_initialization_refusals();
+	test_same_object_reinitialization_is_fail_stop();
 	test_capsule_binding_is_immutable();
 	puts("170hx_xray_otp_model_host_test: PASS (hardware-inert)");
 	return 0;

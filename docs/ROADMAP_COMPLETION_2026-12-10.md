@@ -422,6 +422,12 @@ now accepts the pinned producer's declared chains for all captured non-IFF
 rows while withholding the physical FF grade when that producer replay differs
 from XRAY's row-222-to-first-IFF replay. The distinguishing extra row was
 mocked, not measured on a card.
+The [GA100DMP/GA100PLN scope regression](../R&D/research-evidence/phase1-dmp-main-rir-scope-2026-12-12.md)
+now names a complete signed input match `B4-MAIN-image-input-binding` only
+when typed `RCHK` coverage is complete. Native DMP v2 does not require RIR,
+and the plan has no RIR BASE, so an exact MAIN match cannot bind effective
+RIR-corrected state. Incomplete protected-column coverage receives only a
+projection grade despite a valid signature.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
@@ -578,6 +584,12 @@ closes a v3 JSON/CIB1 mismatch for four fixed binding SHA-256 fields. Twenty
 kind-by-field negative cases and changed-nonzero controls agree across v3,
 the binary encoder and the C structural reader. Full v3/C semantic parity,
 kernel-held trust and real signed specimen admission remain open.
+The [typed-IFF full-envelope differential](../R&D/research-evidence/phase2-cib1-iff-set-field-parity-2026-12-12.md)
+also closes one C/Python disagreement: an active `SET_FIELD` command without
+a named target effect is refused even when the binary image, typed-result
+claim and outer hashes are rehashed consistently. The older C parser accepted
+such an artifact; neither parser now grants it typed-plan admission. This
+does not establish complete v3 parity or the physical meaning of that opcode.
 The
 [Linux v6.12 API audit](../R&D/research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md)
 also finds that generic `crypto_sig` exists without an established upstream
@@ -642,6 +654,13 @@ in memory. Eleven modeled cuts poison without retry and read-only cold replay
 classifies them as poisoned. The sink is a test callback, not trusted durable
 storage; this does not establish physical power-loss safety, real PCI
 ownership, an electrical sequence or live OTP authority.
+
+The [owner-model constructor regression](../R&D/research-evidence/phase3-model-reinit-fail-stop-2026-12-12.md)
+also refuses same-object reinitialization after a fake command opens or the
+model is poisoned. The old model fails the new assertion; strict-warning and
+sanitized Linux host tests pass, and KUnit objects compile. This retains only
+local memory state: replacing the object or rebooting still requires a
+trusted durable journal and high-water anchor.
 
 Remaining work: a per-device PCI owner across bind, hotplug, reset, AER and
 runtime-PM; D0/BAR/identity/generation revalidation around each command;
@@ -735,6 +754,10 @@ bounded to GPC0–7. The two backend manifest paths retain their separate
 explicit defect and projection checks; their broader preliminary predicate
 was not changed. This corrects offline evidence labels only and grants no
 execution eligibility.
+A further [mixed-coordinate route regression](../R&D/research-evidence/phase6-mixed-coordinate-route-2026-12-12.md)
+prevents one known profile from making another included unknown-coordinate
+profile plannable for the same feature. The unknown record must be explicitly
+superseded at its stage before a merged route may advance.
 
 Remaining work: specimen-specific 64/80/96-GiB HBM and up-to-128-SM ceilings
 with defect/disable/RECONFIG and routing constraints; isolate uncertain

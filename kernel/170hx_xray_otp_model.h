@@ -113,6 +113,8 @@ int xray_otp_model_bind_validated_capsule(
 	__u64 signatures_size, __u64 validation_time_seconds,
 	const __u8 session_nonce[16]);
 
+/* model must be zero-initialized, never-used storage.  Reinitializing the
+ * same object returns -EALREADY without erasing its local state. */
 int xray_otp_model_init(struct xray_otp_model_ctx *model,
 			struct xray_otp_policy_ctx *policy,
 			const struct xray_otp_device_model *expected,

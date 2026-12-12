@@ -188,6 +188,91 @@ class FeatureFrontendTests(unittest.TestCase):
                 " ".join(state["stages"]["plannable"]["blockers"]),
             )
 
+    def test_route_merge_cannot_launder_unknown_coordinate_from_second_profile(self):
+        known_profile = profile("OPT_FBP_DISABLE", 93)
+        known_profile["model_id"] = "known-fbp-coordinate"
+        unknown_profile = profile("OPT_FBP_DISABLE", 0)
+        unknown_profile["model_id"] = "unresolved-fbp-coordinate"
+        known = frontend.candidate_profile_summary(
+            known_profile, WHEN, SHA_A, capture_proof()
+        )
+        unknown = frontend.candidate_profile_summary(
+            unknown_profile, WHEN, SHA_A, capture_proof()
+        )
+        self.assertEqual(known["features"]["hbm"]["maximum_stage"], "plannable")
+        self.assertTrue(unknown["features"]["hbm"]["review_only"])
+
+        merged = frontend.merge_summaries(
+            "route",
+            "known-and-unresolved-hbm",
+            (known, unknown),
+            route_requirements=("hbm",),
+        )
+        self.assertFalse(merged["route_evaluation"]["passed"])
+        self.assertEqual(merged["features"]["hbm"]["maximum_stage"], "representable")
+        self.assertTrue(merged["features"]["hbm"]["review_only"])
+        self.assertIn(
+            "review-only",
+            " ".join(merged["route_evaluation"]["requirements"][0]["blockers"]),
+        )
+
+    def test_attached_route_refuses_unknown_included_hbm_component(self):
+        known_profile = profile("OPT_FBP_DISABLE", 93)
+        known_profile["model_id"] = "fully-mapped-topology"
+        compute = copy.deepcopy(known_profile["field_targets"][0])
+        compute["field"] = "OPT_GPC_DISABLE"
+        known_profile["field_targets"].append(compute)
+        known_profile["pcie_bit_targets"] = [
+            {
+                "field": "OPT_PCIE_GEN4_DISABLE",
+                "certainty_percent": 93,
+                "reason": "typed synthetic coordinate evidence",
+                "current": 1,
+                "target": 0,
+                "final": 0,
+                "target_reached": True,
+            }
+        ]
+        known_profile["operations"] = [
+            {
+                "fields_intentionally_changed": ["OPT_PCIE_GEN4_DISABLE"],
+            }
+        ]
+        unknown_profile = profile("OPT_FBP_DISABLE", 0)
+        unknown_profile["model_id"] = "unresolved-hbm-epoch"
+        card = {
+            "bdf": "0000:01:00.0",
+            "physical_capture": {"sha256": "c" * 64, "generated_utc": WHEN},
+            "baseline": {"complete_main_u32le_sha256": SHA_A},
+            "physical_to_same_capture_field_crosscheck": {"status": "PASS"},
+            "profiles": [known_profile, unknown_profile],
+            "dual_path_plans": [
+                {
+                    "id": "path-b-retain-cmp-software-geometry-gen4",
+                    "steps": [
+                        {"component": {"profile_id": known_profile["model_id"]}},
+                        {"component": {"profile_id": unknown_profile["model_id"]}},
+                    ],
+                }
+            ],
+        }
+        frontend.attach_candidate_card_summaries(card, WHEN)
+        route = card["dual_path_plans"][0]["feature_evidence_stages"]
+        self.assertEqual(
+            card["profiles"][0]["feature_evidence_stages"]["features"]["hbm"][
+                "maximum_stage"
+            ],
+            "plannable",
+        )
+        self.assertTrue(
+            card["profiles"][1]["feature_evidence_stages"]["features"]["hbm"][
+                "review_only"
+            ]
+        )
+        self.assertFalse(route["route_evaluation"]["passed"])
+        self.assertEqual(route["features"]["hbm"]["maximum_stage"], "representable")
+        frontend.validate_attached_card(card)
+
     def test_profile_name_alone_creates_no_evidence(self):
         value = profile()
         value["model_id"] = "specimen-pcie-gen4-isolated"

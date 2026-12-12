@@ -119,6 +119,19 @@ blocks typed plans when a malformed command or unknown active effect prevents
 target-state replay. The [feature-stage defect-proof review](phase6-explicit-defect-proof-2026-12-12.md)
 requires an explicit preserved-defect result before defect-sensitive features
 receive `plannable`; neither check grants execution eligibility.
+The [GA100DMP MAIN/RIR scope review](phase1-dmp-main-rir-scope-2026-12-12.md)
+labels exact plan binding as MAIN-only and withholds a typed `B4` grade when
+protected-column `RCHK` coverage is incomplete. The
+[CIB1 IFF admission differential](phase2-cib1-iff-set-field-parity-2026-12-12.md)
+refuses active unmapped `SET_FIELD` commands in the inert C typed path, matching
+Python's target-state rule. The
+[owner-model reinitialization regression](phase3-model-reinit-fail-stop-2026-12-12.md)
+preserves an open or poisoned same-object fake transaction; none of these
+changes establishes effective RIR state, full parser parity, persistent poison
+or hardware execution authority.
+The [mixed-coordinate route regression](phase6-mixed-coordinate-route-2026-12-12.md)
+also keeps a route review-only when one included profile's coordinate remains
+unknown for a feature another profile maps; explicit supersession is required.
 The [route chronology/freshness regression](phase7-epoch-chronology-freshness-2026-12-12.md)
 refuses a receipt predating its baseline and stale next-plan requests while
 keeping historical route inspection available; it adds no live epoch authority.

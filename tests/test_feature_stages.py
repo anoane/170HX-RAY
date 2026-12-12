@@ -233,6 +233,43 @@ class StageProgressionTests(unittest.TestCase):
                 )
             )
 
+    def test_active_unknown_coordinate_blocks_mixed_support_until_superseded(self):
+        state = add_observed_and_representable("hbm")
+        unknown = record(
+            "hbm",
+            "representable",
+            coordinate_status="unknown",
+            source="test://second-target/unknown",
+        )
+        state = state.with_evidence(unknown)
+        representation = state.evaluate("representable")
+        self.assertTrue(representation.passed)
+        self.assertTrue(representation.review_only)
+        self.assertEqual(state.maximum_stage, "representable")
+        with self.assertRaisesRegex(
+            STAGE.EvidenceStageError,
+            "cannot advance from review-only representable evidence",
+        ):
+            state.with_evidence(
+                record(
+                    "hbm",
+                    "plannable",
+                    claims={name: True for name in STAGE.GENERIC_PLANNABLE_CLAIMS},
+                )
+            )
+
+        state = state.with_evidence(
+            record(
+                "hbm",
+                "representable",
+                source="test://second-target/resolved",
+                observed_at="2026-12-02T10:01:00+00:00",
+                supersedes=(unknown.evidence_id,),
+            )
+        )
+        self.assertTrue(state.evaluate("representable").passed)
+        self.assertFalse(state.evaluate("representable").review_only)
+
     def test_incomplete_stage_evidence_does_not_pass(self):
         state = add_observed_and_representable("pcie")
         state = state.with_evidence(

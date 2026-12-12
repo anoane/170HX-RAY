@@ -3,7 +3,40 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-12 Allspark MIG catalog correction (current)
+## 2026-12-12 MAIN, typed-IFF, owner and route evidence correction (current)
+
+Four software-level reviews narrowed earlier claims and closed fail-open
+paths. GA100DMP-to-GA100PLN binding now states its MAIN-only scope and
+withholds a `B4` grade when protected-column `RCHK` coverage is incomplete.
+The hardware-inert CIB1 typed-IFF parser now refuses active unmapped
+`SET_FIELD` commands that Python target replay already refused, including a
+previously accepted fully rehashed artifact. The fake kernel owner model
+refuses same-object initialization after an open or poisoned command. The
+feature-stage planner requires all active supporting coordinates known, so a
+mapped route component cannot hide another included unknown target.
+
+The owner Python 3.15.3 suite passed **1,189 tests with five expected skips**
+in 217.831 seconds. Phase-1 artifact/adversarial tests (44), Phase-2 CIB1
+tests (60), and Phase-6 feature/CLI/report tests (88) passed. The Phase-3
+Linux host model test passed under GCC, Clang, AddressSanitizer and
+UndefinedBehaviorSanitizer; KUnit objects and the updated CIB1 host/kernel
+objects compiled against Linux `6.12.116+deb13-amd64`. Ruff critical E/F,
+Pylint errors-only, Bandit high-severity, checksum checks and `git diff
+--check` passed. A valid signature still gives no execution authority. No
+real owner, persistent poison, electrical interlock, SW-IFF effect, full HBM
+validation or OTP safety follows from these changes; the live irreversible
+ioctl remains `EOPNOTSUPP`.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 591 | 589 | 1 | `6ba538b2ca6fe35061bc389884cd95d8e5c808370b51437f91c3a3604836db55` |
+
+The public R&D archive has 283 Markdown files. Its `SHA256SUMS` SHA-256 is
+`c20c10ddd8a8ba7e6d69c8351f4569bfded27257ea92996906fe5ffa86651f47`.
+These hashes bind source bytes, not hardware behavior. The remaining ordered
+roadmap gates stay open.
+
+## 2026-12-12 Allspark MIG catalog correction (previous)
 
 A source check of the dated 18–20 November Allspark guide found that its
 80-GB conversion discussion lists the 40-GB A100 MIG profile names.

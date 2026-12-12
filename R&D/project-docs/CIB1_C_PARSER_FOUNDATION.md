@@ -30,6 +30,13 @@ parity remains open.
 - FF append: the complete pre-image's IFF boundary and FF frontier, one-hot record grammar, logical no-ops, duplicate logical targets, blank destinations, five hard reserves and optional inert-phase nonzero condition are checked before deriving the complete MAIN post-image.
 - FPF columns: only the six named policies and two typed roles are accepted. Primary/redundant agreement, selected-bit changes, sorted complete `RCHK` closure including neighboring controls, RIR-target collisions and the complete MAIN post-image are checked.
 - IFF prefix, empty initialization and exact named retarget: the current two allowlisted write-dword values and one retarget policy are checked against the complete pre-image, exact live/suffix boundaries, command lengths, hard reserves where applicable, later suffix effects and derived complete MAIN post-image. Empty initialization also replays physically monotonic null-marker placement, tail invalidation and reverse backtracking. Unknown addresses, raw row words and other target policies are rejected.
+
+An active IFF `SET_FIELD` record is refused at typed-plan admission even if
+its command shape is structurally valid. Its target effect has no named,
+verified mapping in the current policy. A full-envelope C/Python differential
+now covers malformed and valid-but-unmapped examples with an accepted
+write-dword control; this closes that one admission mismatch, not all v3
+semantic parity or physical IFF behavior.
 - Typed text fields reject ASCII and Unicode whitespace-only values in accord with Python `str.strip()`. The Python cold-intent and binary codec layers wrap storage-plane grammar errors into their public error types.
 
 For all five typed storage grammars, the parser also streams independently

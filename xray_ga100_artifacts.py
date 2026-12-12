@@ -465,6 +465,11 @@ def parse_ga100dmp(data):
             "rir_passes_match": (
                 len(rir_passes) == 2 and rir_passes[0] == rir_passes[1]
             ) if rir_passes else None,
+            "rir_capture_status": (
+                "TWO_EQUAL_RAW_PASSES" if len(rir_passes) == 2
+                else "NOT_CAPTURED"
+            ),
+            "rir_effective_state_verified": False,
             "register_snapshots": registers,
             "pci_config_identity": pci_identity,
             "pci_identity_consistent": True,
@@ -1000,7 +1005,7 @@ def bind_ga100dmp_to_ga100pln(dump_data, plan_data, dump_card=None,
                               plan_card=0, public_key=None,
                               require_valid_signature=False,
                               openssl="openssl"):
-    """Independently bind a complete DMP state to one signed-plan target.
+    """Independently bind a complete DMP MAIN image to one signed-plan target.
 
     The join is intentionally stronger than matching IDV2 text: both DMP MAIN
     passes must already have passed the strict parser, IDV2 must match, and the
@@ -1064,7 +1069,26 @@ def bind_ga100dmp_to_ga100pln(dump_data, plan_data, dump_card=None,
         },
         "signature": plan["signature"],
         "verification": plan["verification"],
-        "roundtrip_level": "B4-input-binding",
+        "roundtrip_level": (
+            "B4-MAIN-image-input-binding"
+            if selected_plan["typed_rchk_complete"]
+            else "P-MAIN-image-input-binding"
+        ),
+        "binding_scope": {
+            "main_image": "complete 512-row DMP MAIN equals GA100PLN BASE",
+            "typed_rchk_complete": selected_plan["typed_rchk_complete"],
+            "typed_main_plan_binding_complete": selected_plan["typed_rchk_complete"],
+            "rir_capture_status": selected_dump["rir_capture_status"],
+            "rir_raw_passes_equal": selected_dump["rir_passes_match"],
+            "rir_effective_state_verified": False,
+            "plan_contains_rir_base": False,
+            "effective_fuse_state_bound": False,
+            "reason": (
+                "GA100PLN BASE/POST bind physical MAIN rows only; GA100DMP v2 "
+                "does not require RIR and neither artifact proves effective "
+                "RIR-corrected state"
+            ),
+        },
         "authority": {
             "signature_valid": plan["authority"]["signature_valid"],
             "plan_correct": False,

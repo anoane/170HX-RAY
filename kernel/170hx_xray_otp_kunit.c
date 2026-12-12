@@ -412,6 +412,8 @@ static int xray_otp_test_prepare_attempt(struct xray_otp_policy_ctx *policy,
 	struct xray_otp_device_model device = xray_otp_test_device();
 	int ret;
 
+	/* Independent KUnit fixture; production init rejects same-object reuse. */
+	memset(model, 0, sizeof(*model));
 	ret = xray_otp_policy_init(policy, device.probe_generation,
 				   device.device_epoch);
 	if (ret)
@@ -443,7 +445,7 @@ static void xray_otp_lock_order_test(struct kunit *test)
 {
 	struct xray_otp_device_model device = xray_otp_test_device();
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_init(&policy, device.probe_generation,
@@ -477,7 +479,7 @@ static void xray_otp_lock_order_test(struct kunit *test)
 static void xray_otp_fake_command_test(struct kunit *test)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
 			0);
@@ -499,7 +501,7 @@ static void xray_otp_fake_command_test(struct kunit *test)
 static void xray_otp_ownership_handoff_test(struct kunit *test)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
 			0);
@@ -624,7 +626,7 @@ static void xray_otp_ownership_handoff_test(struct kunit *test)
 static void xray_otp_handoff_revalidation_test(struct kunit *test)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
 			0);
@@ -681,7 +683,7 @@ static void xray_otp_handoff_revalidation_test(struct kunit *test)
 static void xray_otp_complete_before_handoff_test(struct kunit *test)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
 			0);
@@ -730,7 +732,7 @@ static void xray_otp_policy_device_epoch_binding_test(struct kunit *test)
 {
 	struct xray_otp_device_model device = xray_otp_test_device();
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_init(&policy,
@@ -782,7 +784,7 @@ static void xray_otp_policy_device_epoch_binding_test(struct kunit *test)
 static void xray_otp_post_command_identity_change_test(struct kunit *test)
 {
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 
 	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
 			0);
@@ -803,15 +805,51 @@ static void xray_otp_post_command_identity_change_test(struct kunit *test)
 	KUNIT_EXPECT_NE(test, xray_otp_model_fake_command_begin(&model), 0);
 }
 
+static void xray_otp_model_reinit_fail_stop_test(struct kunit *test)
+{
+	struct xray_otp_device_model device = xray_otp_test_device();
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model = { 0 }, before;
+
+	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command_begin(&model), 0);
+	before = model;
+	KUNIT_EXPECT_EQ(test,
+		xray_otp_model_init(&model, &policy, &device, 0x7, 0x2),
+		-EALREADY);
+	KUNIT_EXPECT_EQ(test, memcmp(&model, &before, sizeof(model)), 0);
+	KUNIT_EXPECT_TRUE(test, model.command_window_open);
+
+	KUNIT_ASSERT_EQ(test, xray_otp_model_device_event(&model,
+						       XRAY_OTP_DEVICE_AER),
+			-EUCLEAN);
+	before = model;
+	KUNIT_EXPECT_EQ(test,
+		xray_otp_model_init(&model, &policy, &device, 0x7, 0x2),
+		-EALREADY);
+	KUNIT_EXPECT_EQ(test, memcmp(&model, &before, sizeof(model)), 0);
+	KUNIT_EXPECT_TRUE(test, policy.poisoned);
+}
+
 static void xray_otp_device_lifecycle_test(struct kunit *test)
 {
 	struct xray_otp_device_model device = xray_otp_test_device();
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 	unsigned int event;
 
 	for (event = XRAY_OTP_DEVICE_REMOVE;
 	     event <= XRAY_OTP_DEVICE_EPOCH_CHANGE; ++event) {
+		/* Each iteration is a separate fixture, not a transaction reset. */
+		memset(&model, 0, sizeof(model));
 		KUNIT_ASSERT_EQ(test,
 				xray_otp_policy_init(&policy,
 						     device.probe_generation,
@@ -845,7 +883,7 @@ static void xray_otp_power_loss_boundaries_test(struct kunit *test)
 	};
 	struct xray_otp_device_model device = xray_otp_test_device();
 	struct xray_otp_policy_ctx policy;
-	struct xray_otp_model_ctx model;
+	struct xray_otp_model_ctx model = { 0 };
 	unsigned int index;
 
 	KUNIT_ASSERT_EQ(test,
@@ -860,6 +898,7 @@ static void xray_otp_power_loss_boundaries_test(struct kunit *test)
 	KUNIT_EXPECT_FALSE(test, policy.poisoned);
 
 	for (index = 0; index < ARRAY_SIZE(dirty_states); ++index) {
+		memset(&model, 0, sizeof(model));
 		KUNIT_ASSERT_EQ(test,
 				xray_otp_policy_init(&policy,
 						     device.probe_generation,
@@ -1090,6 +1129,7 @@ static struct kunit_case xray_otp_policy_cases[] = {
 	KUNIT_CASE(xray_otp_complete_before_handoff_test),
 	KUNIT_CASE(xray_otp_policy_device_epoch_binding_test),
 	KUNIT_CASE(xray_otp_post_command_identity_change_test),
+	KUNIT_CASE(xray_otp_model_reinit_fail_stop_test),
 	KUNIT_CASE(xray_otp_device_lifecycle_test),
 	KUNIT_CASE(xray_otp_power_loss_boundaries_test),
 	KUNIT_CASE(xray_otp_journal_replay_test),

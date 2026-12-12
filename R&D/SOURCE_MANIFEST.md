@@ -284,6 +284,10 @@ applicable; this table records path lineage only.
 | `research-evidence/phase3-journal-init-fail-stop-2026-12-12.md` | `public-tree/R&D/research-evidence/phase3-journal-init-fail-stop-2026-12-12.md` | `no` |
 | `research-evidence/phase7-receipt-baseline-age-2026-12-12.md` | `public-tree/R&D/research-evidence/phase7-receipt-baseline-age-2026-12-12.md` | `no` |
 | `research-evidence/phase8-sm-health-coverage-gate-2026-12-12.md` | `public-tree/R&D/research-evidence/phase8-sm-health-coverage-gate-2026-12-12.md` | `no` |
+| `research-evidence/phase1-dmp-main-rir-scope-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-dmp-main-rir-scope-2026-12-12.md` | `no` |
+| `research-evidence/phase2-cib1-iff-set-field-parity-2026-12-12.md` | `public-tree/R&D/research-evidence/phase2-cib1-iff-set-field-parity-2026-12-12.md` | `no` |
+| `research-evidence/phase3-model-reinit-fail-stop-2026-12-12.md` | `public-tree/R&D/research-evidence/phase3-model-reinit-fail-stop-2026-12-12.md` | `no` |
+| `research-evidence/phase6-mixed-coordinate-route-2026-12-12.md` | `public-tree/R&D/research-evidence/phase6-mixed-coordinate-route-2026-12-12.md` | `no` |
 
 The three JSON files under `public-tree/evidence/public/upstream-watch-2026-12-10-2151/`
 are direct public-safe outputs of XRAY's read-only upstream watchers. Their

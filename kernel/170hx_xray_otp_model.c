@@ -34,6 +34,17 @@ static bool xray_otp_model_bytes_nonzero(const __u8 *bytes, size_t length)
 	return false;
 }
 
+static bool xray_otp_model_context_zeroed(const struct xray_otp_model_ctx *model)
+{
+	const unsigned char *bytes = (const unsigned char *)model;
+	size_t index;
+
+	for (index = 0; index < sizeof(*model); ++index)
+		if (bytes[index])
+			return false;
+	return true;
+}
+
 int xray_otp_model_bind_validated_capsule(
 	struct xray_otp_capsule_binding *binding,
 	const struct xray_otp_sha256 *capsule_sha256,
@@ -90,7 +101,14 @@ int xray_otp_model_init(struct xray_otp_model_ctx *model,
 			const struct xray_otp_device_model *expected,
 			__u32 pci_command_mask, __u32 pci_command_expected)
 {
-	if (!model || !policy || !expected || !expected->probe_generation ||
+	if (!model || !policy || !expected)
+		return -EINVAL;
+	/* A second initialization of the same memory object must not erase a
+	 * command-open, consumed or poisoned owner session.  This is local
+	 * fail-stop only; persistent anti-rollback needs a separate sink. */
+	if (!xray_otp_model_context_zeroed(model))
+		return -EALREADY;
+	if (!expected->probe_generation ||
 	    !expected->device_epoch || !expected->bar0_length ||
 	    policy->probe_generation != expected->probe_generation ||
 	    policy->device_epoch != expected->device_epoch ||
