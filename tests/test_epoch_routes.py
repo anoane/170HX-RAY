@@ -275,6 +275,33 @@ class EpochRouteTests(unittest.TestCase):
         )
         return routes.canonical_bytes(state), signed_receipt, signed_capture
 
+    def make_refresh(self, state, captured_at, overrides=None):
+        stage = state["stages"][state["current_stage_index"]]
+        baseline = state["baseline"]
+        captured = capture_payload(
+            state["campaign_id"], state["route_id"], "baseline-refresh",
+            stage["index"], stage["stage_id"], None,
+            [int(word, 16) for word in baseline["main_words"]],
+            [int(word, 16) for word in baseline["rir_words"]],
+            baseline["device"], baseline["vbios_sha256"],
+            baseline["boot_id"], baseline["power_cycle_id"], False,
+            captured_at.isoformat(),
+        )
+        captured["capture_transaction_id"] = "refresh-" + captured_at.isoformat()
+        captured["helper_sha256"] = baseline["helper_sha256"]
+        captured["prior_state_sha256"] = routes.sha256_hex(
+            routes.canonical_bytes(state)
+        )
+        captured["refresh_origin_capture_sha256"] = baseline.get(
+            "refresh_origin_capture_sha256", baseline["capture_sha256"]
+        )
+        if overrides:
+            captured.update(overrides)
+        return signed(
+            captured, "capture", self.capture_private, self.capture_key,
+            (captured_at + datetime.timedelta(seconds=1)).isoformat(),
+        )
+
     def accept_validation(self, state, signed_receipt, signed_capture):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -356,6 +383,148 @@ class EpochRouteTests(unittest.TestCase):
         inspection = routes.inspect_state(state_bytes)
         self.assertEqual(inspection["generation"], 0)
         self.assertFalse(inspection["execution_authorized"])
+
+    def test_signed_same_state_refresh_reopens_stale_planning_request(self):
+        state = self.initialize()
+        now = NOW + datetime.timedelta(minutes=20)
+        with self.assertRaisesRegex(routes.EpochRouteError, "freshness window"):
+            routes.next_plan_request(state, now)
+        capture = self.make_refresh(state, now - datetime.timedelta(seconds=2))
+        refreshed = routes.refresh_baseline(
+            routes.canonical_bytes(state), capture,
+            self.trust_bytes, self.trust_pin, now,
+        )
+        self.assertEqual(refreshed["generation"], 0)
+        self.assertEqual(refreshed["current_stage_index"], 0)
+        self.assertEqual(refreshed["baseline"]["refresh_origin_capture_sha256"],
+                         state["baseline"]["capture_sha256"])
+        self.assertFalse(refreshed["execution_authorized"])
+        self.assertFalse(refreshed["next_epoch_execution_eligible"])
+        altered_state = copy.deepcopy(refreshed)
+        altered_state["baseline"]["captured_at_utc"] = now.isoformat()
+        with self.assertRaisesRegex(routes.EpochRouteError,
+                                    "differs from its signed capture proof"):
+            routes.validate_state(altered_state)
+        altered_origin = copy.deepcopy(refreshed)
+        altered_origin["baseline"]["refresh_origin_capture_sha256"] = "f" * 64
+        with self.assertRaisesRegex(routes.EpochRouteError,
+                                    "differs from its signed capture proof"):
+            routes.validate_state(altered_origin)
+        altered_campaign = copy.deepcopy(refreshed)
+        altered_campaign["campaign_id"] = "different-campaign"
+        with self.assertRaisesRegex(routes.EpochRouteError,
+                                    "capture binding differs at campaign_id"):
+            routes.validate_state(altered_campaign)
+        request = routes.next_plan_request(refreshed, now)
+        self.assertEqual(request["stage"]["stage_id"], "common-topology")
+        self.assertEqual(request["exact_baseline"]["capture_sha256"],
+                         routes.sha256_hex(capture))
+        later = now + datetime.timedelta(seconds=60)
+        repeated_capture = self.make_refresh(
+            refreshed, later - datetime.timedelta(seconds=2)
+        )
+        repeated = routes.refresh_baseline(
+            routes.canonical_bytes(refreshed), repeated_capture,
+            self.trust_bytes, self.trust_pin, later,
+        )
+        self.assertEqual(
+            repeated["baseline"]["refresh_origin_capture_sha256"],
+            state["baseline"]["capture_sha256"],
+        )
+        self.assertEqual(repeated["generation"], 0)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "state.json").write_bytes(routes.canonical_bytes(state))
+            (root / "capture.json").write_bytes(capture)
+            (root / "trust.json").write_bytes(self.trust_bytes)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "170hx_epoch_route.py"),
+                 "refresh-baseline", "--state", str(root / "state.json"),
+                 "--capture", str(root / "capture.json"),
+                 "--trust-keyset", str(root / "trust.json"),
+                 "--trusted-keyset-sha256", self.trust_pin,
+                 "--now", now.isoformat(),
+                 "--output", str(root / "refreshed.json")],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                routes.load_canonical((root / "refreshed.json").read_bytes()),
+                refreshed,
+            )
+
+        # A completed epoch retains its original signed post-stage anchor.
+        old_bytes, receipt, post_capture = self.make_epoch(state)
+        pending = routes.advance_route(
+            old_bytes, receipt, post_capture, self.trust_bytes, self.trust_pin,
+            NOW,
+        )
+        closed = self.accept_validation(pending, receipt, post_capture)
+        post_refresh = self.make_refresh(
+            closed, now - datetime.timedelta(seconds=2)
+        )
+        rebased = routes.refresh_baseline(
+            routes.canonical_bytes(closed), post_refresh,
+            self.trust_bytes, self.trust_pin, now,
+        )
+        self.assertEqual(
+            rebased["baseline"]["refresh_origin_capture_sha256"],
+            closed["completed_epochs"][-1]["signed_capture_sha256"],
+        )
+        routes.validate_state(rebased)
+        self.assertEqual(routes.next_plan_request(rebased, now)["stage"]["index"], 1)
+
+    def test_refresh_rejects_replay_drift_and_pending_validation(self):
+        state = self.initialize()
+        now = NOW + datetime.timedelta(minutes=20)
+        timestamp = now - datetime.timedelta(seconds=2)
+        baseline = state["baseline"]
+        cases = (
+            ({"prior_state_sha256": "0" * 64}, "exact prior route-state"),
+            ({"refresh_origin_capture_sha256": "f" * 64},
+             "original stage capture"),
+            ({"capture_transaction_id": baseline["capture_transaction_id"]},
+             "reused the prior capture"),
+            ({"captured_at_utc": baseline["captured_at_utc"]},
+             "outside the signed exact-current freshness window"),
+            ({"boot_id": "unexpected-boot"}, "changed exact-current state at boot_id"),
+            ({"cold_power_cycle": True}, "must not claim a cold power cycle"),
+            ({"device": "0x20b5"}, "changed exact-current state at device"),
+        )
+        for overrides, message in cases:
+            with self.subTest(overrides=overrides):
+                capture = self.make_refresh(state, timestamp, overrides)
+                with self.assertRaisesRegex(routes.EpochRouteError, message):
+                    routes.refresh_baseline(
+                        routes.canonical_bytes(state), capture,
+                        self.trust_bytes, self.trust_pin, now,
+                    )
+        altered_main = [int(word, 16) for word in baseline["main_words"]]
+        altered_main[0] = 1
+        image_drift = {
+            "main_words": [hx(word) for word in altered_main],
+            "main_sha256": crypto.packed_u32le_sha256(altered_main),
+            "main_idv2": crypto.state_id_v2(altered_main),
+        }
+        with self.assertRaisesRegex(routes.EpochRouteError,
+                                    "changed exact-current state at main_words"):
+            routes.refresh_baseline(
+                routes.canonical_bytes(state),
+                self.make_refresh(state, timestamp, image_drift),
+                self.trust_bytes, self.trust_pin, now,
+            )
+        state_bytes, receipt, post_capture = self.make_epoch(state)
+        pending = routes.advance_route(
+            state_bytes, receipt, post_capture,
+            self.trust_bytes, self.trust_pin, NOW,
+        )
+        pending_refresh = self.make_refresh(pending, timestamp)
+        with self.assertRaisesRegex(routes.EpochRouteError,
+                                    "requires an open route with closed validation"):
+            routes.refresh_baseline(
+                routes.canonical_bytes(pending), pending_refresh,
+                self.trust_bytes, self.trust_pin, now,
+            )
 
     def test_cli_next_request_freshness_and_historical_inspection(self):
         state = self.initialize()
@@ -499,6 +668,32 @@ class EpochRouteTests(unittest.TestCase):
         self.assertFalse(state["execution_authorized"])
         with self.assertRaises(routes.EpochRouteError):
             routes.next_plan_request(state, NOW)
+
+    def test_signed_next_epoch_cannot_bypass_pending_validation(self):
+        state = self.initialize()
+        state_bytes, receipt, capture = self.make_epoch(state)
+        pending = routes.advance_route(
+            state_bytes, receipt, capture, self.trust_bytes, self.trust_pin, NOW
+        )
+        self.assertTrue(pending["validation_pending"])
+        next_state, next_receipt, next_capture = self.make_epoch(pending)
+        with self.assertRaisesRegex(
+            routes.EpochRouteError, "functional validation is pending"
+        ):
+            routes.advance_route(
+                next_state, next_receipt, next_capture,
+                self.trust_bytes, self.trust_pin, NOW,
+            )
+        validated = self.accept_validation(pending, receipt, capture)
+        validated_bytes, validated_receipt, validated_capture = self.make_epoch(
+            validated
+        )
+        advanced = routes.advance_route(
+            validated_bytes, validated_receipt, validated_capture,
+            self.trust_bytes, self.trust_pin, NOW,
+        )
+        self.assertEqual(advanced["current_stage_index"], 2)
+        self.assertTrue(advanced["validation_pending"])
 
     def test_receipt_must_bind_exact_state_bytes(self):
         state = self.initialize()

@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-only OR AGPL-3.0-or-later
 #ifdef XRAY_OTP_HOST_TEST
 #include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 #else
 #include <linux/errno.h>
+#include <linux/slab.h>
 #include <linux/string.h>
 #endif
 
@@ -60,6 +62,8 @@ static int xray_d_load(
 	xray_j_u8 *records, size_t *length,
 	struct xray_otp_journal_anchor_model *anchor, bool *present)
 {
+	const struct xray_otp_journal_anchor_model empty = { 0 };
+
 	*length = 0;
 	*present = false;
 	memset(anchor, 0, sizeof(*anchor));
@@ -68,6 +72,11 @@ static int xray_d_load(
 	    *length > XRAY_OTP_DURABLE_MODEL_MAX_BYTES ||
 	    *length % XRAY_OTP_JOURNAL_RECORD_BYTES)
 		return -EIO;
+	/* An absent pair must be empty in both stores. A stale anchor with its
+	 * presence bit cleared is still evidence of an uncertain prior session. */
+	if ((!*present && (*length || !xray_d_anchor_equal(anchor, &empty))) ||
+	    (*present && !*length))
+		return -ESTALE;
 	return 0;
 }
 
@@ -77,7 +86,7 @@ int xray_otp_journal_commit_pair_model(
 	xray_j_u64 declared_minimum_sequence)
 {
 	xray_j_u8 before[XRAY_OTP_DURABLE_MODEL_MAX_BYTES] = { 0 };
-	xray_j_u8 after[XRAY_OTP_DURABLE_MODEL_MAX_BYTES] = { 0 };
+	xray_j_u8 *after;
 	xray_j_u8 record[XRAY_OTP_JOURNAL_RECORD_BYTES];
 	struct xray_otp_journal_anchor_model prior_anchor, read_anchor;
 	struct xray_otp_journal_anchor_model next_anchor;
@@ -95,6 +104,15 @@ int xray_otp_journal_commit_pair_model(
 	if (ctx->next_sequence > XRAY_OTP_JOURNAL_MAX_RECORDS) {
 		ctx->invalid = true;
 		return -E2BIG;
+	}
+#ifdef XRAY_OTP_HOST_TEST
+	after = malloc(XRAY_OTP_DURABLE_MODEL_MAX_BYTES);
+#else
+	after = kmalloc(XRAY_OTP_DURABLE_MODEL_MAX_BYTES, GFP_KERNEL);
+#endif
+	if (!after) {
+		ctx->invalid = true;
+		return -ENOMEM;
 	}
 	ret = xray_d_load(sink, opaque, before, &before_length,
 			  &prior_anchor, &prior_present);
@@ -151,9 +169,19 @@ int xray_otp_journal_commit_pair_model(
 	ret = xray_otp_journal_accept(ctx, record);
 	if (ret)
 		goto poison;
+#ifdef XRAY_OTP_HOST_TEST
+	free(after);
+#else
+	kfree(after);
+#endif
 	return 0;
 
 poison:
 	ctx->invalid = true;
+#ifdef XRAY_OTP_HOST_TEST
+	free(after);
+#else
+	kfree(after);
+#endif
 	return ret;
 }

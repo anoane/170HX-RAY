@@ -575,6 +575,12 @@ approvals otherwise validate. Same-epoch root replacement and fingerprint
 changes also refuse; policy-list reorder remains accepted. The check is
 host-only and uses caller-retained trust facts, so it authenticates no root
 handoff and grants no execution authority.
+A [retained-revocation regression](../research-evidence/phase2-revocation-carry-forward-2026-12-12.md)
+also rejects a one-step, fully signed rotation that drops or postpones a
+revocation for a retained signing key. An earlier effective time remains
+allowed. This is host-only, adjacent-snapshot consistency; a removed key can
+still be reintroduced without a durable tombstone, and Python v3 lacks full
+retained-keyset parity.
 A [signed review-evidence size differential](../research-evidence/phase2-review-evidence-size-parity-2026-12-12.md)
 aligns the Python and C host limits at an inclusive 1-TiB maximum. The five
 boundary cases verify metadata admission only; accepted decisions still have
@@ -654,6 +660,11 @@ in memory. Eleven modeled cuts poison without retry and read-only cold replay
 classifies them as poisoned. The sink is a test callback, not trusted durable
 storage; this does not establish physical power-loss safety, real PCI
 ownership, an electrical sequence or live OTP authority.
+The pair model also refuses one-sided residue before a new session: an orphan
+anchor body, a record without an anchor, or a present anchor with no records.
+All three are locally poisoned without an append. A dishonest callback or a
+rolled-back pair still needs a real trusted sink and independent high-water
+anchor.
 
 The [owner-model constructor regression](../research-evidence/phase3-model-reinit-fail-stop-2026-12-12.md)
 also refuses same-object reinitialization after a fake command opens or the
@@ -780,8 +791,14 @@ now refuses a signed receipt completed before its exact baseline capture and
 withholds a new planning-only request if that baseline is future-dated or
 older than 900 seconds. CLI `next-plan-request` uses current UTC by default;
 its `--now` is an offline replay override, and `inspect` remains archival.
-Long validation can age out the baseline; no qualified in-route refresh
-transition exists. These checks do not advance a live epoch.
+Long validation can age out the baseline. A
+[signed same-state refresh](../research-evidence/phase7-signed-baseline-refresh-2026-12-12.md)
+now accepts a newly signed, exact-state live capture that binds the prior
+route-state hash, preserves every MAIN/RIR word and boot/power identity, and
+has a new transaction and later acquisition time. It refuses pending
+validation, changed hardware state or a claimed cold cycle. This reopens an
+offline planning-only request without advancing an epoch or granting hardware
+authority. The capture attestor and live owner are still external claims.
 A [receipt-age regression](../research-evidence/phase7-receipt-baseline-age-2026-12-12.md)
 also closes a gap after planning: a signed receipt completed 901 seconds after
 its exact baseline had advanced the offline route if its post-capture was

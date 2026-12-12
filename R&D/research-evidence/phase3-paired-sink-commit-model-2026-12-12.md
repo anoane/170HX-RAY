@@ -37,6 +37,18 @@ walk through all twelve normal records reaches a structurally matching
 `COMPLETE` pair. A KUnit test adds one modeled append failure and recovery
 classification, but was not run on this macOS host.
 
+A later absence check also rejects three one-sided states before the first
+record of a new session: an anchor body with its presence marker cleared, a
+record body without an anchor, and a present anchor with no records. Each
+sets local poison and issues no append. This catches an honestly reported
+orphaned store; a callback that hides both stores remains outside the model's
+trust boundary.
+The post-commit readback buffer now uses a checked allocation; allocation
+failure locally poisons before any sink callback. This removes a 2,872-byte
+kernel stack-frame warning from the model. The Linux 6.12.116 object build and
+host fault test pass without that warning, and the macOS Clang ASan/UBSan
+host harness passes. These are build and fault-model results only.
+
 Checks: `make -C kernel otp-durable-model-test` passes with `-std=c11
 -Wall -Wextra -Werror -pedantic`; the same host test passes under Clang
 AddressSanitizer and UndefinedBehaviorSanitizer. These are software cuts,

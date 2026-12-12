@@ -1269,6 +1269,9 @@ content-closed, all-pass post-epoch validation bundle binds the exact capture,
 receipt, state and previous validation. Every next-plan request remains
 planning-only and non-executable. See
 [Signed multi-epoch routes](docs/MULTI_EPOCH_ROUTES.md).
+A separately signed `refresh-baseline` capture can renew a stale planning
+baseline only when MAIN/RIR, device, VBIOS, boot and power IDs are unchanged;
+it does not advance the route or authorize a hardware command.
 
 For a calculated **80 GiB** A100-conversion route, every candidate-path and
 full-report route export binds the external VBIOS step to

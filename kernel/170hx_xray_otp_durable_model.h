@@ -12,7 +12,8 @@
 /* The caller must hold exclusive ownership across every callback and the
  * final in-memory accept. A callback's success asserts a flush; this model
  * cannot establish that the media or an independent anchor really persisted.
- * load_pair must set present=false and length=0 for an empty pair. */
+ * load_pair must set present=false, length=0, and a zeroed anchor for an
+ * empty pair. Any one-sided residue makes the session stale. */
 struct xray_otp_durable_sink_model {
 	int (*load_pair)(void *opaque, xray_j_u8 *records, size_t capacity,
 			 size_t *length,

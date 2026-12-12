@@ -82,7 +82,7 @@ An epoch advances only when all of these checks pass:
 - the complete capture exactly matches the receipt's expected post-state.
 
 Capture acceptance moves the route into `validation_pending=true`; it does not
-unlock the next request. The gate closes only when
+unlock either the next request or another `advance` transition. The gate closes only when
 `xray_epoch_validation.py` verifies canonical input, a closed evidence tree,
 all required typed tests, all assertions, and sampled power envelopes as
 `PASS`. The current gate requires validation manifest/report v2: collected
@@ -192,6 +192,39 @@ output still has `execution_authorized=false` and must not be used to claim a
 historical capture is current. To review an old route without emitting a new
 plan request, use `inspect --state epoch-000.state.json --output -`.
 
+If completed functional validation outlives that window, obtain a new signed
+`baseline-refresh` capture from the same trusted exclusive live capture path.
+Its payload must name the current stage, set `receipt_sha256` to `null`, set
+`cold_power_cycle` to `false`, and set `prior_state_sha256` to the SHA-256 of
+the exact canonical route-state file. It must also sign
+`refresh_origin_capture_sha256`, the original stage-capture digest carried in
+the baseline. The signed capture must preserve every
+MAIN/RIR word, device, VBIOS, boot and power-cycle ID, helper digest and card
+binding; it needs a new capture transaction ID and a later capture time. Then:
+
+```sh
+python3 tools/170hx_epoch_route.py refresh-baseline \
+  --state epoch-001.validated.state.json \
+  --capture epoch-001.refresh.signed.json \
+  --trust-keyset epoch-trust.json \
+  --trusted-keyset-sha256 <out-of-band-pin> \
+  --output epoch-001.refreshed.state.json
+
+python3 tools/170hx_epoch_route.py next-plan-request \
+  --state epoch-001.refreshed.state.json \
+  --output epoch-001.plan-request.json
+```
+
+Keep both old and refreshed route-state files. The refresh is refused while
+functional validation is pending or after route completion. It does not
+increment the epoch, assert that a cold cycle occurred, or authorize a write.
+The refreshed state embeds the signed capture and pinned trust bytes so that
+later state validation can recheck its signature and every captured field;
+editing the refreshed timestamp, image or origin-capture digest alone is
+rejected. The proof must name this exact campaign, route and card.
+The capture attestor's statement still requires independent physical trust;
+matching bytes and identifiers do not prove continuous hardware custody.
+
 The request is planning-only. A separate planner, semantic review, two-person
 authorization, kernel eligibility check and physical qualification remain
 mandatory. After that external process has produced a signed unambiguous
@@ -239,9 +272,10 @@ the transition.
   The signed receipt has no command-start timestamp or fresh pre-command
   capture that would let the offline tracker prove that case.
 - After a lengthy functional validation, the last signed capture may be too
-  old for the next request. There is no qualified same-die in-route refresh
-  transition yet. The state remains inspectable, but later planning must wait
-  for a separately reviewed fresh-capture/rebase procedure.
+  old for the next request. The bounded `refresh-baseline` transition accepts
+  a separately signed same-state live observation and preserves the original
+  stage-capture anchor. This is an offline consistency check, not physical
+  qualification of the capture helper, power state, or endpoint custody.
 - No rollback, retry, cleanup-after-poison, timeout-as-absence, missing-to-zero,
   generic row writer, generic MMIO writer, or sacrificial canary behavior is
   present.

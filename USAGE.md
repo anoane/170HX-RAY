@@ -1726,6 +1726,29 @@ Only the validated state can emit a later planning request, and it still never
 marks that epoch execution-eligible. Full signing, evidence and recovery
 requirements are in `docs/MULTI_EPOCH_ROUTES.md`.
 
+If its exact baseline becomes stale before the next request, get a newly
+signed, unchanged live `baseline-refresh` capture bound to the SHA-256 of
+`epoch-001.validated.state.json`. Its signed payload must also carry
+`refresh_origin_capture_sha256`, the original stage-capture digest from the
+current baseline. Then rebase without advancing an epoch:
+
+```sh
+python3 tools/170hx_epoch_route.py refresh-baseline \
+  --state epoch-001.validated.state.json \
+  --capture epoch-001.refresh.signed.json \
+  --trust-keyset epoch-trust.json \
+  --trusted-keyset-sha256 <independent-pin> \
+  --output epoch-001.refreshed.state.json
+
+python3 tools/170hx_epoch_route.py next-plan-request \
+  --state epoch-001.refreshed.state.json \
+  --output epoch-001.plan-request.json
+```
+
+This command checks signatures and unchanged MAIN/RIR, identity, VBIOS,
+boot and power-cycle IDs. It neither touches hardware nor makes any stage
+execution-eligible. Keep the prior state file as immutable evidence.
+
 Verify the complete post-epoch evidence package before reviewing a later
 epoch:
 

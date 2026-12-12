@@ -132,6 +132,16 @@ def command_next(args):
     return 0
 
 
+def command_refresh(args):
+    state = routes.refresh_baseline(
+        read_bytes(args.state), read_bytes(args.capture),
+        read_bytes(args.trust_keyset), args.trusted_keyset_sha256,
+        parse_time(args.now),
+    )
+    emit(args.output, state)
+    return 0
+
+
 def command_advance(args):
     state = routes.advance_route(
         read_bytes(args.state), read_bytes(args.receipt), read_bytes(args.capture),
@@ -226,6 +236,18 @@ def parser():
     next_plan.add_argument("--now", help="verification time (UTC or offset); defaults to current UTC")
     next_plan.add_argument("--output", required=True)
     next_plan.set_defaults(handler=command_next)
+
+    refresh = commands.add_parser(
+        "refresh-baseline",
+        help="rebase an unchanged open route on a fresh signed live capture",
+    )
+    refresh.add_argument("--state", required=True)
+    refresh.add_argument("--capture", required=True)
+    refresh.add_argument("--trust-keyset", required=True)
+    refresh.add_argument("--trusted-keyset-sha256", required=True)
+    refresh.add_argument("--now")
+    refresh.add_argument("--output", required=True)
+    refresh.set_defaults(handler=command_refresh)
 
     advance = commands.add_parser(
         "advance", help="advance one stage from a signed receipt and fresh signed capture"

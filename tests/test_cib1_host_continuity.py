@@ -228,6 +228,98 @@ class Cib1HostContinuityTests(unittest.TestCase):
         self.assertEqual(result.root_transition_consistent, 0)
         self.assertEqual(result.admission.policy_document_match, 0)
 
+    def test_retained_key_cannot_drop_prior_revocation(self) -> None:
+        prior_keyset = copy.deepcopy(json.loads(self.helper.keyset_bytes))
+        prior_keyset["revocations"] = [{
+            "key_id": self.helper.author["key_id"],
+            "effective_utc": "2026-12-02T11:00:00+00:00",
+            "reason": "compromised signing key",
+        }]
+        prior_bytes = crypto.canonical_json_bytes(prior_keyset)
+        prior_root = copy.deepcopy(json.loads(self.helper.root_bytes))
+        prior_root["trusted_keyset_sha256"] = hashlib.sha256(prior_bytes).hexdigest()
+        prior = self.parse_prior(crypto.canonical_json_bytes(prior_root), prior_bytes)
+
+        candidate_keyset = copy.deepcopy(prior_keyset)
+        candidate_keyset["epoch"] = 4
+        candidate_keyset["previous_keyset_sha256"] = hashlib.sha256(
+            prior_bytes
+        ).hexdigest()
+        candidate_keyset["revocations"] = []
+        candidate_bytes = crypto.canonical_json_bytes(candidate_keyset)
+        candidate_root = copy.deepcopy(prior_root)
+        candidate_root["trusted_keyset_sha256"] = hashlib.sha256(
+            candidate_bytes
+        ).hexdigest()
+        specimen = self.helper.fixture(
+            root_bytes=crypto.canonical_json_bytes(candidate_root),
+            keyset_bytes=candidate_bytes,
+        )
+
+        # A fresh caller-pinned root and valid pair of signatures alone do not
+        # justify resurrecting a previously revoked author in a rotation.
+        old_rc, old_result = self.helper.check(*specimen)
+        self.assertEqual(old_rc, 0)
+        self.assertEqual(old_result.two_person_approvals_valid, 1)
+        rc, result = self.call(specimen, prior)
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(result.rotation.continuity_valid, 1)
+        self.assertEqual(result.root_transition_consistent, 0)
+        self.assertEqual(result.admission.two_person_approvals_valid, 0)
+
+    def test_revocation_effective_time_cannot_move_later(self) -> None:
+        prior_keyset = copy.deepcopy(json.loads(self.helper.keyset_bytes))
+        prior_keyset["revocations"] = [{
+            "key_id": self.helper.author["key_id"],
+            "effective_utc": "2026-12-03T00:00:00+00:00",
+            "reason": "scheduled retirement",
+        }]
+        prior_bytes = crypto.canonical_json_bytes(prior_keyset)
+        prior_root = copy.deepcopy(json.loads(self.helper.root_bytes))
+        prior_root["trusted_keyset_sha256"] = hashlib.sha256(prior_bytes).hexdigest()
+        prior = self.parse_prior(crypto.canonical_json_bytes(prior_root), prior_bytes)
+
+        candidate_keyset = copy.deepcopy(prior_keyset)
+        candidate_keyset["epoch"] = 4
+        candidate_keyset["previous_keyset_sha256"] = hashlib.sha256(
+            prior_bytes
+        ).hexdigest()
+        candidate_keyset["revocations"][0]["effective_utc"] = (
+            "2026-12-04T00:00:00+00:00"
+        )
+        candidate_bytes = crypto.canonical_json_bytes(candidate_keyset)
+        candidate_root = copy.deepcopy(prior_root)
+        candidate_root["trusted_keyset_sha256"] = hashlib.sha256(
+            candidate_bytes
+        ).hexdigest()
+        specimen = self.helper.fixture(
+            root_bytes=crypto.canonical_json_bytes(candidate_root),
+            keyset_bytes=candidate_bytes,
+        )
+
+        old_rc, old_result = self.helper.check(*specimen)
+        self.assertEqual(old_rc, 0)
+        self.assertEqual(old_result.two_person_approvals_valid, 1)
+        rc, result = self.call(specimen, prior)
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(result.rotation.continuity_valid, 1)
+        self.assertEqual(result.root_transition_consistent, 0)
+
+        # An earlier effective time remains an allowed, stricter successor.
+        candidate_keyset["revocations"][0]["effective_utc"] = (
+            "2026-12-02T18:00:00+00:00"
+        )
+        earlier_bytes = crypto.canonical_json_bytes(candidate_keyset)
+        candidate_root["trusted_keyset_sha256"] = hashlib.sha256(
+            earlier_bytes
+        ).hexdigest()
+        earlier = self.parse_prior(
+            crypto.canonical_json_bytes(candidate_root), earlier_bytes
+        )
+        self.assertEqual(
+            self.root_guard(ctypes.byref(prior), ctypes.byref(earlier)), 0
+        )
+
     def test_same_epoch_root_replacement_refuses(self) -> None:
         root = copy.deepcopy(json.loads(self.helper.root_bytes))
         root["expires_utc"] = "2028-12-01T00:00:00+00:00"

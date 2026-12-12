@@ -3,7 +3,40 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-12 MAIN, typed-IFF, owner and route evidence correction (current)
+## 2026-12-12 Allspark boundary, trust continuity and route refresh (current)
+
+The dated Allspark guide supplies candidate Gen4, ECC/DP and DEVIDB answers,
+plus an unmeasured P2P IFF retarget proposal. It does not identify native
+chain-2 block 81, establish a whole-word `MAGIC_D` map, provide native
+ECC/DP/IFF physical rows or isolate DEVIDB. The public answer matrix and
+runbook record those limits without promoting a fuse target.
+
+The host-only continuous trust guard now preserves revocations for retained
+keys across one keyset rotation. The hardware-inert paired journal model
+refuses orphaned journal/anchor state before a new session and allocates its
+post-read image outside the kernel stack. The offline epoch tracker accepts
+a separately signed, same-state baseline refresh after long validation;
+its signed proof binds the original stage capture, exact campaign, route and
+card. Two initially found provenance gaps were fixed and independently
+retested. None of these changes authorizes a hardware command.
+
+The final Python 3.15.3 suite passed **1,194 tests with five expected skips**
+in 236.024 seconds. Sixty focused route/validation/host-continuity tests,
+the Linux 6.12.116 hardware-inert host fault test and KUnit object build,
+macOS Clang ASan/UBSan fault test, Ruff critical E9/F, Pylint errors-only,
+Bandit high-severity and `git diff --check` passed. The live OTP ioctl still
+returns `EOPNOTSUPP`; no held-state, electrical or cold-recovery claim changed.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 593 | 591 | 1 | `125ed4b612985691782f1123ae477a500a152c5922d3c8464050a70d433d65e2` |
+
+The public R&D archive has 285 Markdown files. Its `SHA256SUMS` SHA-256 is
+`218ddee883ec27eef7f69fbece747a3e6133d3125a8be9eabbf41bd284f4c429`.
+These hashes bind source bytes, not hardware behavior. The remaining ordered
+roadmap gates stay open.
+
+## 2026-12-12 MAIN, typed-IFF, owner and route evidence correction (previous)
 
 Four software-level reviews narrowed earlier claims and closed fail-open
 paths. GA100DMP-to-GA100PLN binding now states its MAIN-only scope and

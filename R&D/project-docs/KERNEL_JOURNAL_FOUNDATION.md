@@ -106,6 +106,12 @@ readback, mismatched prior pair or declared high-water violation poisons that
 context; no retry or cleanup write follows. The model has no device-command
 callback. It is not linked into the live OTP contract module and has a build
 guard against `XRAY_OTP_ENABLE_REAL_HW`.
+An empty pair must have no records, no anchor presence marker and a zeroed
+anchor body. One-sided residue refuses the new session before any append;
+the callback remains responsible for accurately reporting the stores.
+The post-write verification image is allocated with a checked host/kernel
+allocator rather than adding a second 1,152-byte array to the kernel stack.
+Failure poisons before any sink callback.
 
 Run the host cut matrix with `make -C kernel otp-durable-model-test`. It
 injects before/after append and anchor failures, a torn append, failed or

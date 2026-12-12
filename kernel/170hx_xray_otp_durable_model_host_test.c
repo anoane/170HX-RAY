@@ -254,6 +254,41 @@ static void test_stale_prior_pair_refuses_without_append(void)
 	assert(ctx.invalid && store.appends == 0 && store.anchors == 0);
 }
 
+static void test_orphan_pair_refuses_new_session(void)
+{
+	struct fake_store store = { 0 };
+	struct xray_otp_journal_ctx ctx;
+
+	/* A missing presence marker cannot hide a retained anchor. */
+	store.anchor.tail_sequence = 1U;
+	ctx = new_ctx();
+	reset_calls(&store, CUT_NONE);
+	assert(xray_otp_journal_commit_pair_model(
+		       &ctx, XRAY_OTP_J_SESSION_CREATED,
+		       &fake_ops, &store, 0) == -ESTALE);
+	assert(ctx.invalid && store.appends == 0 && store.anchors == 0);
+
+	/* Neither a record without an anchor nor an anchor without records is
+	 * a verified empty pair. Both refuse before a new append. */
+	memset(&store, 0, sizeof(store));
+	store.length = XRAY_OTP_JOURNAL_RECORD_BYTES;
+	ctx = new_ctx();
+	reset_calls(&store, CUT_NONE);
+	assert(xray_otp_journal_commit_pair_model(
+		       &ctx, XRAY_OTP_J_SESSION_CREATED,
+		       &fake_ops, &store, 0) == -ESTALE);
+	assert(ctx.invalid && store.appends == 0 && store.anchors == 0);
+
+	memset(&store, 0, sizeof(store));
+	store.present = true;
+	ctx = new_ctx();
+	reset_calls(&store, CUT_NONE);
+	assert(xray_otp_journal_commit_pair_model(
+		       &ctx, XRAY_OTP_J_SESSION_CREATED,
+		       &fake_ops, &store, 0) == -ESTALE);
+	assert(ctx.invalid && store.appends == 0 && store.anchors == 0);
+}
+
 int main(void)
 {
 	unsigned int index;
@@ -265,6 +300,7 @@ int main(void)
 	test_complete_pair_and_terminal_state();
 	test_every_attempt_cut_poisoned();
 	test_stale_prior_pair_refuses_without_append();
+	test_orphan_pair_refuses_new_session();
 	puts("hardware-inert paired-sink commit fault tests: pass");
 	return 0;
 }

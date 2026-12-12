@@ -37,6 +37,47 @@ static int td_padded_string(const char *text, size_t capacity)
 	return 1;
 }
 
+/* A successor may retire a key, but it may not make a retained key usable by
+ * dropping or postponing an already recorded revocation. This is a one-step
+ * snapshot check, not a durable revocation tombstone or a root handoff. */
+static int td_retained_revocations_preserved(
+	const struct xray_td_snapshot *prior,
+	const struct xray_td_snapshot *candidate)
+{
+	unsigned int i, j;
+
+	if (!prior->key_count || prior->key_count > XRAY_TD_MAX_KEYS ||
+	    !candidate->key_count || candidate->key_count > XRAY_TD_MAX_KEYS)
+		return 0;
+	for (i = 0; i < prior->key_count; ++i) {
+		const struct xray_td_key *old = &prior->keys[i];
+
+		if (!td_padded_string(old->key_id, sizeof(old->key_id)))
+			return 0;
+		if (!old->revoked_effective_utc[0])
+			continue;
+		if (!td_padded_string(old->revoked_effective_utc,
+				      sizeof(old->revoked_effective_utc)))
+			return 0;
+		for (j = 0; j < candidate->key_count; ++j) {
+			const struct xray_td_key *next = &candidate->keys[j];
+
+			if (!td_padded_string(next->key_id,
+					      sizeof(next->key_id)))
+				return 0;
+			if (strcmp(old->key_id, next->key_id))
+				continue;
+			if (!td_padded_string(next->revoked_effective_utc,
+					      sizeof(next->revoked_effective_utc)) ||
+			    strcmp(next->revoked_effective_utc,
+				   old->revoked_effective_utc) > 0)
+				return 0;
+			break;
+		}
+	}
+	return 1;
+}
+
 int xray_td_root_transition_consistent(
 	const struct xray_td_snapshot *retained_prior,
 	const struct xray_td_snapshot *candidate)
@@ -56,6 +97,7 @@ int xray_td_root_transition_consistent(
 	    candidate->root_minimum_keyset_epoch > candidate->keyset_epoch ||
 	    candidate->root_minimum_keyset_epoch <
 		    retained_prior->root_minimum_keyset_epoch ||
+	    !td_retained_revocations_preserved(retained_prior, candidate) ||
 	    !retained_prior->policy_count ||
 	    retained_prior->policy_count > XRAY_TD_MAX_POLICIES ||
 	    candidate->policy_count != retained_prior->policy_count)

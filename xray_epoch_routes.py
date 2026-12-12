@@ -426,7 +426,7 @@ def validate_capture(capture, now=None):
         "owner_exclusive", "hardware_atomic_snapshot", "main_passes_equal",
         "rir_passes_equal", "main_words", "rir_words", "main_sha256",
         "main_idv2", "rir_sha256",
-    ))
+    ), ("prior_state_sha256", "refresh_origin_capture_sha256"))
     if capture["schema"] != CAPTURE_SCHEMA:
         _fail("capture schema mismatch")
     for key in (
@@ -438,6 +438,13 @@ def validate_capture(capture, now=None):
     _integer(capture["stage_index"], "$capture.stage_index", -1)
     _digest(capture["helper_sha256"], "$capture.helper_sha256")
     _digest(capture["receipt_sha256"], "$capture.receipt_sha256", nullable=True)
+    if capture["purpose"] == "baseline-refresh":
+        _digest(capture.get("prior_state_sha256"), "$capture.prior_state_sha256")
+        _digest(capture.get("refresh_origin_capture_sha256"),
+                "$capture.refresh_origin_capture_sha256")
+    elif ("prior_state_sha256" in capture or
+          "refresh_origin_capture_sha256" in capture):
+        _fail("refresh-only digest is invalid outside a baseline refresh")
     if capture["source_mode"] != "kernel-owned-exclusive-live":
         _fail("historical/imported capture cannot be promoted to exact-current")
     if capture["owner_exclusive"] is not True:
@@ -661,7 +668,14 @@ def validate_state(state):
         "device", "vbios_sha256", "boot_id", "power_cycle_id", "main_words",
         "rir_words", "main_sha256", "main_idv2", "rir_sha256",
     )
-    _object(baseline, "$state.baseline", required)
+    refresh_keys = (
+        "refresh_origin_capture_sha256", "refresh_artifact_base64",
+        "refresh_trust_base64",
+    )
+    _object(baseline, "$state.baseline", required, refresh_keys)
+    if any(key in baseline for key in refresh_keys) and not all(
+            key in baseline for key in refresh_keys):
+        _fail("refreshed baseline requires its complete signed proof")
     _timestamp(baseline["captured_at_utc"], "$state.baseline.captured_at_utc")
     main = _hex_words(baseline["main_words"], 512, "$state.baseline.main_words")
     rir = _hex_words(baseline["rir_words"], 8, "$state.baseline.rir_words")
@@ -671,6 +685,55 @@ def validate_state(state):
         _fail("state baseline RIR digest mismatch")
     for key in ("capture_sha256", "helper_sha256", "vbios_sha256", "main_sha256", "main_idv2", "rir_sha256"):
         _digest(baseline[key], f"$state.baseline.{key}")
+    if "refresh_origin_capture_sha256" in baseline:
+        _digest(baseline["refresh_origin_capture_sha256"],
+                "$state.baseline.refresh_origin_capture_sha256")
+        if baseline["capture_sha256"] == baseline["refresh_origin_capture_sha256"]:
+            _fail("refreshed baseline must name a distinct signed capture")
+        try:
+            artifact_b64 = baseline["refresh_artifact_base64"]
+            trust_b64 = baseline["refresh_trust_base64"]
+            if not isinstance(artifact_b64, str) or len(artifact_b64) > 1024 * 1024:
+                _fail("refreshed capture proof exceeds its size limit")
+            if not isinstance(trust_b64, str) or len(trust_b64) > 64 * 1024:
+                _fail("refreshed trust proof exceeds its size limit")
+            artifact_bytes = base64.b64decode(artifact_b64, validate=True)
+            trust_bytes = base64.b64decode(trust_b64, validate=True)
+            if (base64.b64encode(artifact_bytes).decode("ascii") != artifact_b64 or
+                    base64.b64encode(trust_bytes).decode("ascii") != trust_b64):
+                _fail("refreshed proof base64 is not canonical")
+        except (binascii.Error, ValueError) as exc:
+            raise EpochRouteError("refreshed proof base64 is invalid") from exc
+        envelope = load_canonical(artifact_bytes, SIGNED_SCHEMA)
+        proof_time = _timestamp(
+            envelope["statement"]["signed_at_utc"],
+            "refreshed capture signature time",
+        )
+        proof_capture, proof_signature = verify_signed(
+            artifact_bytes, trust_bytes, state["trust_keyset_sha256"],
+            "capture", proof_time,
+        )
+        validate_capture(proof_capture, proof_time)
+        if proof_capture["purpose"] != "baseline-refresh":
+            _fail("refreshed proof has the wrong capture purpose")
+        _validate_binding(
+            proof_capture, state["target"], state["campaign_id"],
+            state["route_id"],
+        )
+        if (proof_capture["stage_index"] != index or
+                proof_capture["stage_id"] != expected_stages[index]["stage_id"] or
+                proof_capture["receipt_sha256"] is not None or
+                proof_capture["cold_power_cycle"] is not False):
+            _fail("refreshed proof does not bind the open stage")
+        proof_snapshot = _capture_snapshot(proof_capture)
+        proof_snapshot["capture_sha256"] = proof_signature["artifact_sha256"]
+        proof_snapshot["refresh_origin_capture_sha256"] = proof_capture[
+            "refresh_origin_capture_sha256"
+        ]
+        proof_snapshot["refresh_artifact_base64"] = artifact_b64
+        proof_snapshot["refresh_trust_base64"] = trust_b64
+        if proof_snapshot != baseline:
+            _fail("refreshed baseline differs from its signed capture proof")
     expected_binding = state["target"]
     for state_key, target_key in (
         ("domain_bdf", "domain_bdf"), ("physical_path", "physical_path"),
@@ -703,7 +766,7 @@ def validate_state(state):
         latest = state["completed_epochs"][-1]
         if state["previous_state_sha256"] != latest["prior_state_sha256"]:
             _fail("latest completed epoch does not bind previous_state_sha256")
-        if baseline["capture_sha256"] != latest["signed_capture_sha256"]:
+        if baseline.get("refresh_origin_capture_sha256", baseline["capture_sha256"]) != latest["signed_capture_sha256"]:
             _fail("current baseline is not the latest signed capture")
         if baseline["main_idv2"] != latest["post_main_idv2"]:
             _fail("current baseline MAIN IDV2 differs from latest epoch")
@@ -712,6 +775,71 @@ def validate_state(state):
         if baseline["vbios_sha256"] != latest["post_vbios_sha256"]:
             _fail("current baseline VBIOS differs from latest epoch")
     return state
+
+
+def refresh_baseline(state_bytes, signed_capture_bytes, trust_bytes,
+                     trusted_keyset_sha256, now=None):
+    """Re-observe an unchanged exact baseline after its freshness window expires.
+
+    A refresh is an offline attestation transition. It never advances an epoch,
+    accepts a cold-cycle claim, or grants hardware execution eligibility.
+    """
+    state = load_canonical(state_bytes, ROUTE_STATE_SCHEMA)
+    validate_state(state)
+    if state["route_complete"] or state["validation_pending"]:
+        _fail("baseline refresh requires an open route with closed validation")
+    if trusted_keyset_sha256 != state["trust_keyset_sha256"]:
+        _fail("route trust keyset cannot change during baseline refresh")
+    capture, signature = verify_signed(
+        signed_capture_bytes, trust_bytes, trusted_keyset_sha256, "capture", now
+    )
+    validate_capture(capture, now)
+    if _timestamp(capture["captured_at_utc"], "capture time") > _timestamp(
+            signature["signed_at_utc"], "capture signature time"):
+        _fail("refresh capture claims to occur after its signature")
+    stage = state["stages"][state["current_stage_index"]]
+    if (capture["purpose"] != "baseline-refresh" or
+            capture["stage_index"] != stage["index"] or
+            capture["stage_id"] != stage["stage_id"]):
+        _fail("refresh capture does not bind the exact current stage")
+    if capture["receipt_sha256"] is not None:
+        _fail("baseline refresh must not name an execution receipt")
+    if capture["prior_state_sha256"] != sha256_hex(state_bytes):
+        _fail("refresh capture does not bind the exact prior route-state bytes")
+    origin_capture_sha256 = state["baseline"].get(
+        "refresh_origin_capture_sha256", state["baseline"]["capture_sha256"]
+    )
+    if capture["refresh_origin_capture_sha256"] != origin_capture_sha256:
+        _fail("refresh capture does not bind the original stage capture")
+    if capture["cold_power_cycle"] is not False:
+        _fail("baseline refresh must not claim a cold power cycle")
+    _validate_binding(capture, state["target"], state["campaign_id"],
+                      state["route_id"])
+    baseline = state["baseline"]
+    if capture["capture_transaction_id"] == baseline["capture_transaction_id"]:
+        _fail("baseline refresh reused the prior capture transaction ID")
+    if _timestamp(capture["captured_at_utc"], "refresh capture time") <= _timestamp(
+            baseline["captured_at_utc"], "prior baseline capture time"):
+        _fail("baseline refresh is not newer than the prior capture")
+    for key in (
+            "device", "vbios_sha256", "boot_id", "power_cycle_id",
+            "main_words", "rir_words", "main_sha256", "main_idv2",
+            "rir_sha256", "helper_sha256"):
+        if capture[key] != baseline[key]:
+            _fail(f"baseline refresh changed exact-current state at {key}")
+    new_state = copy.deepcopy(state)
+    snapshot = _capture_snapshot(capture)
+    snapshot["capture_sha256"] = signature["artifact_sha256"]
+    snapshot["refresh_origin_capture_sha256"] = capture[
+        "refresh_origin_capture_sha256"
+    ]
+    snapshot["refresh_artifact_base64"] = base64.b64encode(
+        signed_capture_bytes
+    ).decode("ascii")
+    snapshot["refresh_trust_base64"] = base64.b64encode(trust_bytes).decode("ascii")
+    new_state["baseline"] = snapshot
+    validate_state(new_state)
+    return new_state
 
 
 def next_plan_request(state, now=None):
@@ -836,6 +964,8 @@ def advance_route(state_bytes, signed_receipt_bytes, signed_capture_bytes,
     validate_state(state)
     if state["route_complete"]:
         _fail("completed route cannot advance")
+    if state["validation_pending"]:
+        _fail("post-epoch functional validation is pending")
     receipt, receipt_signature = verify_signed(
         signed_receipt_bytes, trust_bytes, trusted_keyset_sha256, "receipt", now
     )

@@ -8613,6 +8613,10 @@ provide physical native ECC/DP/IFF images, isolate DEVIDB, demonstrate a
 SENSE-followed SW-IFF effect, or establish a cold-persistent DSOV bypass.
 Its 96-GiB, generic pre-write row and one-session/late-DEVIDB instructions
 also conflict internally. These remain review leads, not execution targets.
+Allspark additionally proposes an IFF command/data pair for `NV_P2P`, but
+supplies no raw pair, native physical image, isolated privilege readback or
+two-card traffic result. That candidate has no portable payload or write
+authority; see the [answer matrix](research-evidence/allspark-open-answer-matrix-2026-12-12.md).
 
 Allspark's MIG list at [lines 544–551](core/allspark.md#L544) gives 40-GB
 A100 names (`1g.5gb` through `7g.40gb`) while discussing an 80-GB
@@ -8850,3 +8854,29 @@ prevents one known profile from making an included unknown-coordinate
 feature look plannable. All active supporting coordinates must be known or
 explicitly superseded. These are offline evidence and trust corrections;
 none promotes a feature to execution eligibility or validates a burn.
+
+## 146. 2026-12-12 retained revocations, journal pair absence and route refresh
+
+The [host trust regression](research-evidence/phase2-revocation-carry-forward-2026-12-12.md)
+refuses a fully signed, one-step keyset rotation that drops or delays an
+existing revocation for a key retained by the next snapshot. An earlier
+effective time is accepted. This compares two caller-supplied host snapshots;
+it does not persist a revoked-key tombstone, authenticate a root handoff or
+establish Python-v3/kernel admission parity.
+
+The [paired journal/anchor model](research-evidence/phase3-paired-sink-commit-model-2026-12-12.md)
+now treats one-sided residue as a stale session before its first append:
+anchor data with a cleared presence marker, record bytes without an anchor,
+or a present anchor with no records. Each poisons local model state. This
+still relies on an honest callback and provides no physical durability or
+rollback resistance; the live OTP ioctl remains `EOPNOTSUPP`.
+
+The [signed baseline-refresh transition](research-evidence/phase7-signed-baseline-refresh-2026-12-12.md)
+allows a stale offline planning route to accept a newly signed, same-state
+capture bound to the exact prior state hash. It preserves complete MAIN/RIR,
+identity, VBIOS, helper, boot and power-cycle facts; requires a new capture
+transaction and later time; and refuses pending validation or a claimed cold
+cycle. No epoch advances, and neither execution eligibility nor physical
+validation changes. A second review fixed two proof-revalidation omissions:
+the signed origin-capture digest is checked against the state, and the proof's
+campaign, route and card bindings are checked again on state validation.
