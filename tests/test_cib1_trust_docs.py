@@ -296,8 +296,55 @@ class TrustDocumentTests(unittest.TestCase):
         crypto.validate_trust_root(root)
         rc, _ = self.call(root, keyset)
         self.assertNotEqual(rc, 0)  # Python canonical JSON escapes the backslash.
-        rc, _ = self.call(now="2026-12-02T12:00:00Z")
-        self.assertNotEqual(rc, 0)  # Python accepts Z; this host subset does not.
+        rc, _ = self.call(now="2026-12-02T12:00:00+01:00")
+        self.assertNotEqual(rc, 0)  # Nonzero offsets remain outside this subset.
+
+    def test_whole_second_zero_offset_spellings_match_python(self):
+        for suffix in ("Z", "+00", "+0000", "+00:00", "-00", "-0000", "-00:00"):
+            with self.subTest(suffix=suffix):
+                keyset = copy.deepcopy(self.keyset)
+                keyset["valid_from_utc"] = keyset["valid_from_utc"].replace(
+                    "+00:00", suffix
+                )
+                keyset["expires_utc"] = keyset["expires_utc"].replace("+00:00", suffix)
+                for key in keyset["keys"]:
+                    key["not_before_utc"] = key["not_before_utc"].replace(
+                        "+00:00", suffix
+                    )
+                    key["expires_utc"] = key["expires_utc"].replace("+00:00", suffix)
+                root = self.paired(keyset)
+                root["valid_from_utc"] = root["valid_from_utc"].replace(
+                    "+00:00", suffix
+                )
+                root["expires_utc"] = root["expires_utc"].replace("+00:00", suffix)
+                crypto.validate_trust_root(root)
+                crypto.validate_trust_keyset(keyset)
+                rc, snapshot = self.call(
+                    root, keyset, now=NOW.replace("+00:00", suffix)
+                )
+                self.assertEqual(rc, 0)
+                self.assertEqual(
+                    snapshot.root_valid_from_utc, b"2026-12-01T00:00:00+00:00"
+                )
+                self.assertEqual(snapshot.keys[0].active_now, 1)
+
+    def test_zero_offset_normalization_preserves_equal_second_boundary(self):
+        keyset = copy.deepcopy(self.keyset)
+        keyset["revocations"] = [
+            {
+                "key_id": self.author["key_id"],
+                "effective_utc": "2026-12-02T12:00:00Z",
+                "reason": "rotation",
+            }
+        ]
+        root = self.paired(keyset)
+        crypto.validate_trust_keyset(keyset)
+        rc, snapshot = self.call(root, keyset, now=NOW)
+        self.assertEqual(rc, 0)
+        self.assertEqual(snapshot.keys[0].revoked_now, 1)
+        self.assertEqual(
+            snapshot.keys[0].revoked_effective_utc, b"2026-12-02T12:00:00+00:00"
+        )
 
     def test_whitespace_identifiers_and_root_fingerprint_match_python_semantics(self):
         keyset = copy.deepcopy(self.keyset)

@@ -190,6 +190,15 @@ completed successfully on commit `5b69e7a` and returned `no_change` for all
 456 pinned pages. This verifies the hosted manual no-change path; the daily
 schedule and a real hosted drift/error alert remain untested.
 
+A [second local full-inventory watch](../R&D/research-evidence/phase0-local-wiki-full-watch-2026-12-12.md)
+at 03:03 UTC again found no metadata drift across 456 pages and 52 requests;
+it adds no new content or physical-field evidence.
+A [same-time four-ref review](../R&D/research-evidence/phase0-upstream-delta-2026-12-12-0303.md)
+pins CiMP, a100-unlock-lite, the driver-fuse updater and cmpunlocker changes.
+The newer CMP/A100 readouts are leads with stated functional gaps; CiMP's new
+CUDA SM checker assumes contiguous `%smid` and an unproven physical meaning
+for `%warpid & 3`. No new electrical or fuse-map policy was imported.
+
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
 behavior, record negative claims and raw-artifact availability, and update the
@@ -520,6 +529,11 @@ but exposed a pre-existing Python-only `+HHMMSS` timezone-offset fallback
 outside that subset. The v3 binary encoder/decoder now refuses it for all
 four signed document times, leaving the broad v1/v2 parser unchanged. This
 closes that observed CIB1 source-byte mismatch, not full trust grammar parity.
+A [host trust-time differential](../R&D/research-evidence/phase2-trust-zero-offset-parity-2026-12-12.md)
+now aligns seven whole-second zero-offset root, keyset and detached-approval
+spellings between Python and C. The C host normalizes copied values for
+window comparisons while checking signatures and pins over the original
+bytes. Broader grammar, kernel-held trust and live authorization remain open.
 The
 [Linux v6.12 API audit](../R&D/research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md)
 also finds that generic `crypto_sig` exists without an established upstream
@@ -572,6 +586,11 @@ after a modeled AER event. The model now refuses release and retains its lock
 depth. The previous committed model fails the new assertion; the corrected
 Linux host ASan/UBSan test passes and the KUnit object compiles. This does not
 create a real PCI owner or enable the live ioctl.
+A [journal constructor regression](../R&D/research-evidence/phase3-journal-init-fail-stop-2026-12-12.md)
+also found that initializing the same context again erased its local accepted
+history or poison. Initialization now requires a zeroed, never-used context
+and refuses same-object reuse. It cannot stop memory replacement, module
+reload or persistent-state rollback; the live OTP ioctl still refuses.
 
 Remaining work: a per-device PCI owner across bind, hotplug, reset, AER and
 runtime-PM; D0/BAR/identity/generation revalidation around each command;
@@ -689,6 +708,12 @@ older than 900 seconds. CLI `next-plan-request` uses current UTC by default;
 its `--now` is an offline replay override, and `inspect` remains archival.
 Long validation can age out the baseline; no qualified in-route refresh
 transition exists. These checks do not advance a live epoch.
+A [receipt-age regression](../R&D/research-evidence/phase7-receipt-baseline-age-2026-12-12.md)
+also closes a gap after planning: a signed receipt completed 901 seconds after
+its exact baseline had advanced the offline route if its post-capture was
+fresh. Completion must now occur within 900 seconds of that capture. The
+bound can reject a legitimately long transaction because receipt v2 lacks a
+fresh attested pre-command capture; it proves no physical continuity.
 
 Remaining work: automate only verified epoch advancement from kernel receipts
 and fresh cold captures; bind real power removal, external SPI recovery and
@@ -716,6 +741,11 @@ parses canonical JSONL samples while hashing the same no-follow file,
 recomputes count, both extrema and floor-rounded means, and checks sample
 timing. A package PASS remains arithmetic and artifact consistency, not
 calibrated physical measurement or authenticated sensor provenance.
+The [SM health coverage check](../R&D/research-evidence/phase8-sm-health-coverage-gate-2026-12-12.md)
+also requires the externally pinned arithmetic checker's CPU-anchor gate and
+positive checked-block count for every reported SM before accepting its
+claimed PASS. Its partial roster and output provenance still limit the claim
+to `pass-observed` on visible units; no hidden-SM health is proven.
 
 Remaining work: physical-source-validated volatile A/B and cold-epoch evidence;
 executable,

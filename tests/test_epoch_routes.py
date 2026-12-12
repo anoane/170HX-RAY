@@ -538,6 +538,53 @@ class EpochRouteTests(unittest.TestCase):
                 self.trust_bytes, self.trust_pin, NOW,
             )
 
+    def test_receipt_completion_requires_fresh_exact_baseline(self):
+        state = self.initialize()
+        state_bytes, signed_receipt, signed_capture = self.make_epoch(state)
+        original_receipt = routes.load_canonical(
+            signed_receipt, routes.SIGNED_SCHEMA
+        )["statement"]["payload"]
+        original_capture = routes.load_canonical(
+            signed_capture, routes.SIGNED_SCHEMA
+        )["statement"]["payload"]
+        baseline_time = datetime.datetime(
+            2026, 12, 2, 12, tzinfo=datetime.timezone.utc  # noqa: UP017 -- Python 3.9
+        )
+        for seconds, accepted in ((900, True), (901, False)):
+            with self.subTest(seconds=seconds):
+                completed = baseline_time + datetime.timedelta(seconds=seconds)
+                receipt = copy.deepcopy(original_receipt)
+                receipt["completed_at_utc"] = completed.isoformat()
+                receipt_bytes = signed(
+                    receipt, "receipt", self.executor_private,
+                    self.executor_key,
+                    (completed + datetime.timedelta(seconds=1)).isoformat(),
+                )
+                capture = copy.deepcopy(original_capture)
+                capture["receipt_sha256"] = routes.sha256_hex(receipt_bytes)
+                capture["captured_at_utc"] = (
+                    completed + datetime.timedelta(seconds=2)
+                ).isoformat()
+                capture_bytes = signed(
+                    capture, "capture", self.capture_private,
+                    self.capture_key,
+                    (completed + datetime.timedelta(seconds=3)).isoformat(),
+                )
+                check_time = completed + datetime.timedelta(seconds=5)
+                if accepted:
+                    advanced = routes.advance_route(
+                        state_bytes, receipt_bytes, capture_bytes,
+                        self.trust_bytes, self.trust_pin, check_time,
+                    )
+                    self.assertTrue(advanced["validation_pending"])
+                else:
+                    with self.assertRaisesRegex(routes.EpochRouteError,
+                                                "exact baseline.*freshness window"):
+                        routes.advance_route(
+                            state_bytes, receipt_bytes, capture_bytes,
+                            self.trust_bytes, self.trust_pin, check_time,
+                        )
+
     def test_historical_capture_is_never_promoted(self):
         route = "retain-cmp-20c2"
         baseline = capture_payload(

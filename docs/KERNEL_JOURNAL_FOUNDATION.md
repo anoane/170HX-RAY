@@ -22,6 +22,12 @@ the model; `xray_otp_journal_accept()` advances it after an independent sink
 reports a successful flush. The current kernel module has no sink and calls
 neither method.
 
+`xray_otp_journal_init()` now requires a zero-initialized, never-used context.
+It refuses to reinitialize the same active, replayed or poisoned object, so
+the constructor cannot erase local fail-stop state. This is a same-object
+guard only. A caller could create another object or clear memory, and no
+persistent session registry or rollback-resistant anchor exists here.
+
 | Byte offsets | Field |
 |---|---|
 | 0–7 | Magic `XRAYJNL1` |
@@ -117,6 +123,12 @@ read-only replay. Both paths fail closed and classify the context as poisoned.
 No version-1 grammar bypass was found in that test. A replay classification
 remains a description of supplied bytes; without an independently trusted
 high-water anchor it cannot authorize cold recovery or execution.
+
+The [same-context initialization regression](../R&D/research-evidence/phase3-journal-init-fail-stop-2026-12-12.md)
+found that a second `init()` previously cleared an accepted event or failed-
+accept poison on the same object. The guard now refuses both cases. It does
+not prevent construction of a new object with the same identity, so it is
+not persistent no-retry protection.
 
 The journal C code is independently compiled as a kernel object with
 `make -C kernel otp-journal-object` when suitable Linux headers exist. It is

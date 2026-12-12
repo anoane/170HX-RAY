@@ -8595,3 +8595,77 @@ not evidence that the full root/keyset or approval grammar now matches C.
 The final integrated offline suite passed 1,130 tests with five expected
 skips. That suite does not run a real held card, electrical pulse, cold
 recovery or irreversible transaction.
+
+## 131. 2026-12-12 Allspark answer boundaries and renewed source watch
+
+The [Allspark answer matrix](research-evidence/allspark-open-answer-matrix-2026-12-12.md)
+reads its 18–20 November synthesis against the December open questions.
+It supplies a candidate `MAGIC_D` Gen4 bit, candidate ECC/DP controls and a
+proposed DEVIDB/SR-IOV role. It does **not** identify native chain-2 block 81,
+provide physical native ECC/DP/IFF images, isolate DEVIDB, demonstrate a
+SENSE-followed SW-IFF effect, or establish a cold-persistent DSOV bypass.
+Its 96-GiB, generic pre-write row and one-session/late-DEVIDB instructions
+also conflict internally. These remain review leads, not execution targets.
+
+The [03:03 UTC full Wiki watch](research-evidence/phase0-local-wiki-full-watch-2026-12-12.md)
+found no metadata drift across 456 pages and 52 requests. The
+[four-ref Git review](research-evidence/phase0-upstream-delta-2026-12-12-0303.md)
+records dated changes in CiMP, a100-unlock-lite, the driver-fuse updater and
+cmpunlocker. The new CiMP CUDA diagnostic adds useful INT32, constant-bank,
+SMEM and register tests, but treats `%smid` as contiguous and `%warpid & 3`
+as a physical subpartition. Those assumptions are not guaranteed by PTX.
+The a100-unlock-lite 64-GiB/Gen4/122-SM reports lack complete per-feature
+functional evidence; its ECC correction claim remains unproven. No changed
+source was imported into a fuse map, programming sequence or electrical
+profile solely because it is newer.
+
+## 132. 2026-12-12 bounded host trust-time parity
+
+The [host trust-time differential](research-evidence/phase2-trust-zero-offset-parity-2026-12-12.md)
+closes a specific Python/C admission disagreement: seven whole-second
+zero-offset spellings now pass strict C root/keyset and detached approval
+parsing. C compares normalized copied UTC seconds; pins and signatures still
+cover original bytes. Thirty-five focused tests and a five-plane host
+ASan/UBSan fixture passed. This does not give the kernel a trusted root,
+clock, rollback anchor, live capture or OTP authority. Wider grammar and
+semantic parity remain open.
+
+## 133. 2026-12-12 journal same-context fail-stop
+
+The [journal regression](research-evidence/phase3-journal-init-fail-stop-2026-12-12.md)
+found that a second `xray_otp_journal_init()` call on the same host-model
+object erased its accepted history or poison. Initialization now requires a
+zero-initialized, never-used context and refuses same-object reuse. Strict
+host and Clang sanitizer tests passed; the KUnit source was updated but not
+run on macOS. A caller could still replace memory or restart the module.
+Persistent rollback-resistant journal state, real PCI ownership and live
+electrical qualification remain absent; the OTP ioctl still refuses.
+
+## 134. 2026-12-12 signed route receipt age
+
+The [route receipt-age regression](research-evidence/phase7-receipt-baseline-age-2026-12-12.md)
+showed that an offline route advanced from a receipt completed 901 seconds
+after its exact baseline if the post-capture was fresh. The tracker now bounds
+receipt completion to 0–900 seconds after that baseline. The 900-second
+synthetic boundary passes and 901 seconds refuses. This conservative v2 check
+can reject a legitimate long-running transaction, because no fresh attested
+pre-command capture or command-start timestamp is in that receipt. It cannot
+prove physical continuity and grants no live authority.
+
+## 135. 2026-12-12 visible-SM health coverage gate
+
+The [SM health parser regression](research-evidence/phase8-sm-health-coverage-gate-2026-12-12.md)
+found that the pinned arithmetic checker could print `RESULT PASS` after
+reporting an unreached SM. XRAY now requires its CPU-anchor gate, positive
+checked blocks for every reported SM and an empty `never reached` list.
+Twelve focused tests passed. The source prints only count and roster edges,
+so the middle IDs are not independently compared against the scheduling
+probe in each arithmetic suite. The verdict remains `pass-observed` for
+CUDA-visible SMs and the tested workloads, not proof about hidden units or
+an automatically safe software mask or fuse plan.
+
+After these bounded changes, the integrated offline suite completed **1,136
+tests with five expected skips** on Python 3.15.3. The affected trust, route
+and SM-health focused suites also passed independently. These results do not
+close the live kernel, glitch, reversible SW-IFF, electrical or cold-recovery
+gates.

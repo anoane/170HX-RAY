@@ -70,7 +70,8 @@ struct xray_cib1_trust_result {
 };
 
 /* Strict, deliberately limited canonical-JSON subset: printable unescaped
- * ASCII strings and whole-second UTC timestamps with +00:00. Python accepts
+ * ASCII strings and whole-second zero-offset timestamps spelled Z, +00,
+ * +0000, +00:00 or the corresponding negative-zero forms. Python accepts
  * more spellings; those fail closed here. This checks exact detached approval
  * bytes and signatures against the caller's independent expectation, but
  * does not parse a trust root/keyset or validate the binary itself. */

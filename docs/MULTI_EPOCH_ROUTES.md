@@ -67,7 +67,8 @@ An epoch advances only when all of these checks pass:
   journal, attestation, complete pre-state digests and expected post-state;
 - the receipt says `unambiguous-complete`, independent source-low is true, and
   neither controller poison nor an ambiguous attempt exists;
-- the receipt completion time is at or after the exact baseline capture time;
+- the receipt completion time is at or after the exact baseline capture time
+  and no more than 900 seconds after it;
 - a separately signed capture names the exact signed receipt hash;
 - receipt and capture use different trusted keys and principals;
 - the trust-keyset bytes match an independently distributed SHA-256 pin;
@@ -232,6 +233,11 @@ the transition.
 - Trust rotation within a route is not implemented. Start a separately
   reviewed rekey/rebase process instead of silently swapping the keyset.
 - The 15-minute window limits replay but does not itself establish currentness.
+- The receipt-completion check is conservative: a transaction taking longer
+  than 15 minutes after its baseline capture cannot be advanced by this v2
+  route state, even if a separate owner revalidated the hardware during it.
+  The signed receipt has no command-start timestamp or fresh pre-command
+  capture that would let the offline tracker prove that case.
 - After a lengthy functional validation, the last signed capture may be too
   old for the next request. There is no qualified same-die in-route refresh
   transition yet. The state remains inspectable, but later planning must wait

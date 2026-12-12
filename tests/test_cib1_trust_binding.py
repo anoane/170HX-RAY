@@ -179,14 +179,23 @@ class Cib1TrustBindingTests(unittest.TestCase):
         ]
         self.keepalive = []
 
-    def approval(self, private, key, role, *, statement_change=None):
+    def approval(
+        self,
+        private,
+        key,
+        role,
+        *,
+        statement_change=None,
+        signed_at="2026-12-02T10:00:00+00:00",
+        expires_at="2026-12-03T08:00:00+00:00",
+    ):
         statement = binary.make_approval_statement(
             self.binary_bytes,
             role,
             key["principal_id"],
             key["key_id"],
-            "2026-12-02T10:00:00+00:00",
-            "2026-12-03T08:00:00+00:00",
+            signed_at,
+            expires_at,
             EVIDENCE,
         )
         if statement_change is not None:
@@ -285,6 +294,33 @@ class Cib1TrustBindingTests(unittest.TestCase):
             ),
             (1, 1, 1, 1, 0),
         )
+
+    def test_signed_whole_second_zero_offset_spellings_match_python(self):
+        for suffix in ("Z", "+00", "+0000", "+00:00", "-00", "-0000", "-00:00"):
+            with self.subTest(suffix=suffix):
+                signed_at = "2026-12-02T10:00:00" + suffix
+                expires_at = "2026-12-03T08:00:00" + suffix
+                approvals = [
+                    self.approval(
+                        private,
+                        key,
+                        role,
+                        signed_at=signed_at,
+                        expires_at=expires_at,
+                    )
+                    for private, key, role in (
+                        (self.author_private, self.author, "author"),
+                        (
+                            self.reviewer_private,
+                            self.reviewer,
+                            "independent-reviewer",
+                        ),
+                    )
+                ]
+                self.assertTrue(self.python_check(approvals)["cryptographic_validity"])
+                status, result = self.c_check(approvals)
+                self.assertEqual(status, 0)
+                self.assertEqual(result.execution_authorized, 0)
 
     def test_exact_binding_across_five_typed_storage_grammars(self):
         for factory in (

@@ -885,7 +885,7 @@ static void xray_otp_power_loss_boundaries_test(struct kunit *test)
 
 static void xray_otp_journal_replay_test(struct kunit *test)
 {
-	struct xray_otp_journal_ctx ctx, recovered;
+	struct xray_otp_journal_ctx ctx = { 0 }, recovered = { 0 };
 	__u8 capsule[32] = { 1 };
 	__u8 nonce[16] = { 2 };
 	__u8 records[4 * XRAY_OTP_JOURNAL_RECORD_BYTES];
@@ -918,6 +918,10 @@ static void xray_otp_journal_replay_test(struct kunit *test)
 			xray_otp_journal_prepare(
 				&recovered, XRAY_OTP_J_WATCHDOG_ARMED, records),
 			-EPERM);
+	KUNIT_EXPECT_EQ(
+		test, xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
+		-EALREADY);
+	memset(&recovered, 0, sizeof(recovered));
 	KUNIT_ASSERT_EQ(
 		test, xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
 		0);
@@ -926,6 +930,7 @@ static void xray_otp_journal_replay_test(struct kunit *test)
 	KUNIT_EXPECT_EQ(test, ret, -EBADMSG);
 	KUNIT_EXPECT_EQ(test, xray_otp_journal_recovery_state(&recovered),
 			XRAY_OTP_J_RECOVERY_POISON);
+	memset(&recovered, 0, sizeof(recovered));
 	KUNIT_ASSERT_EQ(
 		test, xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
 		0);
@@ -933,6 +938,7 @@ static void xray_otp_journal_replay_test(struct kunit *test)
 			xray_otp_journal_replay(&recovered, records,
 						sizeof(records), 5),
 			-ESTALE);
+	memset(&recovered, 0, sizeof(recovered));
 	KUNIT_ASSERT_EQ(
 		test, xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
 		0);

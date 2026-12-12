@@ -76,6 +76,8 @@ struct xray_otp_journal_anchor_model {
 	enum xray_otp_journal_event tail_event;
 };
 
+/* ctx must be zero-initialized and never used; a same-context reinit refuses
+ * so a poisoned or consumed local state cannot be erased through this API. */
 int xray_otp_journal_init(struct xray_otp_journal_ctx *ctx,
 			  const xray_j_u8 capsule_sha256[32],
 			  const xray_j_u8 session_nonce[16],

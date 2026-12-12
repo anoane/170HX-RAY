@@ -2205,6 +2205,9 @@ The scripts have no declared license, so their source is not bundled. A
 `pass-observed` result covers only the CUDA-visible SMs and workloads actually
 run. The original arithmetic script reports an aggregate count and first/last
 IDs rather than a complete per-suite roster. XRAY records that limitation.
+It also requires the checker's passing CPU-anchor gate and positive checked
+blocks on every reported SM; an empty `never reached` list is required even
+when the final line claims PASS.
 It does not infer that hidden, defect-marked or disabled SMs are healthy.
 Power readings are before/after endpoints, not sampled minimum, maximum or
 average values. The health check does not alter software SM masks.

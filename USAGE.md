@@ -986,7 +986,10 @@ results. The original arithmetic script reports count plus first/last IDs, so
 the per-suite full roster cannot be independently checked from its output.
 The health verdict applies only to the SMs the driver currently exposes.
 Sparse numeric SM IDs are valid. A zero exit by either upstream script is
-insufficient by itself to establish coverage. XRAY records each script hash,
+insufficient by itself to establish coverage. The parser requires the
+arithmetic checker's CPU-anchor gate and a positive checked-block count for
+every reported SM; `never reached` must be empty even if its final line prints
+`RESULT PASS`. XRAY records each script hash,
 raw output, selected card identity and before/after power limit and draw.
 Those power values are endpoint observations and have no sampled envelope.
 The command does not apply SM masks or test hidden units. This checkout has

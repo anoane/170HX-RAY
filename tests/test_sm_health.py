@@ -30,6 +30,8 @@ class SMHealthParserTests(unittest.TestCase):
         output = (
             "suite=fp32 SMs=3 max clock=1410MHz blocks=6x512 smem=0 inject=none\n"
             "present SM ids (3): first [0, 3, 7] last [0, 3, 7]\n"
+            "GATE PASS: CPU anchors on all SMs\n"
+            "blocks checked per SM: min 2 max 4; never reached: []\n"
             "RESULT PASS suite=fp32: 3 SMs, 0 launches x456 steps + 1 anchor launches, 0 wrong words\n"
         )
         self.assertEqual(
@@ -41,12 +43,42 @@ class SMHealthParserTests(unittest.TestCase):
         output = (
             "suite=fp32 SMs=5 max clock=1410MHz blocks=10x512 smem=0 inject=none\n"
             "present SM ids (5): first [0, 3, 7, 9] last [3, 7, 9, 12]\n"
+            "GATE PASS: CPU anchors on all SMs\n"
+            "blocks checked per SM: min 2 max 4; never reached: []\n"
             "RESULT PASS suite=fp32: 5 SMs, 1 launches x456 steps + 1 anchor launches, 0 wrong words\n"
         )
         self.assertEqual(
             sm_health.parse_smcheck(output, 0, "fp32", [0, 3, 7, 9, 13])["status"],
             "incomplete",
         )
+
+    def test_smcheck_pass_requires_anchor_gate_and_every_sm_reached(self):
+        output = (
+            "suite=fp32 SMs=3 max clock=1410MHz blocks=6x512 smem=0 inject=none\n"
+            "present SM ids (3): first [0, 3, 7] last [0, 3, 7]\n"
+            "GATE PASS: CPU anchors on all SMs\n"
+            "blocks checked per SM: min 2 max 4; never reached: []\n"
+            "RESULT PASS suite=fp32: 3 SMs, 1 launches x456 steps + 2 anchor launches, 0 wrong words\n"
+        )
+        self.assertEqual(
+            sm_health.parse_smcheck(output, 0, "fp32", [0, 3, 7])["status"],
+            "pass-observed",
+        )
+        for changed in (
+            output.replace("GATE PASS", "GATE FAIL"),
+            output.replace("GATE PASS: CPU anchors on all SMs\n", ""),
+            output.replace("never reached: []", "never reached: [7]"),
+            output.replace("min 2 max 4", "min 0 max 4"),
+            output.replace("min 2 max 4", "min 5 max 4"),
+            output.replace(
+                "blocks checked per SM: min 2 max 4; never reached: []\n", ""
+            ),
+        ):
+            with self.subTest(changed=changed):
+                self.assertEqual(
+                    sm_health.parse_smcheck(changed, 0, "fp32", [0, 3, 7])["status"],
+                    "incomplete",
+                )
 
     def test_smcheck_failure_is_distinct_from_no_majority(self):
         prefix = "suite=fp32 SMs=3 max clock=1410MHz blocks=6x512 smem=0 inject=none\n"
@@ -135,6 +167,8 @@ class SMHealthCommandTests(unittest.TestCase):
                 "import sys\n"
                 "print('suite=fp32 SMs=1 max clock=1410MHz blocks=2x512 smem=0 inject=none')\n"
                 "print('present SM ids (1): first [3] last [3]')\n"
+                "print('GATE PASS: CPU anchors on all SMs')\n"
+                "print('blocks checked per SM: min 2 max 4; never reached: []')\n"
                 "print('RESULT PASS suite=fp32: 1 SMs, 1 launches x100 steps + 1 anchor launches, 0 wrong words')\n"
             )
             report_path = root / "partial.json"
@@ -271,6 +305,8 @@ class SMHealthCommandTests(unittest.TestCase):
                 "assert os.environ['CUDA_VISIBLE_DEVICES'] == '" + uuid + "'\n"
                 "print('suite=fp32 SMs=3 max clock=1410MHz blocks=6x512 smem=0 inject=none')\n"
                 "print('present SM ids (3): first [0, 3, 7] last [0, 3, 7]')\n"
+                "print('GATE PASS: CPU anchors on all SMs')\n"
+                "print('blocks checked per SM: min 2 max 4; never reached: []')\n"
                 "print('RESULT PASS suite=fp32: 3 SMs, 1 launches x456 steps + 1 anchor launches, 0 wrong words')\n"
             )
             report_path = root / "report.json"

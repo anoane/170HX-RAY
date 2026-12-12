@@ -57,7 +57,7 @@ timestamp normalization. Alternate valid encodings and broader cross-field
 combinations remain unqualified. Its scoped storage-result verdict grants no
 execution authority.
 
-A later [host UTC parity check](../research-evidence/phase2-cib1-host-utc-parity-2026-12-12.md) closes one composition gap: a Python-valid signed intent with `created_utc` ending in `Z` passed the C structural parser but previously failed C host policy extraction. The host now normalizes equivalent signed intent instants, and the structural reader accepts basic time notation as well as basic dates. The detached approval and root/keyset grammar remains narrower than Python's, so this is not full trust-consumer parity.
+A later [host UTC parity check](../research-evidence/phase2-cib1-host-utc-parity-2026-12-12.md) closes one composition gap: a Python-valid signed intent with `created_utc` ending in `Z` passed the C structural parser but previously failed C host policy extraction. The host now normalizes equivalent signed intent instants, and the structural reader accepts basic time notation as well as basic dates. A further [zero-offset trust/approval check](../research-evidence/phase2-trust-zero-offset-parity-2026-12-12.md) admits the seven whole-second zero-offset spellings shared with Python, normalizes root/keyset snapshot times, and preserves signed raw bytes. Nonzero offsets, fractions, alternate dates and escaped strings remain outside the C trust-document and approval subset. This is not full trust-consumer parity.
 
 An independent differential found that Python's broad v1/v2 fallback accepted
 basic timezone seconds such as `+010000` that the CIB1 wire parser refused.

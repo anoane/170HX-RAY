@@ -291,16 +291,32 @@ static unsigned int trust_decimal(const unsigned char *value,
 	return result;
 }
 
+static bool trust_zero_zone(struct trust_slice value)
+{
+	if (value.length == 20)
+		return value.data[19] == 'Z';
+	if (value.data[19] != '+' && value.data[19] != '-')
+		return false;
+	if (value.length == 22)
+		return !memcmp(value.data + 20, "00", 2);
+	if (value.length == 24)
+		return !memcmp(value.data + 20, "0000", 4);
+	return value.length == 25 &&
+	       !memcmp(value.data + 20, "00:00", 5);
+}
+
 static bool trust_utc(struct trust_slice value)
 {
 	static const unsigned int days[12] = { 31, 28, 31, 30, 31, 30,
 					       31, 31, 30, 31, 30, 31 };
 	unsigned int index, year, month, day, maximum;
 
-	if (value.length != 25 || value.data[4] != '-' ||
+	if ((value.length != 20 && value.length != 22 &&
+	     value.length != 24 && value.length != 25) ||
+	    value.data[4] != '-' ||
 	    value.data[7] != '-' || value.data[10] != 'T' ||
 	    value.data[13] != ':' || value.data[16] != ':' ||
-	    memcmp(value.data + 19, "+00:00", 6))
+	    !trust_zero_zone(value))
 		return false;
 	for (index = 0; index < 19; ++index)
 		if (index != 4 && index != 7 && index != 10 && index != 13 &&

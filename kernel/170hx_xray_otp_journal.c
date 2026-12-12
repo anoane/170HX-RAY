@@ -106,6 +106,14 @@ int xray_otp_journal_init(struct xray_otp_journal_ctx *ctx,
 	    !device_epoch || !xray_j_nonzero(capsule_sha256, 32) ||
 	    !xray_j_nonzero(session_nonce, 16))
 		return -EINVAL;
+	/* The caller must pass a zero-initialized, never-used context. Resetting
+	 * an active or failed object would erase its local consumed/poison state.
+	 * Persistent anti-rollback still requires an independent trusted sink. */
+	if (ctx->next_sequence || ctx->previous_crc32c || ctx->last_event ||
+	    ctx->probe_generation || ctx->device_epoch || ctx->invalid ||
+	    ctx->replayed || xray_j_nonzero(ctx->capsule_sha256, 32) ||
+	    xray_j_nonzero(ctx->session_nonce, 16))
+		return -EALREADY;
 	memset(ctx, 0, sizeof(*ctx));
 	memcpy(ctx->capsule_sha256, capsule_sha256, 32);
 	memcpy(ctx->session_nonce, session_nonce, 16);

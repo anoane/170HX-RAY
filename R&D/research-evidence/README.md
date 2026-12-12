@@ -1,6 +1,27 @@
+<!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 # Research evidence index
 
 ## 12 December 2026 bounded additions
+
+The [Allspark open-answer matrix](allspark-open-answer-matrix-2026-12-12.md)
+separates its proposed answers from native physical evidence, identifies
+unresolved block 81 and whole-word `MAGIC_D`, and records the guide's own
+96-GiB, row-preflight and multi-window sequencing conflicts. It promotes no
+planner target or irreversible eligibility.
+The [local full Wiki watch](phase0-local-wiki-full-watch-2026-12-12.md)
+observed no page or upload metadata drift across 456 pinned pages at
+03:03 UTC; this is a source inventory check, not a fuse-map validation.
+The [same-time Git delta review](phase0-upstream-delta-2026-12-12-0303.md)
+records four advanced refs with exact pins and dates. CiMP's new SM checker
+offers useful operation classes but assumes contiguous physical SM IDs, so
+its PASS is not imported as a health gate.
+The [trust-time parity check](phase2-trust-zero-offset-parity-2026-12-12.md)
+aligns seven whole-second UTC spellings in bounded C/Python host admission.
+The [journal constructor regression](phase3-journal-init-fail-stop-2026-12-12.md)
+refuses local same-context reinitialization after accepted or poisoned state;
+neither change creates trusted kernel admission or persistent poison.
 
 The [signed-plan RCHK regression](phase1-rchk-console-adjacency-2026-12-12.md)
 records six Console-described typed column relations and their source-only
@@ -50,6 +71,9 @@ receive `plannable`; neither check grants execution eligibility.
 The [route chronology/freshness regression](phase7-epoch-chronology-freshness-2026-12-12.md)
 refuses a receipt predating its baseline and stale next-plan requests while
 keeping historical route inspection available; it adds no live epoch authority.
+The [receipt-baseline-age regression](phase7-receipt-baseline-age-2026-12-12.md)
+also refuses a route receipt completed more than 900 seconds after its exact
+baseline; the receipt schema has no independently attested command-start time.
 The [functional power-sample span check](phase8-power-sample-span-2026-12-12.md)
 refuses impossible count/interval/duration combinations. The later
 [power-trace recomputation check](phase8-power-trace-recomputation-2026-12-12.md)

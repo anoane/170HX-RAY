@@ -24,11 +24,36 @@ static uint8_t nonce[16];
 
 static struct xray_otp_journal_ctx new_ctx(void)
 {
-	struct xray_otp_journal_ctx ctx;
+	struct xray_otp_journal_ctx ctx = { 0 };
 
 	assert(xray_otp_journal_init(&ctx, capsule, nonce, 0x1234, 0x5678) ==
 	       0);
 	return ctx;
+}
+
+static void test_init_does_not_clear_same_context_history(void)
+{
+	struct xray_otp_journal_ctx active = new_ctx();
+	struct xray_otp_journal_ctx poisoned = new_ctx();
+	uint8_t record[XRAY_OTP_JOURNAL_RECORD_BYTES];
+	uint8_t damaged[XRAY_OTP_JOURNAL_RECORD_BYTES] = { 0 };
+
+	assert(xray_otp_journal_prepare(&active, XRAY_OTP_J_SESSION_CREATED,
+					 record) == 0);
+	assert(xray_otp_journal_accept(&active, record) == 0);
+	assert(xray_otp_journal_init(&active, capsule, nonce, 0x1234,
+				     0x5678) == -EALREADY);
+	assert(active.last_event == XRAY_OTP_J_SESSION_CREATED);
+	assert(active.next_sequence == 2);
+
+	assert(xray_otp_journal_accept(&poisoned, damaged) == -EBADMSG);
+	assert(poisoned.invalid);
+	assert(xray_otp_journal_init(&poisoned, capsule, nonce, 0x1234,
+				     0x5678) == -EALREADY);
+	assert(xray_otp_journal_recovery_state(&poisoned) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+	assert(xray_otp_journal_prepare(&poisoned, XRAY_OTP_J_SESSION_CREATED,
+					 record) == -EPERM);
 }
 
 static struct xray_otp_journal_anchor_model
@@ -454,6 +479,7 @@ int main(void)
 	test_duplicate_attempt_is_terminal();
 	test_empty_and_oversized_replay();
 	test_replay_requires_fresh_context();
+	test_init_does_not_clear_same_context_history();
 	test_anchor_journal_cut_matrix();
 	puts("hardware-inert OTP journal host fault tests: pass");
 	return 0;

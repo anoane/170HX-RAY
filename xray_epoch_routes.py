@@ -871,9 +871,14 @@ def advance_route(state_bytes, signed_receipt_bytes, signed_capture_bytes,
         _fail("receipt does not bind the exact prior route-state bytes")
     _validate_binding(capture, state["target"], state["campaign_id"], state["route_id"])
     _receipt_pre_matches(receipt, state["baseline"])
-    if _timestamp(receipt["completed_at_utc"], "receipt completion") < _timestamp(
-            state["baseline"]["captured_at_utc"], "exact baseline capture"):
+    baseline_age_at_completion = (
+        _timestamp(receipt["completed_at_utc"], "receipt completion")
+        - _timestamp(state["baseline"]["captured_at_utc"], "exact baseline capture")
+    ).total_seconds()
+    if baseline_age_at_completion < 0:
         _fail("receipt completion predates exact baseline capture")
+    if baseline_age_at_completion > MAX_CAPTURE_AGE_SECONDS:
+        _fail("exact baseline is outside the freshness window at receipt completion")
     _validate_stage_bindings(stage, receipt, state)
     if receipt["pre_state"]["device"] != stage["expected_pre_device"]:
         _fail("stage pre-device mismatch")

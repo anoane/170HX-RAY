@@ -47,6 +47,10 @@ SMCHECK_PRESENT_RE = re.compile(
 SMCHECK_PASS_RE = re.compile(
     r"\bRESULT PASS suite=([a-z0-9-]+): (\d+) SMs, (\d+) launches x(\d+) steps \+ (\d+) anchor launches, (\d+) wrong words\b"
 )
+SMCHECK_GATE_RE = re.compile(r"\bGATE (PASS|FAIL): CPU anchors on all SMs\b")
+SMCHECK_COVERAGE_RE = re.compile(
+    r"\bblocks checked per SM: min (\d+) max (\d+); never reached: (\[[^\r\n]*\])"
+)
 SMCHECK_FAIL_RE = re.compile(
     r"\bRESULT FAIL suite=([a-z0-9-]+); bad blocks per SM: (\{[^\r\n]*\}); no-majority launches (\d+)\b"
 )
@@ -255,16 +259,26 @@ def parse_smcheck(output, rc, suite, expected_ids):
         }
     psuite, count, launches, steps, anchors, wrong = passes[0]
     present = SMCHECK_PRESENT_RE.findall(output)
+    gates = SMCHECK_GATE_RE.findall(output)
+    coverage = SMCHECK_COVERAGE_RE.findall(output)
     if len(present) != 1:
         return {
             "status": "incomplete",
             "reason": "suite SM roster edges were not recorded once",
         }
+    if len(gates) != 1 or gates[0] != "PASS" or len(coverage) != 1:
+        return {
+            "status": "incomplete",
+            "reason": "CPU anchor gate or per-SM coverage was not recorded once as passing",
+        }
     try:
         first_ids = _literal_integer_list(present[0][1])
         last_ids = _literal_integer_list(present[0][2])
+        never_reached = ast.literal_eval(coverage[0][2])
     except HealthError as exc:
         return {"status": "incomplete", "reason": str(exc)}
+    except (SyntaxError, ValueError, TypeError, RecursionError):
+        return {"status": "incomplete", "reason": "malformed per-SM coverage"}
     if (
         psuite != suite
         or int(count) != expected_count
@@ -276,6 +290,9 @@ def parse_smcheck(output, rc, suite, expected_ids):
         or int(steps) < 1
         or int(anchors) < 1
         or int(wrong) != 0
+        or int(coverage[0][0]) < 1
+        or int(coverage[0][0]) > int(coverage[0][1])
+        or never_reached != []
         or "WARNING coverage:" in output
         or "MISMATCH" in output
     ):
@@ -290,6 +307,8 @@ def parse_smcheck(output, rc, suite, expected_ids):
         "steps_per_launch": int(steps),
         "anchor_launches": int(anchors),
         "wrong_words": 0,
+        "checked_blocks_per_sm_min": int(coverage[0][0]),
+        "checked_blocks_per_sm_max": int(coverage[0][1]),
         "coverage_limit": "script reports only count and first/last four IDs; middle IDs cannot be compared with the probe roster",
     }
 

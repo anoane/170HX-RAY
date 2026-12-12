@@ -357,6 +357,47 @@ class Cib1HostAdmissionTests(unittest.TestCase):
                     self.assertEqual(rc, 0)
                     self.assertEqual(result.two_person_approvals_valid, 1)
 
+    def test_zero_offset_trust_documents_and_signed_approvals_compose(self):
+        artifact, root_bytes, keyset_bytes, _ = self.fixture()
+        root = json.loads(root_bytes)
+        keyset = json.loads(keyset_bytes)
+        root["valid_from_utc"] = "2026-12-01T00:00:00Z"
+        root["expires_utc"] = "2027-12-01T00:00:00-0000"
+        keyset["valid_from_utc"] = "2026-12-01T00:00:00+00"
+        keyset["expires_utc"] = "2027-12-01T00:00:00Z"
+        for key in keyset["keys"]:
+            key["not_before_utc"] = "2026-12-01T00:00:00-00"
+            key["expires_utc"] = "2027-12-01T00:00:00+0000"
+        keyset_bytes = crypto.canonical_json_bytes(keyset)
+        root["trusted_keyset_sha256"] = crypto.sha256_hex(keyset_bytes)
+        root_bytes = crypto.canonical_json_bytes(root)
+        approvals = []
+        for private, key, role in (
+            (self.author_private, self.author, "author"),
+            (self.reviewer_private, self.reviewer, "independent-reviewer"),
+        ):
+            statement = binary.make_approval_statement(
+                artifact,
+                role,
+                key["principal_id"],
+                key["key_id"],
+                "2026-12-02T10:00:00Z",
+                "2026-12-03T08:00:00-00:00",
+                EVIDENCE,
+            )
+            signature = private.sign(binary.approval_signing_preimage(statement))
+            approvals.append(
+                crypto.canonical_json_bytes(
+                    binary.assemble_detached_approval(statement, signature)
+                )
+            )
+        sample = artifact, root_bytes, keyset_bytes, tuple(approvals)
+        self.assert_python_accepts(*sample)
+        rc, result = self.check(*sample, now="2026-12-02T12:02:00Z")
+        self.assertEqual(rc, 0)
+        self.assertEqual(result.two_person_approvals_valid, 1)
+        self.assertEqual(result.execution_authorized, 0)
+
     def test_binary_encoder_refuses_python_only_timezone_second_spelling(self):
         for path, replacement in (
             (("created_utc",), "2026-12-02T10:00+010000"),

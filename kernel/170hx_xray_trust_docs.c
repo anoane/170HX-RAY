@@ -7,8 +7,8 @@
 
 /* This is a deliberately narrow, actual parser of Python's sorted, compact
  * canonical JSON. It accepts printable unescaped ASCII strings, nonnegative
- * integers and whole-second UTC +00:00 timestamps only. It refuses escaped
- * strings (including Unicode), alternate ISO dates/zones, more than the
+ * integers and whole-second UTC zero-offset timestamps only. It refuses escaped
+ * strings (including Unicode), nonzero/alternate ISO dates/zones, more than the
  * bounded arrays, unknown fields, whitespace, and noncanonical key order.
  * Those are unsupported grammar, not valid documents with absent fields. */
 
@@ -147,14 +147,30 @@ static int td_leap(int y)
 	return y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
 }
 
+static int td_zero_zone(const char *s, size_t length)
+{
+	if (length == 20)
+		return s[19] == 'Z';
+	if (s[19] != '+' && s[19] != '-')
+		return 0;
+	if (length == 22)
+		return memcmp(s + 20, "00", 2) == 0;
+	if (length == 24)
+		return memcmp(s + 20, "0000", 4) == 0;
+	return length == 25 && memcmp(s + 20, "00:00", 5) == 0;
+}
+
 static int td_timestamp_text(const char *s)
 {
 	static const int days[12] = { 31, 28, 31, 30, 31, 30,
 				      31, 31, 30, 31, 30, 31 };
+	size_t length = strlen(s);
 	int y, m, d, h, minute, second, max_day;
 
-	if (strlen(s) != 25 || s[4] != '-' || s[7] != '-' || s[10] != 'T' ||
-	    s[13] != ':' || s[16] != ':' || memcmp(s + 19, "+00:00", 6) != 0)
+	if ((length != 20 && length != 22 && length != 24 &&
+	     length != 25) ||
+	    s[4] != '-' || s[7] != '-' || s[10] != 'T' || s[13] != ':' ||
+	    s[16] != ':' || !td_zero_zone(s, length))
 		return -1;
 	y = td_decimal(s, 4);
 	m = td_decimal(s + 5, 2);
@@ -171,7 +187,16 @@ static int td_timestamp_text(const char *s)
 
 static int td_timestamp(struct td_cursor *c, char out[26])
 {
-	return td_string(c, out, 26) || td_timestamp_text(out) ? -1 : 0;
+	char raw[26];
+
+	if (td_string(c, raw, sizeof(raw)) || td_timestamp_text(raw))
+		return -1;
+	/* All accepted suffixes denote the same UTC second. The snapshot holds
+	 * normalized values for its lexical window comparisons; source bytes
+	 * remain unchanged for the root/keyset digest checks. */
+	memcpy(out, raw, 19);
+	memcpy(out + 19, "+00:00", 7);
+	return 0;
 }
 
 static int td_window(const char *start, const char *end, const char *now)
@@ -477,6 +502,7 @@ int xray_td_parse(const unsigned char *root, size_t root_bytes,
 	struct td_cursor r, k;
 	struct xray_td_snapshot staged;
 	unsigned char pinned_keyset[32];
+	char normalized_now[26];
 	int valid = -1;
 
 	if (!snapshot)
@@ -486,6 +512,8 @@ int xray_td_parse(const unsigned char *root, size_t root_bytes,
 	    !keyset_bytes || root_bytes > XRAY_TD_MAX_DOCUMENT ||
 	    keyset_bytes > XRAY_TD_MAX_DOCUMENT || td_timestamp_text(now_utc))
 		return -1;
+	memcpy(normalized_now, now_utc, 19);
+	memcpy(normalized_now + 19, "+00:00", 7);
 	memset(&staged, 0, sizeof(staged));
 	r.data = root;
 	r.length = root_bytes;
@@ -498,13 +526,13 @@ int xray_td_parse(const unsigned char *root, size_t root_bytes,
 	    sha256(keyset, keyset_bytes, staged.keyset_sha256, context) ||
 	    td_root(&r, &staged, pinned_keyset) ||
 	    memcmp(staged.keyset_sha256, pinned_keyset, 32) != 0 ||
-	    td_keyset(&k, &staged, sha256, context, now_utc) ||
+	    td_keyset(&k, &staged, sha256, context, normalized_now) ||
 	    staged.keyset_epoch < staged.root_minimum_keyset_epoch ||
 	    staged.keyset_epoch < previously_seen_epoch ||
 	    td_window(staged.root_valid_from_utc, staged.root_expires_utc,
-		      now_utc) ||
+		      normalized_now) ||
 	    td_window(staged.keyset_valid_from_utc, staged.keyset_expires_utc,
-		      now_utc))
+		      normalized_now))
 		goto done;
 	valid = 0;
 	*snapshot = staged;
