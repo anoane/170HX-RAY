@@ -879,8 +879,16 @@ CURATED_REGISTERS.extend([
          source="GA100 register specification"),
     _reg("FEATURE_OVERRIDE_ECC_1", 0x00823810, "ecc", "feature_override_observation",
          source="GA100 register specification"),
-    _reg("FEATURE_READOUT", 0x00823814, "feature", "feature_readout",
-         source="GA100 register specification"),
+    _reg("FEATURE_READOUT", 0x00823814, "feature", "feature_readout", fields=[
+        {"name": "ECC_LTC", "msb": 15, "lsb": 15},
+        {"name": "ECC_DRAM", "msb": 16, "lsb": 16},
+    ], source="GA100 register specification",
+         interpretation_confidence_percent=90,
+         confidence_reason=(
+             "ECC domain bit identities are direct; two native A100 shadows "
+             "and four CMP shadows read both bits as one despite CMP ECC "
+             "option zero. These flags do not prove correction or ECC enablement."
+         )),
     _reg("FEATURE_READOUT_1", 0x00823818, "feature", "feature_readout",
          source="GA100 register specification"),
     _reg("FEATURE_READOUT_2", 0x00823828, "feature", "feature_readout",
@@ -1690,9 +1698,11 @@ LOGICAL_FIELD_CATALOG.extend([
      ),
      "execution_supported": False},
     {"name": "OPT_ECC_EN", "plane": "conventional", "primary_row": 6, "redundant_row": 7, "bit": 28, "width": 1, "certainty": 99},
-    {"name": "OPT_ECC_EN_CONTROL", "plane": "conventional", "primary_row": 6, "redundant_row": 7, "bit": 29, "width": 1, "certainty": 99},
+    {"name": "OPT_ECC_EN_CONTROL", "plane": "conventional", "primary_row": 6, "redundant_row": 7, "bit": 29, "width": 1, "certainty": 99,
+     "sense_semantics_certainty_percent": 35, "functional_sufficiency_certainty_percent": 5},
     {"name": "OPT_SM_SPEED_SELECT_DP", "plane": "conventional", "primary_row": 6, "redundant_row": 7, "bit": 26, "width": 1, "certainty": 99},
     {"name": "OPT_SM_SPEED_SELECT_DP_CONTROL", "plane": "conventional", "primary_row": 6, "redundant_row": 7, "bit": 27, "width": 1, "certainty": 65,
+     "coordinate_certainty_percent": 99, "sense_semantics_certainty_percent": 35,
      "mechanism_confirmed": False, "candidate_role": "DP control/undo"},
     {"name": "OPT_SW_SMC_DISABLE", "plane": "conventional", "primary_row": 14, "redundant_row": 15, "bit": 11, "width": 1, "certainty": 99},
     {"name": "OPT_NVDEC_DISABLE", "plane": "FF", "chain": 1, "bit": 139, "width": 5,
@@ -1728,7 +1738,7 @@ LOGICAL_FIELD_EVIDENCE = {
     "OPT_NVLINK_DISABLE": (["Kate GA100 differential map", "GA100 header width", "runbook 24.5"], "Three-bit coordinate and IOCTRL-group width agree; it is not per-link."),
     "OPT_SYS_PIPE_DISABLE": (["Kate GA100 differential map", "repeaterdroid e3826fee", "runbook 48.1"], "Differential mapping plus a reported exact append, direct/status delta, PTOP exposure and eight-pipe MIG function agree on bits 372..379; the report remains one specimen."),
     "OPT_PCIE_DEVIDA": (["Kate GA100 map", "exact retained extraction", "runbook 24.4"], "Exact extraction and map agree."),
-    "OPT_PCIE_DEVIDB": (["Kate GA100 map", "exact retained extraction", "runbook 24.4"], "Exact extraction agrees, with fewer differentiating samples."),
+    "OPT_PCIE_DEVIDB": (["Kate GA100 map", "native 20b0 FF/shadow correlation", "bounded CMP/A100 HULK comparison", "runbook 24.4"], "Exact extraction and one native FF/shadow pair agree. Both HULK slices compare a parsed entry with live B; that does not prove a B-only feature effect or conversion necessity."),
     "OPT_DISABLE_GEN3_SPEED": (["Kate GA100 map", "2026-11-19 isolated cold-boot lab result", "runbook 24.4"], "Bit 1 alone was experimentally falsified; restoring bit 1 while clearing bit 9 made the option read zero after a cold boot."),
     "PCIE_MAGIC_BITS_D_GEN4_SPEED_DISABLE": (["Kate differential/functional evidence", "GA100 register specification", "runbook 24.4"], "Logical block bit 3 maps to direct MMIO MAGIC_D bit 25."),
     "OPT_PCIE_BOOT_GEN23_DISABLE": (["Kate GA100 map", "GA100 register specification", "runbook 24.4"], "Map and direct field identity agree."),
@@ -1743,10 +1753,10 @@ LOGICAL_FIELD_EVIDENCE = {
         "a 35%-confidence public-source candidate, not a validated physical "
         "coordinate; retained same-die observations are zero against zero only."
     ),
-    "OPT_ECC_EN": (["GA100 register specification", "runbook 24.5"], "Rows 6/7 bit 28 are literal aliases; feature sufficiency is not implied."),
-    "OPT_ECC_EN_CONTROL": (["GA100 register specification", "runbook 24.5"], "Rows 6/7 bit 29 are literal aliases; sense semantics remain incomplete."),
-    "OPT_SM_SPEED_SELECT_DP": (["GA100 direct and primary/redundant aliases", "CMP/A100 row differential", "runbook 48.3"], "The one-bit DP selector is direct at 0x820224 and aliases row 6/7 bit 26; its reduced/full semantics are directly named."),
-    "OPT_SM_SPEED_SELECT_DP_CONTROL": (["GA100 primary/redundant alias name", "Double_Precision__SS1.txt", "runbook 48.3"], "Rows 6/7 bit 27 are directly named as DP_CONTROL, but available static specimens leave the bit invariant and the proposed undo behavior has no isolated cold functional proof."),
+    "OPT_ECC_EN": (["GA100 register specification", "native/CMP row differential", "runbook 24.5"], "Rows 6/7 bit 28 are literal aliases. Native 20b0 reads data/control 1/0 with option 1, while two CMP images read 0/0; functional ECC remains unproved. FEATURE_READOUT ECC domain bits also read one on four CMP captures with ECC option zero."),
+    "OPT_ECC_EN_CONTROL": (["GA100 register specification", "native/CMP row differential", "runbook 24.5"], "Rows 6/7 bit 29 are literal aliases; all compared cards read control zero, so sense semantics remain incomplete."),
+    "OPT_SM_SPEED_SELECT_DP": (["GA100 direct and primary/redundant aliases", "native/CMP row differential", "runbook 24.6"], "The one-bit DP selector is direct at 0x820224 and aliases row 6/7 bit 26; native 20b0 reads zero and two CMP images read one, with a matching common IFF suffix. Functional throughput is separate."),
+    "OPT_SM_SPEED_SELECT_DP_CONTROL": (["GA100 primary/redundant alias name", "native/CMP row differential", "runbook 24.6"], "Rows 6/7 bit 27 are directly named as DP_CONTROL, but all compared cards read zero and the proposed undo behavior has no isolated cold functional proof."),
     "OPT_SW_SMC_DISABLE": (["GA100 register specification", "runbook 24.5"], "Rows 14/15 bit 11 are literal aliases; MIG sufficiency is unproved."),
     "OPT_NVDEC_DISABLE": (["GA100 direct register descriptor", "repeaterdroid e3826fee", "runbook 48.1"], "Chain-1 bits 139..143 are supported by one reported exact append, register delta, PTOP enumeration and functional decoder result; direct OPT_NVDEC_DEFECTIVE remains the planning gate."),
     "NVJPG_OFA_DISABLE_CANDIDATE_BIT146": (["repeaterdroid e3826fee", "runbook 48.1"], "The inseparable set {Chain-1 bit 146, Chain-1 bit 371} maps bijectively to {NVJPG disable, OFA disable} in one reported functional campaign. Which bit is which remains unknown; XRAY may only propose clearing both together when both direct defect words are zero."),
@@ -1877,6 +1887,50 @@ def decode_iff_record_register(value):
         "start": value & 0x1FF,
         "last": (value >> 16) & 0x1FF,
     }
+
+
+def compare_public_native_iff_record(capture, decoded, candidate_end):
+    """Cross-check an unauthenticated public dump's IFF register and row scan.
+
+    This is only a consistency observation.  It cannot certify a single-pass
+    controller read, establish an OTP view, or authorize an allocation.
+    """
+    result = {
+        "state": "unavailable",
+        "source": "selected public capture named.IFF_RECORD",
+        "planning_allowed": False,
+        "capture_certified": False,
+        "scope": "structural agreement only; no physical or functional attribution",
+    }
+    named = capture.get("named") if isinstance(capture, dict) else None
+    if not isinstance(named, dict) or "IFF_RECORD" not in named:
+        result["reason"] = "named IFF_RECORD is absent"
+        return result
+    value = named["IFF_RECORD"]
+    if type(value) is not int or not 0 <= value <= 0xFFFFFFFF:
+        result["state"] = "malformed"
+        result["reason"] = "named IFF_RECORD is not a 32-bit unsigned integer"
+        return result
+    observed = decode_iff_record_register(value)
+    result["observed"] = observed
+    if observed["start"] > observed["last"]:
+        result["state"] = "malformed"
+        result["reason"] = "named IFF_RECORD start exceeds last"
+        return result
+    boundary = decoded.get("boundary") if isinstance(decoded, dict) else None
+    if not isinstance(boundary, dict):
+        result["reason"] = "FF/IFF row scan did not produce a boundary"
+        return result
+    scanned_start = boundary.get("iff_start")
+    result["scanned_iff_start"] = scanned_start
+    result["candidate_end"] = candidate_end
+    result["start_agrees"] = scanned_start == observed["start"]
+    result["last_agrees_with_candidate_end"] = candidate_end == observed["last"]
+    result["state"] = (
+        "match" if result["start_agrees"]
+        and result["last_agrees_with_candidate_end"] else "mismatch"
+    )
+    return result
 
 
 def _read_text(path):
@@ -10378,6 +10432,12 @@ def command_analyze_rows(args):
         },
     }
     document["analysis"] = decoded
+    native_iff_comparison = None
+    if loaded.get("detected_format") == "ga100-fusedump-v1":
+        native_iff_comparison = compare_public_native_iff_record(
+            loaded.get("selected_capture"), decoded, args.fuseless_end
+        )
+        document["public_native_iff_record_crosscheck"] = native_iff_comparison
     if header_registry is None:
         document["direct_header_alias_source"] = {
             "available": False,
@@ -10562,6 +10622,13 @@ def command_analyze_rows(args):
         "physical conventional/FF region plus state-qualified active-IFF controller view"
     )
     document["warnings"] = []
+    if native_iff_comparison is not None and native_iff_comparison["state"] in (
+        "malformed", "mismatch"
+    ):
+        document["warnings"].append(
+            "public native IFF_RECORD and caller-bounded FF/IFF scan disagree; "
+            "the source is not certified and cannot justify a plan"
+        )
     if len(normalized) < 2:
         document["warnings"].append("single pass: row coherence is unverified")
     if args.row_view not in ("physical", "locked_controller"):
@@ -15236,9 +15303,9 @@ def command_self_test(args):
         provenance_census["catalogued_unique_addresses"] == 1109
         and provenance_census["safe_unique_addresses"] == 1084
         and provenance_census["stateful_or_unsafe_entries"] == 25
-        and provenance_census["safe_with_fields"] == 92
-        and provenance_census["safe_raw_word_only"] == 992
-        and len(provenance_census["missing_interpretation_confidence"]) == 463
+        and provenance_census["safe_with_fields"] == 93
+        and provenance_census["safe_raw_word_only"] == 991
+        and len(provenance_census["missing_interpretation_confidence"]) == 462
         and not provenance_census["missing_identity_confidence"]
         and not provenance_census["missing_source_anchor"]
         and len(provenance_census["generic_source_anchor"]) == 56

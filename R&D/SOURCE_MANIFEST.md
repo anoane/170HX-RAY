@@ -11,6 +11,8 @@ private provenance labels or an absolute local path were replaced.
 | Public path | Source path | Sanitized |
 |---|---|---|
 | `CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md` | `CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md` | `yes` |
+| `DISCORD_FUSE_ANSWERS_2026-12-12.md` | `DISCORD_FUSE_ANSWERS_2026-12-12.md` | `yes` |
+| `DISCORD_FUSE_OPEN_QUESTIONS_2026-12-11.md` | `DISCORD_FUSE_OPEN_QUESTIONS_2026-12-11.md` | `yes` |
 | `core/FF-BURN-MAP-2026-11-17.md` | `FF-BURN-MAP-2026-11-17.md` | `no` |
 | `core/GA100_BAR1_64MiB_GRUB_HowTo.md` | `GA100_BAR1_64MiB_GRUB_HowTo.md` | `no` |
 | `core/RUNBOOK_CORRECTION_2026-11-28.md` | `RUNBOOK_CORRECTION_2026-11-28.md` | `no` |
@@ -132,6 +134,7 @@ private provenance labels or an absolute local path were replaced.
 | `research-evidence/credits-verification-2026-11-23.md` | `research-evidence/credits-verification-2026-11-23.md` | `no` |
 | `research-evidence/decrypted-firmware-inventory-2026-11-23.md` | `research-evidence/decrypted-firmware-inventory-2026-11-23.md` | `no` |
 | `research-evidence/discord-priority-audit-2026-11-23.md` | `research-evidence/discord-priority-audit-2026-11-23.md` | `no` |
+| `research-evidence/discord-functional-evidence-2026-12-12.md` | `retained offline functional-evidence audit; raw bundle excluded` | `yes` |
 | `research-evidence/discord-topology-floorsweep-media-provenance-2026-11-23.md` | `research-evidence/discord-topology-floorsweep-media-provenance-2026-11-23.md` | `no` |
 | `research-evidence/dstoro-dump-audit-2026-11-23.md` | `research-evidence/dstoro-dump-audit-2026-11-23.md` | `no` |
 | `research-evidence/ff-message3-audit-2026-11-17.md` | `research-evidence/ff-message3-audit-2026-11-17.md` | `yes` |
@@ -156,6 +159,7 @@ private provenance labels or an absolute local path were replaced.
 | `research-evidence/ga100-firmware-artifacts-2026-11-23/public-rop/extracted/handoff_ROP/TOOLS/booter/booter_state_model.md` | `research-evidence/ga100-firmware-artifacts-2026-11-23/public-rop/extracted/handoff_ROP/TOOLS/booter/booter_state_model.md` | `yes` |
 | `research-evidence/ga100-firmware-dsov-boot-chain-re-2026-11-23.md` | `research-evidence/ga100-firmware-dsov-boot-chain-re-2026-11-23.md` | `yes` |
 | `research-evidence/ga100-firmware-en-sw-register-mining-2026-11-23.md` | `research-evidence/ga100-firmware-en-sw-register-mining-2026-11-23.md` | `yes` |
+| `research-evidence/ga100-hulk-identity-comparison-2026-12-12.md` | `bounded public-debug-key binary comparison; private provenance paths withheld` | `yes` |
 | `research-evidence/ga100-fuse-re-audit-2026-11-17.md` | `research-evidence/ga100-fuse-re-audit-2026-11-17.md` | `yes` |
 | `research-evidence/ga100-latest-lab-burn-sequence-audit-2026-11-23.md` | `research-evidence/ga100-latest-lab-burn-sequence-audit-2026-11-23.md` | `no` |
 | `research-evidence/ga100-otp-burn-sequence-adversarial-2026-11-23.md` | `research-evidence/ga100-otp-burn-sequence-adversarial-2026-11-23.md` | `yes` |
@@ -171,6 +175,7 @@ private provenance labels or an absolute local path were replaced.
 | `research-evidence/gpcprobe-and-ga100-ff-tools-audit-2026-11-17.md` | `research-evidence/gpcprobe-and-ga100-ff-tools-audit-2026-11-17.md` | `yes` |
 | `research-evidence/live-20b5-2080-specimen-prerequisites-2026-11-23.md` | `research-evidence/live-20b5-2080-specimen-prerequisites-2026-11-23.md` | `yes` |
 | `research-evidence/new-tools-repo-audit-2026-11-23.md` | `research-evidence/new-tools-repo-audit-2026-11-23.md` | `yes` |
+| `research-evidence/native-a100-primary-dumps-2026-12-12.md` | `Discord primary attachments and retained CMP public artifact; source IDs and hashes in note` | `yes` |
 | `research-evidence/nice-to-have-evidence-and-lab-access.md` | `research-evidence/nice-to-have-evidence-and-lab-access.md` | `no` |
 | `research-evidence/non-destructive-recoverable-write-test-plan-2026-11-23.md` | `research-evidence/non-destructive-recoverable-write-test-plan-2026-11-23.md` | `no` |
 | `research-evidence/portz3r0-latest-burn-backend-audit-2026-11-23.md` | `research-evidence/portz3r0-latest-burn-backend-audit-2026-11-23.md` | `no` |
@@ -293,6 +298,20 @@ applicable; this table records path lineage only.
 | `research-evidence/phase1-ga100dmp-v1-extension-binding-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-ga100dmp-v1-extension-binding-2026-12-12.md` | `no` |
 | `research-evidence/phase1-public-unknown-plan-members-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-public-unknown-plan-members-2026-12-12.md` | `no` |
 | `research-evidence/phase2-ai-ws-kernel-ed25519-probe-2026-12-12.md` | `public-tree/R&D/research-evidence/phase2-ai-ws-kernel-ed25519-probe-2026-12-12.md` | `no` |
+
+| `research-evidence/phase0-file-upload-drift-2026-12-12.md` | `public-tree/R&D/research-evidence/phase0-file-upload-drift-2026-12-12.md` | `no` |
+| `research-evidence/phase0-upstream-watch-2026-12-12-0352.md` | `public-tree/R&D/research-evidence/phase0-upstream-watch-2026-12-12-0352.md` | `no` |
+| `research-evidence/phase1-cmpglitch-custom-range-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-cmpglitch-custom-range-2026-12-12.md` | `no` |
+| `research-evidence/phase1-object-json-roundtrip-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-object-json-roundtrip-2026-12-12.md` | `no` |
+| `research-evidence/phase2-cib1-zero-core-digest-parity-2026-12-12.md` | `public-tree/R&D/research-evidence/phase2-cib1-zero-core-digest-parity-2026-12-12.md` | `no` |
+| `research-evidence/phase2-review-evidence-size-parity-2026-12-12.md` | `public-tree/R&D/research-evidence/phase2-review-evidence-size-parity-2026-12-12.md` | `no` |
+| `research-evidence/phase2-root-transition-consistency-2026-12-12.md` | `public-tree/R&D/research-evidence/phase2-root-transition-consistency-2026-12-12.md` | `no` |
+| `research-evidence/phase3-paired-sink-commit-model-2026-12-12.md` | `public-tree/R&D/research-evidence/phase3-paired-sink-commit-model-2026-12-12.md` | `no` |
+| `research-evidence/phase8-cuda-driver-preflight-2026-12-12.md` | `public-tree/R&D/research-evidence/phase8-cuda-driver-preflight-2026-12-12.md` | `no` |
+| `research-evidence/phase8-hbm-allocatable-integrity-2026-12-12.md` | `public-tree/R&D/research-evidence/phase8-hbm-allocatable-integrity-2026-12-12.md` | `no` |
+| `research-evidence/phase8-hbm-owner-gate-2026-12-12.md` | `public-tree/R&D/research-evidence/phase8-hbm-owner-gate-2026-12-12.md` | `no` |
+| `research-evidence/phase8-live-hbm-64m-2026-12-12.md` | `public-tree/R&D/research-evidence/phase8-live-hbm-64m-2026-12-12.md` | `no` |
+| `research-evidence/phase9-readonly-hbm-preflight-api-2026-12-12.md` | `public-tree/R&D/research-evidence/phase9-readonly-hbm-preflight-api-2026-12-12.md` | `no` |
 
 The three JSON files under `public-tree/evidence/public/upstream-watch-2026-12-10-2151/`
 are direct public-safe outputs of XRAY's read-only upstream watchers. Their

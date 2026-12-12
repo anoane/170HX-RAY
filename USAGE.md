@@ -585,6 +585,25 @@ python3 "$XRAY" analyze-rows capture.json \
   --output "$XRAY_OUT/analysis.json"
 ```
 
+A public `ga100-fusedump-v1` JSON with complete MAIN rows may also be
+inspected offline. Set bounds from the specimen's reviewed evidence, not
+from an assumed fixed pool; this example matches the reported native
+`20b0` IFF interval and was tested with its September primary attachment:
+
+```sh
+python3 "$XRAY" analyze-rows native-a100-sxm40.json \
+  --card 0000:02:00.0 --fuseless-start 222 --fuseless-end 507 \
+  --sparse-policy reject --row-view locked_controller \
+  --output "$XRAY_OUT/native-a100-sxm40-analysis.json"
+```
+
+Inspect `public_native_iff_record_crosscheck` in the output. A `match`
+means the named IFF register agrees with the row scan under the supplied
+bounds; it is **not** capture certification or fuse-plan authority. The
+available native PCIe `20b5` file is shadow-only and is rejected as a MAIN
+row input. The [primary-dump audit](R&D/research-evidence/native-a100-primary-dumps-2026-12-12.md)
+records hashes, scope and remaining gaps. This command accesses no GPU.
+
 Generate all evidence/public/theory comparison plans with zero device access:
 
 ```sh

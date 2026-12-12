@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: 364aa459cf3c1896d5c66753312d5ba60674b08697afddde74c38d871b9720c1 -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: 1f7fc45adb42791d1090cf4429586efed53e8bcaefda283a1ceb104f1f7cd23f -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -1679,7 +1679,7 @@ release/PR gate.
       "catalog_planning_authority": false,
       "certainty": 99,
       "certainty_percent": 99,
-      "certainty_reason": "Rows 6/7 bit 28 are literal aliases; feature sufficiency is not implied.",
+      "certainty_reason": "Rows 6/7 bit 28 are literal aliases. Native 20b0 reads data/control 1/0 with option 1, while two CMP images read 0/0; functional ECC remains unproved. FEATURE_READOUT ECC domain bits also read one on four CMP captures with ECC option zero.",
       "name": "OPT_ECC_EN",
       "plane": "conventional",
       "planning_allowed": false,
@@ -1693,13 +1693,15 @@ release/PR gate.
       "catalog_planning_authority": false,
       "certainty": 99,
       "certainty_percent": 99,
-      "certainty_reason": "Rows 6/7 bit 29 are literal aliases; sense semantics remain incomplete.",
+      "certainty_reason": "Rows 6/7 bit 29 are literal aliases; all compared cards read control zero, so sense semantics remain incomplete.",
+      "functional_sufficiency_certainty_percent": 5,
       "name": "OPT_ECC_EN_CONTROL",
       "plane": "conventional",
       "planning_allowed": false,
       "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "primary_row": 6,
       "redundant_row": 7,
+      "sense_semantics_certainty_percent": 35,
       "width": 1
     },
     {
@@ -1707,7 +1709,7 @@ release/PR gate.
       "catalog_planning_authority": false,
       "certainty": 99,
       "certainty_percent": 99,
-      "certainty_reason": "The one-bit DP selector is direct at 0x820224 and aliases row 6/7 bit 26; its reduced/full semantics are directly named.",
+      "certainty_reason": "The one-bit DP selector is direct at 0x820224 and aliases row 6/7 bit 26; native 20b0 reads zero and two CMP images read one, with a matching common IFF suffix. Functional throughput is separate.",
       "name": "OPT_SM_SPEED_SELECT_DP",
       "plane": "conventional",
       "planning_allowed": false,
@@ -1722,7 +1724,8 @@ release/PR gate.
       "catalog_planning_authority": false,
       "certainty": 65,
       "certainty_percent": 65,
-      "certainty_reason": "Rows 6/7 bit 27 are directly named as DP_CONTROL, but available static specimens leave the bit invariant and the proposed undo behavior has no isolated cold functional proof.",
+      "certainty_reason": "Rows 6/7 bit 27 are directly named as DP_CONTROL, but all compared cards read zero and the proposed undo behavior has no isolated cold functional proof.",
+      "coordinate_certainty_percent": 99,
       "mechanism_confirmed": false,
       "name": "OPT_SM_SPEED_SELECT_DP_CONTROL",
       "plane": "conventional",
@@ -1730,6 +1733,7 @@ release/PR gate.
       "planning_allowed_semantics": "deprecated compatibility alias for catalog authority; not the specimen-scoped structural plannable evidence stage",
       "primary_row": 6,
       "redundant_row": 7,
+      "sense_semantics_certainty_percent": 35,
       "width": 1
     },
     {

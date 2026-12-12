@@ -81,6 +81,18 @@ fake owner handoff, glitch transcript time order, IFF `SET_FIELD` replay and
 defect-sensitive feature-stage labels. All are offline checks; physical
 eligibility and the kernel-owned executor remain open.
 
+A later [primary-dump audit](./R&D/research-evidence/native-a100-primary-dumps-2026-12-12.md)
+adds one native A100 SXM4 40-GB MAIN/shadow image and a separate native
+PCIe 80-GB shadow image. The former differs from two retained CMP images
+at chain-2 block 81, while their IFF suffixes match exactly; the field's
+purpose is still unknown. A [bounded HULK comparison](./R&D/research-evidence/ga100-hulk-identity-comparison-2026-12-12.md)
+shows `DEVIDB` enters an identity check without proving that it must be
+burned for conversion. XRAY can now cross-check an imported public dump's
+named IFF interval against its row scan, but that one-pass observation
+never certifies a physical image or authorizes a plan. The current
+[questions](./R&D/DISCORD_FUSE_OPEN_QUESTIONS_2026-12-11.md) and
+[answers](./R&D/DISCORD_FUSE_ANSWERS_2026-12-12.md) distinguish those claims.
+
 Clone with the pinned ArchBench dependency:
 
 ```sh

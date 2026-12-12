@@ -25,6 +25,14 @@ class DecoderHardeningTests(unittest.TestCase):
     def setUpClass(cls):
         cls.xray = load_xray()
 
+    def test_ecc_domain_readout_bits_do_not_alias_ecc_option(self):
+        register = self.xray.REGISTER_BY_NAME["FEATURE_READOUT"]
+        for raw in (0xEF8FF100, 0xEC8FF233):
+            fields = self.xray.decode_fields(register, raw)
+            self.assertEqual(fields["ECC_LTC"], 1)
+            self.assertEqual(fields["ECC_DRAM"], 1)
+        self.assertFalse(register["planning_allowed"])
+
     def test_public_model_exposes_fact_observation_unknown_boundaries(self):
         self.assertEqual(
             (self.xray.GA100_GPC_COUNT, self.xray.GA100_TPCS_PER_GPC,

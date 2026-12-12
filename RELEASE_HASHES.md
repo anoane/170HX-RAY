@@ -3,7 +3,43 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-12 public-plan grammar and exact-kernel trust boundary (current)
+## 2026-12-12 native A100/CMP comparison and bounded firmware trace (current)
+
+A recovered native A100 SXM4 40-GB primary capture adds one complete
+512-word MAIN controller-read pass, shadow apertures and raw IFF words. A
+separate native PCIe 80-GB capture supplies shadow/MMIO values only. The
+native image and two retained CMP images differ at chain-2 block 81 while
+their block 77 words and rows-490–511 IFF suffix match. The physical
+meaning of block 81, native RIR corrections, and a complete PCIe80 A100
+MAIN/RIR baseline remain unknown. Both A100 shadows and four CMP captures
+have ECC_LTC/DRAM feature-readout bits set, so those bits alone do not
+demonstrate working ECC.
+
+A bounded CMP/A100 HULK static trace shows both `DEVIDA` and `DEVIDB`
+enter an identity-entry comparison. It does not prove a B-only conversion
+effect or any OTP order. XRAY now decodes the two ECC readout bits and
+cross-checks an imported public A100 dump's named IFF interval against its
+row scan. The cross-check remains explicitly unauthenticated and
+non-plannable; the `20b5` shadow-only file is rejected as a MAIN input.
+The public R&D archive includes the current open questions, answer sheet,
+primary-dump note and bounded binary note. The live irreversible ioctl
+remains `EOPNOTSUPP` and no physical qualification gate changed.
+
+The full Python 3.15.3 regression suite passed **1,202 tests with five
+expected skips** in 228.404 seconds. The focused registry, contract,
+decoder and native-import suite passed 34 tests with one expected skip.
+Ruff E4/E7/E9/F, Python formatting for
+the new test, source-manifest coverage and `git diff --check` passed.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 603 | 601 | 1 | `7416401f0048e3feef504cd08bf8bfccdb7658513ee39976e6bc92a36b0d1c33` |
+
+The R&D archive contains 293 Markdown files; its `SHA256SUMS` SHA-256 is
+`ed5b4657ea9ff521d29347fe17e3236a931b2e63a40e3d17a67d3d5f572fc9a6`.
+These hashes bind source bytes, not authorization or hardware behavior.
+
+## 2026-12-12 public-plan grammar and exact-kernel trust boundary (previous)
 
 The December 12 Allspark answer matrix remains the bounded candidate account
 for native chain-2 block 81, `MAGIC_D`, ECC/DP, DEVIDB and NV_P2P. The new

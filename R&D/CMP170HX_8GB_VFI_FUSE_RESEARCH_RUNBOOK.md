@@ -6,7 +6,7 @@
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60 onward contain later dated addenda through 2026-12-10. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
+**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60 onward contain later dated addenda through 2026-12-12. Sections 148–149 record newly located native A100 primary captures, exact CMP comparisons and bounded HULK disassembly. They supersede earlier blanket statements that no native physical image was available or that `DEVIDB` has only a virtual-function role. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
 
 **Scope:** CMP 170HX 8 GB (`10de:20c2`), Pico 2 implementation of the GA100 voltage-fault-injection technique, post-glitch state preservation, GA100 fuse reconstruction, and permanent-feature planning
 
@@ -1970,6 +1970,10 @@ This register covers every material field or gate presently tied to a requested 
 | `RAW2` | Two raw cards in `ga100-fuse-re`; specimens, not a SKU-wide dataset |
 | `RE-AUDIT` | Independently reproduced claims in the dedicated skeptical audit |
 | `BIN-AUDIT` | Format-aware ROM, ELF, Falcon, FUB/FRB and `.bin` audit |
+| `NATIVE20B0` | Scott P's 15 September 2026 one-pass native A100 SXM4 40-GB MAIN/shadow capture, SHA-256 `bde29f45…a8e7b3`; no separate RIR or cold repeat |
+| `NATIVE20B5` | Kimjang's 20 July 2026 native A100 PCIe 80-GB shadow/MMIO capture, SHA-256 `5d21d726…15197ed371a0`; no MAIN/RIR |
+| `CMPPAIR` | Retained two-CMP MAIN/RIR artifact, SHA-256 `39c5ff95…e03216`; one pass, not an electrical qualification |
+| `HULK-STATIC` | Bounded CMP/A100 decrypted public-debug-key identity comparison; instruction evidence, not a production runtime trace |
 | `XPATRIK` | Original CMPGlitch ZIP as hash-matched to the retained publication record; human attribution is not a signature |
 | `CONS-WIKI` | Pinned July 2026 Consensus hardware-wiki synthesis; secondary and pre-VFI |
 | `WARN3` | Unattributed `ff_message3.txt`; incident claims unverified and recovery proposal rejected |
@@ -1983,13 +1987,13 @@ This register covers every material field or gate presently tied to a requested 
 | FF format is chain `[4:0]`, type bit 5, block `[15:6]`, data `[31:16]` | 100% | Direct `GA-ENC` and `KATE`. The six-bit-chain interpretation in `ga100-fuse-re` is wrong. |
 | Ascending replay; later same-chain/block FF record replaces the earlier payload | 99% | Direct `GA-ENC` decode/append logic and executed replacement evidence. |
 | Chain `0x1f` and all-one physical rows are invalidating/spent forms | 99% | Direct `GA-ENC`. Public decoders that ignore this are incomplete. |
-| Examined-family FF start is physical row 222 | 96% | `KATE` and both `RAW2` images agree; the authoritative descriptor is absent. |
+| Examined-family FF start is physical row 222 | 96% | `KATE`, both `RAW2` images and `NATIVE20B0` agree; the authoritative descriptor remains absent. |
 | Rows 222–331 are the whole FF pool | 5% | This is only a third-party scan window; retained images and source contradict a hard end there. |
 | Exact last allocatable FF row on an arbitrary GA100 image | 0% without that image and descriptor | The pool is shared: FF grows upward and IFF backward. In the retained image, row 487 is blank and the first live IFF starts at 488; `ga100_f.json`, reserve policy and a target-image collision proof are still missing, so this is not a portable endpoint. |
 | IFF type, opcode values and multirow lengths | 99% | Direct `GA-ENC`; production-CMP applicability of every opcode remains separate. |
 | Software-IFF route is non-OTP/volatile | 75% | `GA-ENC` uses SW override/`IFF_SW_FUSING` without normal PROGRAM; reset/power-cycle confirmation is still absent. |
 | `IFF_RECORD.START/LAST` can move, erase or repair the physical OTP FF/IFF boundary | 0% | The live register can mirror the active physical-IFF interval and is repurposed for volatile software-IFF RAM redirection, but neither role changes the underlying OTP words or erases a physical type bit. |
-| With software override/fusing inactive, `IFF_RECORD` can report the live active physical-IFF interval | 95% | All four cards read `START=488,LAST=507` with both software controls zero; this exactly matches the retained image's active commands at 488–507. It is strong corroboration, not sole descriptor/boundary authority. |
+| With software override/fusing inactive, `IFF_RECORD` can report the live active physical-IFF interval | 98% | Four CMP captures read `488–507`, matching their records; `NATIVE20B0` reads `490–507`, matching its 18-word suffix, and `NATIVE20B5` shadows read `488–507` without underlying rows. The interval is specimen-specific, not permission to allocate or proof of a universal endpoint. |
 | The retained CMPGlitch row 303 is an IFF/type-bit canary | 0% | `XPATRIK` pre-burn row is zero and the documented burn is `0x00000401`, whose bit 5 is clear. |
 | `WARN3` proves a separate later row-303 incident occurred | 10% | No author, card/session identity, raw word, full image or before/after capture accompanies it. It may describe an unretained event, but cannot be merged. |
 | Retained rows 252/289 prove chain-to-`0x1f` invalidation | 0% | Their raw words decode as ordinary chain-2/block-22 and chain-2/block-77 records. |
@@ -2048,10 +2052,10 @@ Logical FF coordinates are field hypotheses; their effective physical rows are r
 | Field or assertion | Coordinate | Certainty | Sources and limitation |
 |---|---|---:|---|
 | `PCIE_DEVIDA` | chain 2 bits 593–608 | 98% | Exact extraction and `KATE` map. |
-| `PCIE_DEVIDB` | chain 2 bits 609–624 | 96% | Exact extraction with fewer differentiating samples. |
-| Gen3-disable field exists in chain 2 block 39 | exact bit 1 versus 9 unresolved | 87% field; 35% bit | `KATE` leaves the bit unresolved. |
+| `PCIE_DEVIDB` | chain 2 bits 609–624 | 96% | Exact extraction with fewer differentiating samples; `NATIVE20B0` FF replay matches its B shadow. `HULK-STATIC` establishes a consumer, not fuse necessity or feature role. |
+| Gen3-disable field exists in chain 2 block 39 | bit 9 | 99% for tested option field | A later isolated cold-boot lab result restored bit 1 while clearing bit 9 and observed the option read zero; the older bit-1 ambiguity is superseded. Portability and complete Gen4 path remain separate. |
 | `OPT_DISABLE_GEN3_SPEED` address | `0x820250` | 99% | Direct `GA-HDR`; `0x820580` is a distinct boot gate. |
-| `MAGIC_D[25]` is Gen4 disable | chain 2 block 47 bit 3 | 97% | `KATE` differential/functional evidence plus direct header identity. |
+| `MAGIC_D[25]` is Gen4 disable | chain 2 block 47 bit 3 | 97% | `KATE` differential/functional evidence plus direct header identity. Both native A100 shadows read `0x00200000` (bit 25 clear, bit 21 set); bit 21 is not thereby mapped. |
 | MAGIC_D bits 19/22/26/28 are portable Gen4 prerequisites | one-card hypothesis | 30% | One-card correlation; exposed header region is reserved. |
 | `PCIE_BOOT_GEN23_DISABLE` | chain 2 block 49 bit 6 | 96% | `KATE` map plus header. |
 | `PCIE_BOOT_GEN3_DISABLE` | chain 2 block 49 bit 7 | 96% | `KATE` map plus header. |
@@ -2076,16 +2080,16 @@ Logical FF coordinates are field hypotheses; their effective physical rows are r
 | Kate's two modified 8-GB cards reported `NV12` topology | topology readout | 98% | Her November 10 blog includes the `nvidia-smi topo -m` output; topology alone does not prove trained traffic or bandwidth. |
 | Kate's modified bridge carried trained traffic on 8-GB cards | end-to-end result | 60% | Her November 10 blog says the bridge works after U11/ROM changes but gives no traffic result. A separate November 16 report describes a trained link and bandwidth test without a figure or explicit card variant; the two observations must not be merged into one measured 8-GB result. |
 | U11/ROM bypass is publicly reproducible | — | 0% | Exact audited procedure and board details are absent. |
-| `ECC_EN` | `0x820228`; rows 6/7 bit 28 | 99% | Direct `GA-HDR`. |
+| `ECC_EN` | `0x820228`; rows 6/7 bit 28 | 99% coordinate | Direct `GA-HDR`; `NATIVE20B0` reads both column data bits 1 and ECC option 1, whereas `CMPPAIR` reads column data 0. No isolated functional proof. |
 | `ECC_EN_CONTROL` | rows 6/7 bit 29 | 99% identity; 35% sense semantics | Direct alias; complete sense rule absent. |
-| ECC feature readouts/overrides and named DRAM/SRAM domains exist | runtime state | 98% | Direct `GA-RM` consumers. |
+| ECC feature readouts/overrides and named DRAM/SRAM domains exist | runtime state | 99% address/bit identity | Direct `GA-RM` consumers; `FEATURE_READOUT` at `0x823814` has ECC_LTC/DRAM at bits 15/16. Both native A100 shadows read `0xef8ff100` and four CMP captures read `0xec8ff233`, all with those bits 1, despite CMP `OPT_ECC_EN=0`. These readout bits are not an ECC-function discriminator in this sample. |
 | `ECC_EN` alone provides working end-to-end ECC | feature outcome | 5% | Initialization, scrub, domain gates, counters and correction are separate. |
 | `SW_SMC_DISABLE` | `0x82029c`; rows `0xe/0xf` bit 11, control 12 | 99% identity; 40% MIG relation | Direct header; decisive GA100 consumer not recovered. |
-| `SYS_PIPE_DISABLE` | chain 1 bits 372–379 | 88% | `KATE` map and plausible eight-pipe relation; not isolated functionally. |
+| `SYS_PIPE_DISABLE` | chain 1 bits 372–379 | 94% | Later exact append, direct/status delta, PTOP and eight-pipe MIG report strengthen the original `KATE` mapping; one reported specimen is not population proof. |
 | Clearing SMC/SYS_PIPE yields normal A100 MIG profiles | feature outcome | 10% | Runtime mode, GPC topology, VBIOS, firmware and reset policy also participate. |
 | NVDEC(5), 2-bit NVENC register slots, NVJPG(1) and OFA option fields exist | option aliases | 98% register existence | Direct `GA-HDR`; NVENC slot names do not establish physical engines. NVIDIA documents production A100 without NVENC. |
 | NVENC physical-ceiling inventory exists | `PTOP_SCAL_NUM_NVENCS` at `0x2244c`, `VALUE[4:0]` | 99% register identity; 0% unlock authority | Read-only population inventory; it is not a physical fuse coordinate or plan input. |
-| Permanent main-FF coordinates for those media disables | unknown | 0% | Missing descriptor/differential map. |
+| Permanent main-FF coordinates for those media disables | feature-specific | 90% NVDEC bits 139–143; 88% paired NVJPG/OFA set {146,371}; 0% individual NVJPG/OFA attribution or NVENC | Later reported append, direct/status and workloads support the NVDEC coordinate and an inseparable NVJPG/OFA pair. Exact one-bit attribution and NVENC coordinate remain unknown. |
 | `HS_DIS_NVDEC1..4` equal ordinary NVDEC floorsweep disables | inferred relation | 20% | Names imply high-security gates; normal consumer relation is absent. |
 | `VP8_VP9_DISABLE` / control | rows `0x16/0x17` bits 1/2 | 97% mapping; 90% RM meaning | Direct header and GA100 consumer. |
 | `NVENC_THROTTLE` at `0x820610` | register/consumer | 94% existence; 20% physical source | Direct RM read; no physical alias or FF coordinate. |
@@ -2097,7 +2101,8 @@ Logical FF coordinates are field hypotheses; their effective physical rows are r
 |---|---:|---|
 | Nine separate SM issue-rate selections exist | 98% | Direct `GA-RM`/header readout and override paths. |
 | IMLA0–4/FMLA16/FMLA32/FFMA are multibit; DP is one bit | 98% | Direct definitions; “all nine = `0x5`” is structurally impossible. |
-| DP speed select/control is row 6/7 bits 26/27 | 99% | Direct `GA-HDR`. |
+| DP speed select/control is row 6/7 bits 26/27 | 99% coordinate; 35% control/undo sense | Direct `GA-HDR`; `NATIVE20B0` reads `0/0`, `CMPPAIR` reads `1/0`, while their IFF suffixes match. The control bit remains invariant and has no isolated test. |
+| SS0/SS1 reported IFF words and rows 484–487 are universally placeable | 95% words; 0% universal placement | A conditioned specimen supports the word/value pair, but the live IFF interval and collision/reserve checks control placement. Native `20b0` begins at 490; this does not authorize rows 484–487 on another die. |
 | Permanent FF coordinates for the other eight rate selectors | 0% | No descriptor or validated differential map. |
 | More SMs automatically gives A100-class throughput | 10% | Rates, clocks, firmware and VBIOS policy remain separate. |
 | `FPF_OVERLOCK_INFO` exists at `0x8242f8`, rows `0xc0/0xc1` bits 3:0 | 98% existence | Direct header spelling and alias. |
@@ -8905,3 +8910,78 @@ unloaded and did not touch a GPU. Native approval verification cannot be
 claimed in that running kernel; the XRAY root, rollback floor, trusted clock
 and durable journal are also unqualified. The live OTP ioctl remains
 `EOPNOTSUPP`.
+
+## 148. 2026-12-12 native A100 physical and shadow captures recovered from Discord
+
+The [primary-capture audit](research-evidence/native-a100-primary-dumps-2026-12-12.md)
+corrects a broad absence statement in earlier dated sections. Scott P posted a
+reported native A100 SXM4 40-GB (`20b0`) attachment on 15 September with one
+512-word MAIN controller-read image, the `0x820000–0x826000` shadow aperture,
+and raw IFF rows 490–507. It has no separate RIR image, second MAIN pass or
+cold repeat. Kimjang posted a native A100 PCIe 80-GB (`20b5`) shadow/MMIO
+attachment on 20 July, without physical MAIN, RIR or IFF words. These are
+different dies and SKUs and cannot be combined into one complete specimen.
+
+On the `20b0` image, rows 6/7 read `0x92540003`: DP data/control bits 26/27
+are `0/0`, and ECC data/control bits 28/29 are `1/0`. Logical DP/ECC read
+`0/1`. Row 287 reads `0x00201442`, structurally chain 2, block 81, data
+`0x0020`; two retained CMP raw images read block 81/data `0x0040`, while
+chain 2/block 77/data `0x2ab0` matches all three. This differential is
+reproducible, but the block's meaning remains unknown. The changed data bits
+are 5 and 6; they are outside ffcalc's separately discussed block-81
+bits 10:8 rate word. An offline decode of
+the 18-word active IFF interval yields eight commands, none directly targeting
+the DP or ECC option register. Rows 490–511 are word-for-word identical in
+the native A100 and both CMP images, while only the CMP images have a
+rows-488/489 GPIO-out-26 privilege-mask WRITE. Their row-6/7 DP/ECC column
+bits differ, so the common IFF suffix does not explain that observed
+difference. The `20b0` IFF boundary starts at 490; the
+`20b5` shadow boundary starts at 488. Both shadow specimens read
+`MAGIC_D=0x00200000`, `DSOV=1`, `EN_SW=0`, DP `0`, ECC `1`, and per-link
+disable `0`. Both native A100 captures have `FEATURE_READOUT=0xef8ff100`,
+ECC_LTC/DRAM bits 15/16 set; four retained CMP `20c2` captures also have
+both bits set (`0xec8ff233`) despite ECC option 0. Domain-readout bits do
+not by themselves prove correction or discriminate effective ECC in this
+sample. These values are native baselines, not isolated causal tests or
+an electrically qualified CMP burn plan. A same-die `20b5` PCIe 80-GB
+MAIN+RIR+IFF+shadow capture with repeated and post-cold reads remains missing.
+
+## 149. 2026-12-12 bounded HULK identity branch and XRAY import check
+
+The [binary audit](research-evidence/ga100-hulk-identity-comparison-2026-12-12.md)
+traces two decrypted public-debug-key slices without claiming a deployed
+production path. Both CMP and A100 HULK variants read live `DEVIDA`
+(`0x8204d8`) and `DEVIDB` (`0x82056c`). They have a hardcoded
+`20b0/20f0` special case and a separate comparison of a parsed 16-bit
+identity entry with live A or B. The special branch compares an input-header first word
+to `0x22` within an accepted `0x20–0x23` family. The header's meaning and
+the nonmatch fallback are unresolved. B is a genuine identity-policy input
+in these slices; an SR-IOV-only label, B-only necessity or burn order does
+not follow. The retained slices are not a production-signed runtime trace.
+
+XRAY's `ga100-fusedump-v1` offline `analyze-rows` path now emits an explicit
+untrusted `public_native_iff_record_crosscheck`: native `20b0` named
+`IFF_RECORD=490–507` matches its scanned eight-command interval when the
+caller bounds end at 507. One pass, no RIR, no atomic-helper attestation and
+no cold repeat leave capture certification and plan authority **false**.
+The native `20b5` shadow-only JSON cannot be treated as a physical MAIN
+input. This check compares a declared interval with a row scan; it does not
+prove an uncorrected OTP view or a universal allocator bound.
+
+| Narrow claim | Confidence | Why it remains bounded |
+|---|---:|---|
+| Native `20b0` MAIN row6/7, row287 and active IFF words were recorded as quoted | 99% | SHA-bound primary JSON; card identity is self-reported and reads may include repair. |
+| Two retained CMP images have block81 `0x0040`, while native `20b0` has `0x0020` | 99% for these three raw captures | Different dies/SKUs, no isolated perturbation or native RIR. |
+| Chain-2 block81 controls P2P, `MAGIC_D` or identity | 0% | No descriptor-backed mapping, consumer trace or isolated shadow delta. |
+| `20b0` and two CMP IFF suffixes match at rows 490–511 | 100% byte comparison | It does not prove execution equivalence. |
+| Conventional DP/ECC row aliases identify bits 26–29 | 99% coordinate | Native/CMP differential agrees, but adjacent control sense and feature function are unisolated. |
+| `FEATURE_READOUT` ECC_LTC/DRAM bits 15/16 prove working ECC | 0% | Both bits are 1 on A100 and four CMP captures despite CMP ECC option 0; correction/injection untested. |
+| HULK compares parsed identity entry with live A or B | 99% instruction reading | Static public-debug-key slices; no production trace or match outcome. |
+| HULK `0x22` is an input-header discriminator within `0x20–0x23` | 95% dataflow reading; under 20% semantic label | Header schema and nonmatch path remain unknown. |
+| Native `20b5` has a complete physical MAIN/RIR/IFF baseline here | 0% | Its available capture is shadow/MMIO only. |
+
+The revised [open questions](DISCORD_FUSE_OPEN_QUESTIONS_2026-12-11.md)
+and [answers](DISCORD_FUSE_ANSWERS_2026-12-12.md) distinguish those observed
+bytes, candidate maps and remaining physical tests. All other section-24
+confidence grades are retained; new cross-specimen agreement has not been
+turned into irreversible execution eligibility.

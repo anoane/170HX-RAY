@@ -113,13 +113,12 @@ class RegistryAccessTests(unittest.TestCase):
         self.assertEqual(census["catalogued_unique_addresses"], 1109)
         self.assertEqual(census["safe_unique_addresses"], 1084)
         self.assertEqual(census["stateful_or_unsafe_entries"], 25)
-        # Three newly decoded records are still the same allowlisted reads:
-        # the DP selector and the SS0/SS1 feature-override words.  Their exact
-        # bit ranges are present in the pinned GA100 register descriptor, so
-        # moving them from raw-word-only to decoded changes only this census.
-        self.assertEqual(census["safe_with_fields"], 92)
-        self.assertEqual(census["safe_raw_word_only"], 992)
-        self.assertEqual(len(census["missing_interpretation_confidence"]), 463)
+        # The DP selector, SS0/SS1 words and ECC_LTC/DRAM domain readouts
+        # are decoded on existing allowlisted reads.  Bit identity alone
+        # cannot establish working ECC or an executable fuse target.
+        self.assertEqual(census["safe_with_fields"], 93)
+        self.assertEqual(census["safe_raw_word_only"], 991)
+        self.assertEqual(len(census["missing_interpretation_confidence"]), 462)
         self.assertEqual(census["missing_identity_confidence"], [])
         self.assertEqual(census["missing_source_anchor"], [])
         self.assertEqual(len(census["generic_source_anchor"]), 56)

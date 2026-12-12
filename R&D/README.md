@@ -10,13 +10,17 @@ A100-class device.
 
 ## Contents
 
-- `CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md` — current consolidated runbook.
+- [`CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md`](CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md) — current consolidated runbook.
+- [`DISCORD_FUSE_OPEN_QUESTIONS_2026-12-11.md`](DISCORD_FUSE_OPEN_QUESTIONS_2026-12-11.md) and
+  [`DISCORD_FUSE_ANSWERS_2026-12-12.md`](DISCORD_FUSE_ANSWERS_2026-12-12.md) —
+  the dated public questions and current evidence-graded answers.
 - `core/` — the runbook plus current correction, fuse-map, BAR1, and synthesis notes.
 - `project-docs/` — design, safety, compatibility, validation, and
   generated unlock-contract documents. The staged workflow, extended roadmap, and December 10 upstream/wiki
   reconciliation, CiMP code audit and identity/RECONFIG caveats are included.
 - `research-evidence/` — authored Markdown evidence and audit notes,
-  including the 138-page wiki revision index and dated source refreshes.
+  including the wiki revision index, native A100/CMP primary-dump comparison,
+  bounded firmware-disassembly result, and dated source refreshes.
 
 Generated full hardware reports, raw dumps, binaries, third-party source mirrors, and
 machine-output bundles are intentionally excluded. They are not authored R&D prose and
