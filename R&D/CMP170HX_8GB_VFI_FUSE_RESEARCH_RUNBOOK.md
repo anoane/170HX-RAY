@@ -8716,3 +8716,34 @@ A future PASS is bounded to the requested CUDA-allocatable span and observed
 patterns. It does not prove complete physical HBM addressing, ECC correction,
 hidden-unit health or any permanent-unlock/OTP eligibility. Full-range
 post-unlock testing remains a separate Phase 8 acceptance gate.
+
+A later [Linux read-only CUDA preflight](research-evidence/phase8-cuda-driver-preflight-2026-12-12.md)
+verified the committed runner's source hash, four `20c2` PCI identities,
+required CUDA symbols, five-device BDF enumeration and query-only power
+telemetry. It retained no context, allocated no GPU memory and performed no
+copy or pattern test. The active profiler on every GPU keeps real HBM data
+validation open.
+
+## 140. 2026-12-12 source-range, trust-boundary and HBM-owner follow-up
+
+The [03:52 upstream watch](research-evidence/phase0-upstream-watch-2026-12-12-0352.md)
+observed the same four changed Git refs already reviewed at 03:03 UTC and no
+metadata drift in 456 pinned Wiki pages and uploads. The scheduled priority
+Git watch alarmed on CiMP drift; the hosted full Wiki no-change result was a
+manual run. No fuse policy or physical coordinate changed from this watch.
+
+The [CMPGlitch custom-range regression](research-evidence/phase1-cmpglitch-custom-range-2026-12-12.md)
+accepts a source-native chain map built from every captured non-IFF row, then
+withholds a physical FF projection grade when that map differs from XRAY's
+row-222-to-first-IFF replay. The distinguishing extra row was mocked, so this
+fixes parser compatibility without proving a GA100 physical row. The
+[detached approval size differential](research-evidence/phase2-review-evidence-size-parity-2026-12-12.md)
+aligns Python and C host admission at an inclusive 1-TiB maximum. It changes
+metadata validation only; `execution_authorized` remains false.
+
+The [HBM owner-gate preflight](research-evidence/phase8-hbm-owner-gate-2026-12-12.md)
+on one occupied CMP returned `BLOCKED` before a CUDA context, allocation or
+data workload. Twenty-eight offline cases cover the diagnostic and preflight
+behavior. One `nvidia-smi` compute-process observation is not exclusive
+ownership, and no live HBM integrity result, ECC correction or physical-map
+validation is claimed.

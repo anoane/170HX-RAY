@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import ctypes.util
+import datetime
 import hashlib
 import json
 import math
@@ -253,7 +254,13 @@ class CudaDriver:
         return pointer.value
 
     def upload(self, pointer, data):
-        buffer = (ctypes.c_char * len(data)).from_buffer(data)
+        # make_chunk returns a writable bytearray; avoid another full chunk
+        # copy in that path. Also accept immutable buffers for direct callers.
+        array = ctypes.c_char * len(data)
+        try:
+            buffer = array.from_buffer(data)
+        except TypeError:
+            buffer = array.from_buffer_copy(data)
         self._call("cuMemcpyHtoD_v2", pointer, buffer, len(data))
 
     def download(self, pointer, size):
@@ -337,6 +344,62 @@ def nvidia_smi_power_sample(bdf):
     }
 
 
+def nvidia_smi_compute_owners(bdf):
+    """Find other compute PIDs on the exact UUID before any CUDA context."""
+    sample = nvidia_smi_power_sample(bdf)
+    if (
+        not isinstance(sample, dict)
+        or sample.get("bdf") != bdf
+        or not isinstance(sample.get("uuid"), str)
+        or sample["uuid"].strip().lower() in ("", "n/a")
+    ):
+        raise HBMError("nvidia-smi owner query has no exact GPU UUID")
+    command = [
+        "nvidia-smi",
+        "--query-compute-apps=gpu_uuid,pid",
+        "--format=csv,noheader,nounits",
+    ]
+    try:
+        completed = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+            env=dict(os.environ, LC_ALL="C"),
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise HBMError("nvidia-smi compute-owner query unavailable: %s" % exc) from exc
+    if completed.returncode:
+        raise HBMError(
+            "nvidia-smi compute-owner query exited %d" % completed.returncode
+        )
+    other_pids = set()
+    for line in completed.stdout.splitlines():
+        if not line.strip():
+            continue
+        columns = [column.strip() for column in line.split(",")]
+        if len(columns) != 2 or not columns[0] or not columns[1].isdigit():
+            raise HBMError("nvidia-smi compute-owner row is malformed")
+        if columns[0] == sample["uuid"]:
+            pid = int(columns[1], 10)
+            if pid <= 0:
+                raise HBMError("nvidia-smi compute-owner PID is invalid")
+            if pid != os.getpid():
+                other_pids.add(pid)
+    return {
+        "bdf": bdf,
+        "uuid": sample["uuid"],
+        "other_compute_pids": sorted(other_pids),
+        "other_compute_process_count": len(other_pids),
+        "preflight_power_limit_watts": sample["power_limit_watts"],
+        "observed_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(
+            timespec="microseconds"
+        ),
+        "scope": "single-compute-apps-query; graphics and later owners not excluded",
+    }
+
+
 def _power_envelope(samples, errors):
     if not samples:
         return {
@@ -365,19 +428,9 @@ def _power_envelope(samples, errors):
     return result
 
 
-def run_integrity(
-    driver,
-    bdf,
-    requested_bytes,
-    chunk_bytes,
-    reserve_bytes,
-    patterns=PATTERNS,
-    retention_seconds=1.0,
-    sleeper=time.sleep,
-    power_sampler=None,
-    identity_reader=read_ga100_pci_identity,
+def validate_request(
+    bdf, requested_bytes, chunk_bytes, reserve_bytes, patterns, retention_seconds
 ):
-    """Return a bounded result; driver may be a fake for offline tests."""
     selected = canonical_bdf(bdf)
     _positive_multiple(
         requested_bytes, PAGE_BYTES, "requested bytes", MAX_REQUESTED_BYTES
@@ -402,6 +455,30 @@ def run_integrity(
         or len(set(patterns)) != len(patterns)
     ):
         raise HBMError("patterns must be a nonempty distinct subset of the fixed suite")
+    return selected
+
+
+def run_integrity(
+    driver,
+    bdf,
+    requested_bytes,
+    chunk_bytes,
+    reserve_bytes,
+    patterns=PATTERNS,
+    retention_seconds=1.0,
+    sleeper=time.sleep,
+    power_sampler=None,
+    identity_reader=read_ga100_pci_identity,
+):
+    """Return a bounded result; driver may be a fake for offline tests."""
+    selected = validate_request(
+        bdf,
+        requested_bytes,
+        chunk_bytes,
+        reserve_bytes,
+        patterns,
+        retention_seconds,
+    )
     initial_identity = identity_reader(selected)
     if (
         not isinstance(initial_identity, dict)
@@ -589,6 +666,16 @@ def parser():
     result.add_argument("--retention-seconds", type=float, default=1.0)
     result.add_argument("--pattern", action="append", choices=PATTERNS)
     result.add_argument(
+        "--preflight-only",
+        action="store_true",
+        help="check PCI identity and other compute PIDs without a CUDA context",
+    )
+    result.add_argument(
+        "--allow-shared",
+        action="store_true",
+        help="explicitly allow a workload while another compute PID is present",
+    )
+    result.add_argument(
         "--output", required=True, help="new JSON report path; '-' writes stdout"
     )
     return result
@@ -636,6 +723,16 @@ def _write_report(path, temporary, raw):
     temporary.unlink()
 
 
+def _publish_result(output, temporary, report):
+    raw = (json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n").encode(
+        "ascii"
+    )
+    if output is None:
+        sys.stdout.buffer.write(raw)
+    else:
+        _write_report(output, temporary, raw)
+
+
 def main(argv=None):
     arguments = parser().parse_args(argv)
     driver = None
@@ -648,31 +745,61 @@ def main(argv=None):
             print("error: cannot create new report: %s" % exc, file=sys.stderr)
             return 2
     try:
-        driver = CudaDriver()
-        report = run_integrity(
-            driver,
+        patterns = tuple(arguments.pattern or PATTERNS)
+        selected = validate_request(
             arguments.bdf,
             arguments.bytes,
             arguments.chunk_mib * MIB,
             arguments.reserve_mib * MIB,
-            patterns=tuple(arguments.pattern or PATTERNS),
+            patterns,
+            arguments.retention_seconds,
+        )
+        pci_identity = read_ga100_pci_identity(selected)
+        owners = nvidia_smi_compute_owners(selected)
+        busy = bool(owners["other_compute_process_count"])
+        if arguments.preflight_only or (busy and not arguments.allow_shared):
+            status = "BLOCKED" if busy else "PREFLIGHT_CLEAR"
+            report = {
+                "schema": SCHEMA,
+                "status": status,
+                "reason": (
+                    "other compute process active on selected GPU"
+                    if busy
+                    else "no other compute PID seen in one preflight query"
+                ),
+                "bdf": selected,
+                "pci_identity": pci_identity,
+                "requested_bytes": arguments.bytes,
+                "owner_guard": owners,
+                "gpu_workload_started": False,
+                "physical_hbm_map_proven": False,
+                "ecc_correction_proven": False,
+                "execution_authorized": False,
+            }
+            _publish_result(output, temporary, report)
+            temporary = None
+            return 0 if status == "PREFLIGHT_CLEAR" else 2
+        driver = CudaDriver()
+        report = run_integrity(
+            driver,
+            selected,
+            arguments.bytes,
+            arguments.chunk_mib * MIB,
+            arguments.reserve_mib * MIB,
+            patterns=patterns,
             retention_seconds=arguments.retention_seconds,
             power_sampler=nvidia_smi_power_sample,
         )
+        report["owner_guard"] = owners
+        report["shared_run_acknowledged"] = bool(busy and arguments.allow_shared)
         try:
             driver.close()
         except HBMError as exc:
             report["status"] = "ERROR"
             report["reason"] = "CUDA context release failed: %s" % exc
         driver = None
-        raw = (json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n").encode(
-            "ascii"
-        )
-        if output is None:
-            sys.stdout.buffer.write(raw)
-        else:
-            _write_report(output, temporary, raw)
-            temporary = None
+        _publish_result(output, temporary, report)
+        temporary = None
         return 0 if report["status"] == "PASS" else 2
     except (HBMError, OSError, MemoryError) as exc:
         reason = (

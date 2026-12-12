@@ -15498,6 +15498,10 @@ def command_hbm_integrity(args):
     ]
     for pattern in args.pattern or ():
         command.extend(("--pattern", pattern))
+    if args.preflight_only:
+        command.append("--preflight-only")
+    if args.allow_shared:
+        command.append("--allow-shared")
     return module.main(command)
 
 
@@ -16227,6 +16231,10 @@ def build_parser():
     hbm_integrity.add_argument("--chunk-mib", type=int, default=64)
     hbm_integrity.add_argument("--reserve-mib", type=int, default=1024)
     hbm_integrity.add_argument("--retention-seconds", type=float, default=1.0)
+    hbm_integrity.add_argument("--preflight-only", action="store_true",
+                               help="check PCI identity and compute owners without a CUDA context")
+    hbm_integrity.add_argument("--allow-shared", action="store_true",
+                               help="explicitly allow a workload with another compute PID present")
     hbm_integrity.add_argument(
         "--pattern", action="append",
         choices=("address", "address-inverse", "walking-ones",

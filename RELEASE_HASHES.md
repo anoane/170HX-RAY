@@ -3,7 +3,45 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-12 compatibility, trust, journal and HBM checkpoint (current)
+## 2026-12-12 source-native range, trust boundary and occupied-GPU preflight checkpoint (current)
+
+This checkpoint reconciles a pinned CMPGlitch custom-range dump with its
+all-captured-row chain decoder while preserving the distinct ga100-ff-tools
+loader-only grammar. A fixed source-native registry covers the new producer
+test. The C host trust reader now accepts the same inclusive 1-TiB signed
+review-evidence size boundary as Python. The opt-in HBM integrity diagnostic
+adds a fail-closed exact-UUID compute-owner preflight, an explicit shared-owner
+override, and direct mutable/immutable CUDA transfer-adapter tests. Its normal
+mutable-chunk path avoids an extra full-chunk host copy.
+
+The exact final HBM script bytes, SHA-256
+`191bf5ce373b68e1aaaf66dcc7af5b92973de0cfa4adf88b816fe01f4037f493`,
+ran on a Linux host at 04:03:50 UTC. The selected CMP 170HX reported a
+150-W power limit and one other compute owner, so `--preflight-only` returned
+`BLOCKED` before any CUDA context or memory workload. The Linux driver-symbol
+and five-device enumeration preflight is recorded separately. No live HBM
+integrity, full physical map, ECC correction, glitch or irreversible operation
+is claimed.
+
+The owner Python 3.15.3 suite passed **1,173 tests with five expected skips**
+in 263.660 seconds. The source-native/format focused set passed 42 tests; the
+HBM fake-CUDA and preflight set passed 28. Ruff critical E/F and changed-file
+format checks, Pylint errors-only, Bandit high-severity, `git diff --check`,
+and the public private-reference scan passed. A first full-suite run exposed
+an unregistered producer test and a loader-versus-dump B3 distinction; both
+were corrected before the passing rerun. The live OTP ioctl remains
+`EOPNOTSUPP`, and physical evidence gates remain **NO-GO**.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 582 | 580 | 1 | `785889a468b06e0238496b689407afda7b460b2dbf991f0904f873f9a549e796` |
+
+The public R&D archive has 275 Markdown files. Its `SHA256SUMS` SHA-256 is
+`6ed8c52f950bcdde222ccfb0b86556ad6bd64d6449ea1ccd14a338ea7755a484`.
+These hashes bind source bytes, not hardware behavior. The remaining ordered
+roadmap gates stay open.
+
+## 2026-12-12 compatibility, trust, journal and HBM checkpoint (previous)
 
 This checkpoint closes one strict CiMP in-memory JSON round-trip defect,
 rejects host-only root policy/floor drift during key rotation, and adds a

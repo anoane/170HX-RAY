@@ -5,12 +5,16 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 import xray_format_ir as ir
 
@@ -19,6 +23,12 @@ from tests.native_producer_marker import native_producer_test
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = ROOT.parent / "research-sources/cmpglitch-archive/CMPGlitch/tools/ff_derive.py"
 NATIVE_SHA256 = "b564a55e00c6ad5662cd87855548886e0415f4323b1f2cbe3770e43b37ef9dc7"
+NATIVE_DUMP = (
+    ROOT.parent / "research-sources/cmpglitch-archive/CMPGlitch/tools/ff_dump.py"
+)
+NATIVE_DUMP_SHA256 = "4d6e703500349171a7b4d582df4a1b51ba40edfd71a6f7d0f5c5a5b2b79e0791"
+NATIVE_FF = ROOT.parent / "research-sources/cmpglitch-archive/CMPGlitch/tools/ff.json"
+NATIVE_FF_SHA256 = "86aea88b95810c72187a016eec6e8c9f53cd8916c394133aae4e876cdb980564"
 
 
 def _encoded(chain: int, block: int, data: int) -> int:
@@ -63,6 +73,133 @@ def _record(row: int, chain: int, block: int, data: int) -> dict:
 
 
 class CMPGlitchNativeModeTests(unittest.TestCase):
+    def test_ga100_ff_tools_loader_only_dump_has_no_producer_chain_claim(self):
+        rows = dict(_baseline().rows)
+        rows[6] = _encoded(3, 1, 0xBEEF)
+        source = {
+            "rows": [
+                {
+                    "row": row,
+                    "raw": f"0x{value:08X}",
+                    "record": (
+                        None
+                        if value == 0
+                        else {
+                            "chain": value & 31,
+                            "iff": (value >> 5) & 1,
+                            "block": (value >> 6) & 1023,
+                            "data": value >> 16,
+                        }
+                    ),
+                }
+                for row, value in rows.items()
+            ],
+            "blank_rows": [row for row, value in rows.items() if not value],
+            "read_errors": [],
+        }
+        loader_only = ir.parse_cmpglitch_dump(source, "ga100-ff-tools")
+        self.assertIn("B3", loader_only.roundtrip_levels)
+        self.assertIsNone(
+            loader_only.metadata["producer_chains_match_physical_ff_replay"]
+        )
+        self.assertEqual(ir.replay_ff(loader_only.rows)[(1, 7)], 0x1234)
+
+        # A declared chain map is a different claim: the dump producer's
+        # all-row decode includes the factory row, unlike the planner loader.
+        source["chains"] = {"1": {"7": "0x1234"}, "3": {"1": "0xBEEF"}}
+        produced = ir.parse_cmpglitch_dump(source, "ga100-ff-tools")
+        self.assertIn("B2", produced.roundtrip_levels)
+        self.assertNotIn("B3", produced.roundtrip_levels)
+        self.assertFalse(produced.metadata["producer_chains_match_physical_ff_replay"])
+
+        source.pop("chains")
+        source["inferred_ff_options"] = {"OPT_GPC_DISABLE": "0x0"}
+        inferred_claim = ir.parse_cmpglitch_dump(source, "ga100-ff-tools")
+        self.assertNotIn("B3", inferred_claim.roundtrip_levels)
+        source.pop("inferred_ff_options")
+        cmp_missing_chains = ir.parse_cmpglitch_dump(source, "CMPGlitch")
+        self.assertNotIn("B3", cmp_missing_chains.roundtrip_levels)
+
+    @native_producer_test
+    def test_pinned_ff_dump_custom_range_preserves_native_chains_without_b3(self):
+        if not NATIVE_DUMP.is_file() or not NATIVE_FF.is_file():
+            self.skipTest("retained CMPGlitch producer and capture are not present")
+        self.assertEqual(
+            hashlib.sha256(NATIVE_DUMP.read_bytes()).hexdigest(), NATIVE_DUMP_SHA256
+        )
+        self.assertEqual(
+            hashlib.sha256(NATIVE_FF.read_bytes()).hexdigest(), NATIVE_FF_SHA256
+        )
+        source = json.loads(NATIVE_FF.read_bytes())
+        captured = {
+            entry["row"]: int(entry["raw"], 16)
+            for entry in source["rows"]
+            if entry["raw"] is not None
+        }
+        self.assertEqual(len(captured), 266)
+        # A mocked read of one non-IFF row before the default range exercises
+        # the source producer's real --start/--end and build_chains paths.
+        captured[221] = _encoded(3, 1, 0xBEEF)
+        spec = importlib.util.spec_from_file_location(
+            "pinned_cmpglitch_ff_dump", NATIVE_DUMP
+        )
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        native = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(native)
+
+        class FakeBar0:
+            def __init__(self, _bdf):
+                pass
+
+            def rd(self, offset):
+                if offset == native.FUSECTRL:
+                    return native.STATE_IDLE
+                if offset == native.CRC_STATUS:
+                    return 0x55
+                return 0
+
+            def close(self):
+                pass
+
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "wider.json"
+            argv = [
+                str(NATIVE_DUMP),
+                "--bdf",
+                "0000:01:00.0",
+                "--start",
+                "221",
+                "--end",
+                "487",
+                "--out",
+                str(out),
+            ]
+            with (
+                mock.patch.object(native, "Bar0", FakeBar0),
+                mock.patch.object(
+                    native, "read_row", side_effect=lambda _bar, row: captured[row]
+                ),
+                mock.patch.object(native.os, "geteuid", return_value=0),
+                mock.patch.object(native.sys, "platform", "linux"),
+                mock.patch.object(sys, "argv", argv),
+                redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(native.main(), 0)
+            raw = out.read_bytes()
+        emitted = json.loads(raw)
+        self.assertEqual(emitted["chains"]["3"]["1"], "0xBEEF")
+        self.assertNotIn((3, 1), ir.replay_ff(captured))
+        parsed = ir.parse_cmpglitch_dump(raw)
+        self.assertEqual(parsed.to_source_bytes(), raw)
+        self.assertIn("B2", parsed.roundtrip_levels)
+        self.assertNotIn("B3", parsed.roundtrip_levels)
+        self.assertFalse(parsed.metadata["producer_chains_match_physical_ff_replay"])
+        self.assertIn("outside or beyond", " ".join(parsed.projection_losses))
+        emitted["chains"]["3"]["1"] = "0xDEAD"
+        with self.assertRaisesRegex(ir.FormatIRError, "producer row replay"):
+            ir.parse_cmpglitch_dump(emitted)
+
     def test_invented_mode_cannot_earn_matching_post_b4(self):
         baseline = _baseline()
         record = _record(223, 1, 7, 0x1234)

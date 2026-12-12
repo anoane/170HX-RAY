@@ -468,6 +468,39 @@ class Cib1TrustBindingTests(unittest.TestCase):
                 self.assertNotEqual(status, 0)
                 self.assertEqual(result.execution_authorized, 0)
 
+    def test_signed_review_evidence_size_inclusive_one_tib_boundary(self):
+        # A valid signature authenticates the metadata, but the schema must
+        # still apply the same inclusive 1 TiB evidence-size ceiling in both
+        # host-only readers. The bytes are metadata; no evidence file is read.
+        for size in (0, 1, (1 << 40) - 1, 1 << 40, (1 << 40) + 1):
+            with self.subTest(size=size):
+                document = json.loads(self.approvals[0])
+                statement = document["statement"]
+                statement["review_evidence"][0]["size_bytes"] = size
+                canonical = crypto.canonical_json_bytes(statement)
+                preimage = (
+                    binary.APPROVAL_DOMAIN
+                    + len(canonical).to_bytes(8, "big")
+                    + canonical
+                )
+                document["signature_base64"] = base64.b64encode(
+                    self.author_private.sign(preimage)
+                ).decode("ascii")
+                approvals = [
+                    crypto.canonical_json_bytes(document), self.approvals[1]
+                ]
+                allowed = 1 <= size <= 1 << 40
+                if allowed:
+                    self.assertTrue(
+                        self.python_check(approvals)["cryptographic_validity"]
+                    )
+                else:
+                    with self.assertRaises(binary.BinaryColdIntentError):
+                        self.python_check(approvals)
+                status, result = self.c_check(approvals)
+                self.assertEqual(status == 0, allowed)
+                self.assertEqual(result.execution_authorized, 0)
+
     def test_sliced_byte_corruption_never_accepts(self):
         original = self.approvals[0]
         for offset in range(0, len(original), max(1, len(original) // 120)):

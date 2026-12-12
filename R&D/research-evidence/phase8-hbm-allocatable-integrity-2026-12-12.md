@@ -22,7 +22,7 @@ minimum, maximum and average, or explicitly mark telemetry unavailable.
 
 ## Verification
 
-Twenty offline fake-CUDA cases in `tests/test_hbm_integrity.py` pass. They
+Twenty-eight offline fake-CUDA and preflight cases in `tests/test_hbm_integrity.py` pass. They
 cover all-chunks-before-read ordering, cross-allocation alias corruption,
 interior-only alias corruption, low-free refusal without allocation, partial
 suite/retention and reordered full suite, CUDA and PCI identity drift or
@@ -32,9 +32,19 @@ power-envelope arithmetic, exact-BDF power-row matching, and an existing
 output refusal before device access, atomic output publication and a raced
 output-name refusal without replacement, and rejection of an implausible
 power sample before it can create non-finite JSON. CLI help and Python Ruff E4/E7/E9/F
-checks pass. No real CUDA card was used for this validation; the four CMP
-170HX devices reachable on the shared test host were occupied when this
-runner was added. No live 64/80/96-GiB report is claimed.
+checks pass. No real CUDA memory workload was used for this validation; the
+four CMP 170HX devices reachable on the shared test host were occupied when
+this runner was added. No live 64/80/96-GiB report is claimed.
+
+The newer cases cover exact-UUID compute-owner matching, excluding the
+current PID, malformed-owner refusal, busy-card refusal before a CUDA context,
+clear preflight without a workload, invalid preflight inputs, and an explicit
+`--allow-shared` override recorded in the result. A
+[live preflight](phase8-hbm-owner-gate-2026-12-12.md) returned `BLOCKED` with
+one other compute process. The owner query is one instant and cannot exclude
+graphics or later owners; no live memory workload was attempted.
+The focused suite also checks that the CUDA transfer adapter accepts mutable
+and immutable host buffers with the intended payload bytes.
 
 ## Evidence boundary
 

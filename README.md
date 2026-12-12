@@ -2188,6 +2188,17 @@ available, sampled minimum, maximum and average power draw **and power limit**
 from query-only `nvidia-smi`. It never sets a power cap or accesses fuse/BAR
 registers.
 
+Before a memory workload, the runner queries compute-process owners for the
+selected GPU UUID. It refuses a busy card by default. `--preflight-only`
+performs the PCI, power and owner checks without creating a CUDA context or
+allocating GPU memory:
+
+```sh
+python3 170HX-XRAY.py hbm-integrity \
+  --bdf 0000:03:00.0 --bytes 1073741824 --preflight-only \
+  --output /absolute/new/hbm-preflight.json
+```
+
 ```sh
 python3 170HX-XRAY.py hbm-integrity \
   --bdf 0000:03:00.0 --bytes 1073741824 \
@@ -2196,9 +2207,11 @@ python3 170HX-XRAY.py hbm-integrity \
 
 Run only during an idle maintenance window; this is a memory workload run
 explicitly outside `full-report` and `full-report-bench`. The first release
-has offline fake-CUDA fault tests but no live 64/80/96-GiB run. A `PASS`
-establishes a lower bound
-for the CUDA-allocatable span and pattern suite actually tested. It does not
+has offline fake-CUDA fault tests but no live 64/80/96-GiB run. A clear
+preflight is only a one-instant owner observation. `--allow-shared` explicitly
+overrides the compute-owner refusal and records that choice, but it does not
+reserve the GPU or detect graphics and later owners. A `PASS` establishes a
+lower bound for the CUDA-allocatable span and pattern suite actually tested. It does not
 prove the complete physical HBM map, inaccessible addresses, ECC correction,
 or safety of a future unlock. See [USAGE.md](./USAGE.md#hbm-integrity-check).
 

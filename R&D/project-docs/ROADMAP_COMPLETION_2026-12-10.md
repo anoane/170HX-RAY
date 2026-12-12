@@ -198,6 +198,11 @@ pins CiMP, a100-unlock-lite, the driver-fuse updater and cmpunlocker changes.
 The newer CMP/A100 readouts are leads with stated functional gaps; CiMP's new
 CUDA SM checker assumes contiguous `%smid` and an unproven physical meaning
 for `%warpid & 3`. No new electrical or fuse-map policy was imported.
+A [03:52 UTC repeat](../research-evidence/phase0-upstream-watch-2026-12-12-0352.md)
+found the same four changed Git refs, zero remote errors, and no metadata drift
+across all 456 pinned Wiki pages and uploads. The scheduled priority Git watch
+correctly raised a CiMP drift alarm; the hosted full Wiki no-change run was
+manual, so scheduled full-watch behavior remains unverified.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
@@ -401,6 +406,11 @@ previously earned compatibility grades even though its emitted bytes failed
 the strict importer. Mapping input now passes the same strict JSON encode and
 parse boundary as byte input. This preserves format consistency; it does not
 validate a physical fuse effect, producer target or write sequence.
+A [CMPGlitch custom-range regression](../research-evidence/phase1-cmpglitch-custom-range-2026-12-12.md)
+now accepts the pinned producer's declared chains for all captured non-IFF
+rows while withholding the physical FF grade when that producer replay differs
+from XRAY's row-222-to-first-IFF replay. The distinguishing extra row was
+mocked, not measured on a card.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
@@ -548,6 +558,10 @@ approvals otherwise validate. Same-epoch root replacement and fingerprint
 changes also refuse; policy-list reorder remains accepted. The check is
 host-only and uses caller-retained trust facts, so it authenticates no root
 handoff and grants no execution authority.
+A [signed review-evidence size differential](../research-evidence/phase2-review-evidence-size-parity-2026-12-12.md)
+aligns the Python and C host limits at an inclusive 1-TiB maximum. The five
+boundary cases verify metadata admission only; accepted decisions still have
+`execution_authorized = 0`.
 The
 [Linux v6.12 API audit](../research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md)
 also finds that generic `crypto_sig` exists without an established upstream
@@ -770,10 +784,15 @@ to `pass-observed` on visible units; no hidden-SM health is proven.
 An opt-in [CUDA-allocatable HBM integrity runner](../research-evidence/phase8-hbm-allocatable-integrity-2026-12-12.md)
 now holds the requested allocations together and verifies address-marked,
 anti-alias and data patterns before releasing them. Offline fake-CUDA fault
-tests pass; no live GPU execution has occurred because the available CMP
-cards are occupied. A future PASS would establish only a tested allocatable
+tests pass. A [live read-only preflight](../research-evidence/phase8-cuda-driver-preflight-2026-12-12.md)
+bound its exact source bytes, Linux CUDA symbols, PCI identities and query
+telemetry while a profiling job occupied every GPU; no CUDA allocation or
+copy workload ran. A future PASS would establish only a tested allocatable
 span lower bound, not a complete physical HBM map, ECC correction or OTP
-eligibility.
+eligibility. An [exact-source owner-gate preflight](../research-evidence/phase8-hbm-owner-gate-2026-12-12.md)
+on a busy CMP returned `BLOCKED` before any CUDA context or memory workload.
+The owner query is only a single compute-process snapshot, not exclusive
+ownership; no live HBM integrity test is claimed.
 
 Remaining work: physical-source-validated volatile A/B and cold-epoch evidence;
 independently reviewed and physically exercised runners for full-range

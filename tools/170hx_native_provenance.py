@@ -71,6 +71,8 @@ TEST_NAMES = (
     "test_two_pinned_native_generators_reproduce_retained_outputs",
     "tests.test_phase1_cross_format_cmpglitch_native.CMPGlitchNativeModeTests."
     "test_pinned_ff_derive_emits_only_native_noop_and_unlock",
+    "tests.test_phase1_cross_format_cmpglitch_native.CMPGlitchNativeModeTests."
+    "test_pinned_ff_dump_custom_range_preserves_native_chains_without_b3",
 )
 
 

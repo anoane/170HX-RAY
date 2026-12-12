@@ -118,7 +118,53 @@ def run(
     )
 
 
+def fake_pci_identity(bdf):
+    return {"bdf": bdf, "vendor_id": "0x10de", "device_id": "0x20c2"}
+
+
+def fake_owner_snapshot(bdf, pids=()):
+    return {
+        "bdf": bdf,
+        "uuid": "GPU-test",
+        "other_compute_pids": list(pids),
+        "other_compute_process_count": len(pids),
+        "preflight_power_limit_watts": 150.0,
+    }
+
+
 class HBMIntegrityTests(unittest.TestCase):
+    def test_ctypes_upload_accepts_mutable_and_immutable_pattern_bytes(self):
+        driver = HBM.CudaDriver.__new__(HBM.CudaDriver)
+        observed = []
+
+        def capture(name, pointer, buffer, size):
+            transfer = HBM.ctypes.CFUNCTYPE(
+                HBM.ctypes.c_int,
+                HBM.ctypes.c_uint64,
+                HBM.ctypes.c_void_p,
+                HBM.ctypes.c_size_t,
+            )(
+                lambda actual_pointer, actual_buffer, actual_size: (
+                    observed.append(
+                        (
+                            name,
+                            actual_pointer,
+                            HBM.ctypes.string_at(actual_buffer, actual_size),
+                        )
+                    )
+                    or 0
+                )
+            )
+            self.assertEqual(transfer(pointer, buffer, size), 0)
+
+        with mock.patch.object(driver, "_call", side_effect=capture):
+            driver.upload(0x1234, bytearray(b"\x00\x7f\xff"))
+            driver.upload(0x1234, b"\x00\x7f\xff")
+        self.assertEqual(
+            observed,
+            [("cuMemcpyHtoD_v2", 0x1234, b"\x00\x7f\xff")] * 2,
+        )
+
     def test_complete_suite_checks_all_allocations_before_any_read(self):
         driver = FakeCudaDriver()
         result = run(driver)
@@ -375,25 +421,30 @@ class HBMIntegrityTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             destination = Path(directory) / "result.json"
-            with mock.patch.object(HBM, "CudaDriver", return_value=NoDevice()):
-                with mock.patch.object(
+            with (
+                mock.patch.object(HBM, "CudaDriver", return_value=NoDevice()),
+                mock.patch.object(
+                    HBM, "read_ga100_pci_identity", side_effect=fake_pci_identity
+                ),
+                mock.patch.object(
+                    HBM, "nvidia_smi_compute_owners", side_effect=fake_owner_snapshot
+                ),
+                mock.patch.object(
                     HBM,
                     "run_integrity",
-                    return_value={
-                        "schema": HBM.SCHEMA,
-                        "status": "PASS",
-                    },
-                ):
-                    status = HBM.main(
-                        [
-                            "--bdf",
-                            "0000:02:00.0",
-                            "--bytes",
-                            str(HBM.PAGE_BYTES),
-                            "--output",
-                            str(destination),
-                        ]
-                    )
+                    return_value={"schema": HBM.SCHEMA, "status": "PASS"},
+                ),
+            ):
+                status = HBM.main(
+                    [
+                        "--bdf",
+                        "0000:02:00.0",
+                        "--bytes",
+                        str(HBM.PAGE_BYTES),
+                        "--output",
+                        str(destination),
+                    ]
+                )
             self.assertEqual(status, 0)
             self.assertEqual(HBM.json.loads(destination.read_text())["status"], "PASS")
             self.assertEqual(list(Path(directory).glob(".hbm-integrity-*")), [])
@@ -409,6 +460,217 @@ class HBMIntegrityTests(unittest.TestCase):
                 self.assertEqual(destination.read_text(encoding="ascii"), "keep")
             finally:
                 temporary.unlink(missing_ok=True)
+
+    def test_owner_probe_matches_uuid_and_excludes_current_pid(self):
+        current = HBM.os.getpid()
+        other = current + 100000
+        completed = SimpleNamespace(
+            returncode=0,
+            stdout=(
+                "GPU-test, %d\n" % current
+                + "GPU-other, 777\n"
+                + "GPU-test, %d\n" % other
+                + "GPU-test, %d\n" % other
+            ),
+        )
+        with (
+            mock.patch.object(
+                HBM,
+                "nvidia_smi_power_sample",
+                return_value={
+                    "bdf": "0000:02:00.0",
+                    "uuid": "GPU-test",
+                    "power_limit_watts": 150.0,
+                },
+            ),
+            mock.patch.object(HBM.subprocess, "run", return_value=completed),
+        ):
+            owners = HBM.nvidia_smi_compute_owners("0000:02:00.0")
+        self.assertEqual(owners["other_compute_pids"], [other])
+        self.assertEqual(owners["other_compute_process_count"], 1)
+
+    def test_owner_probe_rejects_malformed_process_row(self):
+        completed = SimpleNamespace(returncode=0, stdout="GPU-test, bad-pid\n")
+        with (
+            mock.patch.object(
+                HBM,
+                "nvidia_smi_power_sample",
+                return_value={
+                    "bdf": "0000:02:00.0",
+                    "uuid": "GPU-test",
+                    "power_limit_watts": 150.0,
+                },
+            ),
+            mock.patch.object(HBM.subprocess, "run", return_value=completed),
+        ):
+            with self.assertRaises(HBM.HBMError):
+                HBM.nvidia_smi_compute_owners("0000:02:00.0")
+
+    def test_owner_probe_rejects_unavailable_or_mismatched_gpu_uuid(self):
+        for uuid, bdf in (
+            ("N/A", "0000:02:00.0"),
+            ("", "0000:02:00.0"),
+            ("GPU-test", "0000:03:00.0"),
+        ):
+            with self.subTest(uuid=uuid, bdf=bdf):
+                with (
+                    mock.patch.object(
+                        HBM,
+                        "nvidia_smi_power_sample",
+                        return_value={
+                            "bdf": bdf,
+                            "uuid": uuid,
+                            "power_limit_watts": 150.0,
+                        },
+                    ),
+                    mock.patch.object(
+                        HBM.subprocess,
+                        "run",
+                        side_effect=AssertionError("owner query must not run"),
+                    ),
+                ):
+                    with self.assertRaises(HBM.HBMError):
+                        HBM.nvidia_smi_compute_owners("0000:02:00.0")
+
+    def test_busy_preflight_and_default_workload_refuse_before_cuda(self):
+        for preflight in (True, False):
+            with (
+                self.subTest(preflight=preflight),
+                tempfile.TemporaryDirectory() as directory,
+            ):
+                destination = Path(directory) / "blocked.json"
+                command = [
+                    "--bdf",
+                    "0000:02:00.0",
+                    "--bytes",
+                    str(HBM.PAGE_BYTES),
+                    "--output",
+                    str(destination),
+                ]
+                if preflight:
+                    command.append("--preflight-only")
+                with (
+                    mock.patch.object(
+                        HBM, "read_ga100_pci_identity", side_effect=fake_pci_identity
+                    ),
+                    mock.patch.object(
+                        HBM,
+                        "nvidia_smi_compute_owners",
+                        side_effect=lambda bdf: fake_owner_snapshot(bdf, (4321,)),
+                    ),
+                    mock.patch.object(
+                        HBM,
+                        "CudaDriver",
+                        side_effect=AssertionError("CUDA must not be accessed"),
+                    ),
+                ):
+                    status = HBM.main(command)
+                self.assertEqual(status, 2)
+                report = HBM.json.loads(destination.read_text())
+                self.assertEqual(report["status"], "BLOCKED")
+                self.assertFalse(report["gpu_workload_started"])
+                self.assertEqual(report["owner_guard"]["other_compute_pids"], [4321])
+
+    def test_clear_preflight_returns_non_workload_state(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "clear.json"
+            with (
+                mock.patch.object(
+                    HBM, "read_ga100_pci_identity", side_effect=fake_pci_identity
+                ),
+                mock.patch.object(
+                    HBM, "nvidia_smi_compute_owners", side_effect=fake_owner_snapshot
+                ),
+                mock.patch.object(
+                    HBM,
+                    "CudaDriver",
+                    side_effect=AssertionError("CUDA must not be accessed"),
+                ),
+            ):
+                status = HBM.main(
+                    [
+                        "--bdf",
+                        "0000:02:00.0",
+                        "--bytes",
+                        str(HBM.PAGE_BYTES),
+                        "--preflight-only",
+                        "--output",
+                        str(destination),
+                    ]
+                )
+            self.assertEqual(status, 0)
+            report = HBM.json.loads(destination.read_text())
+            self.assertEqual(report["status"], "PREFLIGHT_CLEAR")
+            self.assertFalse(report["gpu_workload_started"])
+
+    def test_invalid_preflight_request_refuses_before_identity_or_owner_query(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "invalid.json"
+            with (
+                mock.patch.object(
+                    HBM,
+                    "read_ga100_pci_identity",
+                    side_effect=AssertionError("identity must not be queried"),
+                ),
+                mock.patch.object(
+                    HBM,
+                    "nvidia_smi_compute_owners",
+                    side_effect=AssertionError("owner must not be queried"),
+                ),
+                redirect_stderr(io.StringIO()),
+            ):
+                status = HBM.main(
+                    [
+                        "--bdf",
+                        "0000:02:00.0",
+                        "--bytes",
+                        "-4096",
+                        "--preflight-only",
+                        "--output",
+                        str(destination),
+                    ]
+                )
+            self.assertEqual(status, 2)
+            self.assertEqual(HBM.json.loads(destination.read_text())["status"], "ERROR")
+
+    def test_shared_override_is_explicit_in_workload_report(self):
+        class NoDevice:
+            def close(self):
+                pass
+
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "shared.json"
+            with (
+                mock.patch.object(
+                    HBM, "read_ga100_pci_identity", side_effect=fake_pci_identity
+                ),
+                mock.patch.object(
+                    HBM,
+                    "nvidia_smi_compute_owners",
+                    side_effect=lambda bdf: fake_owner_snapshot(bdf, (4321,)),
+                ),
+                mock.patch.object(HBM, "CudaDriver", return_value=NoDevice()),
+                mock.patch.object(
+                    HBM,
+                    "run_integrity",
+                    return_value={"schema": HBM.SCHEMA, "status": "PASS"},
+                ),
+            ):
+                status = HBM.main(
+                    [
+                        "--bdf",
+                        "0000:02:00.0",
+                        "--bytes",
+                        str(HBM.PAGE_BYTES),
+                        "--allow-shared",
+                        "--output",
+                        str(destination),
+                    ]
+                )
+            self.assertEqual(status, 0)
+            report = HBM.json.loads(destination.read_text())
+            self.assertTrue(report["shared_run_acknowledged"])
+            self.assertEqual(report["owner_guard"]["other_compute_pids"], [4321])
 
 
 if __name__ == "__main__":

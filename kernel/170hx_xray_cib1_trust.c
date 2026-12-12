@@ -172,7 +172,7 @@ static bool trust_evidence(struct trust_cursor *cursor)
 		    !trust_string_field(cursor, ",\"sha256\":", &sha) ||
 		    sha.length != 64 ||
 		    !trust_uint_field(cursor, ",\"size_bytes\":", &size) ||
-		    !size || size >= (1ULL << 40) || !trust_take(cursor, "}"))
+		    !size || size > (1ULL << 40) || !trust_take(cursor, "}"))
 			return false;
 		for (index = 0; index < sha.length; ++index)
 			if (!((sha.data[index] >= '0' &&

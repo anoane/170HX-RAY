@@ -17,6 +17,10 @@ The [same-time Git delta review](phase0-upstream-delta-2026-12-12-0303.md)
 records four advanced refs with exact pins and dates. CiMP's new SM checker
 offers useful operation classes but assumes contiguous physical SM IDs, so
 its PASS is not imported as a health gate.
+The [03:52 Git and Wiki repeat](phase0-upstream-watch-2026-12-12-0352.md)
+found the same four changed refs, zero remote errors, and unchanged metadata
+for all 456 pinned Wiki pages and uploads. The scheduled priority Git watch
+raised the expected drift alarm; the hosted full Wiki run was manual.
 The [trust-time parity check](phase2-trust-zero-offset-parity-2026-12-12.md)
 aligns seven whole-second UTC spellings in bounded C/Python host admission.
 The [journal constructor regression](phase3-journal-init-fail-stop-2026-12-12.md)
@@ -29,10 +33,24 @@ refuses a host-only root floor downgrade or policy-set change during a valid
 keyset rotation. The [paired journal/anchor model](phase3-paired-sink-commit-model-2026-12-12.md)
 poisons eleven simulated storage cuts without retry. These software tests do
 not establish physical storage durability or irreversible authority.
+The [CMPGlitch custom-range regression](phase1-cmpglitch-custom-range-2026-12-12.md)
+accepts all-captured-row native producer chains but withholds a physical FF
+grade when the producer replay diverges. Its extra row is synthetic.
+The [review-evidence size differential](phase2-review-evidence-size-parity-2026-12-12.md)
+aligns the Python and C host 1-TiB inclusive boundary; it grants no hardware
+execution authority.
 The [allocatable HBM integrity runner](phase8-hbm-allocatable-integrity-2026-12-12.md)
 adds an opt-in held-allocation anti-alias and pattern test with offline fault
 tests. It has not run on the occupied CMP GPUs; a future pass cannot prove
 the physical HBM map, ECC correction or an OTP route.
+The [Linux CUDA preflight](phase8-cuda-driver-preflight-2026-12-12.md)
+confirmed exact committed source bytes, GA100 PCI identities, required driver
+symbols and query telemetry without retaining a context or running a memory
+workload. An active profiler on all five cards still prevents an uncontended
+live HBM integrity run.
+The [exact-source owner-gate preflight](phase8-hbm-owner-gate-2026-12-12.md)
+returned `BLOCKED` on one CMP with an active compute process and started no
+CUDA workload. It is an owner-observation result, not a memory test.
 
 The [signed-plan RCHK regression](phase1-rchk-console-adjacency-2026-12-12.md)
 records six Console-described typed column relations and their source-only

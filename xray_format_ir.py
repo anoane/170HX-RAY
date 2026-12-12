@@ -628,6 +628,14 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
     native_inferred_shape_complete = not shadow_only and set(inferred) == set(
         _PUBLIC_FF_OPTION_SPECS
     )
+    # Native build_chains() walks every captured row in acquisition order,
+    # including custom --start/--end ranges, and skips IFF-bit rows.
+    producer_replayed = {}
+    for raw in rows.values():
+        decoded = _decode_record(raw)
+        if decoded is None or decoded["iff"]:
+            continue
+        producer_replayed[(decoded["chain"], decoded["block"])] = decoded["data"]
     chains = document.get("chains")
     has_verified_chains = chains is not None
     if chains is not None:
@@ -649,11 +657,24 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
                         % (chain, block)
                     )
                 claimed[(chain, block)] = _bounded(raw_data, 0xFFFF, "chain data")
-        # A dump may include factory rows. Their raw bit 5 has no FF command
-        # meaning and must not truncate replay before the producer's FF pool.
-        replayed = replay_ff(rows, FF_FIRST, FF_LAST)
-        if claimed != replayed:
-            raise FormatIRError("declared chains disagree with known row replay")
+        if claimed != producer_replayed:
+            raise FormatIRError("declared chains disagree with producer row replay")
+    # XRAY's physical FF replay is narrower than the producer decoder: it
+    # starts at row 222 and stops at the first IFF command. A native chain
+    # claim may be valid yet insufficient for B3 modeled FF-state equivalence.
+    physical_replay_matches_producer = producer_replayed == replay_ff(
+        rows, FF_FIRST, FF_LAST
+    )
+    # ga100-ff-tools also accepts a loader-only dump without producer chain
+    # or inferred-option claims. Its planner replays only the fixed FF pool.
+    # Keep this exception specific to that loader grammar; a CMPGlitch dump
+    # or a declared inferred option map still needs matching producer replay.
+    ga100_loader_only = (
+        producer == "ga100-ff-tools" and not has_verified_chains and not inferred
+    )
+    declared_decode_conflicts_with_physical = (
+        not physical_replay_matches_producer and not ga100_loader_only
+    )
     missing_default = tuple(
         row
         for row in range(FF_FIRST, FF_LAST + 1)
@@ -677,13 +698,14 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
     )
     if inferred_checked:
         unmapped_inferred = _validate_public_inferred_options(
-            inferred, replay_ff(rows, FF_FIRST, FF_LAST)
+            inferred, producer_replayed
         )
     decoded_state_verified = (
         complete_default
         and (has_verified_chains or not missing_record_claims)
         and native_occupancy_problem is None
         and not unmapped_inferred
+        and not declared_decode_conflicts_with_physical
     )
     losses = []
     if shadow_only:
@@ -702,6 +724,11 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
         losses.append(
             "ga100-ff-tools native occupancy refuses this FF pool: %s; "
             "raw rows remain available at B2" % native_occupancy_problem
+        )
+    if not shadow_only and declared_decode_conflicts_with_physical:
+        losses.append(
+            "captured rows decode outside or beyond the default "
+            "physical FF replay; raw rows remain available at B2"
         )
     if unmapped_inferred:
         losses.append(
@@ -736,6 +763,9 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
                 else native_occupancy_problem is None
             ),
             "producer_decoded_state_verified": decoded_state_verified,
+            "producer_chains_match_physical_ff_replay": (
+                physical_replay_matches_producer if has_verified_chains else None
+            ),
             "native_inferred_option_shape_complete": (
                 native_inferred_shape_complete if not shadow_only else None
             ),

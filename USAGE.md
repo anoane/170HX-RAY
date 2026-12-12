@@ -949,6 +949,26 @@ of 4096 bytes and at most 96 GiB. Each chunk may be at most 128 MiB. It uses a
 full PCI BDF, verifies a supported GA100 PCI ID in sysfs, and does not change
 fuses, BAR registers or the power limit.
 
+Check PCI identity, power limit and compute owners without creating a CUDA
+context or allocating GPU memory:
+
+```sh
+python3 "$XRAY" hbm-integrity \
+  --bdf "$XRAY_BDF" --bytes 1073741824 \
+  --preflight-only --output "$XRAY_OUT/hbm-preflight-1g.json"
+```
+
+`PREFLIGHT_CLEAR` exits 0 and means no other compute PID was visible on this
+UUID in one `nvidia-smi` query. `BLOCKED` exits 2 when another compute PID is
+present. The query cannot exclude a graphics owner or a process starting later.
+It is not a GPU memory test. Use a new output name for each run.
+
+The normal workload command below also checks compute owners before loading
+the CUDA driver and refuses a busy card by default. `--allow-shared` explicitly
+overrides that refusal and records the owner snapshot and acknowledgment in
+the result; use it only when the competing workload is understood. It does
+not reserve exclusive ownership.
+
 ```sh
 python3 "$XRAY" hbm-integrity \
   --bdf "$XRAY_BDF" --bytes 1073741824 \
