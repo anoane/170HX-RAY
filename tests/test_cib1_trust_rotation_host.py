@@ -95,6 +95,9 @@ class HostRotationTests(unittest.TestCase):
             ctypes.POINTER(RotationResult),
         ]
         cls.check_rotation.restype = ctypes.c_int
+        cls.rotation_scope = cls.library.xray_td_rotation_scope
+        cls.rotation_scope.argtypes = [ctypes.POINTER(RotationResult)]
+        cls.rotation_scope.restype = ctypes.c_char_p
 
     @classmethod
     def tearDownClass(cls):
@@ -173,6 +176,27 @@ class HostRotationTests(unittest.TestCase):
             bytes(result.retained_keyset_sha256),
             hashlib.sha256(crypto.canonical_json_bytes(self.keyset)).digest(),
         )
+        self.assertEqual(
+            self.rotation_scope(ctypes.byref(result)),
+            b"keyset-only;root-transition-unverified",
+        )
+
+    def test_new_caller_pinned_root_does_not_upgrade_keyset_continuity(self):
+        changed_root = copy.deepcopy(self.root)
+        changed_root["minimum_keyset_epoch"] = 0
+        candidate = self.parse(changed_root, self.keyset)
+        self.assertNotEqual(
+            bytes(self.retained.root_sha256), bytes(candidate.root_sha256)
+        )
+        self.assertEqual(
+            bytes(self.retained.keyset_sha256), bytes(candidate.keyset_sha256)
+        )
+        result = self.check(self.retained, candidate, accepted=True)
+        self.assertEqual(result.execution_authorized, 0)
+        self.assertEqual(
+            self.rotation_scope(ctypes.byref(result)),
+            b"keyset-only;root-transition-unverified",
+        )
 
     def test_tampered_prior_digest_and_same_epoch_replacement(self):
         next_snapshot = self.candidate()
@@ -246,6 +270,9 @@ class HostRotationTests(unittest.TestCase):
         self.assertEqual(result.continuity_valid, 0)
         self.assertEqual(result.execution_authorized, 0)
         self.assertEqual(result.caller_supplied_prior, 0)
+        self.assertEqual(
+            self.rotation_scope(ctypes.byref(result)), b"no-keyset-continuity"
+        )
 
     def test_noncanonical_snapshot_domain_refuses(self):
         candidate = self.candidate()

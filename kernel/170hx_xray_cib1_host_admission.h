@@ -14,6 +14,7 @@
 #include "170hx_xray_cib1.h"
 #include "170hx_xray_cib1_trust.h"
 #include "170hx_xray_trust_docs.h"
+#include "170hx_xray_trust_rotation_host.h"
 
 struct xray_cib1_host_admission_inputs {
 	const unsigned char *binary;
@@ -41,6 +42,14 @@ struct xray_cib1_host_admission_result {
 	unsigned int eligible_author_pairs_checked;
 };
 
+/* A distinct result keeps the original diagnostic API/ABI intact. Its
+ * continuity member records a caller-supplied prior snapshot comparison,
+ * not the provenance of that snapshot or hardware authority. */
+struct xray_cib1_host_continuity_result {
+	struct xray_cib1_host_admission_result admission;
+	struct xray_td_rotation_result rotation;
+};
+
 /* The callback context is shared by the SHA-256, streaming SHA-256, and
  * Ed25519 callbacks, so the caller must keep them reentrant across these
  * synchronous calls. All input buffers must remain immutable until return.
@@ -52,5 +61,19 @@ int xray_cib1_host_admit(const struct xray_cib1_host_admission_inputs *input,
 			 xray_cib1_trust_ed25519_fn verify_ed25519,
 			 void *context,
 			 struct xray_cib1_host_admission_result *result);
+
+/* Require a retained prior trust snapshot before policy/approval checks.
+ * The old host diagnostic entrypoint above remains deliberately unqualified.
+ * The prior snapshot must remain immutable throughout this synchronous call.
+ * It and all root/clock/rollback inputs are caller supplied;
+ * a zero return still never grants permission to access hardware. */
+int xray_cib1_host_admit_continuous(
+	const struct xray_cib1_host_admission_inputs *input,
+	const struct xray_td_snapshot *retained_prior,
+	xray_cib1_sha256_fn sha256_two_segments,
+	const struct xray_cib1_stream_hash_ops *stream,
+	xray_td_sha256_fn sha256_one_segment,
+	xray_cib1_trust_ed25519_fn verify_ed25519, void *context,
+	struct xray_cib1_host_continuity_result *result);
 
 #endif /* _170HX_XRAY_CIB1_HOST_ADMISSION_H */

@@ -328,6 +328,54 @@ class BinaryBoundaryTests(unittest.TestCase):
         self.assertEqual(analysis["extra_protected_columns"], [row * 32 + bit + 1])
         self.assertFalse(parsed["authority"]["execution_eligible"])
 
+    def test_console_known_dp_opengl_vgx_rchk_adjacency_is_typed(self):
+        # These relations are from the pinned console producer grammar. A
+        # synthetic signed-plan envelope checks format recognition only.
+        cases = (
+            ("DP", 6, 27, 26), ("DP", 7, 27, 26),
+            ("OpenGL", 6, 18, 19), ("OpenGL", 7, 18, 19),
+            ("VGX", 22, 19, 20), ("VGX", 23, 19, 20),
+        )
+        for name, row, bit, adjacent in cases:
+            with self.subTest(name=name, row=row):
+                primary = row * 32 + bit
+                neighbor = row * 32 + adjacent
+                steps = [(row, 0, 1 << bit, 1 << bit)]
+                parsed = reader.parse_ga100pln(
+                    plan(steps=steps, rchk=[primary, neighbor], conditions=[])
+                )
+                analysis = parsed["cards"][0]["rchk"]
+                self.assertTrue(analysis["typed_complete"])
+                self.assertEqual(analysis["missing_typed_adjacent_columns"], [])
+                self.assertEqual(analysis["extra_protected_columns"], [])
+                self.assertIn(
+                    "pico-ga100vfi-console ColumnField",
+                    analysis["typed_delta_relations"][0]["typed_relation_source"],
+                )
+                self.assertFalse(parsed["authority"]["execution_eligible"])
+
+                incomplete = reader.parse_ga100pln(
+                    plan(steps=steps, rchk=[primary], conditions=[])
+                )
+                missing = incomplete["cards"][0]["rchk"]
+                self.assertFalse(missing["typed_complete"])
+                self.assertEqual(
+                    missing["missing_typed_adjacent_columns"], [neighbor]
+                )
+
+    def test_signed_plan_rchk_registry_agrees_with_console_codec(self):
+        # A future change to either importer must not silently split the
+        # producer-format interpretation of a typed direct column.
+        import xray_console_compat as console
+
+        for coordinate, (_name, adjacent) in console.COLUMN_ALLOWLIST.items():
+            row, _bit = coordinate
+            expected = () if adjacent is None else ((row, adjacent),)
+            self.assertEqual(
+                reader.RCHK_TYPED_ADJACENCY.get(coordinate), expected,
+                coordinate,
+            )
+
     def test_dmp_unknown_extension_is_byte_preserved_but_plan_rejects_it(self):
         value = dmp(
             [dmp_card(edit=lambda entries: entries + [(b"XTRA", b"future" * 10)])]

@@ -2,6 +2,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Upstream and CMP Wiki reconciliation — 2026-12-10
 
+**Later status:** the [12 December source refresh](../research-evidence/upstream-refresh-2026-12-12.md)
+supersedes this document's then-current Git tip counts and places CiMP at
+`ea2878d`. The December 10 pins below remain historical test inputs.
+
 This is the dated source review controlling XRAY's December 10 changes. A Git
 commit establishes what code said on that date. A wiki edit identifies a
 revision, while the dated Discord post inside it identifies when a reported

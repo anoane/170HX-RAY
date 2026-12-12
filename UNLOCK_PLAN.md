@@ -241,6 +241,13 @@ is 128 SMs. This is a defect-preserving
 topology ceiling, not a health guarantee. A100 VBIOS/GSP policy or a driver/EFI
 floorsweep may still expose fewer SMs, so software follow-up must remain within
 that ceiling and be measured after each identity/ROM stage.
+The read-side report now withholds a numeric specimen SM ceiling unless its
+GPC/PES/TPC defect, disable and effective witnesses close coherently. A
+captured defect mask outside either disable or effective status is an
+invariant violation; the planner already refuses such a candidate. Missing
+RECONFIG readings leave current boot-policy counts unknown while preserving
+a separately witnessed defect ceiling. See the
+[bounded parent-closure regression](R&D/research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md).
 
 ### Target rules
 

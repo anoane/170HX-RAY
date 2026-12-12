@@ -92,6 +92,8 @@ int xray_otp_model_init(struct xray_otp_model_ctx *model,
 {
 	if (!model || !policy || !expected || !expected->probe_generation ||
 	    !expected->device_epoch || !expected->bar0_length ||
+	    policy->probe_generation != expected->probe_generation ||
+	    policy->device_epoch != expected->device_epoch ||
 	    !expected->mapping_generation ||
 	    !xray_otp_model_hash_nonzero(&expected->physical_path_sha256) ||
 	    !xray_otp_model_hash_nonzero(&expected->board_identity_sha256) ||
@@ -114,39 +116,86 @@ int xray_otp_model_init(struct xray_otp_model_ctx *model,
 int xray_otp_model_lock(struct xray_otp_model_ctx *model,
 			enum xray_otp_lock_rank rank)
 {
-	if (!model || rank < XRAY_OTP_LOCK_DEVICE ||
+	if (!model || !model->policy || rank < XRAY_OTP_LOCK_DEVICE ||
 	    rank > XRAY_OTP_LOCK_SESSION)
 		return -EINVAL;
 	if ((__u8)rank != model->lock_depth + 1)
 		return -EDEADLK;
+	if (model->handoff_started || model->handoff_completed)
+		return -EPERM;
 	model->lock_depth = rank;
 	return 0;
 }
 
+static int xray_otp_model_revalidate_owned(struct xray_otp_model_ctx *model);
+
 int xray_otp_model_unlock(struct xray_otp_model_ctx *model,
 			  enum xray_otp_lock_rank rank)
 {
-	if (!model || rank < XRAY_OTP_LOCK_DEVICE ||
+	int ret;
+
+	if (!model || !model->policy || rank < XRAY_OTP_LOCK_DEVICE ||
 	    rank > XRAY_OTP_LOCK_SESSION)
 		return -EINVAL;
 	if ((__u8)rank != model->lock_depth)
 		return -EDEADLK;
+	/* A poisoned setup has no qualified recovery or source-isolation proof,
+	 * so the model cannot hand ownership to another controller user. */
+	if (model->policy &&
+	    ((model->policy->poisoned && model->policy->setup_started) ||
+	     (model->policy->terminal && model->command_window_open)))
+		return -EUCLEAN;
+	/* Releasing ownership after setup began, including the interval after
+	 * command return but before source-low and verification, would let a
+	 * different owner race the remaining transaction. */
+	if (model->policy && !model->policy->terminal &&
+	    (model->command_window_open ||
+	     (model->policy->setup_started &&
+	      !(model->policy->state == XRAY_OTP_STATE_PENDING_COLD &&
+		model->policy->source_proven_low &&
+		model->policy->journal_durable &&
+		model->policy->attempt_consumed)))) {
+		ret = xray_otp_policy_transition(model->policy,
+						 XRAY_OTP_EVENT_FAULT);
+		return ret ? ret : -EUCLEAN;
+	}
+	/* Each handoff step checks the device under its remaining modeled locks.
+	 * The first check still holds all three; no relock is allowed midway. */
+	if (model->policy &&
+	    (model->policy->state == XRAY_OTP_STATE_PENDING_COLD ||
+	     model->handoff_started)) {
+		ret = xray_otp_model_revalidate_owned(model);
+		if (ret)
+			return ret;
+		model->handoff_started = true;
+	}
 	model->lock_depth--;
+	if (model->lock_depth == XRAY_OTP_LOCK_NONE &&
+	    model->handoff_started) {
+		model->handoff_started = false;
+		model->handoff_completed = true;
+	}
 	return 0;
 }
 
-int xray_otp_model_revalidate(struct xray_otp_model_ctx *model)
+static int xray_otp_model_revalidate_owned(struct xray_otp_model_ctx *model)
 {
 	const struct xray_otp_device_model *expected;
 	const struct xray_otp_device_model *observed;
 
 	if (!model || !model->policy)
 		return -EINVAL;
-	if (model->lock_depth != XRAY_OTP_LOCK_SESSION)
+	if (model->lock_depth == XRAY_OTP_LOCK_NONE)
 		return -EDEADLK;
 	expected = &model->expected;
 	observed = &model->observed;
 	model->revalidation_count++;
+	/* Revalidation is a command gate, not a way to rehabilitate a
+	 * poisoned or already terminal session with an unchanged PCI snapshot. */
+	if (model->policy->poisoned)
+		return -EUCLEAN;
+	if (model->policy->terminal)
+		return -EPERM;
 
 	if (!observed->driver_bound || !observed->exclusive_owner ||
 	    !observed->present || observed->removing || observed->resetting ||
@@ -156,6 +205,8 @@ int xray_otp_model_revalidate(struct xray_otp_model_ctx *model)
 	    !observed->bar_mapping_valid)
 		return xray_otp_model_poison(model, -ENODEV);
 	if (observed->domain != expected->domain ||
+	    model->policy->probe_generation != expected->probe_generation ||
+	    model->policy->device_epoch != expected->device_epoch ||
 	    observed->bus != expected->bus ||
 	    observed->devfn != expected->devfn ||
 	    observed->vendor != expected->vendor ||
@@ -183,6 +234,15 @@ int xray_otp_model_revalidate(struct xray_otp_model_ctx *model)
 		    model->pci_command_expected)
 		return xray_otp_model_poison(model, -ESTALE);
 	return 0;
+}
+
+int xray_otp_model_revalidate(struct xray_otp_model_ctx *model)
+{
+	if (!model || !model->policy)
+		return -EINVAL;
+	if (model->lock_depth != XRAY_OTP_LOCK_SESSION)
+		return -EDEADLK;
+	return xray_otp_model_revalidate_owned(model);
 }
 
 int xray_otp_model_fake_command_begin(struct xray_otp_model_ctx *model)

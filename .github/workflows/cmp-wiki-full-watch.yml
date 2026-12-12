@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: CMP Wiki full inventory watch
+
+"on":
+  schedule:
+    - cron: "37 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # This job only reads public page/upload metadata and compares it with
+      # dated pins. It cannot change a fuse map, plan, or execution policy.
+      - name: Fetch this exact public revision
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/170hx-xray-wiki-full-watch"
+          git -C "$RUNNER_TEMP/170hx-xray-wiki-full-watch" remote add origin "https://github.com/${REPOSITORY}.git"
+          git -C "$RUNNER_TEMP/170hx-xray-wiki-full-watch" fetch --no-tags --depth=1 origin "$REVISION"
+          git -C "$RUNNER_TEMP/170hx-xray-wiki-full-watch" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/170hx-xray-wiki-full-watch" rev-parse HEAD)" = "$REVISION"
+
+      - name: Validate dated full pins without network
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/170hx-xray-wiki-full-watch/tools/check_cmp_wiki_full_inventory.py" --validate-only
+
+      - name: Compare article and File revisions and upload metadata
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/170hx-xray-wiki-full-watch/tools/check_cmp_wiki_full_inventory.py" \
+            --timeout 20 --interval 1.0 --max-requests 1000

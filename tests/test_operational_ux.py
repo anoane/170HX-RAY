@@ -92,14 +92,28 @@ def refresh_full_report_manifest(root):
 def write_full_report(root):
     root.mkdir()
     components = [
-        {"id": "inventory", "status": "completed"},
-        {"id": "physical-work", "status": "not-yet-supported"},
+        {
+            "id": identifier,
+            "status": UX.FULL_REPORT_FIXED_STATUSES.get(
+                identifier,
+                "completed" if identifier in (
+                    "host-inventory", "nvidia-driver-patch-assessment"
+                ) else "skipped",
+            ),
+        }
+        for identifier in sorted(UX.FULL_REPORT_REQUIRED_COMPONENTS)
     ]
     counts = {name: 0 for name in sorted(UX.COMPONENT_STATUSES)}
     for component in components:
         counts[component["status"]] += 1
     index = {
         "schema": UX.FULL_REPORT_SCHEMA,
+        "generated_utc": "2026-12-02T12:00:00+00:00",
+        "tool": {
+            "name": "170hx_full_report",
+            "version": UX.FULL_REPORT_PRODUCER_VERSION,
+            "sha256": "a" * 64,
+        },
         "report_mode": "report",
         "status": "complete-with-explicit-skips",
         "selected_bdfs": ["0000:01:00.0"],
@@ -349,10 +363,86 @@ class StoreTests(unittest.TestCase):
         artifact = result["artifact"]
         self.assertTrue(artifact["content_closure_verified"])
         self.assertEqual(artifact["report_mode"], "report")
-        self.assertEqual(artifact["component_status_counts"]["not-yet-supported"], 1)
+        self.assertEqual(artifact["component_status_counts"]["not-yet-supported"], 2)
         self.assertFalse(artifact["physical_truth_verified"])
         self.assertEqual(status["artifact_admissions"], 1)
         self.assertEqual(status["planner_integration"], "implemented-offline-admission")
+
+    def test_actual_producer_report_admits_with_explicit_skips(self):
+        # The producer itself, with a hardware-inert runner, supplies the
+        # coverage contract that the offline admission checks below.
+        from tests.test_full_report import FakeRunner, ROOT as PROJECT, TOOL
+
+        self.assertEqual(UX.FULL_REPORT_PRODUCER_VERSION, TOOL.VERSION)
+        for mode in ("report", "report+bench"):
+            with self.subTest(mode=mode):
+                source = Path(self.temporary.name) / f"producer-{mode}"
+                args = TOOL.build_parser().parse_args([
+                    str(source), "--bdf", "0000:01:00.0",
+                    "--no-live-capture", "--report-mode", mode,
+                ])
+                TOOL.build_report(args, project=PROJECT, runner=FakeRunner())
+                with UX.OperationalStore(self.root) as store:
+                    record = store.admit_artifact(
+                        f"producer-{mode.replace('+', '-')}", "full-report", source
+                    )
+                self.assertEqual(record["artifact"]["report_mode"], mode)
+                self.assertEqual(
+                    record["artifact"]["status"], "complete-with-explicit-skips"
+                )
+                self.assertTrue(record["artifact"]["content_closure_verified"])
+                self.assertFalse(record["artifact"]["semantic_correctness_verified"])
+
+    def test_forged_one_component_complete_report_is_not_admitted(self):
+        source = Path(self.temporary.name) / "one-component-report"
+        index = write_full_report(source)
+        index["components"] = [{"id": "host-inventory", "status": "completed"}]
+        index["component_status_counts"] = {
+            name: int(name == "completed") for name in sorted(UX.COMPONENT_STATUSES)
+        }
+        index["status"] = "complete"
+        (source / "report-index.json").write_bytes(UX.canonical_json(index))
+        refresh_full_report_manifest(source)
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "coverage is incomplete"),
+        ):
+            store.admit_artifact("forged-subset", "full-report", source)
+
+    def test_complete_status_cannot_be_forged_in_stored_admission(self):
+        source = Path(self.temporary.name) / "report"
+        write_full_report(source)
+        with UX.OperationalStore(self.root) as store:
+            record = store.admit_artifact("report", "full-report", source)
+        record.pop("sha256")  # Return-only digest is not in the stored payload.
+        record["artifact"]["status"] = "complete"
+        with self.assertRaisesRegex(UX.OperationalUXError, "mode/status is invalid"):
+            UX.validate_artifact_admission(record)
+
+    def test_stored_admission_status_must_agree_with_counts(self):
+        source = Path(self.temporary.name) / "report"
+        write_full_report(source)
+        with UX.OperationalStore(self.root) as store:
+            record = store.admit_artifact("report", "full-report", source)
+        record.pop("sha256")
+        counts = record["artifact"]["component_status_counts"]
+        total = sum(counts.values())
+        for name in counts:
+            counts[name] = total if name == "completed" else 0
+        with self.assertRaisesRegex(UX.OperationalUXError, "disagrees with component counts"):
+            UX.validate_artifact_admission(record)
+
+    def test_unreviewed_report_producer_version_is_not_promoted(self):
+        source = Path(self.temporary.name) / "older-report"
+        index = write_full_report(source)
+        index["tool"]["version"] = "0.8.0"
+        (source / "report-index.json").write_bytes(UX.canonical_json(index))
+        refresh_full_report_manifest(source)
+        with (
+            UX.OperationalStore(self.root) as store,
+            self.assertRaisesRegex(UX.OperationalUXError, "outside reviewed coverage"),
+        ):
+            store.admit_artifact("older-report", "full-report", source)
 
     def test_full_report_extra_symlink_digest_and_status_count_fail_closed(self):
         source = Path(self.temporary.name) / "report"

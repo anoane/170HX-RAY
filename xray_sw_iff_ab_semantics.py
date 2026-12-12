@@ -15,8 +15,9 @@ import hashlib
 import os
 import re
 import stat
+from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePosixPath
-from typing import Any, Mapping, NoReturn, Sequence
+from typing import Any, NoReturn
 
 import xray_crypto as crypto
 import xray_physical_evidence as physical
@@ -557,6 +558,11 @@ def _event(value: Mapping[str, Any], label: str, manifest: Mapping[str, Any]) ->
         any(call["direction"] == direction for call in calls),
         f"{label} lacks its expected transport direction",
     )
+    if kind == "save":
+        _require(
+            all(call["direction"] == "read" for call in calls),
+            f"{label} save contains a declared write or control call",
+        )
 
 
 def _check_commands(

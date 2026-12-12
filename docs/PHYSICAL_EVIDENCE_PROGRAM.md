@@ -44,6 +44,14 @@ die. Retain exact identity/VBIOS bytes, durable per-command journal and full
 80-GiB address/data/ECC validation. Two cards claimed without their native
 artifacts remain unverified claims.
 
+For `converted-20b5` intake, the declared `capture_utc` values of the three
+named state images must follow pre-burn → immediate-post → post-cold in strict
+order. The independent-review artifact has no specified position in that
+sequence: it might record plan review before the later captures. This check
+only rejects a contradiction within the manifest. It does not parse the
+images, attest a physical cold cycle or establish same-die provenance; those
+require independent examination of the raw captures and supporting records.
+
 ### Electrical programming qualification
 
 Measure source voltage/current, command timing, reset and all relevant rails at

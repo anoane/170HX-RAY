@@ -948,15 +948,16 @@ def _decode_iff_stream(words, start_row):
         else:
             field_spec = (first >> 6) & 0x7F
             width = field_spec.bit_length() - 1
+            bit_index = (first >> 13) & 0x1F
             record.update(
                 operation="set-field",
                 field_spec=_hex32(field_spec),
                 width=width,
                 value=(field_spec & ((1 << width) - 1)) if width >= 0 else None,
-                bit_index=(first >> 13) & 0x1F,
+                bit_index=bit_index,
                 space=(first >> 18) & 0xF,
                 space_offset=_hex32(((first >> 22) & 0x3FF) << 2),
-                structurally_valid=width >= 0,
+                structurally_valid=1 <= width <= 6 and bit_index + width <= 32,
             )
         records.append(record)
         index += length
@@ -1054,6 +1055,19 @@ def decode_iff_suffix(main_words, descriptor):
             ["active_last does not match decoded command extent"],
             details={"descriptor": descriptor_details, "decoded_records": records},
         )
+    invalid_fields = [record["row_start"] for record in active
+                      if record["operation"] == "set-field"
+                      and not record["structurally_valid"]]
+    if invalid_fields:
+        return _semantic_refusal(
+            "iff", IFF_GRAMMAR, True, False,
+            ["IFF suffix contains malformed SET_FIELD commands"],
+            details={
+                "descriptor": descriptor_details,
+                "decoded_records": records,
+                "malformed_set_field_rows": invalid_fields,
+            },
+        )
     if active:
         command_starts = {record["row_start"] for record in active}
         record_ends = {record["row_last"] for record in records}
@@ -1094,6 +1108,12 @@ def _iff_current_boundary_blocker(observed):
         return (
             "active physical IFF commands exist beyond the loaded IFF last pointer; "
             "take a fresh complete capture and resolve the epoch before planning"
+        )
+    if any(record["active"] and record["operation"] == "set-field"
+           for record in observed["details"]["decoded_records"]):
+        return (
+            "active SET_FIELD effects have no named target mapping; "
+            "typed target-state replay cannot prove noninterference"
         )
     return None
 

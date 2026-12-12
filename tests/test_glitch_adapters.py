@@ -280,6 +280,29 @@ class TranscriptTests(unittest.TestCase):
                 self.assertTrue(result["stopped"])
                 self.assertEqual(result["stop_reason"], outcome)
 
+    def test_replay_rejects_non_increasing_observation_times(self):
+        campaign, profile = parsed_pair(kind="adaptive-3d")
+        original = ADAPTERS.loopback_transcript(
+            campaign, profile, ["ordinary", "goldilocks"]
+        )["transcript"]
+        self.assertTrue(
+            ADAPTERS.verify_transcript(original, campaign, profile)["successful_glitch"]
+        )
+        for observed_utc in (
+            original["responses"][0]["observed_utc"],
+            campaign.document["created_utc"],
+        ):
+            with self.subTest(observed_utc=observed_utc):
+                transcript = copy.deepcopy(original)
+                transcript["responses"][1]["observed_utc"] = observed_utc
+                reseal_response(transcript["responses"][1])
+                reseal_transcript(transcript)
+                with self.assertRaisesRegex(
+                    ADAPTERS.GlitchAdapterError,
+                    "timestamps must strictly increase",
+                ):
+                    ADAPTERS.verify_transcript(transcript, campaign, profile)
+
     def test_ordinary_limit_is_enforced_by_loopback_and_replay(self):
         campaign, profile = parsed_pair(kind="adaptive-3d", ordinary_limit=1)
         result = ADAPTERS.loopback_transcript(campaign, profile, ["ordinary"])[

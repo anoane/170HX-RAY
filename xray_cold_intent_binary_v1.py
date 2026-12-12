@@ -101,6 +101,8 @@ def _encode_value(value: Any, depth: int, budget: list[int]) -> bytes:
                 raise BinaryColdIntentError("binary map key must be ASCII") from exc
             if not raw or len(raw) > MAX_KEY:
                 _fail("binary map key length is invalid")
+            if b"\x00" in raw:
+                _fail("binary map key cannot contain NUL")
             result += bytes((len(raw),)) + raw
             result += _encode_value(value[key], depth + 1, budget)
         return bytes(result)
@@ -168,6 +170,8 @@ class _Reader:
                 raw = self.take(size)
                 if raw <= previous:
                     _fail("binary map keys are duplicate or out of order")
+                if b"\x00" in raw:
+                    _fail("binary map key cannot contain NUL")
                 try:
                     key = raw.decode("ascii", "strict")
                 except UnicodeError as exc:

@@ -51,9 +51,16 @@ limit. An executed test additionally records:
 - the content-addressed raw trace.
 
 The validator checks ordering, minimum sample count, interval equality and
-allowed limit drift. A blocked/skipped/not-supported test may state
+allowed limit drift. For a collected trace, the minimum elapsed span implied
+by its sample count and interval must fit inside the test duration. A
+blocked/skipped/not-supported test may state
 `not-collected`, but all sampled values must then be null and its overall epoch
 cannot pass.
+
+The validator hashes the raw power trace as an artifact; it does not parse the
+trace to recompute the declared count, extrema or average. These remain
+reported measurements requiring an independent trace review and calibrated
+acquisition. A package `PASS` is not electrical or physical validation.
 
 ## Commands
 

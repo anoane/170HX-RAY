@@ -18,6 +18,7 @@ private provenance labels or an absolute local path were replaced.
 | `project-docs/AUTHENTICATED_NATIVE_PLANS.md` | `public-tree/docs/AUTHENTICATED_NATIVE_PLANS.md` | `no` |
 | `project-docs/AUTHENTICATED_NATIVE_PLANS_V2.md` | `public-tree/docs/AUTHENTICATED_NATIVE_PLANS_V2.md` | `no` |
 | `project-docs/CIMP_RECONCILIATION_2026-12-06.md` | `public-tree/docs/CIMP_RECONCILIATION_2026-12-06.md` | `no` |
+| `project-docs/CMP_WIKI_SCRAPER.md` | `public-tree/docs/CMP_WIKI_SCRAPER.md` | `no` |
 | `project-docs/CREDITS.md` | `public-tree/docs/CREDITS.md` | `no` |
 | `project-docs/DSOV_QUALIFICATION.md` | `public-tree/docs/DSOV_QUALIFICATION.md` | `no` |
 | `project-docs/FEATURE_EVIDENCE_STAGES.md` | `public-tree/docs/FEATURE_EVIDENCE_STAGES.md` | `no` |
@@ -28,6 +29,7 @@ private provenance labels or an absolute local path were replaced.
 | `project-docs/KERNEL_SEALED_EXECUTOR.md` | `public-tree/docs/KERNEL_SEALED_EXECUTOR.md` | `no` |
 | `project-docs/MULTI_EPOCH_ROUTES.md` | `public-tree/docs/MULTI_EPOCH_ROUTES.md` | `no` |
 | `project-docs/OPERATIONAL_UX.md` | `public-tree/docs/OPERATIONAL_UX.md` | `no` |
+| `project-docs/PERMANENT_PHASE12_READINESS.md` | `public-tree/docs/PERMANENT_PHASE12_READINESS.md` | `no` |
 | `project-docs/OTP_EXECUTOR_SAFETY_SPEC.md` | `public-tree/docs/OTP_EXECUTOR_SAFETY_SPEC.md` | `no` |
 | `project-docs/PHYSICAL_EVIDENCE_PROGRAM.md` | `public-tree/docs/PHYSICAL_EVIDENCE_PROGRAM.md` | `no` |
 | `project-docs/PLAN_MODELS.md` | `public-tree/docs/PLAN_MODELS.md` | `no` |
@@ -122,6 +124,7 @@ private provenance labels or an absolute local path were replaced.
 | `research-evidence/README.md` | `research-evidence/README.md` | `yes` |
 | `research-evidence/archives-oc-vix-audit-2026-11-23.md` | `research-evidence/archives-oc-vix-audit-2026-11-23.md` | `no` |
 | `research-evidence/cmp-wiki-prioritized-findings-2026-12-10.md` | `public-safe CMP Wiki search findings` | `yes` |
+| `research-evidence/cmp-wiki-full-snapshot-2026-12-12.md` | `public-tree/R&D/research-evidence/cmp-wiki-full-snapshot-2026-12-12.md` | `no` |
 | `research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md` | `public-safe CMP Wiki revision/hash inventory` | `yes` |
 | `research-evidence/cmpglitch-xpatrik-comparison-2026-11-17.md` | `research-evidence/cmpglitch-xpatrik-comparison-2026-11-17.md` | `yes` |
 | `research-evidence/consensus-protocol-wiki-audit-2026-11-17.md` | `research-evidence/consensus-protocol-wiki-audit-2026-11-17.md` | `yes` |
@@ -230,6 +233,7 @@ applicable; this table records path lineage only.
 | `research-evidence/route-component-inventory-gate-2026-12-10.md` | `public-tree/R&D/research-evidence/route-component-inventory-gate-2026-12-10.md` | `no` |
 | `research-evidence/upstream-watch-late-2026-12-10.md` | `public-tree/R&D/research-evidence/upstream-watch-late-2026-12-10.md` | `no` |
 | `research-evidence/upstream-watch-repeat-2026-12-10.md` | `public-tree/R&D/research-evidence/upstream-watch-repeat-2026-12-10.md` | `no` |
+| `research-evidence/upstream-refresh-2026-12-12.md` | `public-tree/R&D/research-evidence/upstream-refresh-2026-12-12.md` | `no` |
 | `research-evidence/user-bar1-ecc-field-notes-2026-12-10.md` | `public-tree/R&D/research-evidence/user-bar1-ecc-field-notes-2026-12-10.md` | `no` |
 | `research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md` | `no` |
 | `research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md` | `no` |
@@ -241,6 +245,33 @@ applicable; this table records path lineage only.
 | `research-evidence/phase0-upstream-watch-2026-12-10-2151.md` | `public-tree/R&D/research-evidence/phase0-upstream-watch-2026-12-10-2151.md` | `no` |
 | `research-evidence/phase2-cib1-utc-epoch-parity-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-cib1-utc-epoch-parity-2026-12-10.md` | `no` |
 | `research-evidence/phase1-native-perlink-guard-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-native-perlink-guard-2026-12-10.md` | `no` |
+| `research-evidence/phase1-inferred-option-claim-boundary-2026-12-10.md` | `public-tree/R&D/research-evidence/phase1-inferred-option-claim-boundary-2026-12-10.md` | `no` |
+| `research-evidence/phase2-host-continuity-composition-2026-12-10.md` | `public-tree/R&D/research-evidence/phase2-host-continuity-composition-2026-12-10.md` | `no` |
+| `research-evidence/phase3-policy-device-generation-binding-2026-12-10.md` | `public-tree/R&D/research-evidence/phase3-policy-device-generation-binding-2026-12-10.md` | `no` |
+| `research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md` | `public-tree/R&D/research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md` | `no` |
+| `research-evidence/phase1-rchk-console-adjacency-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-rchk-console-adjacency-2026-12-12.md` | `no` |
+| `research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md` | `no` |
+| `research-evidence/phase1-wiki-attachment-ff-table-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-wiki-attachment-ff-table-2026-12-12.md` | `no` |
+| `research-evidence/phase2-root-transition-scope-2026-12-12.md` | `public-tree/R&D/research-evidence/phase2-root-transition-scope-2026-12-12.md` | `no` |
+| `research-evidence/native-a100-cmp-shadow-csv-2026-12-12.md` | `public-tree/R&D/research-evidence/native-a100-cmp-shadow-csv-2026-12-12.md` | `no` |
+| `research-evidence/phase1-numeric-token-refusal-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-numeric-token-refusal-2026-12-12.md` | `no` |
+| `research-evidence/cmp-wiki-snowflake-chronology-2026-12-12.md` | `public-tree/R&D/research-evidence/cmp-wiki-snowflake-chronology-2026-12-12.md` | `no` |
+| `research-evidence/phase1-cmpglitch-native-mode-boundary-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-cmpglitch-native-mode-boundary-2026-12-12.md` | `no` |
+| `research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md` | `no` |
+| `research-evidence/phase2-cib1-nul-key-parity-2026-12-12.md` | `public-tree/R&D/research-evidence/phase2-cib1-nul-key-parity-2026-12-12.md` | `no` |
+| `research-evidence/phase2-cib1-nested-string-key-differential-2026-12-12.md` | `public-tree/R&D/research-evidence/phase2-cib1-nested-string-key-differential-2026-12-12.md` | `no` |
+| `research-evidence/phase2-keyset-continuity-2026-12-12.md` | `public-tree/R&D/research-evidence/phase2-keyset-continuity-2026-12-12.md` | `no` |
+| `research-evidence/phase3-uncertain-handoff-2026-12-12.md` | `public-tree/R&D/research-evidence/phase3-uncertain-handoff-2026-12-12.md` | `no` |
+| `research-evidence/phase3-pending-cold-handoff-2026-12-12.md` | `public-tree/R&D/research-evidence/phase3-pending-cold-handoff-2026-12-12.md` | `no` |
+| `research-evidence/phase4-transcript-time-order-2026-12-12.md` | `public-tree/R&D/research-evidence/phase4-transcript-time-order-2026-12-12.md` | `no` |
+| `research-evidence/phase5-iff-set-field-suffix-2026-12-12.md` | `public-tree/R&D/research-evidence/phase5-iff-set-field-suffix-2026-12-12.md` | `no` |
+| `research-evidence/phase6-explicit-defect-proof-2026-12-12.md` | `public-tree/R&D/research-evidence/phase6-explicit-defect-proof-2026-12-12.md` | `no` |
+| `research-evidence/phase7-epoch-chronology-freshness-2026-12-12.md` | `public-tree/R&D/research-evidence/phase7-epoch-chronology-freshness-2026-12-12.md` | `no` |
+| `research-evidence/phase8-power-sample-span-2026-12-12.md` | `public-tree/R&D/research-evidence/phase8-power-sample-span-2026-12-12.md` | `no` |
+| `research-evidence/phase9-full-report-completeness-2026-12-12.md` | `public-tree/R&D/research-evidence/phase9-full-report-completeness-2026-12-12.md` | `no` |
+| `research-evidence/phase10-converted-declared-chronology-2026-12-12.md` | `public-tree/R&D/research-evidence/phase10-converted-declared-chronology-2026-12-12.md` | `no` |
+| `research-evidence/phase11-swiff-save-direction-audit-2026-12-12.md` | `public-tree/R&D/research-evidence/phase11-swiff-save-direction-audit-2026-12-12.md` | `no` |
+| `research-evidence/phase12-legacy-eligibility-scope-2026-12-12.md` | `public-tree/R&D/research-evidence/phase12-legacy-eligibility-scope-2026-12-12.md` | `no` |
 
 The three JSON files under `public-tree/evidence/public/upstream-watch-2026-12-10-2151/`
 are direct public-safe outputs of XRAY's read-only upstream watchers. Their

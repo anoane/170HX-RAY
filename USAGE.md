@@ -120,12 +120,32 @@ python3 -B tools/check_cmp_wiki_discovery.py --validate-only
 python3 -B tools/check_cmp_wiki_discovery.py --timeout 20
 python3 -B tools/check_cmp_wiki_discovery.py --bootstrap --timeout 20
 
+# Full CMP Wiki capture to a private directory outside the public repo.
+# This reads the API, exact revisions, all namespace-6 uploads and Cargo data.
+# A skipped stage or drift is marked incomplete and exits nonzero.
+python3 -B tools/scrape_cmp_wiki.py ../research-sources/cmp-wiki-snapshot-YYYY-MM-DD
+python3 -B tools/scrape_cmp_wiki.py ../research-sources/cmp-wiki-snapshot-YYYY-MM-DD --verify-only
+
+# Check all 456 public-safe page/revision/upload pins against the live wiki.
+# 0=no change, 1=drift, 2=remote/ambiguous, 3=bad static pins.
+python3 -B tools/check_cmp_wiki_full_inventory.py --validate-only
+python3 -B tools/check_cmp_wiki_full_inventory.py
+
+# Offline source catalog: keep original report dates distinct from wiki edits
+# and collapse repeated Discord/GitHub citations before assessing evidence.
+python3 -B tools/catalog_cmp_wiki_sources.py \
+  ../research-sources/cmp-wiki-snapshot-YYYY-MM-DD \
+  ../research-sources/cmp-wiki-catalog-YYYY-MM-DD
+
 make -C kernel abi-test
 make -C kernel -f Makefile.therm abi-test
 make -C kernel -f Makefile.otp-spec test
 make -C kernel otp-journal-test
 make -C kernel cib1-parser-test
 ```
+
+See [CMP Wiki capture and source-catalog rules](docs/CMP_WIKI_SCRAPER.md) for
+the archive layout, retry and completeness semantics, and attribution limits.
 
 `helper-info` is not classified as offline when a controller-helper device is
 present: it opens that device and requests its fixed INFO record, although it
@@ -430,6 +450,38 @@ python3 "$XRAY" inspect-public-format ffcalc-plan.json \
   --expected-post-variant ffcalc-snapshot-vcurrent \
   --output ffcalc-plan-format-report.json
 ```
+
+Inspect the pinned CiMP synthetic fixtures and a historical `FF-TABLE`
+export through distinct read-only variants. The first two commands were run
+against the bundled fixtures on 12 December 2026; the third form was run
+against a retained three-record Discord output, with your own path substituted:
+
+```sh
+python3 "$XRAY" inspect-public-format \
+  tests/fixtures/cimp_ea2878d/synth-snap.json \
+  --kind dump --variant cimp-vfi-snap-json-ea2878d \
+  --output cimp-snapshot-inspection.json
+
+python3 "$XRAY" inspect-public-format \
+  tests/fixtures/cimp_ea2878d/synth-plan.json \
+  --kind plan --variant cimp-fuseplan-json-ea2878d \
+  --baseline tests/fixtures/cimp_ea2878d/synth-snap.json \
+  --baseline-variant cimp-vfi-snap-json-ea2878d \
+  --output cimp-plan-inspection.json
+
+python3 "$XRAY" inspect-public-format /path/to/FF-TABLE-output.txt \
+  --kind table --variant historical-ff-table-text-v1 \
+  --reemit table-preserved.txt --output table-inspection.json
+```
+
+The bundled CiMP snapshot and plan are synthetic source fixtures. The plan
+report reaches `B3` without a separately captured, complete post image.
+`--expected-post` with a complete compatible dump can check physical `B4`
+equality but cannot establish that the image was independently captured or
+that the target features work. CiMP identity, target and native policy claims
+remain unverified. `FF-TABLE` reports `B0/P`, leaves all 512 physical MAIN
+rows unknown and retains printed `reg w` commands only as untrusted text;
+baseline and post options are refused for that variant.
 
 Without `--expected-post` plus a complete compatible dump variant, a record
 plan stops at B3. This prevents syntactically valid records from being
@@ -886,6 +938,60 @@ python3 tools/170hx_full_report.py "$XRAY_OUT/report-archbench" \
   --power-limit-watts 150
 ```
 
+## Per-SM health checks
+
+Use the optional `sm-health` command with the two upstream scripts published
+by [tehroot](https://gist.github.com/tehroot). XRAY does not bundle them because
+neither gist declares a license. The pinned revisions reviewed on 12 December
+2026 are `815d9e8ad5de28d8a3297a812d1fb4dc55b7b64d` for
+[`smcheck.py`](https://gist.github.com/tehroot/f6adc6c23f196fefc4e963c77cb02a2c)
+and `de65553fbcc83de2bb44ee4f613bfe74bf9cefdc` for
+[`smstress.py`](https://gist.github.com/tehroot/c638ac43da5528c32326e84b0d60f4fd).
+Review the two sources before running them. The command checks their exact
+SHA-256 bytes against the reviewed defaults before accessing a GPU.
+
+```sh
+mkdir -p "$XRAY_OUT/sm-tools"
+git clone https://gist.github.com/f6adc6c23f196fefc4e963c77cb02a2c.git "$XRAY_OUT/sm-tools/tehroot-smcheck"
+git -C "$XRAY_OUT/sm-tools/tehroot-smcheck" checkout --detach 815d9e8ad5de28d8a3297a812d1fb4dc55b7b64d
+git clone https://gist.github.com/c638ac43da5528c32326e84b0d60f4fd.git "$XRAY_OUT/sm-tools/tehroot-smstress"
+git -C "$XRAY_OUT/sm-tools/tehroot-smstress" checkout --detach de65553fbcc83de2bb44ee4f613bfe74bf9cefdc
+
+python3 "$XRAY" sm-health \
+  --smcheck "$XRAY_OUT/sm-tools/tehroot-smcheck/smcheck.py" \
+  --smstress "$XRAY_OUT/sm-tools/tehroot-smstress/smstress.py" \
+  --bdf "$XRAY_BDF" --seconds 10 --stress-seconds 30 \
+  --output "$XRAY_OUT/sm-health-card.json"
+```
+
+Use `--all-targets` to run sequentially on every driver-visible `20c2`,
+`20b5` or `2080` card. `--bdf` is repeatable for a selected subset. With no
+`--suite` flags, the command runs FP32, FP64, F16/BF16/TF32/S8/F64 MMA and
+shared-memory suites. Repeat `--suite` for a smaller set, such as
+`--suite fp32 --suite mma-f16`. `--seconds` sets the duration for each suite.
+The upstream checker says only FP32 and F16 MMA had live GA100 validation at
+its pinned revision. The other six suites passed source-side checks and can
+still be run, but their first hardware disagreement needs a checker-versus-card
+investigation before calling a physical SM defective.
+`--stress-seconds 0` skips the optional long scheduling stress while retaining
+the short SM roster probe. Give `--stress-seconds` a positive value to run the
+stress test. Each subprocess is restricted to the selected full GPU UUID and
+its identity is checked before and after the run. `--output` requires a new
+path and defaults to JSON on stdout.
+
+The JSON distinguishes `pass-observed`, `arithmetic-failure-candidate`,
+`incomplete`, `timeout` and `error`. A successful stress run observes
+scheduling and completion, while the arithmetic suites compare computed
+results. The original arithmetic script reports count plus first/last IDs, so
+the per-suite full roster cannot be independently checked from its output.
+The health verdict applies only to the SMs the driver currently exposes.
+Sparse numeric SM IDs are valid. A zero exit by either upstream script is
+insufficient by itself to establish coverage. XRAY records each script hash,
+raw output, selected card identity and before/after power limit and draw.
+Those power values are endpoint observations and have no sampled envelope.
+The command does not apply SM masks or test hidden units. This checkout has
+offline parser and CLI tests for the command, with no live GA100 execution.
+
 ## Full reports
 
 `full-report` is the fast inventory/read/dump/plan path. It performs no
@@ -1245,8 +1351,35 @@ python3 tools/170hx_native_plan.py verify \
   --trusted-root-sha256 <independently-distributed-root-sha256> \
   --trust-keyset /absolute/path/to/trust-keyset.json \
   --minimum-seen-epoch <highest-previously-accepted-epoch> \
+  --retained-keyset-epoch <last-accepted-keyset-epoch> \
+  --retained-keyset-sha256 <last-accepted-exact-keyset-sha256> \
+  --retained-trust-domain <last-accepted-trust-domain> \
   --output "$XRAY_OUT/native-plan-verification.json"
 ```
+
+The three `--retained-*` values are optional as a group and must come from an
+independently retained prior keyset record. Supplying only one or two makes
+the check fail. The candidate must be an exact replay at the same epoch or a
+one-epoch advance whose `previous_keyset_sha256` names the retained digest;
+its trust domain must match. A standalone epoch floor cannot detect a
+different keyset at the same epoch. Inspect the same facts without a plan:
+
+```sh
+python3 tools/170hx_native_plan.py trust-status \
+  --trust-root /absolute/path/to/trust-root.json \
+  --trusted-root-sha256 <independently-distributed-root-sha256> \
+  --trust-keyset /absolute/path/to/trust-keyset.json \
+  --minimum-seen-epoch <highest-previously-accepted-epoch> \
+  --retained-keyset-epoch <last-accepted-keyset-epoch> \
+  --retained-keyset-sha256 <last-accepted-exact-keyset-sha256> \
+  --retained-trust-domain <last-accepted-trust-domain> \
+  --output "$XRAY_OUT/trust-status.json"
+```
+
+The tool cannot establish that the retained values, root pin or clock are
+trusted. `root_transition_verified=false` remains true even when keyset
+continuity passes. The check is offline and provides no kernel or OTP
+authority. See the [dated regression](R&D/research-evidence/phase2-keyset-continuity-2026-12-12.md).
 
 The root pin must come from a separately reviewed channel; deriving it from the
 same untrusted root file defeats the trust boundary. Even when authorization

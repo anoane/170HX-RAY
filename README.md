@@ -34,13 +34,14 @@
 
 **[Staged unlock workflow and completion gates](./docs/STAGED_UNLOCK_WORKFLOW.md) · [Extended roadmap and remaining work](./docs/ROADMAP_COMPLETION_2026-12-10.md)**
 
-As of December 10, all 13 ordered phase acceptance gates remain open. The
+As of December 12, all 13 ordered phase acceptance gates remain open. The
 latest [BAR1/ECC field-note audit](./R&D/research-evidence/user-bar1-ecc-field-notes-2026-12-10.md)
 and pinned native [global NVLink](./R&D/research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md),
 [media/MIG](./R&D/research-evidence/phase1-native-media-mig-intersections-2026-12-10.md)
 and [identity-route](./R&D/research-evidence/phase1-native-identity-route-divergence-2026-12-10.md)
 comparisons add diagnostic and synthetic format evidence, not live write
-authority. CiMP's latest audited `main` remains `ac5d30e`; its reported
+authority. The [December 12 source refresh](./R&D/research-evidence/upstream-refresh-2026-12-12.md)
+places CiMP's audited `main` at `ea2878d`; its reported
 ECC/remapper regression is retained as a one-die warning, not a proven
 population-wide fuse rule.
 Pinned synthetic [speed/DP](./R&D/research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md)
@@ -49,6 +50,15 @@ comparisons now have a separate [zero-skip native-source gate](./tools/170hx_nat
 The console's proposed [per-link NVLink mapping](./R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
 remains review-only; original [GA100DMP/GA100PLN source bytes](./R&D/research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
 remain unavailable in the bounded corpus.
+The [complete Wiki attachment audit](./R&D/research-evidence/phase1-wiki-attachment-ff-table-2026-12-12.md)
+also found no original signed artifacts. It added a read-only importer for a
+historical `FF-TABLE` text export; the separate
+[CiMP format review](./R&D/research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md)
+adds strict physical replay for its native JSON. These are compatibility
+checks, not execution or feature-effect evidence. The
+[typed RCHK regression](./R&D/research-evidence/phase1-rchk-console-adjacency-2026-12-12.md)
+now recognizes six more Console-described column relations in synthetic
+signed-plan inspection, with their provenance labeled.
 The [shadow-only FF-dump correction](./R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
 also prevents a rowless shadow capture from receiving physical-row
 compatibility credit.
@@ -60,6 +70,16 @@ zero operations.
 A [Python/C UTC and validity-precision correction](./R&D/research-evidence/phase2-cib1-utc-epoch-parity-2026-12-10.md)
 also closes bounded offline v3/CIB1 admission mismatches; production trust and
 kernel authorization remain open.
+The [source-format](./R&D/research-evidence/phase1-inferred-option-claim-boundary-2026-12-10.md)
+and [SM parent-closure](./R&D/research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md)
+checks now refuse contradictory decoded claims and incomplete or
+inconsistent report-side SM ceilings. Host-only keyset continuity and fake
+device-generation checks add refusal tests; they do not enable fuse writes.
+The December 12 [roadmap update](./docs/ROADMAP_COMPLETION_2026-12-10.md)
+also records bounded fixes for CIB1 map keys, retained-keyset continuity,
+fake owner handoff, glitch transcript time order, IFF `SET_FIELD` replay and
+defect-sensitive feature-stage labels. All are offline checks; physical
+eligibility and the kernel-owned executor remain open.
 
 Clone with the pinned ArchBench dependency:
 
@@ -955,6 +975,14 @@ python3 ./170HX-XRAY.py inspect-public-format ffcalc.json \
   --output ffcalc-inspection.json
 ```
 
+The same read-only command also accepts CiMP's native snapshot and fuse-plan
+JSON as separate variants (`cimp-vfi-snap-json-ea2878d` and
+`cimp-fuseplan-json-ea2878d`), plus the historical `ff_calc.py` table as
+`--kind table --variant historical-ff-table-text-v1`. The bundled CiMP
+fixtures are synthetic. The table is a byte-preserved projection of claims;
+its printed commands are never executed. See the tested commands in
+[USAGE.md](USAGE.md) and the [format contract](docs/FORMAT_COMPATIBILITY.md).
+
 Plan variants require their exact baseline. B4 is reported only when a complete
 512-row expected post image is also supplied; ffcalc additionally requires an
 empty producer `incomplete` marker and replays its opt-in factory-column writes
@@ -1066,6 +1094,16 @@ operations, exact card/PCI/helper/tool hashes, board/VRM/adapter/waveform
 profiles, expiry and expected post-state. Detached Ed25519 approvals require a
 distinct author and independent reviewer. Revocation, key validity and keyset
 epoch rollback are checked.
+
+For a caller that independently retained the last accepted keyset, native v1
+`trust-status` and `verify` now accept `--retained-keyset-epoch`,
+`--retained-keyset-sha256` and `--retained-trust-domain` together. They reject a
+different keyset at the same epoch, a skipped epoch, a wrong immediate backlink
+or a domain change. An epoch floor alone cannot detect same-epoch replacement.
+The retained facts and clock still come from the caller; XRAY does not attest
+their provenance or authenticate a root transition. The diagnostic status
+reports `root_transition_verified=false`, and no result grants kernel or OTP
+authority. See the [continuity regression](./R&D/research-evidence/phase2-keyset-continuity-2026-12-12.md).
 
 The exact trust-root bytes must also match an independently distributed
 `--trusted-root-sha256`; a root delivered beside an untrusted plan is not a
@@ -2136,6 +2174,39 @@ reconfiguration, or ECC injection. Glitch-state capture is a distinct
 state. See [USAGE.md](./USAGE.md) for safe, busy-owner, offline and experimental
 examples.
 
+## Per-SM health checks
+
+`sm-health` runs the two externally supplied
+[tehroot arithmetic](https://gist.github.com/tehroot/f6adc6c23f196fefc4e963c77cb02a2c)
+and [scheduling stress](https://gist.github.com/tehroot/c638ac43da5528c32326e84b0d60f4fd)
+scripts on each selected, driver-visible GA100 card. The entry point checks
+their pinned SHA-256 values, binds each subprocess to one full GPU UUID,
+compares its PCI identity before and after each run, and saves raw output with
+parsed status and power-limit endpoint readings. The eight default arithmetic
+suites cover FP32, FP64, F16/BF16/TF32/S8/F64 MMA and shared memory. Optional
+stress checks scheduling progress over the observed SM ID set, including
+sparse ID layouts. Full syntax and exact source revisions are in
+[USAGE.md](./USAGE.md#per-sm-health-checks).
+At the pinned checker revision, its author had live GA100 validation for FP32
+and F16 MMA only. The other six suites remain useful experiments and their
+first hardware result can also expose a checker error.
+
+```sh
+python3 170HX-XRAY.py sm-health \
+  --smcheck /absolute/reviewed/smcheck.py \
+  --smstress /absolute/reviewed/smstress.py \
+  --bdf 0000:03:00.0 --seconds 10 --stress-seconds 30 \
+  --output /absolute/new/sm-health.json
+```
+
+The scripts have no declared license, so their source is not bundled. A
+`pass-observed` result covers only the CUDA-visible SMs and workloads actually
+run. The original arithmetic script reports an aggregate count and first/last
+IDs rather than a complete per-suite roster. XRAY records that limitation.
+It does not infer that hidden, defect-marked or disabled SMs are healthy.
+Power readings are before/after endpoints, not sampled minimum, maximum or
+average values. The health check does not alter software SM masks.
+
 ## Temperature, CUDA, P2P, GDS, media, MIG, and ECC diagnostics
 
 `diagnostics/run_diagnostics.py` is an independently executable, non-persistent
@@ -2597,6 +2668,10 @@ upstream claim is accepted. The local
 [`SOURCE_INDEX.md`](docs/PROVENANCE.md#workspace-only-evidence) and the runbook record
 the trust boundaries and contradictions. The controlling current public-source
 audit is [`docs/UPSTREAM_RECONCILIATION_2026-12-10.md`](docs/UPSTREAM_RECONCILIATION_2026-12-10.md).
+The [12 December source refresh](R&D/research-evidence/upstream-refresh-2026-12-12.md)
+records four advanced references, including CiMP `ea2878d`, and the two
+reviewed SM diagnostic gists. Existing source-native fixtures keep their
+earlier exact revision pins.
 The December 10 [CMP Wiki search index](R&D/research-evidence/cmp-wiki-voltage-search-index-2026-12-10.md)
 lists all 138 distinct pages and their exact revision IDs and content hashes.
 A [read-only revision watch](R&D/research-evidence/cmp-wiki-revision-watch-2026-12-10.md)
@@ -2610,6 +2685,17 @@ pins 31 exact API-search title/page-ID pairs from a
 and checks them weekly for missing prior hits or new candidates. That API
 query omitted 107 pages in the larger inventory, so it cannot establish that
 every relevant Wiki page has been found.
+The newer [full-inventory scraper and source catalog](docs/CMP_WIKI_SCRAPER.md)
+captured all 418 article pages, 38 File pages and uploads, and five Cargo
+tables at exact revisions on 12 December. The [capture audit](R&D/research-evidence/cmp-wiki-full-snapshot-2026-12-12.md)
+shows that the earlier 138 pages were unchanged and that repeated wiki
+citations collapse to fewer underlying references. Raw page and attachment
+bytes are kept in a local research archive; no wiki claim automatically
+changes XRAY's map, planner or execution gate. A new
+[456-page metadata watch](tools/check_cmp_wiki_full_inventory.py) compares
+the full page/revision/upload inventory without publishing wiki content; its
+first local live comparison reported no drift. The daily/manual workflow is
+present but has not yet been run on GitHub.
 
 | Source | Pin used here | Contribution / boundary |
 |---|---|---|
@@ -2639,6 +2725,7 @@ every relevant Wiki page has been found.
 | Supplied `@dstoro` archives | dated 2026-11-17 and 2026-11-21; embedded checksums verified | Strongest retained raw persistent 16-record append and cross-plane IFF evidence; no functional 80-GiB/SM/link proof, and later RIR is a copied reference. |
 | [Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock) 3.0.0-beta | `9c121fc27ff3f1df7f624fba2abf4d2bb7048e49` (2026-12-02) | Makes HBM idle configurable per card and reduces ROM override size for larger fleets; still a software continuation, not an OTP planner. |
 | [matstatman/hbmmon](https://github.com/matstatman/hbmmon) | `59735878cd99f80be185f3449856bdb09bb56f63` | Runtime HBM/TPC telemetry ideas; default probes write temporary state and exception-path restoration is incomplete. |
+| [tehroot SM checker](https://gist.github.com/tehroot/f6adc6c23f196fefc4e963c77cb02a2c) and [stress checker](https://gist.github.com/tehroot/c638ac43da5528c32326e84b0d60f4fd) | `815d9e8ad5de28d8a3297a812d1fb4dc55b7b64d` and `de65553fbcc83de2bb44ee4f613bfe74bf9cefdc` | Optional external arithmetic and scheduling diagnostics. Their source is not bundled because neither gist declares a license. XRAY binds supplied copies by SHA-256 and reports their separate evidence limits. |
 | [dev-boz/cmp170hx-testsuite](https://github.com/dev-boz/cmp170hx-testsuite) | `c86cf87352e6f820cadb35338525e492da58863a` | Useful post-change tests; current raw SM paths can overstate complete coverage. |
 | Supplied VIX loader and A100 OC bundle | audited 2026-11-23 | VIX is an in-memory VBIOS transport, not persistence. The OC bundle is experimental ROM editing/runtime RM control, not fuse-map evidence. |
 

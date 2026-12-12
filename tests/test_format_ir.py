@@ -77,7 +77,7 @@ def cmp_dump(timeout=None):
         "blank_rows": blanks,
         "read_errors": errors,
         "chains": {"1": {"7": "0x1234"}},
-        "inferred_ff_options": {"OPT_GPC_DISABLE": "0x1"},
+        "inferred_ff_options": {"OPT_GPC_DISABLE": "0x0"},
         "unknown_extension": "kept",
     }
 
@@ -604,6 +604,7 @@ class PlanIRTests(unittest.TestCase):
         source["blank_rows"] = [row for row in source["blank_rows"] if row >= 226]
         source["chains"] = {"2": {str(block): f"0x{old:04X}"
                                   for chain, block, old, _new in IR.GA100_FF_TOOLS_PCIE}}
+        source["inferred_ff_options"] = {}
         baseline = IR.parse_cmpglitch_dump(source, "ga100-ff-tools")
         last, fingerprint = IR._ga100_ff_tools_fingerprint(dict(baseline.rows))
         records = [

@@ -3565,10 +3565,29 @@ def normalize_ga100_topology(stable_values, gib_per_subpartition=None,
                 compute_invariants.append(
                     "GPC%d TPC defect mask is not a subset of disable" % gpc
                 )
+    if defect_assessable and runtime_assessable:
+        # A current effective status that enables a physically defective
+        # parent or leaf contradicts the captured defect witness. Refuse an
+        # authoritative ceiling instead of treating the status as a repair.
+        if defect_layer["gpc_mask"] & ~effective_layer["gpc_mask"]:
+            compute_invariants.append(
+                "GPC defect mask is not a subset of effective status"
+            )
+        if defect_layer["pes_mask"] & ~effective_layer["pes_mask"]:
+            compute_invariants.append(
+                "PES defect mask is not a subset of effective status"
+            )
+        for gpc in range(GA100_GPC_COUNT):
+            if defect_layer["tpc_masks"][gpc] & ~effective_layer["tpc_masks"][gpc]:
+                compute_invariants.append(
+                    "GPC%d TPC defect mask is not a subset of effective status"
+                    % gpc
+                )
 
     return {
         "state": (
-            "complete" if target_admissible and defect_assessable
+            "inconsistent" if compute_invariants
+            else "complete" if target_admissible and defect_assessable
             else "incomplete_or_inconsistent"
         ),
         "compute": {
@@ -3826,9 +3845,10 @@ def analyze_tpc_layers(stable_values):
     """Keep physical defect, disable, RECONFIG and effective layers separate.
 
     Register coordinates and the GA100 topology dimensions are direct-source
-    facts.  The restricted base formula is an empirical relation validated by
-    the retained captures; it is deliberately not extrapolated to nonzero
-    control or disable-extend states.
+    facts.  A numeric specimen ceiling requires normalized GPC/PES/TPC parent
+    closure; GPC/TPC-only arithmetic is diagnostic. The restricted base
+    formula is an empirical relation validated by retained captures and is
+    not extrapolated to nonzero control or disable-extend states.
     """
     per_gpc = []
     missing = []
@@ -3870,12 +3890,12 @@ def analyze_tpc_layers(stable_values):
         values = {}
         unavailable = []
         for layer, name in names.items():
-            reading = stable_values.get(name)
-            if not isinstance(reading, dict) or reading.get("status") != "ok":
+            value = _stable_register_u32(stable_values, name)
+            if value is None:
                 unavailable.append(name)
                 missing.append(name)
                 continue
-            values[layer] = int(reading["raw"], 0) & 0xFFFFFFFF
+            values[layer] = value
         item = {
             "gpc": gpc,
             "registers": names,
@@ -3944,7 +3964,12 @@ def analyze_tpc_layers(stable_values):
         normalized_layers[name]["assessable"]
         for name in ("defect", "disable", "effective")
     )
-    if normalized_core_complete:
+    compute_invariants = list(normalized_compute["invariant_violations"])
+    normalized_capacity_complete = (
+        normalized_core_complete and not compute_invariants
+    )
+    legacy_totals = dict(totals) if totals_complete else None
+    if normalized_capacity_complete:
         # Replace the legacy GPC+TPC-only arithmetic with the full
         # GPC/PES(3/3/2)/TPC closure whenever all PES witnesses are present.
         defect_layer = normalized_layers["defect"]
@@ -3958,6 +3983,13 @@ def analyze_tpc_layers(stable_values):
                 0, defect_layer["enabled_tpcs"] - effective_layer["enabled_tpcs"]
             ),
         })
+        if not totals_complete:
+            # RECONFIG observations are separate from the defect, disable
+            # and effective parent/child count witnesses. Missing policy
+            # readings must not turn a known topology count into a null or
+            # silently turn an unknown RECONFIG count into zero.
+            totals["current_reconfig_marked_tpcs"] = None
+            totals["current_unsuppressed_reconfig_tpcs"] = None
         for gpc, item in enumerate(per_gpc):
             defect_enabled = 8 - _popcount(defect_layer["tpc_masks"][gpc])
             disable_enabled = 8 - _popcount(disable_layer["tpc_masks"][gpc])
@@ -3980,21 +4012,73 @@ def analyze_tpc_layers(stable_values):
                     (effective_layer["pes_mask"] >> (3 * gpc)) & 0x7
                 ),
             })
-    if not totals_complete:
+    else:
+        # A GPC/TPC-only count can overstate the specimen ceiling when a PES
+        # parent is missing or defect/disable layers contradict each other.
+        # Keep it as a named diagnostic only.
         totals = None
+        for item in per_gpc:
+            legacy_counts = {}
+            for key in (
+                "defect_ceiling_enabled_tpcs",
+                "disable_layer_enabled_tpcs",
+                "effective_enabled_tpcs",
+                "additional_tpcs_from_effective_to_defect_target",
+            ):
+                if key in item:
+                    legacy_counts[key] = item.pop(key)
+            if legacy_counts:
+                item["legacy_gpc_tpc_only_diagnostic"] = {
+                    "counts": legacy_counts,
+                    "authoritative_capacity": False,
+                }
+    parent_closure_missing = sorted(set(
+        name for layer in ("defect", "disable", "effective")
+        for name in normalized_layers[layer].get("unavailable", [])
+    ))
+    capacity_blockers = []
+    if parent_closure_missing:
+        capacity_blockers.append("missing_parent_or_leaf_witness")
+    if not normalized_compute["runtime_controls_zero"]:
+        capacity_blockers.append("nonzero_control_or_disable_extend")
+    if compute_invariants:
+        capacity_blockers.append("compute_topology_invariant_violation")
     return {
-        "state": "complete" if not missing else "incomplete",
+        "state": (
+            "inconsistent" if compute_invariants
+            else "complete" if not missing and normalized_capacity_complete
+            else "incomplete"
+        ),
         "per_gpc": per_gpc,
         "totals": totals,
+        "legacy_gpc_tpc_only_diagnostic": (
+            {
+                "totals": legacy_totals,
+                "authoritative_capacity": False,
+                "reason": (
+                    "GPC/TPC-only arithmetic cannot establish a specimen SM "
+                    "ceiling without PES closure and consistent layers"
+                ),
+            }
+            if legacy_totals is not None and not normalized_capacity_complete
+            else None
+        ),
         "gpc_layers": {
             "registers": gpc_names,
             "raw_low_byte": {
                 layer: "0x%02x" % value for layer, value in gpc_values.items()
             },
-            "complete_for_capacity_gating": gpc_complete,
+            "raw_gpc_trio_complete": gpc_complete,
+            "complete_for_capacity_gating": (
+                gpc_complete and normalized_capacity_complete
+            ),
         },
         "normalized_layers": normalized_layers,
         "normalized_parent_child_closure_applied": normalized_core_complete,
+        "capacity_authoritative": normalized_capacity_complete,
+        "parent_closure_missing": parent_closure_missing,
+        "capacity_blockers": capacity_blockers,
+        "invariant_violations": compute_invariants,
         "architecture_capacity": {
             "gpc_count": GA100_GPC_COUNT,
             "tpcs_per_gpc": GA100_TPCS_PER_GPC,
@@ -4016,15 +4100,17 @@ def analyze_tpc_layers(stable_values):
                 ),
                 "current_reconfig_marked_sms": (
                     GA100_SMS_PER_TPC * totals["current_reconfig_marked_tpcs"]
+                    if totals["current_reconfig_marked_tpcs"] is not None else None
                 ),
                 "current_unsuppressed_reconfig_sms": (
                     GA100_SMS_PER_TPC
                     * totals["current_unsuppressed_reconfig_tpcs"]
+                    if totals["current_unsuppressed_reconfig_tpcs"] is not None else None
                 ),
             }
             if totals is not None else None
         ),
-        "missing_or_unusable": sorted(set(missing)),
+        "missing_or_unusable": sorted(set(missing + parent_closure_missing)),
         "certainty": {
             "register_coordinates_percent": 99,
             "base_formula_percent": 95,
@@ -7737,6 +7823,85 @@ def _format_ir_plan_summary(result):
     }
 
 
+def _inspect_cimp_public_plan(args, source):
+    # This optional parser imports the canonical xray_format_ir module.  Its
+    # DumpIR class must match the one used for the complete baseline/post.
+    import xray_cimp_format as cimp_format
+    import xray_format_ir as cimp_ir
+
+    if args.baseline is None or args.baseline_variant is None:
+        raise AuditError("CiMP plan inspection requires --baseline and --baseline-variant")
+    if args.baseline_variant == "dstoro-backup-v1":
+        raise AuditError("CiMP requires a typed complete-MAIN dump baseline")
+    try:
+        baseline_bytes = Path(args.baseline).read_bytes()
+        if args.baseline_variant == "cimp-vfi-snap-json-ea2878d":
+            baseline = cimp_format.parse_cimp_snapshot(baseline_bytes)
+        else:
+            baseline = cimp_ir.parse_dump(baseline_bytes, args.baseline_variant)
+        expected_post = None
+        if args.expected_post is not None:
+            if args.expected_post_variant is None:
+                raise AuditError("--expected-post requires --expected-post-variant")
+            post_bytes = Path(args.expected_post).read_bytes()
+            if args.expected_post_variant == "cimp-vfi-snap-json-ea2878d":
+                expected_post = cimp_format.parse_cimp_snapshot(post_bytes)
+            else:
+                expected_post = cimp_ir.parse_dump(
+                    post_bytes, args.expected_post_variant
+                )
+        result = cimp_format.parse_cimp_fuseplan(source, baseline, expected_post)
+    except cimp_ir.FormatIRError as exc:
+        raise AuditError(f"CiMP public-format compatibility check failed: {exc}") from exc
+    return result, _format_ir_plan_summary(result)
+
+
+def _inspect_historical_ff_table(args, source):
+    import xray_ff_table_import as ff_table
+
+    if any((args.baseline, args.baseline_variant, args.expected_post, args.expected_post_variant)):
+        raise AuditError("historical FF table cannot be bound to a physical baseline/post")
+    try:
+        result = ff_table.parse_ff_table(source)
+    except ff_table.FFTableError as exc:
+        raise AuditError(f"historical FF table compatibility check failed: {exc}") from exc
+    summary = {
+        "producer": "historical-ff-calc",
+        "variant": "historical-ff-table-text-v1",
+        "roundtrip_levels": list(result.compatibility),
+        "projection_losses": [
+            "all 512 physical MAIN rows are unknown",
+            "printed FF rows are unverified producer claims, not a physical dump",
+            "no complete baseline or expected post image is present",
+            "command lines outside the table are retained as untrusted text",
+            "no physical replay, field effect or execution eligibility is established",
+        ],
+        "source_serial_claim": result.serial,
+        "recipe_claim": result.recipe,
+        "claimed_record_count": len(result.claimed_rows),
+        "claimed_records": [
+            {
+                "row": item.row,
+                "record": hex32(item.word),
+                "chain": item.chain,
+                "block": item.offset,
+                "data": item.data,
+            }
+            for item in result.claimed_rows
+        ],
+        "known_physical_rows": 0,
+        "unknown_physical_row_count": len(result.unknown_physical_rows),
+        "untrusted_command_lines": list(result.untrusted_command_lines),
+        "authorization": {
+            "correct": False,
+            "reviewed": False,
+            "authorized": False,
+            "execution_eligible": False,
+        },
+    }
+    return result, summary
+
+
 def command_inspect_public_format(args):
     source = Path(args.input).read_bytes()
     if len(source) > 128 * 1024 * 1024:
@@ -7745,8 +7910,31 @@ def command_inspect_public_format(args):
         Path(args.reemit).resolve() == Path(args.output).resolve()
     ):
         raise AuditError("--reemit and --output must be different paths")
+    if args.variant == "cimp-fuseplan-json-ea2878d" and args.kind != "plan":
+        raise AuditError("CiMP fuseplan JSON requires --kind plan")
+    if args.variant == "cimp-vfi-snap-json-ea2878d" and args.kind != "dump":
+        raise AuditError("CiMP VFI snapshot requires --kind dump")
+    if args.variant == "historical-ff-table-text-v1" and args.kind != "table":
+        raise AuditError("historical FF table requires --kind table")
+    if args.kind == "table" and args.variant != "historical-ff-table-text-v1":
+        raise AuditError("--kind table requires the historical FF table variant")
     try:
-        if args.kind == "dump":
+        if args.variant == "cimp-fuseplan-json-ea2878d":
+            result, summary = _inspect_cimp_public_plan(args, source)
+        elif args.variant == "cimp-vfi-snap-json-ea2878d":
+            import xray_cimp_format as cimp_format
+            import xray_format_ir as cimp_ir
+
+            try:
+                result = cimp_format.parse_cimp_snapshot(source)
+            except cimp_ir.FormatIRError as exc:
+                raise AuditError(
+                    f"CiMP snapshot compatibility check failed: {exc}"
+                ) from exc
+            summary = _format_ir_dump_summary(result)
+        elif args.variant == "historical-ff-table-text-v1":
+            result, summary = _inspect_historical_ff_table(args, source)
+        elif args.kind == "dump":
             result = FORMAT_IR.parse_dump(source, args.variant)
             summary = _format_ir_dump_summary(result)
         else:
@@ -15118,7 +15306,8 @@ def command_self_test(args):
     for name, value in (
         ("GPC_DEFECTIVE", 0), ("OPT_GPC_DISABLE", 0),
         ("OPT_GPC_DISABLE_CP", 0), ("CTRL_OPT_GPC", 0),
-        ("STATUS_OPT_GPC", 0),
+        ("STATUS_OPT_GPC", 0), ("PES_DEFECTIVE", 0),
+        ("OPT_PES_DISABLE", 0),
     ):
         topology_fixture[name] = {"status": "ok", "raw": hex32(value)}
     for gpc in range(8):
@@ -15276,6 +15465,20 @@ def command_full_report(args):
 def command_full_report_bench(args):
     """Produce the full report plus diagnostics and ArchBench workloads."""
     return _command_full_report_mode(args, "report+bench")
+
+
+def command_sm_health(args):
+    """Run externally supplied, hash-pinned CUDA-visible SM health scripts."""
+    script = Path(__file__).resolve().parent / "diagnostics" / "sm_health.py"
+    spec = importlib.util.spec_from_file_location("xray_sm_health_runtime", str(script))
+    if spec is None or spec.loader is None:
+        raise AuditError("cannot load SM health diagnostic: %s" % script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    try:
+        return module.run(args)
+    except module.HealthError as exc:
+        raise AuditError(str(exc)) from exc
 
 
 def build_parser():
@@ -15534,12 +15737,17 @@ def build_parser():
         ),
     )
     public_format.add_argument("input")
-    public_format.add_argument("--kind", choices=("dump", "plan"), required=True)
+    public_format.add_argument("--kind", choices=("dump", "plan", "table"), required=True)
     public_format.add_argument(
         "--variant",
         choices=tuple(
             FORMAT_IR.compatibility_schema()["dump_variants"]
             + FORMAT_IR.compatibility_schema()["plan_variants"]
+            + [
+                "cimp-vfi-snap-json-ea2878d",
+                "cimp-fuseplan-json-ea2878d",
+                "historical-ff-table-text-v1",
+            ]
         ),
         required=True,
     )
@@ -15551,7 +15759,7 @@ def build_parser():
         "--baseline-variant",
         choices=tuple(
             FORMAT_IR.compatibility_schema()["dump_variants"]
-            + ["dstoro-backup-v1"]
+            + ["dstoro-backup-v1", "cimp-vfi-snap-json-ea2878d"]
         ),
     )
     public_format.add_argument(
@@ -15560,7 +15768,10 @@ def build_parser():
     )
     public_format.add_argument(
         "--expected-post-variant",
-        choices=tuple(FORMAT_IR.compatibility_schema()["dump_variants"]),
+        choices=tuple(
+            FORMAT_IR.compatibility_schema()["dump_variants"]
+            + ["cimp-vfi-snap-json-ea2878d"]
+        ),
     )
     public_format.add_argument(
         "--reemit",
@@ -15954,6 +16165,35 @@ def build_parser():
         ),
     )
     full_report_bench.set_defaults(handler=command_full_report_bench)
+
+    sm_health = subparsers.add_parser(
+        "sm-health",
+        help="opt-in per-SM arithmetic and scheduling diagnostics on CUDA-visible GA100 SMs",
+    )
+    sm_health.add_argument("--smcheck", required=True, help="local tehroot smcheck.py path")
+    sm_health.add_argument("--smstress", required=True, help="local tehroot smstress.py path")
+    sm_health.add_argument(
+        "--smcheck-sha256", default="874a224bbb4da4ff4c1d06632dd42049bdfb221e91f86161d692e6b00a63fca4",
+        help="expected exact smcheck.py SHA-256, pinned to the reviewed gist revision by default",
+    )
+    sm_health.add_argument(
+        "--smstress-sha256", default="a1050e4790d32d278dc54b79fdd55b5d94d6b18e5e2f739617288e047e9f46d1",
+        help="expected exact smstress.py SHA-256, pinned to the reviewed gist revision by default",
+    )
+    selection = sm_health.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--bdf", action="append", help="full PCI BDF, repeatable")
+    selection.add_argument("--all-targets", action="store_true", help="all driver-visible supported GA100 cards")
+    sm_health.add_argument(
+        "--suite", action="append", choices=("fp32", "fp64", "mma-f16", "mma-bf16", "mma-tf32", "mma-s8", "mma-f64", "smem"),
+        help="run one selected arithmetic suite, repeatable; default runs all eight",
+    )
+    sm_health.add_argument("--seconds", type=float, default=10.0, help="positive seconds per arithmetic suite")
+    sm_health.add_argument("--stress-seconds", type=float, default=0.0, help="optional scheduling stress seconds, 0 skips it")
+    sm_health.add_argument("--nvidia-smi", default="nvidia-smi")
+    sm_health.add_argument("--sysfs-root", default="/sys/bus/pci/devices")
+    sm_health.add_argument("--query-timeout", type=float, default=15.0)
+    sm_health.add_argument("--output", default="-", help="new JSON report path or - for stdout")
+    sm_health.set_defaults(handler=command_sm_health)
     return parser
 
 

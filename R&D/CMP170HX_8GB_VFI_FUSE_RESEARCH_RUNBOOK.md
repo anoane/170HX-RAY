@@ -107,7 +107,7 @@ The practical gate is simple: **until there are two matching raw 512-row capture
 | 80 GB HBM on an 8 GB card | Kate explicitly shows two 80 GiB cards and reports that 9 of 10 examined specimens appeared 80-GiB-capable; that is not evidence that nine public burn logs exist. The newer CMPGlitch archive reports one more card; the user's image predicts 80 GB on all four | Plausible primary target, but program only together with the full matching memory topology and after per-card defect capture |
 | More SMs | Typical reports are about 120–126; one archive card with no GPC/TPC defects reached 128 with additional driver behavior. User image predicts 112/124/124/126 | Target `disable = known-defective` per unit. Never target zero merely because a defect key is absent |
 | PCIe Gen4 x16 | One-card archive reports Gen4 x16 after permanent FF changes and runtime/firmware work; internal source proves only MAGIC_D bit 25 as the Gen4 fuse and requires equalization/root-port policy | Defer until 80 GB/compute is stable. Do not copy whole-block or “extra MAGIC” values from the reference die |
-| NVLink | Kate shows an `NV12` link between two modified cards, so functional bring-up has been demonstrated on her setup. The known three FF bits disable IOCTRL groups; a distinct 12-bit per-link field exists but its FF location is unknown, and the U11/ROM-check procedure is not completely public | Fuse clearing is at most one prerequisite. Stop if the per-link map and audited ROM path are absent; do not bridge power domains or attempt U11 work from fuse data alone |
+| NVLink | Kate shows `NV12` topology between two modified 8-GB cards and reports that a U11/ROM-modified bridge works; the published November 10 readout contains no trained-link counters or traffic result. A separate November 16 report describes a trained link and bandwidth test without a figure or explicit card variant. The three known FF bits disable IOCTRL groups; the 12-bit per-link physical FF map and complete board/ROM path remain unknown | Fuse clearing is at most one prerequisite. Stop if the per-link map and audited ROM path are absent; do not bridge power domains or attempt U11 work from fuse data alone |
 | ECC | `ECC_EN` plus a separate control exist, but RM uses many domain-specific feature readouts/overrides; actual correction remains unverified | Do not burn either conventional ECC bit. Treat every domain's reporting, initialization, detection and correction as separate tests |
 | MIG | Limited experiments show one large instance; internal source adds SW-SMC, SYS_PIPE/GPC, scratch, firmware and profile constraints | Not a first-stage target; clearing one fuse cannot establish A100 MIG |
 | NVDEC/NVJPG/OFA | GA100 headers confirm five NVDEC disable bits, one NVJPG disable bit and a separate OFA disable/defect pair, but their physical FF locations and a complete enablement path are absent. Kate explicitly marks NVDEC/NVJPG untested; OFA remains unsupported and untested in this corpus | Unknown; do not include in an initial plan |
@@ -624,7 +624,7 @@ This is a logical coordinate map, not a list of free physical rows:
 | PES_DISABLE | 1 | 251 | 24 | 15–17 | Required in the complete topology model |
 | FBP_DISABLE | 1 | 307 | 12 | 19 | Shares block 19 with ROP/L2 and unknown neighbors |
 | ROP_L2_DISABLE | 1 | 319 | 24 | 19–21 | Omission caused the reported first-pass boot failure |
-| NVLINK_DISABLE | 1 | 368 | 3 | 23 bits 0–2 | Three IOCTRL-group disables, not three individual links; field sufficiency is unproven, while Kate's end-to-end NV12 result also required separate board/ROM work |
+| NVLINK_DISABLE | 1 | 368 | 3 | 23 bits 0–2 | Three IOCTRL-group disables, not three individual links; field sufficiency is unproven, while Kate's reported NVLink result also involved separate board/ROM work. Her published `NV12` topology is not itself a traffic test |
 | PERLINK_DISABLE | unknown | unknown | 12 | unknown | Separate MMIO option exists; no physical FF coordinates recovered |
 | SYS_PIPE_DISABLE | 1 | 372 | 8 | 23 bits 4–11 | Block 23 also contains unknown bit 3 and neighbors |
 | PCIE_DEVIDA | 2 | 593 | 16 | 37–38 | Identity conversion; defer |
@@ -833,7 +833,7 @@ Logical chain 1 bits 368–370 / block 23 bits 0–2 are reported as `NVLINK_DIS
 
 There is also a **separate** 12-bit `OPT_PERLINK_DISABLE` at `0x8207f0`, with control at `0x820820` and status at `0x820c20`. Its physical FF location is not present in the recovered header or public calculators. Consequently, clearing chain-1 bits 368–370 is not even a complete fuse prerequisite: a trustworthy NVLink plan must capture and reconcile group disable/defect, all twelve per-link option/control/status bits, IOCTRL discovery and physical board population. If the per-link FF mapping cannot be found, permanent NVLink work stops.
 
-The archive did not demonstrate trained links. Kate later demonstrated `NV12` on modified hardware and calls out a U11 change plus a ROM-check bypass, but the exact bypass and board procedure are not available as complete public, audited instructions. There is also an electrical warning about tying 3.3 V domains between independently powered boards. Do not infer that “NVLink core initialized” or a changed fuse means active links.
+The archive did not demonstrate trained links. [Kate's November 10 blog](https://blog.kate.land/posts/using-voltage-glitching-to-unlock-the-a100/) shows `NV12` topology on two modified 8-GB cards and reports that the bridge works after U11 and ROM changes; it gives no link counters, traffic or bandwidth measurement. Her separate [November 16 report](https://discord.com/channels/1518634379604136178/1534501623471145011/1571979522448957480), catalogued by the [CMP Wiki NVLink revision](https://cmp.wiki/wiki/NVLink), describes a trained link and bandwidth test without a figure or explicit card variant. The exact bypass and board procedure are not available as complete public, audited instructions. There is also an electrical warning about tying 3.3 V domains between independently powered boards. Do not infer that “NVLink core initialized” or a changed fuse means active links.
 
 Require: correct board BOM/bridge hardware, safe shared-power design, trained link state, `nvidia-smi topo` evidence, peer-copy correctness, bandwidth attributable to NVLink and repeated reset/cold-boot behavior.
 
@@ -2073,7 +2073,8 @@ Logical FF coordinates are field hypotheses; their effective physical rows are r
 | `OPT_PERLINK_DISABLE` is 12 bits | `0x8207f0`; control `0x820820`; status `0x820c20` | 100% register identity/width | Direct `GA-HDR`. |
 | Full NVLink control/status planes are 16 bits | control `0x8209b8`; status `0x820db8` | 100% register identity/width | Direct `GA-HDR`; do not conflate these with the 3-bit option/CP/defect plane. |
 | Physical FF coordinate of per-link disable | unknown | 0% | No descriptor or validated differential map. |
-| Kate's modified setup demonstrated functional `NV12` | end-to-end result | 90% | Direct empirical report; exact U11/ROM implementation is not public. |
+| Kate's two modified 8-GB cards reported `NV12` topology | topology readout | 98% | Her November 10 blog includes the `nvidia-smi topo -m` output; topology alone does not prove trained traffic or bandwidth. |
+| Kate's modified bridge carried trained traffic on 8-GB cards | end-to-end result | 60% | Her November 10 blog says the bridge works after U11/ROM changes but gives no traffic result. A separate November 16 report describes a trained link and bandwidth test without a figure or explicit card variant; the two observations must not be merged into one measured 8-GB result. |
 | U11/ROM bypass is publicly reproducible | — | 0% | Exact audited procedure and board details are absent. |
 | `ECC_EN` | `0x820228`; rows 6/7 bit 28 | 99% | Direct `GA-HDR`. |
 | `ECC_EN_CONTROL` | rows 6/7 bit 29 | 99% identity; 35% sense semantics | Direct alias; complete sense rule absent. |
@@ -2153,7 +2154,7 @@ Main FF programming, FPF/FUB update, volatile SW-IFF load, OTP RIR update and re
 | 80 GB HBM | `FBP_DISABLE`, `FBPA_DISABLE`, `FBIO_DISABLE`, `ROP_L2_DISABLE`; matching defects; HBM-site/L2-NoC closure; CFG1/LMR/size | Derive only from per-card defects; test address aliasing, retained/random patterns, DMA, thermal load and repeated cold boots over the whole 80 GiB | Demonstrated on related cards; no universal payload. Per-card OTP remains no-go before capture and reversible closure test |
 | More SMs | `GPC_DISABLE`, eight `TPC_GPCn_DISABLE`, `PES_DISABLE`, defects; possibly unresolved FPF TPC counts | Preserve defective units, close every bundle, verify physical-unit coverage and numerical correctness per GPC; measure issue rates separately | Logical family is well mapped; target is die-specific. Never enable a factory-defective unit as a test |
 | PCIe Gen4 x16 | `MAGIC_D[25]`, unresolved block-39 Gen3 field, boot Gen2/3 gates, lane option; board x16 mod, root port, SI/equalization | Reversible A/B; endpoint and root-port `LnkCap/LnkSta`, AER/equalization, load and cold boots | End-to-end evidence exists, but portable minimum fuse set does not. Never clear whole blocks/reserved MAGIC bits |
-| NVLink | Three IOCTRL-group disables, defect state, 12-bit per-link option/control/status; routing/bridge, power safety, U11/ROM policy | Stop without per-link map and audited board path; require trained links, topology, bidirectional correctness/bandwidth, counters and cold boots | Kate reports functional `NV12`; exact public U11/ROM work and per-link FF map are missing |
+| NVLink | Three IOCTRL-group disables, defect state, 12-bit per-link option/control/status; routing/bridge, power safety, U11/ROM policy | Stop without per-link map and audited board path; require trained links, topology, bidirectional correctness/bandwidth, counters and cold boots | Kate shows `NV12` topology on two 8-GB cards and separately reports a trained-link test without a figure or card variant; exact public U11/ROM work and per-link FF map are missing |
 | ECC | `ECC_EN`, control, feature overrides/readouts and all DRAM/SRAM domains | Establish initialization/scrub, current/pending, counters, corrected/uncorrected behavior and controlled correction evidence | Aliases are direct; complete enable recipe is unknown. Displayed “Enabled” is insufficient |
 | MIG | `SW_SMC_DISABLE`/control, `SYS_PIPE_DISABLE`, GPC/pipe topology, possibly VGX/NVS/policy; RM/GSP/VBIOS/reset state | Compare known A100 reference; enumerate/create/destroy expected GI/CI profiles; test isolation and persistence | Not one fuse. One large GI/CI does not prove normal A100 MIG |
 | NVDEC/NVJPG/NVENC/OFA | Ordinary disable, defect and CP fields; HS NVDEC gates; `VP8_VP9_DISABLE`; `NVENC_THROTTLE` | Recover physical FF map; distinguish every plane; verify discovery, firmware, clocks, codecs, errors and sustained work | Register existence is strong; permanent map and function are unconfirmed. Exclude from initial OTP |
@@ -8000,3 +8001,527 @@ and post-epoch controls remain accepted. This is 100% certain for the bounded
 synthetic verdict difference and corrected cases, not full v3/C
 parity. Trusted time, kernel root/rollback, real cold bytes and execution
 authority remain absent; Phase 2 stays open.
+
+## 105. 2026-12-10 pinned inferred-option claim boundary
+
+The [source-native comparison](research-evidence/phase1-inferred-option-claim-boundary-2026-12-10.md)
+finds the same 18-field `FF_OPTIONS` table in two byte-identical public
+`ff_dump.py` copies. XRAY previously awarded `B3` when raw rows and decoded
+chains agreed even if `inferred_ff_options` contradicted replay. Recognized
+claims now require independent replay agreement; an unknown name retains the
+`B2` raw image but withholds `B3`. A separate shape flag makes clear that
+`B3` can validate a partial claim container without proving the exact native
+18-field output shape. The pinned source test is the seventeenth member of
+the zero-skip provenance gate. These are producer-format results, with 0%
+physical field-map or burn authority.
+
+## 106. 2026-12-10 host-only continuity composition
+
+The [continuous-admission regression](research-evidence/phase2-host-continuity-composition-2026-12-10.md)
+adds a distinct host C entry point that checks a caller-supplied retained
+keyset snapshot before the existing CIB1 policy and two-role approval checks.
+Wrong backlinks, missing prior state, skipped epochs, same-epoch replacement
+and rollback are rejected in the bounded tests. The original diagnostic API
+remains separate. The retained snapshot, root, time and epoch floor are still
+caller supplied; no kernel-held trust or authority follows. Both host paths
+remain unlinked from OTP and return `execution_authorized=false`.
+
+## 107. 2026-12-10 fake-owner policy/device-generation binding
+
+The [hardware-inert model regression](research-evidence/phase3-policy-device-generation-binding-2026-12-10.md)
+found that a policy generation or device epoch could differ from the expected
+device while two fake device snapshots agreed. The model now refuses this at
+initialization and revalidates it before and after the fake command boundary.
+Uncertainty poisons the model without retry. Linux host ASan/UBSan tests pass;
+KUnit objects compiled against the tested Debian headers but module linkage
+was unavailable because assertion symbols were not exported. The live
+executor still returns `EOPNOTSUPP`; real PCI ownership, persistent poison
+and electrical qualification are absent.
+
+## 108. 2026-12-10 report-side SM parent closure and invariants
+
+The [bounded before/after study](research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md)
+showed that the legacy report could call a GPC/TPC-only 128-SM count complete
+while PES parents were unread. It now withholds aggregate and per-GPC ceilings
+until complete GPC/PES/TPC witnesses close. If only RECONFIG is missing, a
+valid defect ceiling remains visible while the policy count stays null.
+Malformed successful readings become unavailable instead of aborting the
+report. The normalized oracle now flags defect bits absent from effective
+status, in addition to the prior defect/disable subset checks. Any such
+contradiction marks the report inconsistent and blocks the candidate planner.
+Four retained complete specimens still calculate 112, 124, 124 and 126 SMs.
+Those numbers are topology ceilings; per-SM health and post-VBIOS policy
+remain unverified, and no physical unlock is authorized.
+
+## 109. 2026-12-12 public source refresh and SM health limits
+
+The [dated refresh](research-evidence/upstream-refresh-2026-12-12.md) checked
+the 45 pinned public Git references, two additional branches and one
+unavailable historical repository. Forty-one pinned references were unchanged
+and four advanced. CiMP's new commit adds a CUDA SM arithmetic diagnostic and
+changes its hunt interface, while its firmware and fuse-writer Git trees are
+unchanged. This update supplies no new physical fuse sequence or native A100
+baseline. The pinned Console burnt-result `ABORT` branch stops its queue and
+campaign. The pinned ffcalc SW-IFF bench attempt reported no observed effect
+and did not perform a later SENSE, so reversible functional behavior remains
+unresolved. These two source-level corrections supersede earlier imprecise
+wording without relaxing any execution gate.
+
+SM health claims require both a scheduling coverage observation and a
+result-checking arithmetic workload over the SM IDs currently visible through
+CUDA. Sparse numeric SM IDs are permitted by the PTX specification. A dense
+`[0,N)` expectation can therefore produce a false failure. A pass on visible
+SMs does not test hidden or disabled units, intermittent faults at other
+clocks or temperatures, or the topology ceiling. The two reviewed tehroot
+gists have no declared license, so XRAY's optional wrapper uses externally
+supplied local copies and records their exact hashes.
+The arithmetic checker's pinned revision had live GA100 validation for FP32
+and F16 MMA only. Its six other suites remain experimental at that revision.
+
+A fresh check of the substantive 18–20 November Allspark guide found proposed
+answers that should be cited as hypotheses. It links one named Gen4 disable
+bit to `PCIE_MAGIC_BITS_D`, calls DEVIDB an SR-IOV/vGPU identity and separates
+SS1 from DP. It still supplies no native chain-2-block-81 image, whole
+`MAGIC_D` explanation or isolated native ECC/DP/IFF comparison. Its generic
+“undo bit” label is inaccurate for ECC bit 28, which pinned ffcalc identifies
+as the data bit adjacent to control bit 29. Its two 96-GiB passages disagree
+with each other. Later ffcalc and CiMP documents also disagree with its
+DEVIDB ordering preference. Its universal pre-write `0xffffffff` MAIN-row
+rule is not reconciled with its later FF example that requires a blank
+`0x00000000` target; the rule cannot be transferred blindly between write
+domains. Its 19 November single-pulse-only claim is also narrower than a
+later card-specific overlapping-pulse report. The dated [source review](research-evidence/upstream-refresh-2026-12-12.md)
+records those boundaries without promoting the guide to native evidence.
+
+The December 12 [full CMP Wiki inventory](research-evidence/cmp-wiki-full-snapshot-2026-12-12.md)
+supersedes the narrower 138-page search as a discovery corpus: 418 article
+pages, 38 File pages with all uploaded bytes, and five Cargo tables were
+captured at exact revisions and verified offline. All 138 old page revisions
+match. The added targeted confirmation pages reuse 41 underlying Discord
+message IDs already present in the old archive; repeated citations are not
+independent corroboration. A newly captured 53-register masked `20c2` BAR0
+specimen adds a comparison fixture but no unknown offset, physical MAIN/RIR
+image, or functional unlock proof. No planner coordinate or irreversible
+eligibility was promoted from this pass.
+The new metadata-only 456-page watch reported no page, revision or upload
+drift in a local December 12 run. Its hosted workflow and a real drift alert
+remain unobserved, so it is a source-monitoring aid rather than a claim that
+the underlying community findings are correct.
+
+## 110. 2026-12-12 Phase 1 format additions and source boundaries
+
+The signed GA100PLN reader now recognizes six extra direct-column `RCHK`
+relations borrowed from the pinned Console producer grammar: DP-control rows
+6/7 bit 27 require bit 26, OpenGL rows 6/7 bit 18 require bit 19, and VGX
+rows 22/23 bit 19 require bit 20. This removes a false “unknown direct/extra
+protected column” result for synthetic plans carrying those coordinates.
+Each relation reports its source; `typed_complete` means the checked producer
+grammar is represented, not that an original signed plan or physical undo
+effect was observed. The unknown-column and no-generic-neighbor rules remain.
+See the [dated regression](research-evidence/phase1-rchk-console-adjacency-2026-12-12.md).
+
+CiMP's `fuseplan_export.js` JSON now has a separate read-only importer. It
+requires all 512 caller-supplied MAIN words, validates typed record encoding,
+logical old values, blank FF destinations, the source's row-486 endpoint and
+the source's bit-5 refusal in that interval, and the exact ordered delta-only
+column list. Its native `vfi_snap.py --rows` variant separately checks 512
+typed rows and self-reported matching/stable read flags; it is not an
+authenticated die capture. A producer can emit only the missing
+row of a redundant pair if the other bit was already set; omitting one when
+both were blank is refused. Complete physical `B4` requires a separately
+supplied matching post image. Identity, targets, native policy and effects
+remain unverified, and every plan remains non-executable. The retained fixture
+is synthetic. The new read-only CLI variants have portable subprocess tests.
+An exact-source follow-up ran pinned CiMP's native exporter and checker for
+seventeen synthetic Green/Red selections, including media, SYS_PIPE,
+NVLink and A100 identity shapes, and matched XRAY's ordered operations
+and complete constructed 512-row post images. The media cases used
+synthetic owner-untested sweep metadata, not functional engine evidence.
+The upstream post-Green test
+builder's reported nonzero-row count was inconsistent with its own rows;
+the differential corrected that fixture metadata explicitly before parse.
+The importer also now refuses reordered groups and invented operation-order
+or target-value encodings. These are format and policy checks, not physical
+burn or feature-effect evidence.
+See the [CiMP format review](research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md).
+
+The older Wiki-hosted `ff_calc.py` is byte-identical to an existing Discord
+attachment. Its distinct `FF-TABLE` text output has a seven-test, read-only
+importer. It preserves exact bytes and claimed FF records, but all 512
+physical rows remain unknown. Its 222–487 row interval is a rule of that
+historical emitter, not a universal GA100 boundary. Printed `reg w` lines are
+untrusted text. The 38 uploaded Wiki files and 520 decompressed members
+contain no original GA100DMP/GA100PLN/public-key pair. See the
+[attachment audit](research-evidence/phase1-wiki-attachment-ff-table-2026-12-12.md).
+
+These additions improve offline format coverage. They do not answer the
+native chain-2-block-81, whole `MAGIC_D`, DEVIDB-causality or isolated
+ECC/DP/SW-IFF questions raised in the Discord reply. The substantive
+18–20 November Allspark guide remains a dated synthesis with partial
+candidates and the conflicts recorded in Section 109, not a complete native
+A100 experiment.
+
+## 111. 2026-12-12 host keyset continuity versus root transition
+
+The host-only rotation check validates trust domain and keyset epoch,
+SHA-256 and previous-keyset backlink. A synthetic case with the same keyset
+and a separately caller-pinned root whose minimum epoch dropped from 3 to 0
+still returned `continuity_valid=1`. This is consistent with the check's
+actual **keyset-only** scope; it does not authenticate a root handoff or
+weaken the invariant `execution_authorized=0`. The additive
+`xray_td_rotation_scope` API now reports
+`keyset-only;root-transition-unverified` for a positive result, with no
+result-structure ABI change. Focused host tests and all-five-kind
+ASan/UBSan passed. See the [dated scope regression](research-evidence/phase2-root-transition-scope-2026-12-12.md).
+
+Do not treat this host diagnostic as an approved trust-root rotation. A
+production path needs an authenticated handoff, durable prior root and epoch
+state, independent time and live capture provenance before any execution
+gate can be considered. A blanket rule requiring identical root hashes would
+be wrong because ordinary keyset rotation changes the digest embedded in
+the root document.
+
+## 112. 2026-12-12 Allspark follow-up: native shadow baseline and volatile HBM report
+
+The substantive 18–20 November Allspark guide offers candidate answers, as
+bounded in Section 109: one named `PCIE_MAGIC_BITS_D` Gen4 bit, ECC and FP64
+column names, the separate SS0/SS1 versus DP selectors, a claimed DEVIDB
+SR-IOV role, and suggested InfoROM/reset sequencing. It neither identifies
+native chain-2 block 81 nor explains the whole `MAGIC_D` word. Its claims of
+reversible SW-IFF effects and DEVIDB causality are not accompanied by an
+isolated native before/apply/sense/restore experiment. Its blanket "undo bit"
+description remains wrong for the ECC data/control pair.
+
+A newly read [27 July primary CSV](research-evidence/native-a100-cmp-shadow-csv-2026-12-12.md)
+reports repeat shadow-register reads from one native A100 SXM4 80 GB
+(`DEVIDA/DEVIDB=20b2/20f2`) and one native 8-GB CMP 170HX
+(`20c2/20c2`). The A100 pair differs by `0x40`, as does the separately
+reported PCIe A100 `20b5/20f5` pair. This supports a native shadow identity
+pattern on the named specimens. It does **not** locate physical FF/IFF or
+column bits, establish why DEVIDB differs, or show that B is necessary for
+MIG/SR-IOV. `GEN23_DIS` and `GEN3_DIS` differ in the same CSV, while sampled
+DSOV and feature-override status do not. The CMP FBPA_CFG1 sample was
+explicitly changed by a memory-unlock patch; another FBPA register varies
+across repeat reads. Neither is clean native capacity evidence. The 11-row
+CSV has no immutable die identifiers or complete MAIN/RIR capture. No
+planner coordinate or execution authority changes follow from it.
+
+A 6 December [CMP Wiki report](https://cmp.wiki/wiki/Fuses_and_floorsweep_maps)
+attributes to `@chui3705` a volatile SW-IFF experiment on an 8-GB `20c2`
+card with a fifth HBM stack marked defective: both DISABLE and DEFECTIVE
+masks were overridden, 80 GiB was reportedly mapped after GPU FLR, and
+40 passes of a 77-GiB CUDA memory test completed without errors or OTP
+burns. The cited Discord message and native before/after/restore artifacts
+are absent from the retained export. This **secondary, one-card account**
+qualifies any blanket claim that defect-marked stacks always fail; it does
+not establish persistent DSOV, a safe permanent route, or a portable 80-GiB
+ceiling for all 8-GB cards. The earlier pinned ffcalc SW-IFF bench attempt
+had no observed effect and did not perform a later SENSE, so it remains a
+distinct negative observation rather than a universal disproof.
+
+This later one-card account also narrows Allspark's blanket rule that every
+defect-marked HBM unit must be kept off: keep that restriction in a
+conservative **permanent** plan, while allowing only a separately evidenced,
+volatile diagnostic hypothesis. Allspark's per-FBPA `CSTATUS_RAMAMOUNT`
+readback is a configuration check, not physical-capacity proof; the later
+Wiki synthesis reports that it follows `CFG1`, and the July CSV's CMP `CFG1`
+was explicitly patch-modified. Full address/data tests are still needed.
+
+## 113. 2026-12-12 bounded parser hardening
+
+An untrusted 5,000-digit numeric row token exposed an uncaught Python
+integer-conversion exception in the format importer. The importer now
+returns a typed `FormatIRError` for oversized or conversion-failing JSON
+and mapping tokens. Five targeted regressions pass. A bounded 600-case
+fully rehashed binary-artifact mutation pass and 400-case CMPGlitch pass
+found zero uncaught exceptions and zero false execution-authority awards;
+the accepted binary variants were benign for the tested semantic predicate.
+This [offline regression](research-evidence/phase1-numeric-token-refusal-2026-12-12.md)
+is parser robustness evidence only, not a physical field or fuse-plan
+qualification.
+
+## 114. 2026-12-12 Wiki Discord chronology pass
+
+The full Wiki source catalog now derives Discord message creation time from
+each linked Snowflake ID while keeping the cited report date and Wiki edit
+time separate. The verified 456-page archive yields 27,118 distinct linked
+Discord messages with derivable UTC time; 24 have at least one cited date
+more than one UTC day away. Such a difference is a review flag, since a
+citation may date the event described rather than the message. The July 27
+A100/CMP CSV and December 6 volatile HBM report both match their linked
+message's UTC day; the former is old primary shadow evidence and the latter
+is newer secondary functional reporting, with different evidence strength.
+See the [dated chronology result](research-evidence/cmp-wiki-snowflake-chronology-2026-12-12.md).
+Chronology does not promote any coordinate or operation.
+
+## 115. 2026-12-12 Phase 1 native grammar and RCHK boundary follow-up
+
+Pinned CiMP `ea2878d` now has 17 synthetic Green/Red native export and
+`ffcheck` cases matched against XRAY's ordered typed operations and complete
+constructed 512-row post images. The added cases cover SYS_PIPE, global
+NVLink, ECC+remapper, A100 identity and media plan shapes. The media tests
+use explicitly synthetic owner-untested sweep metadata, not media workloads
+or hardware attestation. XRAY now refuses mismatched extended/red opt-ins,
+order and identity metadata, and inconsistent media sweep binding. This is
+source grammar parity over the tested cases, not producer policy or feature
+effect proof. See the [CiMP format review](research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md).
+
+The retained CMPGlitch generator emits `noop` and `unlock` modes in the
+reviewed branches. XRAY previously could award physical `B4` to invented
+modes or a multi-record/arbitrary-target `noop` when supplied a matching
+constructed post image. It now refuses those native-format claims. A
+marked exact-source test runs both branches on a synthetic complete image;
+its [dated result](research-evidence/phase1-cmpglitch-native-mode-boundary-2026-12-12.md)
+does not validate the full unlock policy or an OTP operation.
+
+The signed-plan `RCHK` analysis previously labeled known required pairs
+`typed_complete=true` even when an extra protected column had no typed
+meaning. It now reports false typed completeness while preserving the
+unknown coordinate for review. A wider [binary corpus audit](research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md)
+still found no original GA100DMP/GA100PLN/key/producer pair across the
+bounded Wiki, Discord and completed Git-history searches; one ESP32 Git
+history stalled and was not fully enumerated. These changes do not promote
+an original signature, physical mapping or write authority.
+The integrated offline Python suite passed 1,082 tests with five explicit
+skips. The separate exact-source provenance gate passed 20/20 with no skips
+and complete marker discovery. This is software and pinned-producer evidence
+only; no live irreversible operation was run.
+
+## 116. 2026-12-12 Wiki archive verifier and Allspark boundary
+
+The full Wiki capture's offline verifier now binds each saved File page to
+exactly one imageinfo inventory entry, checks the declared File/article
+counts against the saved page entries, and refuses a complete archive whose
+manifest drops a File record while adjusting its summary or inserts an
+unexpected namespace. The 13 scraper
+contract tests pass, including that tampered-manifest case. The source
+catalog now invokes this offline verifier before counting references, so a
+truncated 456-to-2-page manifest cannot retain a `complete` catalog label;
+its eight focused tests pass. Imageinfo also refuses a File page whose
+namespace or title changes during the upload metadata read. The unchanged
+456-page December 12 snapshot still returns `verified-complete`; the
+separate full-inventory watch accepts its 456 pinned identities. This closes
+an **archive completeness** gap, not a hardware or fuse-map question. See the
+[dated capture note](research-evidence/cmp-wiki-full-snapshot-2026-12-12.md).
+
+Allspark's November 18–20 text remains a candidate guide rather than a
+native A100 baseline. It names `MAGIC_D[25]` as a Gen4 disable but does not
+explain the other set bits or native chain-2 block 81. A later pinned
+[ffcalc account](https://github.com/sayhellotojungle/cmp170hx-ffcalc/blob/30f46ff663fe6d631a70b42d0399926aab06b943/README_en.md#L207-L217)
+reports Gen4 training while retaining `MAGIC_D=0x14680000` after bit 25 was
+cleared; it calls the whole-word `0x00200000` target unmeasured. Current
+[CiMP documentation](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/ea2878da973e41f5e5006a3214693eb108fc13f9/docs/CIMP.md#L265-L276)
+also locks the whole-word action. ffcalc reports chain-2 block 81 as equal
+on three dies but unnamed; that repetition is not a field identity. Allspark's
+DEVIDB, ECC and DP descriptions similarly lack native physical rows and
+isolated causal tests. These newer comparisons do not change a planner
+target or make any irreversible operation eligible.
+
+The guide also leaves four sequencing claims unreconciled. Its one-session
+burn recommendation reflects reported re-entry failures, but its optional
+`DEVIDB` step comes only after `DEVIDA`, a cold boot and the A100 VBIOS flash;
+that optional step needs another held write window. Its universal pre-write
+`0xffffffff` MAIN-row rule conflicts with its own blank-`0x00000000` FF
+example unless a domain-specific condition is supplied. Its claimed SW-IFF
+test of the *entire* permanent plan has only an FF-like worked example and
+does not establish physical-column or boot-latched feature equivalence. Its
+sample stream puts PCIe, NVLink, speed and identity rows before the topology
+rows; it does not prove topology-first ordering or safe partial-prefix cold
+boots. These are high-confidence **textual observations** in the [dated
+Allspark copy](core/allspark.md), not physical sequence findings. Treat the
+order and reversible coverage as unresolved until same-die measurements
+separate them.
+
+Allspark also labels a single reported `SECURED_BURN_FEATURE_ENABLE` glitch
+with DSOV still set as **unconfirmed**. Record both fields in a future held
+read-only capture; this is a diagnostic hypothesis, not a persistent bypass
+or write authorization. Its broad statement that testing cannot precede a
+glitch concerns the fuse-write/SW-IFF path; the guide separately describes
+ordinary volatile host overrides. See the [dated Allspark copy](core/allspark.md).
+
+## 117. 2026-12-12 Phase 2 CIB1 parity and retained-keyset continuity
+
+A complete, fully rehashed CIB1 artifact could previously carry an ASCII map
+key containing NUL that Python accepted but the hardware-inert C structural
+reader refused. The Python encoder and decoder now independently reject that
+wire form. A [five-kind regression](research-evidence/phase2-cib1-nul-key-parity-2026-12-12.md)
+checks FF append, FPF columns, IFF prefix, IFF retarget and IFF empty-init
+artifacts after rebuilding source, core and envelope digests. This closes one
+binary grammar disagreement, not full Python-v3/C semantic equivalence.
+Standalone v3 JSON still permits the generic key, so a CIB1 compatibility
+claim must use the CIB1 codec. A separate
+[seeded nested-string/key differential](research-evidence/phase2-cib1-nested-string-key-differential-2026-12-12.md)
+rehashed 835 five-kind artifacts: Python and C agreed on 825 accepts and ten
+refusals. This bounded negative result leaves the larger parity gate open.
+
+The Python v1/v2 offline approval path also accepted a changed keyset at the
+same epoch when the caller supplied only an epoch floor and a matching new
+root pin. An optional [retained-keyset continuity check](research-evidence/phase2-keyset-continuity-2026-12-12.md)
+now requires the prior epoch, exact keyset SHA-256 and trust domain together.
+It accepts exact same-epoch replay or a one-epoch advance with the exact
+backlink, and refuses replacement, skipped epochs, wrong backlinks and
+cross-domain chaining. The CLI exposes the three retained-fact flags on
+`trust-status` and `verify`. These facts are caller supplied; XRAY has not
+proved their durable provenance, root transition, trusted time or kernel
+consumption. A passing detached approval remains separate from eligibility
+for any physical command.
+
+## 118. 2026-12-12 Phase 3 uncertain-owner handoff model
+
+The hardware-inert OTP model previously allowed its fake session lock to be
+released during an open command and after command return while the operation
+was still uncertain. A second modeled owner could therefore enter before
+idle, source-low and operation verification. The model now poisons a premature
+handoff without reducing its abstract lock depth. Normal release is admitted
+only at a closed-command `PENDING_COLD` state with durable journal,
+consumed-attempt and source-low evidence. A poisoned setup has no modeled
+release or retry path. [Host and KUnit regressions](research-evidence/phase3-uncertain-handoff-2026-12-12.md)
+cover the old failure and accepted handoff; the host test ran on Linux and
+under Mac ASan/UBSan, and KUnit objects compiled but the KUnit suite did not
+run. The abstract lock depth is a quarantine token, not a Linux mutex held
+across power loss. A real device owner, persistent poison journal, electrical
+qualification and recovery mechanism remain absent; live execution still
+returns `EOPNOTSUPP`.
+
+## 119. 2026-12-12 Phase 3 pending-cold handoff and journal replay
+
+After the initial model fix, a valid `PENDING_COLD` handoff could release
+SESSION without a final device revalidation; a second adversarial case
+changed board identity between SESSION and TRANSACTION releases. Both
+handoffs could be modeled as clean. The hardware-inert owner model now
+revalidates captured identity, BAR and generation under the remaining locks
+before **every** handoff unlock, refuses relock during/after handoff, and
+never lets direct revalidation rehabilitate a poisoned session. Duplicate
+`ATTEMPT_CONSUMED` replay/accept fails closed in the version-1 journal
+grammar. See the [dated regression](research-evidence/phase3-pending-cold-handoff-2026-12-12.md).
+Linux host model/journal tests and Mac ASan/UBSan model tests passed; KUnit
+objects compiled but the suite was not run. Unanchored journal replay is a
+read-only description of supplied bytes, not an authority or rollback proof.
+No live PCI owner, persistent high-water anchor, recovery or programming
+source was added; hardware operations still return `EOPNOTSUPP`.
+
+## 120. 2026-12-12 Phase 4 adapter transcript chronology
+
+The hardware-inert glitch adapter replay previously let a fully rehashed
+ordinary-to-Goldilocks transcript report `successful_glitch=true` when its
+second observation time equaled or preceded the first. It now threads the
+previous accepted timestamp into the base sample parser and refuses those
+transcripts. The [52-test focused result](research-evidence/phase4-transcript-time-order-2026-12-12.md)
+also retains a valid loopback. Its timestamps and hashes are caller supplied;
+no physical waveform, trusted clock or controller state was authenticated.
+The loopback has zero pulses and keeps `eligible_to_burn=false`.
+
+## 121. 2026-12-12 Phase 5 IFF SET_FIELD suffix boundary
+
+An active malformed one-word IFF `SET_FIELD` command in the physical suffix
+could previously remain `representable=true`, letting a synthetic SS0
+preserving prefix reach `plannable=true`. A structurally valid but unmapped
+`SET_FIELD` was also omitted from target-state replay. The
+[typed-plane regression](research-evidence/phase5-iff-set-field-suffix-2026-12-12.md)
+now refuses zero-width/cross-dword commands and blocks typed prefix/retarget
+planning when an active `SET_FIELD` effect lacks a named target mapping.
+Twenty-two storage tests and 148 focused integration tests passed. This
+conservative refusal may reject a real noninterfering suffix until its
+physical meaning is proven; it does not add a live IFF executor.
+
+## 122. 2026-12-12 Phase 6 explicit feature evidence
+
+The candidate feature frontend previously treated missing or null
+`all_observed_defects_remain_disabled` as sufficient to label HBM, SM,
+global NVLink, MIG and media targets `plannable`, then asserted
+`defect_floor_preserved=true`. The [frontend regression](research-evidence/phase6-explicit-defect-proof-2026-12-12.md)
+requires explicit true for every mapped defect-sensitive target and
+profile-wide defect preservation before any feature in a mixed profile
+receives `plannable`. Unknown field targets also block that stage; dynamic
+TPC names are limited to GPC0–7. An identity-only target remains exempt
+because it has no defect counterpart. Thirty-five focused feature tests and
+two report integration tests passed. Downstream execution eligibility
+remained false before and after this correction. The backend manifest paths
+were reviewed separately and already perform stricter per-field projection
+checks, so their broad preliminary predicate was retained.
+
+## 123. 2026-12-12 Phase 7 signed-route chronology and freshness
+
+A correctly re-signed offline receipt could previously claim completion
+before the exact baseline capture while a separately signed post-capture
+still advanced the route to generation 1. The
+[route regression](research-evidence/phase7-epoch-chronology-freshness-2026-12-12.md)
+now refuses that chronology. `next-plan-request` also requires the signed
+baseline to be no more than 900 seconds old and not future-dated; CLI time
+defaults to current UTC, while `--now` permits deterministic offline replay.
+`inspect` remains archival. Thirty-eight route/validation tests passed. The
+clock is caller supplied, signatures do not establish physical acquisition,
+and a long validation can age out the baseline with no qualified in-route
+refresh transition. These are planning-only controls, not live advancement
+or OTP authority.
+
+## 124. 2026-12-12 Phase 8 power-sample span consistency
+
+The cold-epoch evidence validator previously returned package PASS for a
+one-second test claiming one million power samples at 100-ms intervals.
+It now requires `(sample_count - 1) * sample_interval_ms <= duration_ms` for
+collected power data. The [17-test focused result](research-evidence/phase8-power-sample-span-2026-12-12.md)
+accepts 11 samples at 100 ms over one second and refuses 12. This is only
+internal timing feasibility: the raw trace is hashed but not parsed to
+recompute count, extrema or mean, and no physical calibration or provenance
+was established. `manifest.created_utc` has no documented finalization
+meaning, so no unsupported creation-after-test rule was added.
+
+## 125. 2026-12-12 Phase 9 full-report admission coverage
+
+The offline local API previously accepted a fully hash-closed folder with
+only one inventory component and relayed its `status=complete` claim as a
+complete full report. The [version-bound regression](research-evidence/phase9-full-report-completeness-2026-12-12.md)
+now requires the current report producer marker and 17 invariant component
+IDs, including the producer's fixed unsupported/skipped anchors, before an
+unsigned report is admitted as `complete-with-explicit-skips`. A generated
+report with explicit skips remains accepted; a handcrafted subset does not.
+Forty focused UX tests passed. The producer marker is self-declared
+and no underlying hardware or benchmark result is authenticated by this
+structural check.
+
+## 126. 2026-12-12 Phase 10 converted-package declared chronology
+
+A canonical, content-closed synthetic `converted-20b5` package could
+previously reach `REVIEW_READY` while its declared post-cold capture was
+earlier than its pre and immediate-post captures. The
+[physical-evidence grammar regression](research-evidence/phase10-converted-declared-chronology-2026-12-12.md)
+now requires strict pre < immediate-post < post-cold capture times.
+Independent-review time remains unconstrained because the schema does not
+define whether that review precedes or follows the capture sequence. Thirty
+focused tests passed. These timestamps remain untrusted claims, and no
+converted `20b5` physical specimen, cold attestation or burn authority was
+established.
+
+## 127. 2026-12-12 Phase 11 SW-IFF baseline save direction
+
+The offline volatile A/B verifier previously returned
+`OFFLINE_SEMANTIC_MATCH` for a save event containing a read followed by a
+declared write or control call. The [19-test regression](research-evidence/phase11-swiff-save-direction-audit-2026-12-12.md)
+now requires every declared save transport call to be a read. This corrects
+one phase-order contradiction without decoding raw command bytes or proving
+that the supplied transcript is complete or physically sourced. Real SW-IFF
+apply/readback/restore, cold restoration and execution eligibility remain
+unproven.
+
+## 128. 2026-12-12 Phase 12 permanent-route eligibility scope
+
+The legacy experimental userspace v3 blank-FF append manifest reports
+`executable=true` and `execution_eligible=true` after its structural
+compiler checks. A retained-evidence compilation reproduced both flags even
+though no post-restore cold rebase, second-window Goldilocks/held capture,
+two-person pre-window approval, kernel-owned typed transaction, electrical
+qualification or post-cold functional validation was supplied. These flags
+are **backend admission only**, not a physically qualified permanent route.
+
+The [Phase 12 readiness contract](../docs/PERMANENT_PHASE12_READINESS.md)
+now gives sealed manifests and non-executing transaction traces a separate
+`phase12_readiness` object. It keeps
+`qualified_precommand_eligible=false` and
+`permanent_route_complete=false`, names each absent gate and refuses a
+resealed v3 manifest that promotes this verdict. The [dated offline
+regression](research-evidence/phase12-legacy-eligibility-scope-2026-12-12.md)
+passed all 95 VFI append tests. Post-cold validation is a terminal route
+gate; it is not misrepresented as a precommand prerequisite. Legacy
+experimental backend behavior was preserved, while the kernel irreversible
+executor remains unavailable and no physical GO claim follows.

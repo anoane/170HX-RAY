@@ -1236,6 +1236,9 @@ def verify_authorization(
     trusted_root_sha256: str,
     now: Optional[datetime.datetime] = None,
     minimum_seen_epoch: Optional[int] = None,
+    retained_epoch: Optional[int] = None,
+    retained_keyset_sha256: Optional[str] = None,
+    retained_trust_domain: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Verify v2 intent and approvals while always denying live execution."""
     now = now or crypto.utc_now()
@@ -1277,6 +1280,10 @@ def verify_authorization(
             )
         if keyset["epoch"] < minimum:
             trust_errors.append("keyset epoch rollback")
+        trust_errors.extend(crypto.keyset_continuity_errors(
+            keyset, keyset_bytes, retained_epoch, retained_keyset_sha256,
+            retained_trust_domain,
+        ))
         if not (
             _timestamp(root["valid_from_utc"], "root start")
             <= now

@@ -47,20 +47,30 @@ BDF_RE = re.compile(
     r"^[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:(?P<slot>[0-9a-fA-F]{2})\.[0-7]$"
 )
 
-# These typed relationships are reported by a retained signed-plan analysis;
-# the original signed bytes are not present in this public checkout. They are
-# tied to named GA100 primary/redundant control columns. Never replace them
-# by a generic ``bit ^ 1`` rule: many unrelated columns do not have that
-# relationship.  Rows 48/49 bit 5 are protected directly; no adjacent column
-# is asserted by the retained signed-plan evidence.
+# The TTU, ECC and remapper relationships below are reported by a retained
+# signed-plan analysis; the original signed bytes are absent from this tree.
+# The DP, OpenGL and VGX relationships come from the pinned
+# pico-ga100vfi-console ColumnField producer grammar (2a07acca). These are
+# format relationships, not independent evidence of a physical fuse effect.
+# Never infer a generic ``bit ^ 1`` neighbor. Rows 48/49 bit 5 have no
+# asserted adjacent column.
 RCHK_TYPED_ADJACENCY = {
     (2, 21): ((2, 20),),
     (3, 21): ((3, 20),),
     (6, 28): ((6, 29),),
     (7, 28): ((7, 29),),
+    (6, 27): ((6, 26),),
+    (7, 27): ((7, 26),),
+    (6, 18): ((6, 19),),
+    (7, 18): ((7, 19),),
+    (22, 19): ((22, 20),),
+    (23, 19): ((23, 20),),
     (48, 5): (),
     (49, 5): (),
 }
+RCHK_CONSOLE_GRAMMAR_ONLY = frozenset({
+    (6, 27), (7, 27), (6, 18), (7, 18), (22, 19), (23, 19),
+})
 
 # Only exact, known four-byte tags receive familiar display names. Unknown
 # tags are keyed by all four bytes, so trailing spaces/tabs or non-ASCII
@@ -611,6 +621,13 @@ def _rchk_analysis(rchk_values, direct_delta_coordinates):
         typed.append({
             "delta": {"row": row, "bit": bit, "column": coordinate},
             "typed_relation_known": (row, bit) in RCHK_TYPED_ADJACENCY,
+            "typed_relation_source": (
+                "pico-ga100vfi-console ColumnField producer grammar at 2a07acca"
+                if (row, bit) in RCHK_CONSOLE_GRAMMAR_ONLY
+                else "retained signed-plan analysis; original bytes unavailable"
+                if (row, bit) in RCHK_TYPED_ADJACENCY
+                else None
+            ),
             "required_adjacent": [
                 {
                     "row": related_row,
@@ -637,7 +654,12 @@ def _rchk_analysis(rchk_values, direct_delta_coordinates):
             for row, bit in sorted(unknown_direct)
         ],
         "extra_protected_columns": extra,
-        "typed_complete": not missing_primary and not missing_adjacent and not unknown_direct,
+        "typed_complete": (
+            not missing_primary
+            and not missing_adjacent
+            and not unknown_direct
+            and not extra
+        ),
         "policy": (
             "typed coordinates only; no generic neighboring-bit inference is permitted"
         ),

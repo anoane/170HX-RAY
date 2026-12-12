@@ -33,4 +33,10 @@ int xray_td_rotation_check(const struct xray_td_snapshot *retained_prior,
 			   const struct xray_td_snapshot *candidate,
 			   struct xray_td_rotation_result *result);
 
+/* Additive diagnostic API: a positive result establishes only the keyset
+ * epoch/digest chain. It does not authenticate a root transition, even if a
+ * caller supplies two separately pinned root documents. No result grants
+ * execution authority. The return value is a static string. */
+const char *xray_td_rotation_scope(const struct xray_td_rotation_result *result);
+
 #endif /* _170HX_XRAY_TRUST_ROTATION_HOST_H */

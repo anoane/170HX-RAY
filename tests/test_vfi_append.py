@@ -270,6 +270,26 @@ class MemoryJournal(object):
 
 
 class CompilerPolicyUnitTests(unittest.TestCase):
+    def test_synthetic_trace_separates_legacy_admission_from_phase12_readiness(self):
+        validated = session_validated_fixture()
+        for strategy in BACKEND.TRANSACTION_TRACE_STRATEGIES:
+            with self.subTest(strategy=strategy):
+                trace = BACKEND.transaction_trace(validated, strategy)
+                self.assertEqual(
+                    trace["execution_eligible"],
+                    strategy in BACKEND.WRITE_STRATEGIES,
+                )
+                readiness = trace["phase12_readiness"]
+                self.assertEqual(
+                    readiness["legacy_execution_eligible_scope"],
+                    "experimental-userspace-blank-ff-append-structural-only",
+                )
+                self.assertFalse(readiness["qualified_precommand_eligible"])
+                self.assertFalse(readiness["permanent_route_complete"])
+                self.assertTrue(
+                    all(value is False for value in readiness["gates"].values())
+                )
+
     def test_release_manifest_filename_contract_is_canonical(self):
         key = ("0000:01:00.0", "specimen-more-sm")
         self.assertEqual(
@@ -470,6 +490,25 @@ class ManifestValidationTests(unittest.TestCase):
             self.assertEqual(validated["profile_id"], PROFILE)
             self.assertGreater(len(validated["operations"]), 0)
             self.assertEqual(path.stat().st_size > 0, True)
+            manifest = validated["manifest"]
+            self.assertTrue(manifest["execution_eligible"])
+            self.assertFalse(
+                manifest["phase12_readiness"]["qualified_precommand_eligible"]
+            )
+            self.assertFalse(
+                manifest["phase12_readiness"]["permanent_route_complete"]
+            )
+
+    def test_resealed_manifest_cannot_claim_phase12_readiness(self):
+        with tempfile.TemporaryDirectory() as directory:
+            forged = compile_manifest()
+            forged["phase12_readiness"]["qualified_precommand_eligible"] = True
+            path = write_json(directory, "forged.json", reseal(forged))
+            with self.assertRaisesRegex(
+                BACKEND.VfiAppendError,
+                "falsely claims Phase 12 permanent readiness",
+            ):
+                BACKEND.load_and_validate_manifest(path, BDF, PROFILE)
 
     def test_native_compiler_accepts_only_legacy_abi5_and_current_abi6(self):
         candidate = json.loads(CANDIDATE.read_text(encoding="utf-8"))

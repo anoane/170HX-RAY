@@ -284,6 +284,41 @@ transition. Model initialization now refuses that mask, an expected MSE zero,
 or an initially mismatched raw command word. The old model fails the new
 negative regression; the corrected host model passes. This does not prove a
 future driver reads fresh configuration space or owns the device.
+A [second fake-owner regression](../R&D/research-evidence/phase3-policy-device-generation-binding-2026-12-10.md)
+binds the policy's probe generation and device epoch to the expected device
+at initialization and at both sides of the fake command boundary. The old
+model could accept a policy from another generation; the corrected model
+fails closed and poisons after uncertainty. Host ASan/UBSan tests pass. KUnit
+objects compile against tested Debian headers, while the available header
+package lacks exported KUnit assertion symbols for module linkage. No real
+PCI owner or command path follows from this model result.
+A [December 12 ownership-handoff regression](../R&D/research-evidence/phase3-uncertain-handoff-2026-12-12.md)
+found that the fake model previously released its session lock while a command
+window was open or while the result remained uncertain. The corrected model
+poisons a premature handoff without lowering lock depth. Once setup is
+poisoned, it refuses further handoff because this contract has no qualified
+source-isolation or recovery proof. A normal handoff requires `PENDING_COLD`
+with source-low, durable-attempt and consumed-attempt evidence. The host test
+reproduced the old failure and now passes on native Linux and under Mac
+ASan/UBSan; a matching KUnit case compiled against Debian `6.12.121` headers
+but was not executed in this pass.
+Retained model lock depth is an abstract quarantine token, not a proposal to
+hold a sleeping kernel mutex across power loss. This is lock-state modeling
+only. The live contract still returns
+`-EOPNOTSUPP` for preflight, execution and recovery.
+
+A [second December 12 handoff audit](../R&D/research-evidence/phase3-pending-cold-handoff-2026-12-12.md)
+found that the model still accepted `PENDING_COLD` handoff after an identity
+change occurring after the post-command check. The first handoff unlock now
+revalidates while all modeled locks remain held. A second regression found
+an inter-step gap, so every remaining handoff unlock also revalidates before
+dropping its lock; relocking midway or after completion is refused. Direct revalidation
+refuses poisoned or terminal policies. The new host test failed on the old
+model, then passed on Linux and under ASan/UBSan; KUnit objects compiled but
+the suite was not run. The same audit confirmed that a duplicate
+`ATTEMPT_CONSUMED` journal record fails closed in the version-1 grammar.
+That result does not supply a durable journal or make read-only replay an
+authorized recovery decision.
 
 The separate hardware-inert live gate has now also passed in an isolated
 AArch64 QEMU guest running Debian kernel `6.12.118+deb13-arm64`, with no GPU or

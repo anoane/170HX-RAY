@@ -495,6 +495,241 @@ static void xray_otp_fake_command_test(struct kunit *test)
 	KUNIT_EXPECT_EQ(test, xray_otp_model_fake_command(&model), -EPROTO);
 }
 
+static void xray_otp_ownership_handoff_test(struct kunit *test)
+{
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command_begin(&model), 0);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION),
+			-EUCLEAN);
+	KUNIT_EXPECT_TRUE(test, policy.poisoned);
+	KUNIT_EXPECT_EQ(test, model.lock_depth, XRAY_OTP_LOCK_SESSION);
+	KUNIT_EXPECT_TRUE(test, model.command_window_open);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION),
+			-EUCLEAN);
+	KUNIT_EXPECT_EQ(test, model.lock_depth, XRAY_OTP_LOCK_SESSION);
+	KUNIT_EXPECT_NE(test, xray_otp_model_fake_command_begin(&model), 0);
+	KUNIT_EXPECT_EQ(test, model.fake_command_count, 1U);
+
+	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command(&model), 0);
+	KUNIT_EXPECT_FALSE(test, model.command_window_open);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION),
+			-EUCLEAN);
+	KUNIT_EXPECT_TRUE(test, policy.poisoned);
+	KUNIT_EXPECT_EQ(test, model.lock_depth, XRAY_OTP_LOCK_SESSION);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION),
+			-EUCLEAN);
+
+	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command(&model), 0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						  XRAY_OTP_EVENT_COMMAND_IDLE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						  XRAY_OTP_EVENT_SOURCE_LOW),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(
+			&policy, XRAY_OTP_EVENT_VERIFY_OPERATION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						  XRAY_OTP_EVENT_PENDING_COLD),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_EXPECT_TRUE(test, model.handoff_started);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), -EPERM);
+	model.observed.board_identity_sha256.bytes[0] ^= 1U;
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			-EUCLEAN);
+	KUNIT_EXPECT_TRUE(test, policy.poisoned);
+	KUNIT_EXPECT_EQ(test, model.lock_depth, XRAY_OTP_LOCK_TRANSACTION);
+
+	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command(&model), 0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						  XRAY_OTP_EVENT_COMMAND_IDLE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						  XRAY_OTP_EVENT_SOURCE_LOW),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(
+			&policy, XRAY_OTP_EVENT_VERIFY_OPERATION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						  XRAY_OTP_EVENT_PENDING_COLD),
+			0);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_DEVICE), 0);
+	KUNIT_EXPECT_TRUE(test, model.handoff_completed);
+	KUNIT_EXPECT_FALSE(test, model.handoff_started);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE), -EPERM);
+}
+
+static void xray_otp_handoff_revalidation_test(struct kunit *test)
+{
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command(&model), 0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						  XRAY_OTP_EVENT_COMMAND_IDLE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						  XRAY_OTP_EVENT_SOURCE_LOW),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(
+			&policy, XRAY_OTP_EVENT_VERIFY_OPERATION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						  XRAY_OTP_EVENT_PENDING_COLD),
+			0);
+	model.observed.probe_generation++;
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION),
+			-EUCLEAN);
+	KUNIT_EXPECT_TRUE(test, policy.poisoned);
+	KUNIT_EXPECT_TRUE(test, model.poisoned_by_device_change);
+	KUNIT_EXPECT_EQ(test, model.lock_depth, XRAY_OTP_LOCK_SESSION);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION),
+			-EUCLEAN);
+
+	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command_begin(&model), 0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_power_loss(&model), -EUCLEAN);
+	KUNIT_EXPECT_EQ(test, xray_otp_model_revalidate(&model), -EUCLEAN);
+	KUNIT_EXPECT_TRUE(test, policy.poisoned);
+}
+
+static void xray_otp_policy_device_epoch_binding_test(struct kunit *test)
+{
+	struct xray_otp_device_model device = xray_otp_test_device();
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_init(&policy,
+				device.probe_generation + 1,
+				device.device_epoch), 0);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_init(&model, &policy, &device, 0x7, 0x2),
+			-EINVAL);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_init(&policy,
+				device.probe_generation,
+				device.device_epoch + 1), 0);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_init(&model, &policy, &device, 0x7, 0x2),
+			-EINVAL);
+
+	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION),
+			0);
+	policy.probe_generation++;
+	KUNIT_EXPECT_EQ(test, xray_otp_model_fake_command_begin(&model),
+			-EUCLEAN);
+	KUNIT_EXPECT_TRUE(test, policy.poisoned);
+	KUNIT_EXPECT_EQ(test, model.fake_command_count, 0U);
+
+	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command_begin(&model), 0);
+	policy.device_epoch++;
+	KUNIT_EXPECT_EQ(test, xray_otp_model_fake_command_end(&model),
+			-EUCLEAN);
+	KUNIT_EXPECT_TRUE(test, policy.poisoned);
+	KUNIT_EXPECT_TRUE(test, model.command_window_open);
+}
+
 static void xray_otp_post_command_identity_change_test(struct kunit *test)
 {
 	struct xray_otp_policy_ctx policy;
@@ -700,6 +935,9 @@ static struct kunit_case xray_otp_policy_cases[] = {
 	KUNIT_CASE(xray_otp_uapi_shape_test),
 	KUNIT_CASE(xray_otp_lock_order_test),
 	KUNIT_CASE(xray_otp_fake_command_test),
+	KUNIT_CASE(xray_otp_ownership_handoff_test),
+	KUNIT_CASE(xray_otp_handoff_revalidation_test),
+	KUNIT_CASE(xray_otp_policy_device_epoch_binding_test),
 	KUNIT_CASE(xray_otp_post_command_identity_change_test),
 	KUNIT_CASE(xray_otp_device_lifecycle_test),
 	KUNIT_CASE(xray_otp_power_loss_boundaries_test),

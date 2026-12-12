@@ -52,6 +52,14 @@ artifact with a different model identifier and source lineage.
 
 ## Current companion output
 
+The read-side [SM parent-closure correction](../R&D/research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md)
+withholds a numeric report ceiling when PES witnesses are absent or captured
+defect, disable and effective masks contradict. It preserves a valid
+GPC/PES/TPC defect ceiling when only RECONFIG is missing and leaves that
+boot-policy count unknown. The candidate planner already uses the normalized
+oracle and rejects its invariant violations; this correction prevents the
+parallel legacy report from making a stronger claim.
+
 The current planner source uses schema `170hx-xray-candidate-plan-v1` and emits
 26 profiles per specimen. Twelve are operational/offline candidate models:
 isolated HBM, SM, the combined common permanent topology foundation, an

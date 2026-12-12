@@ -31,6 +31,9 @@ imply `B4`, and a signature does not upgrade any level.
 | Danylo backup directory | Manifest closure, every file digest, exact backup MAIN/RIR hashes, and two equal complete MAIN JSONL passes (`B1/B2`); validated directory re-emission is `B0` | Directory validation is separate from plan-policy validation; neither grants write authority |
 | XRAY portable JSON/JSONL/raw/indexed | Row semantics described by each exporter and its loss report | Metadata-free transports cannot preserve container semantics |
 | `ffcalc-json`, `xpatrik-json`, `dstoro-projection-json` | `P` | These are actionable producer-shaped projections and require explicit risk acknowledgement |
+| Historical `ff_calc.py` `FF-TABLE` text | `B0/P`: exact source bytes and internally consistent claimed FF rows | It contains no complete physical baseline or post image. All 512 MAIN rows remain unknown; printed `reg w` commands are untrusted text and confer no `B3/B4` or write authority |
+| CiMP `vfi_snap.py --rows` JSON | `B0/B1/B2` with all 512 typed MAIN rows and affirmative producer two-pass/stability flags | Those flags and card identity are self-reported. No RIR or post image is inferred |
+| CiMP `fuseplan_export.js` JSON | `B0/B1/B3` with a complete caller-supplied MAIN; physical `B4` only against a complete matching post image | Typed FF and four known column groups are replayed under the pinned producer grammar. Identity, targets, native policy and effects remain unverified; unknown operation members withhold `B4` |
 
 The Danylo row above describes the directory codec. The separate plan codec
 now independently enforces the pinned 2026-11-21 backup/policy/field/defect
@@ -40,12 +43,33 @@ through the producer's `validate_plan()` and reached the same complete
 changed IFF suffix at rows 488–507; it must not be presented as this plan's
 complete post-cold physical result. Native agreement does not make the plan
 portable, electrically qualified or authorized.
+The [historical FF-TABLE audit](../R&D/research-evidence/phase1-wiki-attachment-ff-table-2026-12-12.md)
+also scanned all 38 downloaded Wiki uploads and 520 decompressed members. It
+found no original GA100DMP/GA100PLN/public-key artifact in that bounded
+corpus. The dated `ff_calc.py` upload is a duplicate of an earlier Discord
+attachment, and its text table is imported as claims only.
+The [CiMP format review](../R&D/research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md)
+adds a separate read-only importer for its native JSON. Its source-specific
+row-486 endpoint and redundant, delta-only column emission are kept separate
+from ffcalc's rules. The retained CiMP fixture is synthetic; an exact post
+image comparison proves replay of constructed physical rows only, not the
+declared feature target or the safety of a burn. Seventeen synthetic Green/Red
+selections, including media, SYS_PIPE, NVLink and A100 identity shapes,
+passed the pinned native exporter and checker against XRAY's typed 512-row
+replay. The media cases used synthetic owner-untested sweep metadata, not a
+functional engine test. The upstream post-Green fixture builder's nonzero-row
+metadata was inconsistent and was recomputed explicitly; XRAY did not accept
+the inconsistent input. The native CiMP snapshot has its own strict
+`vfi_snap.py --rows` variant; it is not silently parsed as ffcalc's `ff_rows`
+schema. Both CiMP variants and the historical text table are exposed through
+the read-only `inspect-public-format` CLI, with exact commands in
+[USAGE.md](../USAGE.md).
 That differential uses the retained research-source checkout adjacent to this
 public tree and skips in a standalone public clone without it. XRAY's policy
 is an intentionally stricter subset of the pinned native validator: it also
 refuses repeated chain/block records and checks the declared resource
-prediction. Matching results on the tested fixture do not imply that every
-native-accepted JSON has the same acceptance result.
+prediction. Matching results on the tested synthetic selections do not imply
+that every native-accepted JSON has the same acceptance result.
 
 When a GA100PLN public key is supplied, the verifier captures its bounded
 regular-file bytes once, verifies against a private copy, and reports the
@@ -146,6 +170,12 @@ has no GPU, MMIO, programming, semantic rewrite or execution command.
 | Console API queue | Direct/FF/IFF kinds, exact queue fingerprint, complete-baseline replay, typed known RCHK adjacency and optional `B4` | Rows 484–487 are only the current console macro format. Unknown direct fields remain explicitly untyped; the service's generic `column ^ 1` rule is not imported as authority |
 | Console planner journal | Exact JSONL bytes, typed plan binding, ordered intent/durable-command/verification phases, blank-IFF-operand handling, ambiguity classification and complete-image digest | A journal records an attempted transaction; it does not authorize another one |
 
+A [pinned CMPGlitch native-mode differential](../R&D/research-evidence/phase1-cmpglitch-native-mode-boundary-2026-12-12.md)
+also checks its producer's `noop` and `unlock` branches on a complete
+synthetic 512-row baseline. Invented modes and multi-record or non-C1/B7
+`noop` plans can no longer earn a false `B4` native-format claim. The check
+does not validate the full unlock policy or live card effects.
+
 The current ffcalc target registry is pinned to 36 fields from its retained
 `optionmap` implementation. XRAY independently extracts each declared target
 from the replayed FF state and checks that every named burn attribution
@@ -178,6 +208,19 @@ The console typed codec models adjacent RCHK columns by field relation:
 - OpenGL data/undo: bits 18/19 on rows 6/7;
 - VGX data/undo: bits 19/20 on rows 22/23;
 - row-remapper bit 5 on rows 48/49 has no invented adjacent bit.
+
+The GA100PLN reader now recognizes the six DP-control, OpenGL and VGX
+row-specific relations from the pinned Console producer grammar too. It
+reports that provenance separately from the retained TTU/ECC/remapper
+signed-plan analysis. The resulting `typed_adjacent_rchk_complete` flag is a
+**producer-format check**, not proof that the original correction-author
+signed plan used these coordinates or that the physical columns have the
+claimed effect. Synthetic positive and missing-neighbor cases are recorded
+in the [dated RCHK regression](../R&D/research-evidence/phase1-rchk-console-adjacency-2026-12-12.md).
+An [extra-column regression](../R&D/research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md)
+now withholds `typed_adjacent_rchk_complete` when an `RCHK` includes an
+unknown protected column, even if all known pairs are present. The extra
+coordinate remains visible and the signed plan is parsed for review.
 
 ## B4 differential result
 
@@ -294,7 +337,7 @@ adds the four-column `(0,0)` intersection and refusal cases for `(1,1)`
 and mixed ECC grades. ffcalc separately accepts remapper-only on `(1,1)`;
 the console ECC bundle refuses it and CiMP reports a failure there. XRAY
 does not convert this divergent policy into an executable plan. The
-[sixteen-test source-native provenance gate](../tools/170hx_native_provenance.py)
+[twenty-test source-native provenance gate](../tools/170hx_native_provenance.py)
 requires every selected exact-pin test to run with zero skips and the exact
 expected test IDs; an independent marker scan detects newly marked producer
 tests omitted from the fixed list. Portable fixture replay is a separate
@@ -313,6 +356,13 @@ also closes a decoded-claim ambiguity in CMPGlitch/ga100-ff-tools dumps:
 likewise for block keys. XRAY now refuses either alias pair before awarding
 `B3`, including when the values happen to agree. A canonical single-key
 dump still receives the same replay level.
+The [inferred-option claim regression](../R&D/research-evidence/phase1-inferred-option-claim-boundary-2026-12-10.md)
+checks recognized values against the pinned producers' 18-field extraction
+map. Contradictions now refuse `B3`, while an unknown name preserves `B2`
+without decoded credit. A separate shape flag and loss report distinguish
+independent replay of the claims present (`B3`) from a complete native
+18-field `inferred_ff_options` container. Neither result proves the physical
+meaning of those source-defined bit ranges.
 
 The current console also proposes chain-1 bits 380–391 as a **read-only
 per-link NVLink mapping guard**. The [source audit](../R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
@@ -327,6 +377,9 @@ missing-data boundary, not a physical field-map disagreement proved on silicon.
 The [original-binary source search](../R&D/research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
 found no correction-author GA100DMP/GA100PLN/key pair or public collector;
 v1 `IDV1` remains structurally parsed but algorithmically unverified.
+A [larger archive and history search](../R&D/research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md)
+also found no original pair. One local Git history could not be enumerated,
+so this is a bounded negative result rather than proof of global absence.
 
 This common intersection is deliberately small:
 
@@ -402,6 +455,23 @@ historical, potentially from a different runtime state than the planned
 held window, so even `MATCH` leaves `execution_preconditions_verified=false`.
 The synthetic [masked-snapshot regression](../R&D/research-evidence/ga100pln-cond-snapshot-2026-12-10.md)
 documents the exact test boundary.
+
+## XRAYCIB1 Python/C map-key boundary
+
+The binary cold-intent map grammar refuses embedded NUL bytes in keys, at
+both Python encode and decode. The C structural scanner already refused
+them. Before this correction, a nested `target.card.availability` key
+containing NUL was accepted by Python and rejected by C even when the source,
+fixed-core and envelope hashes were rebuilt correctly. A [five-kind synthetic
+regression](../R&D/research-evidence/phase2-cib1-nul-key-parity-2026-12-12.md)
+now checks matching refusal for FF, FPF, IFF prefix, IFF retarget and IFF
+empty initialization. This is a bounded wire verdict, not full v3 semantic
+parity, trusted plan admission or execution authority.
+A [seeded nested string/key differential](../R&D/research-evidence/phase2-cib1-nested-string-key-differential-2026-12-12.md)
+then checked 835 fully rehashed artifacts over the same five kinds. It
+covered ASCII control and boundary keys, Unicode and 4,096-byte values,
+64-key maps, wire depth 20 and paired expected-identity maps. Both parsers
+accepted 825 and refused 10, with zero disagreements in this finite corpus.
 
 ## Byte-preserving re-emission
 

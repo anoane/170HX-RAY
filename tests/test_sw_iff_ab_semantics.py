@@ -412,6 +412,20 @@ class SWIFFABSemanticTests(unittest.TestCase):
         )
         self.assertEqual(self.assess()["status"], "FAIL")
 
+    def test_save_rejects_declared_write_or_control_after_read(self):
+        for direction in ("write", "control"):
+            with self.subTest(direction=direction), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                manifest, _, _, transcript = make_package(root)
+                extra_call = copy.deepcopy(transcript["events"][0]["transport_calls"][0])
+                extra_call["direction"] = direction
+                extra_call["endpoint"] = "unexpected-save-side-effect"
+                transcript["events"][0]["transport_calls"].append(extra_call)
+                _replace_role(root, manifest, "swiff-command-transcript", transcript)
+                report = ab.verify_package(crypto.canonical_json_bytes(manifest), root)
+                self.assertEqual(report["status"], "FAIL")
+                self.assertFalse(report["semantic_consistency_verified"])
+
     def test_transition_control_and_reacquisition_are_distinct(self):
         for field, value in (
             ("owner_generation", 8),

@@ -74,6 +74,105 @@ class FeatureFrontendTests(unittest.TestCase):
         )
         self.assertFalse(summary["authority"]["physically_validated"])
 
+    def test_defect_sensitive_fields_need_explicit_preservation_proof(self):
+        cases = (
+            ("OPT_FBP_DISABLE", "hbm"),
+            ("OPT_GPC_DISABLE", "sm_topology"),
+            ("OPT_NVLINK_DISABLE", "nvlink_global"),
+            ("OPT_SYS_PIPE_DISABLE", "mig"),
+            ("OPT_NVDEC_DISABLE", "nvdec"),
+        )
+        for field, feature in cases:
+            for missing_value in (None, "absent"):
+                with self.subTest(field=field, missing_value=missing_value):
+                    value = profile(field)
+                    if missing_value == "absent":
+                        value["field_targets"][0].pop(
+                            "all_observed_defects_remain_disabled"
+                        )
+                    else:
+                        value["field_targets"][0][
+                            "all_observed_defects_remain_disabled"
+                        ] = None
+                    summary = frontend.candidate_profile_summary(
+                        value, WHEN, SHA_A, capture_proof()
+                    )
+                    state = summary["features"][feature]
+                    self.assertEqual(state["maximum_stage"], "representable")
+                    self.assertFalse(state["stages"]["plannable"]["passed"])
+                    self.assertFalse(summary["authority"]["execution_authority"])
+
+        identity = profile("OPT_PCIE_DEVIDA")
+        identity["field_targets"][0].pop(
+            "all_observed_defects_remain_disabled"
+        )
+        summary = frontend.candidate_profile_summary(
+            identity, WHEN, SHA_A, capture_proof()
+        )
+        self.assertEqual(
+            summary["features"]["a100_identity"]["maximum_stage"],
+            "plannable",
+        )
+
+    def test_mixed_profile_cannot_hide_missing_defect_or_unknown_field(self):
+        value = profile("OPT_FBP_DISABLE")
+        identity = copy.deepcopy(value["field_targets"][0])
+        identity["field"] = "OPT_PCIE_DEVIDA"
+        identity.pop("all_observed_defects_remain_disabled")
+        value["field_targets"].append(identity)
+        baseline = frontend.candidate_profile_summary(
+            value, WHEN, SHA_A, capture_proof()
+        )
+        for feature in ("hbm", "a100_identity"):
+            self.assertEqual(
+                baseline["features"][feature]["maximum_stage"], "plannable"
+            )
+
+        value["field_targets"][0].pop("all_observed_defects_remain_disabled")
+        missing_defect = frontend.candidate_profile_summary(
+            value, WHEN, SHA_A, capture_proof()
+        )
+        for feature in ("hbm", "a100_identity"):
+            self.assertEqual(
+                missing_defect["features"][feature]["maximum_stage"],
+                "representable",
+            )
+
+        value["field_targets"][0][
+            "all_observed_defects_remain_disabled"
+        ] = True
+        unknown = copy.deepcopy(identity)
+        unknown["field"] = "OPT_TPC_GPC9_DISABLE"
+        value["field_targets"].append(unknown)
+        unrecognized = frontend.candidate_profile_summary(
+            value, WHEN, SHA_A, capture_proof()
+        )
+        for feature in ("hbm", "a100_identity"):
+            self.assertEqual(
+                unrecognized["features"][feature]["maximum_stage"],
+                "representable",
+            )
+
+        value["field_targets"][-1]["field"] = "OPT_TPC_GPC7_DISABLE"
+        value["field_targets"][-1][
+            "all_observed_defects_remain_disabled"
+        ] = True
+        valid_tpc = frontend.candidate_profile_summary(
+            value, WHEN, SHA_A, capture_proof()
+        )
+        self.assertEqual(
+            valid_tpc["features"]["sm_topology"]["maximum_stage"],
+            "plannable",
+        )
+
+        value["field_targets"][-1].pop("target_reached")
+        with self.assertRaisesRegex(
+            frontend.FeatureFrontendError, "field target was not reached"
+        ):
+            frontend.candidate_profile_summary(
+                value, WHEN, SHA_A, capture_proof()
+            )
+
     def test_ambiguous_media_pair_stays_review_only(self):
         value = profile("NVJPG_OFA_DISABLE_CANDIDATE_BIT146", 88)
         summary = frontend.candidate_profile_summary(

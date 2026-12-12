@@ -128,7 +128,7 @@ def command_inspect(args):
 
 def command_next(args):
     state = load_json(args.state, routes.ROUTE_STATE_SCHEMA)
-    emit(args.output, routes.next_plan_request(state))
+    emit(args.output, routes.next_plan_request(state, parse_time(args.now)))
     return 0
 
 
@@ -223,6 +223,7 @@ def parser():
         "next-plan-request", help="emit the next exact-baseline planning request"
     )
     next_plan.add_argument("--state", required=True)
+    next_plan.add_argument("--now", help="verification time (UTC or offset); defaults to current UTC")
     next_plan.add_argument("--output", required=True)
     next_plan.set_defaults(handler=command_next)
 

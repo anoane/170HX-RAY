@@ -71,6 +71,7 @@ def main() -> None:
                         "170hx_xray_cib1.c",
                         "170hx_xray_trust_docs.c",
                         "170hx_xray_cib1_trust.c",
+                        "170hx_xray_trust_rotation_host.c",
                         "170hx_xray_cib1_host_admission.c",
                     )
                 ),

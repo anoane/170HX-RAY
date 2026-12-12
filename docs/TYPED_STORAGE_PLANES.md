@@ -177,7 +177,12 @@ decoder recognizes these low-five-bit opcodes only when type bit 5 is set:
 | `0x00` | null | 1 | decode only |
 
 Operands are consumed as operands even if their low bits resemble an opcode.
-Unknown opcodes and truncated records fail closed. No IFF CRC is invented.
+Unknown opcodes and truncated records fail closed. A SET_FIELD with zero width
+or a field crossing its dword is retained in the decode record but cannot be
+represented as a valid IFF command. A structurally valid active SET_FIELD
+without a named target mapping blocks typed prefix and retarget planning:
+target-state replay cannot prove that it leaves the requested register alone.
+No IFF CRC is invented.
 
 ### Exact descriptor and suffix binding
 
@@ -359,10 +364,11 @@ transaction boundary.
 - no semantic or functional claim for ECC, P2P, speed selectors, OpenGL, VGX,
   row remapping, or TTU merely because a post-image replays structurally.
 
-The 21 unit tests cover complete-image requirements, last-wins FF replay,
+The 22 unit tests cover complete-image requirements, last-wins FF replay,
 frontier holes, hard reserves, inert-then-arm shape, exact typed RCHK closure,
 redundant-copy mismatch, RIR collisions, SS0/SS1 decode and conditioned prefix,
 physical/live IFF distinction and stale-epoch refusal, live-last record
-alignment, exact P2P retargeting, suffix-digest mismatch, FF-safe empty-stream
+alignment, malformed or unmapped SET_FIELD suffix refusal, exact P2P
+retargeting, suffix-digest mismatch, FF-safe empty-stream
 initialization, SW-IFF word/digest/observation binding and poison behavior,
 permanent RIR refusal, and absence of a generic hardware-write surface.

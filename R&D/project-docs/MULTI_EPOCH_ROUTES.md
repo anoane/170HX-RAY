@@ -67,6 +67,7 @@ An epoch advances only when all of these checks pass:
   journal, attestation, complete pre-state digests and expected post-state;
 - the receipt says `unambiguous-complete`, independent source-low is true, and
   neither controller poison nor an ambiguous attempt exists;
+- the receipt completion time is at or after the exact baseline capture time;
 - a separately signed capture names the exact signed receipt hash;
 - receipt and capture use different trusted keys and principals;
 - the trust-keyset bytes match an independently distributed SHA-256 pin;
@@ -181,6 +182,13 @@ python3 tools/170hx_epoch_route.py next-plan-request \
   --state epoch-000.state.json --output epoch-000.plan-request.json
 ```
 
+`next-plan-request` checks the baseline capture against the current UTC clock:
+it refuses a future capture or one older than 15 minutes. `--now` accepts an
+explicit timezone-aware time for deterministic offline replay and tests; its
+output still has `execution_authorized=false` and must not be used to claim a
+historical capture is current. To review an old route without emitting a new
+plan request, use `inspect --state epoch-000.state.json --output -`.
+
 The request is planning-only. A separate planner, semantic review, two-person
 authorization, kernel eligibility check and physical qualification remain
 mandatory. After that external process has produced a signed unambiguous
@@ -222,6 +230,10 @@ the transition.
 - Trust rotation within a route is not implemented. Start a separately
   reviewed rekey/rebase process instead of silently swapping the keyset.
 - The 15-minute window limits replay but does not itself establish currentness.
+- After a lengthy functional validation, the last signed capture may be too
+  old for the next request. There is no qualified same-die in-route refresh
+  transition yet. The state remains inspectable, but later planning must wait
+  for a separately reviewed fresh-capture/rebase procedure.
 - No rollback, retry, cleanup-after-poison, timeout-as-absence, missing-to-zero,
   generic row writer, generic MMIO writer, or sacrificial canary behavior is
   present.

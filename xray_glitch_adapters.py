@@ -785,6 +785,7 @@ def _validate_response(
     frame: Mapping[str, Any],
     expected_attempt: int,
     previous: Optional[str],
+    previous_observed_utc: Optional[str] = None,
 ) -> tuple[Mapping[str, Any], Optional[str]]:
     response = _mapping(response, "adapter response")
     required = (
@@ -878,6 +879,7 @@ def _validate_response(
             campaign,
             frame["parameters"],
             expected_attempt,
+            previous_observed_utc,
         )
     except bench.GlitchBenchError as exc:
         raise GlitchAdapterError(f"response sample is invalid: {exc}") from exc
@@ -940,6 +942,7 @@ def verify_transcript(value: Any, campaign: Any, profile: Any) -> Mapping[str, A
         previous_frame = normalized["frame_sha256"]
 
     previous_response = None
+    previous_observed_utc = None
     stopped = False
     stop_reason = None
     ordinary_count = 0
@@ -954,8 +957,10 @@ def verify_transcript(value: Any, campaign: Any, profile: Any) -> Mapping[str, A
             validated_frames[index - 1],
             index,
             previous_response,
+            previous_observed_utc,
         )
         previous_response = normalized["response_sha256"]
+        previous_observed_utc = normalized["observed_utc"]
         if adapter_stop is not None:
             stopped = True
             stop_reason = adapter_stop

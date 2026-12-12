@@ -137,6 +137,11 @@ def build_fixture(root, campaign_type):
     roles = list(EVIDENCE.CAMPAIGN_REQUIRED_ROLES[campaign_type])
     if campaign_type == "swiff-volatile-ab":
         roles.insert(roles.index("post-transition-readback"), "swiff-transition-log")
+    converted_times = {
+        "pre-main-rir": "2026-12-02T12:00:10+00:00",
+        "immediate-post-main-rir": "2026-12-02T12:00:20+00:00",
+        "post-cold-main-rir": "2026-12-02T12:01:00+00:00",
+    }
     for index, role in enumerate(roles):
         path = "%02d-%s.bin" % (index, role.replace("/", "-"))
         payload = (campaign_type + ":" + role).encode("ascii")
@@ -158,7 +163,7 @@ def build_fixture(root, campaign_type):
                     ) + datetime.timedelta(seconds=index + 1)
                 ).isoformat()
                 if campaign_type == "swiff-volatile-ab"
-                else "2026-12-02T12:01:00+00:00"
+                else converted_times.get(role, "2026-12-02T12:01:00+00:00")
             ),
         })
     hash_fields = (
@@ -280,6 +285,45 @@ class PhysicalEvidenceTests(unittest.TestCase):
                 )
                 self.assertEqual(report["overall_status"], "INCOMPLETE")
                 self.assertFalse(report["eligible_for_independent_physical_review"])
+
+    def test_converted_claimed_state_capture_order_is_required(self):
+        manifest = build_fixture(self.root, "converted-20b5")
+        self.assertEqual(
+            EVIDENCE.assess_manifest(
+                manifest,
+                raw_bytes=EVIDENCE.canonical_json(manifest),
+                evidence_root=self.root,
+            )["overall_status"],
+            "REVIEW_READY",
+        )
+        for earlier, later in (
+            ("pre-main-rir", "immediate-post-main-rir"),
+            ("immediate-post-main-rir", "post-cold-main-rir"),
+        ):
+            for backwards in (False, True):
+                with self.subTest(earlier=earlier, later=later, backwards=backwards):
+                    changed = copy.deepcopy(manifest)
+                    by_role = {item["role"]: item for item in changed["artifacts"]}
+                    by_role[later]["capture_utc"] = by_role[earlier]["capture_utc"]
+                    if backwards:
+                        by_role[later]["capture_utc"] = "2026-12-02T12:00:00+00:00"
+                    with self.assertRaisesRegex(
+                        EVIDENCE.PhysicalEvidenceError, "chronology"
+                    ):
+                        EVIDENCE.validate_manifest(changed)
+
+    def test_converted_review_artifact_has_no_declared_epoch_order(self):
+        manifest = build_fixture(self.root, "converted-20b5")
+        by_role = {item["role"]: item for item in manifest["artifacts"]}
+        by_role["independent-review"]["capture_utc"] = "2026-12-02T12:00:15+00:00"
+        self.assertEqual(
+            EVIDENCE.assess_manifest(
+                manifest,
+                raw_bytes=EVIDENCE.canonical_json(manifest),
+                evidence_root=self.root,
+            )["overall_status"],
+            "REVIEW_READY",
+        )
 
     def test_volatile_ab_refuses_missing_transition_capture(self):
         for missing in (

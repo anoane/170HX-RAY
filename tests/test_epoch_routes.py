@@ -5,6 +5,7 @@
 import base64
 import copy
 import datetime
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -172,6 +173,11 @@ class EpochRouteTests(unittest.TestCase):
                    post_vbios=None, same_signer=False,
                    binding_overrides=None):
         stage = state["stages"][state["current_stage_index"]]
+        event_base = datetime.datetime(
+            2026, 12, 2, 12, 2, tzinfo=datetime.timezone.utc
+        ) + datetime.timedelta(seconds=4 * stage["index"])
+        def event_time(seconds):
+            return (event_base + datetime.timedelta(seconds=seconds)).isoformat()
         baseline = state["baseline"]
         before_main = [int(value, 16) for value in baseline["main_words"]]
         before_rir = [int(value, 16) for value in baseline["rir_words"]]
@@ -226,7 +232,7 @@ class EpochRouteTests(unittest.TestCase):
             "plan_sha256": "c" * 64,
             "journal_sha256": "d" * 64,
             "attestation_sha256": "e" * 64,
-            "completed_at_utc": "2026-12-02T12:02:00+00:00",
+            "completed_at_utc": event_time(0),
             "pre_state": {
                 "main_sha256": baseline["main_sha256"],
                 "main_idv2": baseline["main_idv2"],
@@ -253,19 +259,19 @@ class EpochRouteTests(unittest.TestCase):
         }
         signed_receipt = signed(
             receipt, "receipt", self.executor_private, self.executor_key,
-            "2026-12-02T12:03:00+00:00",
+            event_time(1),
         )
         capture = capture_payload(
             state["campaign_id"], state["route_id"], "post-stage-live",
             stage["index"], stage["stage_id"], routes.sha256_hex(signed_receipt),
             after_main, before_rir, device, vbios, boot, power, cold,
-            "2026-12-02T12:04:00+00:00",
+            event_time(2),
         )
         capture_private = self.executor_private if same_signer else self.capture_private
         capture_key = self.executor_key if same_signer else self.capture_key
         signed_capture = signed(
             capture, "capture", capture_private, capture_key,
-            "2026-12-02T12:05:00+00:00",
+            event_time(3),
         )
         return routes.canonical_bytes(state), signed_receipt, signed_capture
 
@@ -324,11 +330,67 @@ class EpochRouteTests(unittest.TestCase):
     def test_initialization_and_next_request_are_nonexecuting(self):
         state = self.initialize()
         routes.validate_state(state)
-        request = routes.next_plan_request(state)
+        request = routes.next_plan_request(state, NOW)
         self.assertEqual(request["stage"]["stage_id"], "common-topology")
         self.assertEqual(len(request["exact_baseline"]["main_words"]), 512)
         self.assertFalse(request["execution_authorized"])
         self.assertFalse(state["next_epoch_execution_eligible"])
+
+    def test_next_request_refuses_malformed_baseline_capture_time(self):
+        state = self.initialize()
+        state["baseline"]["captured_at_utc"] = "not-a-time"
+        with self.assertRaisesRegex(routes.EpochRouteError, "must be ISO-8601"):
+            routes.next_plan_request(state, NOW)
+
+    def test_next_request_refuses_stale_or_future_baseline_but_inspect_is_archival(self):
+        state = self.initialize()
+        state_bytes = routes.canonical_bytes(state)
+        stale_now = NOW + datetime.timedelta(minutes=6)
+        future_now = NOW - datetime.timedelta(minutes=11)
+        for check_now in (stale_now, future_now):
+            with self.subTest(check_now=check_now):
+                with self.assertRaisesRegex(
+                    routes.EpochRouteError, "outside the current freshness window"
+                ):
+                    routes.next_plan_request(state, check_now)
+        inspection = routes.inspect_state(state_bytes)
+        self.assertEqual(inspection["generation"], 0)
+        self.assertFalse(inspection["execution_authorized"])
+
+    def test_cli_next_request_freshness_and_historical_inspection(self):
+        state = self.initialize()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state_path = root / "epoch.state.json"
+            request_path = root / "epoch.plan-request.json"
+            inspection_path = root / "epoch.inspection.json"
+            state_path.write_bytes(routes.canonical_bytes(state))
+            cli = ROOT / "tools" / "170hx_epoch_route.py"
+            base = [sys.executable, str(cli)]
+            stale = subprocess.run(
+                base + ["next-plan-request", "--state", str(state_path),
+                        "--now", "2026-12-02T12:15:01+00:00",
+                        "--output", str(request_path)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(stale.returncode, 2, stale.stderr)
+            self.assertIn("freshness window", stale.stderr)
+            self.assertFalse(request_path.exists())
+            historical = subprocess.run(
+                base + ["inspect", "--state", str(state_path),
+                        "--output", str(inspection_path)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(historical.returncode, 0, historical.stderr)
+            self.assertTrue(inspection_path.exists())
+            fresh = subprocess.run(
+                base + ["next-plan-request", "--state", str(state_path),
+                        "--now", "2026-12-02T12:10:00+00:00",
+                        "--output", str(request_path)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(fresh.returncode, 0, fresh.stderr)
+            self.assertTrue(request_path.exists())
 
     def test_a100_route_rejects_any_other_target_vbios(self):
         cases = (
@@ -360,7 +422,7 @@ class EpochRouteTests(unittest.TestCase):
         with self.assertRaisesRegex(routes.EpochRouteError, "schema/type mismatch"):
             routes.validate_state(wrong_state)
         state = self.initialize()
-        wrong_request = routes.next_plan_request(state)
+        wrong_request = routes.next_plan_request(state, NOW)
         wrong_request["schema"] = "170hx-xray-epoch-plan-request-v1"
         with self.assertRaisesRegex(routes.EpochRouteError, "schema must be"):
             routes.load_canonical(
@@ -397,7 +459,7 @@ class EpochRouteTests(unittest.TestCase):
         state = self.initialize()
         for index in range(5):
             stage = state["stages"][state["current_stage_index"]]
-            request = routes.next_plan_request(state)
+            request = routes.next_plan_request(state, NOW)
             if stage["kind"] == "signed-vbios-migration":
                 binding = request["vbios_migration_binding"]
                 self.assertEqual(
@@ -426,7 +488,7 @@ class EpochRouteTests(unittest.TestCase):
             )
             self.assertTrue(state["validation_pending"])
             with self.assertRaisesRegex(routes.EpochRouteError, "validation is pending"):
-                routes.next_plan_request(state)
+                routes.next_plan_request(state, NOW)
             state = self.accept_validation(state, receipt, capture)
         self.assertTrue(state["route_complete"])
         self.assertEqual(state["baseline"]["device"], "0x20b5")
@@ -436,7 +498,7 @@ class EpochRouteTests(unittest.TestCase):
         self.assertEqual(len(state["completed_epochs"]), 5)
         self.assertFalse(state["execution_authorized"])
         with self.assertRaises(routes.EpochRouteError):
-            routes.next_plan_request(state)
+            routes.next_plan_request(state, NOW)
 
     def test_receipt_must_bind_exact_state_bytes(self):
         state = self.initialize()
@@ -446,6 +508,33 @@ class EpochRouteTests(unittest.TestCase):
         with self.assertRaisesRegex(routes.EpochRouteError, "prior route-state"):
             routes.advance_route(
                 routes.canonical_bytes(altered), receipt, capture,
+                self.trust_bytes, self.trust_pin, NOW,
+            )
+
+    def test_receipt_completion_must_follow_exact_baseline_capture(self):
+        state = self.initialize()
+        state_bytes, signed_receipt, signed_capture = self.make_epoch(state)
+        receipt = routes.load_canonical(
+            signed_receipt, routes.SIGNED_SCHEMA
+        )["statement"]["payload"]
+        receipt["completed_at_utc"] = "2026-12-02T11:59:59+00:00"
+        signed_receipt = signed(
+            receipt, "receipt", self.executor_private, self.executor_key,
+            "2026-12-02T12:02:01+00:00",
+        )
+        capture = routes.load_canonical(
+            signed_capture, routes.SIGNED_SCHEMA
+        )["statement"]["payload"]
+        capture["receipt_sha256"] = routes.sha256_hex(signed_receipt)
+        signed_capture = signed(
+            capture, "capture", self.capture_private, self.capture_key,
+            "2026-12-02T12:02:03+00:00",
+        )
+        with self.assertRaisesRegex(
+            routes.EpochRouteError, "predates exact baseline capture"
+        ):
+            routes.advance_route(
+                state_bytes, signed_receipt, signed_capture,
                 self.trust_bytes, self.trust_pin, NOW,
             )
 

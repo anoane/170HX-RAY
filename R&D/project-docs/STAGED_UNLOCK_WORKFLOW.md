@@ -100,6 +100,10 @@ restore, reread, and cold recapture. Do not mix an OTP-arming sequence into an
 SW-IFF trial; one December 6 report found that setting `EN_PROGRAM` stopped
 later SW-IFF writes from taking effect until cold boot. This remains a
 one-member observation, so readback is mandatory.
+The retained save transcript must contain only declared read calls. A write
+or control call during save invalidates the offline A/B semantic match even
+when applied, restored and cold image bytes later agree. Direction labels
+remain caller claims; independent transport review is still required.
 
 If the intended effect needs FLR or a driver unbind/rebind, recapture the
 SW-IFF image, `EN_SW`, DSOV, IFF/controller state, card identity and live

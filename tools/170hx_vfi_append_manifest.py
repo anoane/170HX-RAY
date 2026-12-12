@@ -1600,6 +1600,7 @@ def build_manifest(candidate_path, bdf, profile_id, cold_main_path,
             validated["profile"]),
         "executable": True,
         "execution_eligible": True,
+        "phase12_readiness": BACKEND.phase12_readiness_contract(),
         "execution_authorized": False,
         "hardware_backend_invoked": False,
     }

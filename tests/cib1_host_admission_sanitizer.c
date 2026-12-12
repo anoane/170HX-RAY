@@ -141,6 +141,8 @@ int main(int argc, char **argv)
 	struct loaded_file files[5] = { { 0 } };
 	struct xray_cib1_host_admission_inputs input = { 0 };
 	struct xray_cib1_host_admission_result result;
+	struct xray_cib1_host_continuity_result continuous;
+	struct xray_td_snapshot retained_fixture;
 	struct hash_context context = { 0 };
 	unsigned char root_pin[32];
 	unsigned int index, offset;
@@ -172,13 +174,32 @@ int main(int argc, char **argv)
 	    !result.policy_document_match ||
 	    !result.two_person_approvals_valid || result.execution_authorized)
 		goto done;
+	/* This same-keyset fixture exercises memory safety only; it is not an
+	 * independently provisioned retained trust snapshot. */
+	if (xray_td_parse(files[1].data, files[1].length, files[2].data,
+			  files[2].length, root_pin, input.now_utc,
+			  input.previously_seen_epoch, digest_one, &context,
+			  &retained_fixture) ||
+	    xray_cib1_host_admit_continuous(
+		    &input, &retained_fixture, digest_two, &stream, digest_one,
+		    verify_ed25519, &context, &continuous) ||
+	    !continuous.rotation.continuity_valid ||
+	    !continuous.admission.two_person_approvals_valid ||
+	    continuous.rotation.execution_authorized ||
+	    continuous.admission.execution_authorized)
+		goto done;
 	for (index = 0; index < 32; ++index) {
 		offset = (unsigned int)((files[0].length - 1) * index / 31);
 		files[0].data[offset] ^= 0x01;
 		if (!xray_cib1_host_admit(&input, digest_two, &stream,
 					  digest_one, verify_ed25519, &context,
 					  &result) ||
-		    result.execution_authorized) {
+		    result.execution_authorized ||
+		    !xray_cib1_host_admit_continuous(
+			    &input, &retained_fixture, digest_two, &stream,
+			    digest_one, verify_ed25519, &context, &continuous) ||
+		    continuous.admission.execution_authorized ||
+		    continuous.rotation.execution_authorized) {
 			files[0].data[offset] ^= 0x01;
 			goto done;
 		}

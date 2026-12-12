@@ -57,8 +57,10 @@ Every command event has exact keys `schema`, `campaign_id`, `sequence`,
 `transport`, `direction`, `endpoint`, `request_hex`, `response_hex`,
 `event_utc` and `status`. Event and raw-call times are monotonic, the final
 call time equals its event completion, and the event precedes its referenced
-observation. Save needs a declared read, apply/restore need a declared write,
-and FLR/rebind needs a declared control call. These bytes are **untrusted
+observation. Every declared call in the save phase must be a read;
+apply/restore need a declared write, and FLR/rebind needs a declared control
+call. A save transcript containing a write or control call is contradictory
+and fails even when all later image bytes match. These bytes are **untrusted
 claims**; the verifier cannot infer complete or safe MMIO/ioctl semantics
 from an endpoint label and hex payload.
 The first raw call in each phase must follow its prerequisite observation:
@@ -133,5 +135,6 @@ their content hashes are rechecked during parsing.
 It covers a complete offline match, altered normal/held/cold rows, applied and
 post-transition drift, restored image drift, command mismatch, changed
 pre-held target, absent transition, reused power/device epoch, misplaced raw
-call time, missing control call, CLI output and the absence of hardware
+call time, a write or control hidden after a save read, missing control call,
+CLI output and the absence of hardware
 imports. No real `2080` or cold-restored specimen has passed this verifier.

@@ -86,6 +86,8 @@ struct xray_otp_model_ctx {
 	__u32 power_loss_count;
 	__u8 lock_depth;
 	bool command_window_open;
+	bool handoff_started;
+	bool handoff_completed;
 	bool poisoned_by_device_change;
 };
 

@@ -237,6 +237,17 @@ class EpochValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(VALIDATION.EpochValidationError, "drift"):
             VALIDATION.validate_manifest(manifest)
 
+    def test_power_sample_span_must_fit_test_duration(self):
+        manifest = copy.deepcopy(self.manifest)
+        result = manifest["test_results"][0]
+        result["power"]["sample_count"] = 11
+        VALIDATION.validate_manifest(manifest)  # 10 intervals fit exactly in 1 s.
+        result["power"]["sample_count"] = 12
+        with self.assertRaisesRegex(
+            VALIDATION.EpochValidationError, "exceed test duration"
+        ):
+            VALIDATION.validate_manifest(manifest)
+
     def test_epoch_binding_detects_card_or_state_change(self):
         manifest = copy.deepcopy(self.manifest)
         manifest["target"]["serial"] = "different-card"

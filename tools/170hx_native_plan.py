@@ -175,6 +175,9 @@ def command_verify(args):
         trusted_root_sha256=args.trusted_root_sha256,
         now=parse_time(args.now),
         minimum_seen_epoch=args.minimum_seen_epoch,
+        retained_epoch=args.retained_keyset_epoch,
+        retained_keyset_sha256=args.retained_keyset_sha256,
+        retained_trust_domain=args.retained_trust_domain,
     )
     emit_json(args.output, result)
     return 0 if result["verdicts"]["authorization"]["status"] == "PASS" else 2
@@ -187,6 +190,9 @@ def command_trust_status(args):
         trusted_root_sha256=args.trusted_root_sha256,
         now=parse_time(args.now),
         minimum_seen_epoch=args.minimum_seen_epoch,
+        retained_epoch=args.retained_keyset_epoch,
+        retained_keyset_sha256=args.retained_keyset_sha256,
+        retained_trust_domain=args.retained_trust_domain,
     )
     emit_json(args.output, result)
     return 0 if result["status"] == "PASS" else 2
@@ -257,6 +263,9 @@ def parser():
     )
     verify.add_argument("--trust-keyset", required=True)
     verify.add_argument("--minimum-seen-epoch", type=int, default=None)
+    verify.add_argument("--retained-keyset-epoch", type=int, default=None)
+    verify.add_argument("--retained-keyset-sha256", default=None)
+    verify.add_argument("--retained-trust-domain", default=None)
     verify.add_argument("--now", default=None)
     verify.add_argument("--output", default="-")
     verify.set_defaults(handler=command_verify)
@@ -271,6 +280,9 @@ def parser():
     )
     trust.add_argument("--trust-keyset", required=True)
     trust.add_argument("--minimum-seen-epoch", type=int, default=None)
+    trust.add_argument("--retained-keyset-epoch", type=int, default=None)
+    trust.add_argument("--retained-keyset-sha256", default=None)
+    trust.add_argument("--retained-trust-domain", default=None)
     trust.add_argument("--now", default=None)
     trust.add_argument("--output", default="-")
     trust.set_defaults(handler=command_trust_status)

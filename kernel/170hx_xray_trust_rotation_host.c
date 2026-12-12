@@ -62,3 +62,10 @@ int xray_td_rotation_check(const struct xray_td_snapshot *retained_prior,
 	*result = staged;
 	return 0;
 }
+
+const char *xray_td_rotation_scope(const struct xray_td_rotation_result *result)
+{
+	if (!result || !result->continuity_valid)
+		return "no-keyset-continuity";
+	return "keyset-only;root-transition-unverified";
+}

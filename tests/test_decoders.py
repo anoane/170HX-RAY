@@ -286,7 +286,8 @@ class DecoderHardeningTests(unittest.TestCase):
             name: {"status": "ok", "raw": "0x00000000"}
             for name in (
                 "GPC_DEFECTIVE", "OPT_GPC_DISABLE", "OPT_GPC_DISABLE_CP",
-                "CTRL_OPT_GPC", "STATUS_OPT_GPC",
+                "CTRL_OPT_GPC", "STATUS_OPT_GPC", "PES_DEFECTIVE",
+                "OPT_PES_DISABLE",
             )
         }
         for gpc, disable in enumerate(disable_masks):
@@ -324,6 +325,11 @@ class DecoderHardeningTests(unittest.TestCase):
         unresolved = self.xray.analyze_tpc_layers(fixture)
         self.assertFalse(unresolved["per_gpc"][0]["base_formula_assessable"])
         self.assertIsNone(unresolved["per_gpc"][0]["base_formula_matches"])
+        self.assertEqual(unresolved["state"], "incomplete")
+        self.assertIn(
+            "nonzero_control_or_disable_extend", unresolved["capacity_blockers"]
+        )
+        self.assertIsNone(unresolved["sm_count_if_two_sms_per_tpc"])
 
     def test_memory_capacity_layers_cover_64_80_96_and_reject_pair_mismatch(self):
         def expand(mask):
@@ -480,6 +486,8 @@ class DecoderHardeningTests(unittest.TestCase):
         values = {
             "GPC_DEFECTIVE": reading(0x01),
             "OPT_GPC_DISABLE": reading(0x03),
+            "PES_DEFECTIVE": reading(0),
+            "OPT_PES_DISABLE": reading(0),
             "OPT_GPC_DISABLE_CP": reading(0),
             "CTRL_OPT_GPC": reading(0),
             "STATUS_OPT_GPC": reading(0x07),
@@ -500,6 +508,99 @@ class DecoderHardeningTests(unittest.TestCase):
         self.assertEqual(counts["defect_ceiling_sms"], 112)
         self.assertEqual(counts["disable_layer_sms"], 96)
         self.assertEqual(counts["effective_sms"], 80)
+
+    def test_tpc_report_refuses_ceiling_without_pes_parent_witness(self):
+        def reading(value):
+            return {"status": "ok", "raw": "0x%08x" % value}
+
+        values = {
+            name: reading(0)
+            for name in (
+                "GPC_DEFECTIVE", "OPT_GPC_DISABLE", "OPT_GPC_DISABLE_CP",
+                "CTRL_OPT_GPC", "STATUS_OPT_GPC",
+            )
+        }
+        for gpc in range(8):
+            values.update({
+                "TPC_GPC%d_DEFECTIVE" % gpc: reading(0),
+                "OPT_TPC_GPC%d_DISABLE" % gpc: reading(0),
+                "OPT_TPC_GPC%d_RECONFIG" % gpc: reading(0),
+                "CTRL_OPT_TPC_GPC%d" % gpc: reading(0),
+                "RECONFIG_OVERRIDE_TPC_GPC%d" % gpc: reading(0),
+                "DISABLE_EXTEND_TPC_GPC%d" % gpc: reading(0),
+                "STATUS_OPT_TPC_GPC%d" % gpc: reading(0),
+            })
+
+        missing_parent = self.xray.analyze_tpc_layers(values)
+        self.assertEqual(missing_parent["state"], "incomplete")
+        self.assertIsNone(missing_parent["totals"])
+        self.assertIsNone(missing_parent["sm_count_if_two_sms_per_tpc"])
+        self.assertEqual(
+            missing_parent["legacy_gpc_tpc_only_diagnostic"]["totals"]
+            ["defect_ceiling_tpcs"], 64,
+        )
+        self.assertFalse(missing_parent["legacy_gpc_tpc_only_diagnostic"]
+                         ["authoritative_capacity"])
+        self.assertIn("PES_DEFECTIVE", missing_parent["parent_closure_missing"])
+        self.assertNotIn(
+            "defect_ceiling_enabled_tpcs", missing_parent["per_gpc"][0]
+        )
+        self.assertFalse(
+            missing_parent["per_gpc"][0]["legacy_gpc_tpc_only_diagnostic"]
+            ["authoritative_capacity"]
+        )
+
+        values["PES_DEFECTIVE"] = reading(1)
+        values["OPT_PES_DISABLE"] = reading(1)
+        values["STATUS_OPT_TPC_GPC0"] = reading(0x07)
+        with_parent = self.xray.analyze_tpc_layers(values)
+        self.assertEqual(with_parent["state"], "complete")
+        self.assertEqual(with_parent["sm_count_if_two_sms_per_tpc"]
+                         ["defect_ceiling_sms"], 122)
+
+        contradictory = dict(values)
+        contradictory["OPT_PES_DISABLE"] = reading(0)
+        inconsistent = self.xray.analyze_tpc_layers(contradictory)
+        self.assertEqual(inconsistent["state"], "inconsistent")
+        self.assertIsNone(inconsistent["sm_count_if_two_sms_per_tpc"])
+        self.assertFalse(inconsistent["capacity_authoritative"])
+        self.assertFalse(inconsistent["gpc_layers"]
+                         ["complete_for_capacity_gating"])
+        self.assertTrue(inconsistent["invariant_violations"])
+        self.assertNotIn(
+            "defect_ceiling_enabled_tpcs", inconsistent["per_gpc"][0]
+        )
+
+        contradictory = dict(values)
+        contradictory["STATUS_OPT_TPC_GPC0"] = reading(0)
+        normalized = self.xray.normalize_ga100_topology(contradictory)
+        self.assertTrue(any(
+            "effective status" in issue
+            for issue in normalized["compute"]["invariant_violations"]
+        ))
+        self.assertEqual(normalized["state"], "inconsistent")
+        inconsistent = self.xray.analyze_tpc_layers(contradictory)
+        self.assertEqual(inconsistent["state"], "inconsistent")
+        self.assertIsNone(inconsistent["sm_count_if_two_sms_per_tpc"])
+        self.assertIn(
+            "compute_topology_invariant_violation",
+            inconsistent["capacity_blockers"],
+        )
+
+        del values["OPT_TPC_GPC0_RECONFIG"]
+        del values["RECONFIG_OVERRIDE_TPC_GPC0"]
+        without_policy = self.xray.analyze_tpc_layers(values)
+        self.assertEqual(without_policy["state"], "incomplete")
+        self.assertEqual(without_policy["sm_count_if_two_sms_per_tpc"]
+                         ["defect_ceiling_sms"], 122)
+        self.assertIsNone(without_policy["sm_count_if_two_sms_per_tpc"]
+                          ["current_reconfig_marked_sms"])
+
+        values["TPC_GPC0_DEFECTIVE"] = {"status": "ok", "raw": "bad"}
+        malformed = self.xray.analyze_tpc_layers(values)
+        self.assertEqual(malformed["state"], "incomplete")
+        self.assertIsNone(malformed["sm_count_if_two_sms_per_tpc"])
+        self.assertIn("TPC_GPC0_DEFECTIVE", malformed["missing_or_unusable"])
 
 
 if __name__ == "__main__":

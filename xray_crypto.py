@@ -864,7 +864,10 @@ def validate_trust_root(root):
         raise NativePlanError("trust root schema mismatch")
     _string(root["trust_domain"], "$root.trust_domain")
     _digest(root["root_fingerprint"], "$root.root_fingerprint")
-    _integer(root["minimum_keyset_epoch"], "$root.minimum_keyset_epoch", 0)
+    _integer(
+        root["minimum_keyset_epoch"], "$root.minimum_keyset_epoch", 0,
+        (1 << 64) - 1,
+    )
     _digest(root["trusted_keyset_sha256"], "$root.trusted_keyset_sha256")
     start = _timestamp(root["valid_from_utc"], "$root.valid_from_utc")
     end = _timestamp(root["expires_utc"], "$root.expires_utc")
@@ -882,7 +885,7 @@ def validate_trust_keyset(keyset):
     if keyset["schema"] != TRUST_KEYSET_SCHEMA:
         raise NativePlanError("trust keyset schema mismatch")
     _string(keyset["trust_domain"], "$keyset.trust_domain")
-    _integer(keyset["epoch"], "$keyset.epoch", 0)
+    _integer(keyset["epoch"], "$keyset.epoch", 0, (1 << 64) - 1)
     _digest(keyset["previous_keyset_sha256"], "$keyset.previous_keyset_sha256", nullable=True)
     start = _timestamp(keyset["valid_from_utc"], "$keyset.valid_from_utc")
     end = _timestamp(keyset["expires_utc"], "$keyset.expires_utc")
@@ -957,13 +960,53 @@ def validate_trust_keyset(keyset):
     return keyset
 
 
+def keyset_continuity_errors(keyset, keyset_bytes, retained_epoch=None,
+                             retained_keyset_sha256=None,
+                             retained_trust_domain=None):
+    """Check a caller-retained exact keyset snapshot, without attesting it.
+
+    An epoch floor alone cannot detect a different keyset at the same epoch.
+    A one-step advance must name the exact previous keyset; skipped epochs
+    require their intermediate snapshots to be checked in order. The caller
+    must independently retain and protect all three facts. This grants no root
+    transition or hardware authority.
+    """
+    supplied = (
+        retained_epoch is not None, retained_keyset_sha256 is not None,
+        retained_trust_domain is not None,
+    )
+    if any(supplied) and not all(supplied):
+        return ["retained keyset epoch, SHA-256 and domain must be supplied together"]
+    if retained_epoch is None:
+        return []
+    retained_epoch = _integer(retained_epoch, "retained_epoch", 0, (1 << 64) - 1)
+    retained_keyset_sha256 = _digest(
+        retained_keyset_sha256, "retained_keyset_sha256"
+    )
+    retained_trust_domain = _string(retained_trust_domain, "retained_trust_domain")
+    if keyset["trust_domain"] != retained_trust_domain:
+        return ["keyset trust domain differs from retained domain"]
+    current_epoch = keyset["epoch"]
+    if current_epoch == retained_epoch:
+        if sha256_hex(keyset_bytes) != retained_keyset_sha256:
+            return ["same-epoch keyset replacement differs from retained digest"]
+        return []
+    if current_epoch == retained_epoch + 1:
+        if keyset["previous_keyset_sha256"] != retained_keyset_sha256:
+            return ["keyset advance lacks exact retained-keyset backlink"]
+        return []
+    return ["keyset continuity requires exact replay or one-epoch advance"]
+
+
 def _verdict(status, reasons):
     return {"status": status, "reasons": list(reasons)}
 
 
 def verify_native_authorization(plan_bytes, approval_documents, root_bytes,
                                 keyset_bytes, trusted_root_sha256, now=None,
-                                minimum_seen_epoch=None):
+                                minimum_seen_epoch=None, retained_epoch=None,
+                                retained_keyset_sha256=None,
+                                retained_trust_domain=None):
     """Return five orthogonal verdicts; never return execution eligibility."""
     now = now or utc_now()
     if not isinstance(now, datetime.datetime) or now.tzinfo is None:
@@ -1015,6 +1058,10 @@ def verify_native_authorization(plan_bytes, approval_documents, root_bytes,
             )
         if minimum_seen_epoch is not None and keyset["epoch"] < minimum_seen_epoch:
             trust_errors.append("keyset rollback below highest accepted epoch")
+        trust_errors.extend(keyset_continuity_errors(
+            keyset, keyset_bytes, retained_epoch, retained_keyset_sha256,
+            retained_trust_domain,
+        ))
         if not (_timestamp(root["valid_from_utc"], "root start") <= now <
                 _timestamp(root["expires_utc"], "root expiry")):
             trust_errors.append("trust root is not currently valid")
@@ -1178,7 +1225,8 @@ def verify_native_authorization(plan_bytes, approval_documents, root_bytes,
 
 
 def trust_status(root_bytes, keyset_bytes, trusted_root_sha256, now=None,
-                 minimum_seen_epoch=None):
+                 minimum_seen_epoch=None, retained_epoch=None,
+                 retained_keyset_sha256=None, retained_trust_domain=None):
     now = now or utc_now()
     if not isinstance(now, datetime.datetime) or now.tzinfo is None:
         raise NativePlanError("verification time must be timezone-aware")
@@ -1205,6 +1253,10 @@ def trust_status(root_bytes, keyset_bytes, trusted_root_sha256, now=None,
     minimum = max(root["minimum_keyset_epoch"], minimum_seen_epoch or 0)
     if keyset["epoch"] < minimum:
         errors.append("keyset epoch rollback")
+    errors.extend(keyset_continuity_errors(
+        keyset, keyset_bytes, retained_epoch, retained_keyset_sha256,
+        retained_trust_domain,
+    ))
     if not (_timestamp(root["valid_from_utc"], "root start") <= now <
             _timestamp(root["expires_utc"], "root expiry")):
         errors.append("root outside validity window")
@@ -1220,6 +1272,10 @@ def trust_status(root_bytes, keyset_bytes, trusted_root_sha256, now=None,
         "trusted_root_sha256": trusted_root_sha256,
         "epoch": keyset["epoch"],
         "minimum_accepted_epoch": minimum,
+        "retained_keyset_continuity_checked": retained_epoch is not None
+        and retained_keyset_sha256 is not None
+        and retained_trust_domain is not None,
+        "root_transition_verified": False,
         "key_count": len(keyset["keys"]),
         "revocation_count": len(keyset["revocations"]),
         "hardware_access_performed": False,

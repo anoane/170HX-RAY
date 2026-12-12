@@ -60,6 +60,14 @@ TEST_NAMES = (
     "test_pinned_native_shadow_only_never_serializes_row_members",
     "tests.test_native_perlink_guard.NativePerlinkGuardTests."
     "test_pinned_console_guard_accepts_synthetic_nonzero_and_missing_block",
+    "tests.test_phase1_inferred_option_claim.InferredOptionClaimTests."
+    "test_pinned_ff_dump_option_map_matches_importer",
+    "tests.test_native_historical_ff_table.NativeHistoricalFFTableTests."
+    "test_pinned_printer_populated_and_empty_tables_round_trip",
+    "tests.test_cimp_native_differential.CiMPNativeDifferentialTests."
+    "test_pinned_native_green_and_red_exports_match_typed_replay",
+    "tests.test_phase1_cross_format_cmpglitch_native.CMPGlitchNativeModeTests."
+    "test_pinned_ff_derive_emits_only_native_noop_and_unlock",
 )
 
 

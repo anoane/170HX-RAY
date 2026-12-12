@@ -229,6 +229,44 @@ static void test_failed_flush_and_poison_record(void)
 	       -EPROTO);
 }
 
+static void test_duplicate_attempt_is_terminal(void)
+{
+	struct xray_otp_journal_ctx writer = new_ctx();
+	struct xray_otp_journal_ctx recovered;
+	uint8_t records[8U * XRAY_OTP_JOURNAL_RECORD_BYTES];
+	uint8_t candidate[XRAY_OTP_JOURNAL_RECORD_BYTES];
+	unsigned int event;
+
+	for (event = XRAY_OTP_J_SESSION_CREATED;
+	     event <= XRAY_OTP_J_ATTEMPT_CONSUMED; ++event) {
+		uint8_t *record = records +
+			(size_t)(event - 1U) * XRAY_OTP_JOURNAL_RECORD_BYTES;
+
+		assert(xray_otp_journal_prepare(
+			       &writer, (enum xray_otp_journal_event)event,
+			       record) == 0);
+		assert(xray_otp_journal_accept(&writer, record) == 0);
+	}
+	assert(xray_otp_journal_prepare(&writer,
+					XRAY_OTP_J_ATTEMPT_CONSUMED,
+					candidate) == -EPROTO);
+	memcpy(records + 7U * XRAY_OTP_JOURNAL_RECORD_BYTES,
+	       records + 6U * XRAY_OTP_JOURNAL_RECORD_BYTES,
+	       XRAY_OTP_JOURNAL_RECORD_BYTES);
+	recovered = new_ctx();
+	assert(xray_otp_journal_replay(&recovered, records,
+				       sizeof(records), 7U) < 0);
+	assert(xray_otp_journal_recovery_state(&recovered) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+	assert(xray_otp_journal_prepare(&recovered, XRAY_OTP_J_COMMAND_IDLE,
+					candidate) == -EPERM);
+	assert(xray_otp_journal_accept(
+		       &writer, records + 6U * XRAY_OTP_JOURNAL_RECORD_BYTES) <
+	       0);
+	assert(xray_otp_journal_recovery_state(&writer) ==
+	       XRAY_OTP_J_RECOVERY_POISON);
+}
+
 static void test_empty_and_oversized_replay(void)
 {
 	struct xray_otp_journal_ctx ctx = new_ctx();
@@ -413,6 +451,7 @@ int main(void)
 		nonce[index] = (uint8_t)(index + 0x80U);
 	test_each_cut_and_replay();
 	test_failed_flush_and_poison_record();
+	test_duplicate_attempt_is_terminal();
 	test_empty_and_oversized_replay();
 	test_replay_requires_fresh_context();
 	test_anchor_journal_cut_matrix();

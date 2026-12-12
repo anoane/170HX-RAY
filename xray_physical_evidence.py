@@ -380,6 +380,21 @@ def _validate_swiff_declared_chronology(roles):
             )
 
 
+def _validate_converted_declared_chronology(roles):
+    """Require the three named state captures to follow their claimed epochs."""
+    sequence = (
+        "pre-main-rir", "immediate-post-main-rir", "post-cold-main-rir"
+    )
+    times = [
+        _timestamp(roles[role]["capture_utc"], role + ".capture_utc")
+        for role in sequence
+    ]
+    if not (times[0] < times[1] < times[2]):
+        raise PhysicalEvidenceError(
+            "converted-20b5 declared pre/immediate/post-cold chronology is inverted"
+        )
+
+
 def _claim_keys(claims, required, campaign_type):
     _exact_keys(claims, required, (), "claims[%s]" % campaign_type)
 
@@ -595,6 +610,8 @@ def validate_manifest(value):
     claims_complete, condition_count, passed_conditions = _validate_claims(
         campaign_type, value["claims"], actors
     )
+    if campaign_type == "converted-20b5":
+        _validate_converted_declared_chronology(roles)
     if campaign_type == "swiff-volatile-ab":
         if value["claims"]["transition"] in ("flr", "driver-rebind"):
             if "swiff-transition-log" not in roles:

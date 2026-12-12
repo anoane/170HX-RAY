@@ -393,7 +393,7 @@ def _validate_power_policy(value):
     _integer(value["minimum_samples"], "power_policy.minimum_samples", 1)
 
 
-def _validate_power(value, policy, artifacts, status, label):
+def _validate_power(value, policy, artifacts, status, duration_ms, label):
     value = _mapping(value, label)
     required = (
         "collection_status", "requested_limit_mw", "limit_min_mw",
@@ -430,6 +430,10 @@ def _validate_power(value, policy, artifacts, status, label):
     count = _integer(value["sample_count"], label + ".sample_count", 1)
     if count < policy["minimum_samples"]:
         raise EpochValidationError("%s has fewer than the required power samples" % label)
+    if (count - 1) * interval > duration_ms:
+        raise EpochValidationError(
+            "%s power sample count and interval exceed test duration" % label
+        )
     if not (values["limit_min_mw"] <= values["limit_avg_mw"] <= values["limit_max_mw"]):
         raise EpochValidationError("%s limit min/avg/max ordering is invalid" % label)
     if not (values["draw_min_mw"] <= values["draw_avg_mw"] <= values["draw_max_mw"]):
@@ -528,7 +532,9 @@ def _validate_test_result(value, index, binding, tools, artifacts, policy):
         raise EpochValidationError("%s declares PASS with a non-PASS assertion" % label)
     if status == "FAIL" and "FAIL" not in statuses:
         raise EpochValidationError("%s declares FAIL without a failing assertion" % label)
-    power_trace = _validate_power(value["power"], policy, artifacts, status, label + ".power")
+    power_trace = _validate_power(
+        value["power"], policy, artifacts, status, duration, label + ".power"
+    )
     if power_trace is not None:
         referenced.add(power_trace)
     return test_id, referenced

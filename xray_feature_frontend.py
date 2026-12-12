@@ -55,6 +55,12 @@ PAIR_FIELDS = frozenset(
         "NVJPG_OFA_DISABLE_CANDIDATE_BIT371",
     )
 )
+DEFECT_SENSITIVE_FEATURES = frozenset(
+    feature
+    for features in FIELD_FEATURES.values()
+    for feature in features
+    if feature != "a100_identity"
+)
 ROUTE_REQUIREMENTS: Mapping[str, Tuple[str, ...]] = {
     "path-a-a100-identity-vbios-software-sm": (
         "hbm",
@@ -270,6 +276,8 @@ def candidate_profile_summary(
         feature: [] for feature in STAGES.FEATURE_CATALOG
     }
     per_feature_targets: Dict[str, List[Tuple[Mapping[str, Any], int, bool]]] = {}
+    unknown_field_targets: List[str] = []
+    defect_floor_proven = True
     for target in targets:
         if not isinstance(target, Mapping):
             raise FeatureFrontendError("field target must be an object")
@@ -285,10 +293,16 @@ def candidate_profile_summary(
         if target.get("target_reached") is not True:
             raise FeatureFrontendError("field target was not reached in replay")
         mapped = FIELD_FEATURES.get(field)
-        if mapped is None and field.startswith("OPT_TPC_GPC") and field.endswith("_DISABLE"):
+        if mapped is None and re.fullmatch(r"OPT_TPC_GPC[0-7]_DISABLE", field):
             mapped = ("sm_topology",)
         if mapped is None:
+            unknown_field_targets.append(field)
             continue
+        if any(feature in DEFECT_SENSITIVE_FEATURES for feature in mapped):
+            defect_floor_proven = (
+                target.get("all_observed_defects_remain_disabled") is True
+                and defect_floor_proven
+            )
         confidence, sources, coordinate_reason = _coordinate_evidence(target)
         ambiguous_pair = field in PAIR_FIELDS
         for feature in mapped:
@@ -357,6 +371,8 @@ def candidate_profile_summary(
     rir = profile.get("rir_preservation_proof")
     structurally_plannable = (
         profile.get("review_only") is None
+        and not unknown_field_targets
+        and defect_floor_proven
         and profile.get("completeness_state") == "prefix-analyzed"
         and profile.get("every_prefix_structurally_valid") is True
         and profile.get("active_iff_unchanged_at_every_prefix") is True
@@ -372,9 +388,13 @@ def candidate_profile_summary(
     for feature, feature_targets in per_feature_targets.items():
         known = all(item[2] for item in feature_targets)
         reached = all(item[0].get("target_reached", True) is True for item in feature_targets)
-        defects = all(
-            item[0].get("all_observed_defects_remain_disabled") is not False
-            for item in feature_targets
+        defects = (
+            all(
+                item[0].get("all_observed_defects_remain_disabled") is True
+                for item in feature_targets
+            )
+            if feature in DEFECT_SENSITIVE_FEATURES
+            else True
         )
         confidence = min(item[1] for item in feature_targets)
         if structurally_plannable and known and reached and defects:

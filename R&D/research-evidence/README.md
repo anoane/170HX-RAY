@@ -1,9 +1,77 @@
 # Research evidence index
 
+## 12 December 2026 bounded additions
+
+The [signed-plan RCHK regression](phase1-rchk-console-adjacency-2026-12-12.md)
+records six Console-described typed column relations and their source-only
+limit. The [CiMP format review](phase1-cimp-fuseplan-format-2026-12-12.md)
+records strict, read-only replay of its synthetic native JSON fixture. The
+[Wiki attachment audit](phase1-wiki-attachment-ff-table-2026-12-12.md)
+records the complete upload/member scan and projection-only historical
+`FF-TABLE` importer. These checks do not grant physical or write authority.
+The [host trust-scope regression](phase2-root-transition-scope-2026-12-12.md)
+separates keyset-chain continuity from unverified root transition.
+The [July native A100/CMP shadow CSV audit](native-a100-cmp-shadow-csv-2026-12-12.md)
+adds repeated identity/status values from two reported specimens, with no
+physical-row or causal-field proof; it separately bounds a December volatile
+HBM report.
+The [numeric-token refusal regression](phase1-numeric-token-refusal-2026-12-12.md)
+closes an uncaught parser exception from oversized untrusted integers and
+records a bounded offline mutation pass.
+The [Discord Snowflake chronology pass](cmp-wiki-snowflake-chronology-2026-12-12.md)
+derives message UTC timestamps separately from editable cited and wiki edit
+dates, exposing 24 linked-source date offsets greater than one day.
+The [CMPGlitch native-mode differential](phase1-cmpglitch-native-mode-boundary-2026-12-12.md)
+closes a false `B4` format claim for invented modes and non-native no-op
+shapes, with an exact-source synthetic producer rerun.
+The [binary-corpus and RCHK extra-column audit](phase1-binary-corpus-rchk-extra-2026-12-12.md)
+bounds the continuing original GA100DMP/GA100PLN/key absence and closes a
+false typed-completeness flag for an unknown protected column.
+The [CIB1 NUL-key differential](phase2-cib1-nul-key-parity-2026-12-12.md)
+closes a five-kind Python/C wire grammar mismatch. A further
+[nested-string differential](phase2-cib1-nested-string-key-differential-2026-12-12.md)
+finds zero disagreement in 835 reproducible cases, without claiming full v3
+semantic parity. The [retained-keyset continuity check](phase2-keyset-continuity-2026-12-12.md)
+closes a same-epoch replacement gap only when independently retained facts are
+supplied. The [uncertain-owner handoff audit](phase3-uncertain-handoff-2026-12-12.md)
+closes a fake-model lock-release gap while the live OTP path remains disabled.
+The [pending-cold handoff audit](phase3-pending-cold-handoff-2026-12-12.md)
+adds final device-generation revalidation and a duplicate-attempt journal
+replay check; it still has no live device owner or durable power-loss proof.
+The [glitch adapter transcript regression](phase4-transcript-time-order-2026-12-12.md)
+requires strictly increasing reported observation times across a campaign;
+its unkeyed hashes and loopback samples provide no physical provenance or
+burn eligibility.
+The [IFF SET_FIELD suffix review](phase5-iff-set-field-suffix-2026-12-12.md)
+blocks typed plans when a malformed command or unknown active effect prevents
+target-state replay. The [feature-stage defect-proof review](phase6-explicit-defect-proof-2026-12-12.md)
+requires an explicit preserved-defect result before defect-sensitive features
+receive `plannable`; neither check grants execution eligibility.
+The [route chronology/freshness regression](phase7-epoch-chronology-freshness-2026-12-12.md)
+refuses a receipt predating its baseline and stale next-plan requests while
+keeping historical route inspection available; it adds no live epoch authority.
+The [functional power-sample span check](phase8-power-sample-span-2026-12-12.md)
+refuses impossible count/interval/duration combinations, while raw trace
+contents and calibration remain outside this offline validator's proof.
+The [full-report admission regression](phase9-full-report-completeness-2026-12-12.md)
+requires the current producer's structural component floor and explicit
+skipped statuses before an unsigned folder can be indexed as complete.
+The [converted-card declared chronology check](phase10-converted-declared-chronology-2026-12-12.md)
+requires pre, immediate-post and post-cold capture times in order before an
+offline package can be `REVIEW_READY`; it does not attest those timestamps.
+The [SW-IFF save-direction check](phase11-swiff-save-direction-audit-2026-12-12.md)
+refuses a declared write/control call inside a baseline save event; it does
+not decode transport bytes or prove physical restoration.
+The [Phase 12 legacy-eligibility audit](phase12-legacy-eligibility-scope-2026-12-12.md)
+separates structural userspace blank-FF backend admission from a qualified
+second-window permanent route. Its sealed reviewer verdict remains false
+without physical cold rebase, second held proof, independent preapproval,
+kernel ownership, electrical qualification and terminal cold validation.
+
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-Synchronization date: 2026-12-10 (Europe/Rome)
+Synchronization date: 2026-12-12 (Europe/Rome)
 
 This directory contains generated audit products and retained evidence. The
 canonical operational synthesis is
@@ -15,13 +83,23 @@ index and runbook must be updated together when a source pin, population
 count, field interpretation, or go/no-go conclusion changes. Update the
 source manifest when the archive's file lineage changes.
 
-## Current December 10 bounded evidence
+## Current December 12 source review
 
+- [Complete CMP Wiki inventory and source catalog](cmp-wiki-full-snapshot-2026-12-12.md): exact-revision capture of 418 article pages, 38 File pages and uploads, and five Cargo tables; all 138 older search pages retained at the same revisions. Its 49,707 source-template occurrences collapse to 27,302 normalized linked references, so repeated wiki citations are not independent evidence. The offline catalog now refuses a truncated archive falsely marked complete, and imageinfo rejects a moved File-page identity. No new fuse coordinate was promoted.
+- [Native A100/CMP shadow comparison and later SW-IFF account](native-a100-cmp-shadow-csv-2026-12-12.md): original July CSV gives a repeated `20b2/20f2` A100 SXM4 pair versus `20c2/20c2` CMP and two differing PCIe-disable shadows; one December 80-GiB volatile HBM account remains secondary without its cited native capture.
+- [Public source refresh, Allspark cross-check and SM diagnostics](upstream-refresh-2026-12-12.md): 41 pinned references unchanged, four advanced, and two additional branches checked. CiMP's newest commit adds an SM diagnostic without changing its firmware or fuse-writer trees. The pinned Console burnt-result `ABORT` is terminal, and ffcalc's SW-IFF bench attempt had no observed effect without a subsequent SENSE. Allspark's native-A100 answers remain partial, and its blanket pre-write rule and 96-GiB limit conflict internally; the NVLink topology report is separate from the later trained-link claim.
+
+## December 10 bounded evidence
+
+- [SM PES-parent and invariant report guard](phase6-sm-pes-parent-closure-2026-12-10.md): missing PES or contradictory defect/disable/effective masks withhold numeric report ceilings; four retained complete specimens retain 112/124/124/126-SM arithmetic.
+- [Fake-owner policy/device-generation binding](phase3-policy-device-generation-binding-2026-12-10.md): wrong policy generation/epoch refuses before the fake boundary or poisons after it; live executor remains disabled.
+- [Host-only continuous CIB1 admission](phase2-host-continuity-composition-2026-12-10.md): a new C API composes caller-supplied prior-keyset continuity with two-role approvals; production trust state and execution authority remain absent.
+- [Pinned public inferred-option claims](phase1-inferred-option-claim-boundary-2026-12-10.md): contradictory 18-field producer claims refuse `B3`; an explicit shape flag separates partial decoded replay from a complete native container.
 - [CIB1 UTC-epoch Python/C parity](phase2-cib1-utc-epoch-parity-2026-12-10.md): bounded rehashed and ordinary-encoder cases close pre-1970 source acceptance and subsecond validity admission; full v3 parity and trusted time remain open.
 - [Phase-0 21:51 UTC Git/Wiki watch](phase0-upstream-watch-2026-12-10-2151.md): raw JSON records 9/9 and 45/45 unchanged Git refs; Wiki API returned 138 HTTP 403 responses, so page changes remain unverified.
 - [Decoded-chain numeric alias correction](phase1-logical-chain-alias-2026-12-10.md): contradictory decimal/hex keys in CMPGlitch/ga100-ff-tools dump claims previously overwrote and could earn `B3`; the importer now refuses them.
 - [Shadow-only FF-dump provenance correction](phase1-shadow-only-provenance-boundary-2026-12-10.md): two pinned native producers omit physical rows in that mode; XRAY now withholds `B2/B3` and refuses contradictory raw members.
-- [Zero-skip source-native provenance gate](phase1-native-zero-skip-provenance-gate-2026-12-10.md): sixteen exact-pin generator/archive checks must all run, and the independent marker registry must be complete; retained fixture replay alone is a different claim.
+- [Zero-skip source-native provenance gate](phase1-native-zero-skip-provenance-gate-2026-12-10.md): twenty exact-pin generator/archive checks must all run, and the independent marker registry must be complete; retained fixture replay alone is a different claim.
 - [Native speed/DP selector intersection](phase1-native-speed-dp-intersection-2026-12-10.md): two FF selector records and adjacent rows 6/7 bit-27 columns agree on a complete synthetic post image; no rate or FP64 effect proof.
 - [Native ECC/remapper grade policy](phase1-native-ecc-policy-divergence-2026-12-10.md): both pinned generators agree on a `(0,0)` four-column bundle and refuse ECC on `(1,1)`; ffcalc still accepts remapper-only on `(1,1)`, contrary to CiMP's conservative caution.
 - [Per-link NVLink source candidate](phase1-nvlink-perlink-source-candidate-2026-12-10.md): current console proposes chain-1 bits 380–391 only as a read-only guard; zero-valued retained samples cannot physically validate it.

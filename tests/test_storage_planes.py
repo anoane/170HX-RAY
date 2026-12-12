@@ -211,6 +211,61 @@ class FPFPlaneTests(StoragePlaneTestCase):
 
 
 class IFFPlaneTests(StoragePlaneTestCase):
+    def test_set_field_suffix_requires_valid_structure_and_known_effects(self):
+        image = [0] * PLANES.MAIN_ROWS
+        image[488] = 0x3E  # SET_FIELD with an invalid zero-width field spec.
+        descriptor = iff_descriptor(image, 222, 511, 488, 488,
+                                    live_start=488, live_last=488)
+        decoded = PLANES.decode_iff_suffix(image, descriptor)
+        self.assertFalse(decoded["evidence_stages"]["representable"])
+        self.assertEqual(decoded["details"]["malformed_set_field_rows"], [488])
+        refused = PLANES.plan_iff_prefix(
+            image, descriptor,
+            [PLANES.IFFWriteDwordIntent(
+                "FEAT_OVR_SM_SPD", 0x88888888, "ss0"
+            )],
+            PLANES.IFFReservePolicy(),
+        )
+        self.assertFalse(refused["evidence_stages"]["plannable"])
+
+        image[488] = 0x3E | (4 << 6) | (31 << 13)
+        descriptor = iff_descriptor(image, 222, 511, 488, 488,
+                                    live_start=488, live_last=488)
+        decoded = PLANES.decode_iff_suffix(image, descriptor)
+        self.assertFalse(decoded["evidence_stages"]["representable"])
+        self.assertEqual(decoded["details"]["malformed_set_field_rows"], [488])
+
+        image[488] = 0xBE  # Structurally valid one-bit SET_FIELD, unmapped space.
+        descriptor = iff_descriptor(image, 222, 511, 488, 488,
+                                    live_start=488, live_last=488)
+        decoded = PLANES.decode_iff_suffix(image, descriptor)
+        self.assertTrue(decoded["evidence_stages"]["representable"])
+        self.assertTrue(decoded["details"]["decoded_records"][0]["structurally_valid"])
+        refused = PLANES.plan_iff_prefix(
+            image, descriptor,
+            [PLANES.IFFWriteDwordIntent(
+                "FEAT_OVR_SM_SPD", 0x88888888, "ss0"
+            )],
+            PLANES.IFFReservePolicy(),
+        )
+        self.assertFalse(refused["evidence_stages"]["plannable"])
+        self.assertIn("SET_FIELD", refused["blockers"][0])
+
+        image[488:490] = PLANES.IFF_RETARGET_POLICIES[
+            "P2P_PRIV_FROM_FACTORY_TRAP13"
+        ]["source_words"]
+        image[490] = 0xBE
+        descriptor = iff_descriptor(image, 222, 511, 488, 490,
+                                    live_start=488, live_last=490)
+        retarget = PLANES.plan_iff_retargets(
+            image, descriptor,
+            [PLANES.IFFRetargetIntent(
+                "P2P_PRIV_FROM_FACTORY_TRAP13", "p2p"
+            )],
+        )
+        self.assertFalse(retarget["evidence_stages"]["plannable"])
+        self.assertIn("SET_FIELD", retarget["blockers"][0])
+
     def test_exact_ss0_ss1_words_decode_with_command_operands(self):
         image = [0] * PLANES.MAIN_ROWS
         image[484:488] = [0x082381FD, 0x88888888, 0x0823823D, 0x00000008]

@@ -71,6 +71,34 @@ ADMISSION_KINDS = ("candidate-plan", "full-report")
 COMPONENT_STATUSES = frozenset(
     ("completed", "failed", "skipped", "not-requested", "not-yet-supported")
 )
+# This is the component floor emitted by tools/170hx_full_report.py v0.8.1
+# in both report modes, including when a requested collector fails.  It is a
+# structural check of a source claim, not authenticated producer provenance.
+FULL_REPORT_PRODUCER_VERSION = "0.8.1"
+FULL_REPORT_REQUIRED_COMPONENTS = frozenset((
+    "host-inventory",
+    "nvidia-driver-patch-assessment",
+    "benchmark-power-limit",
+    "ordinary-read-dump-plan",
+    "glitch-read-dump-plan",
+    "glitch-read-export-coverage",
+    "read-plan-export-coverage",
+    "exact-current-permanent-plans",
+    "guarded-experimental-write-manifests",
+    "route-aware-output-layout",
+    "three-planning-layer-coverage",
+    "authenticated-native-plan-capsule-surfaces",
+    "diagnostics-benchmarks",
+    "archbench-acceptance-235",
+    "ecc-injection",
+    "nvenc-permanent-coordinate",
+    "otp-vbios-reset",
+))
+FULL_REPORT_FIXED_STATUSES = {
+    "ecc-injection": "not-yet-supported",
+    "nvenc-permanent-coordinate": "not-yet-supported",
+    "otp-vbios-reset": "skipped",
+}
 
 
 class OperationalUXError(ValueError):
@@ -720,6 +748,16 @@ def _full_report_admission(source):
     if not isinstance(index, dict) or index.get("schema") != FULL_REPORT_SCHEMA:
         raise OperationalUXError("full report index schema mismatch")
     _authority_flags_are_false(index)
+    tool = index.get("tool")
+    if not isinstance(tool, dict) or (
+        tool.get("name") != "170hx_full_report"
+        or tool.get("version") != FULL_REPORT_PRODUCER_VERSION
+    ):
+        raise OperationalUXError(
+            "full report producer marker/version is outside reviewed coverage"
+        )
+    _digest(tool.get("sha256"), "full report self-declared producer digest")
+    _timestamp(index.get("generated_utc"), "full report generated_utc")
     declared_report_mode = index.get("report_mode")
     report_mode = (
         "legacy-unspecified"
@@ -756,6 +794,17 @@ def _full_report_admission(source):
         recomputed[component["status"]] += 1
     if len(component_ids) != len(set(component_ids)):
         raise OperationalUXError("full report component IDs are not unique")
+    missing = FULL_REPORT_REQUIRED_COMPONENTS - set(component_ids)
+    if missing:
+        raise OperationalUXError(
+            "full report component coverage is incomplete: "
+            + ", ".join(sorted(missing))
+        )
+    by_id = {component["id"]: component["status"] for component in components}
+    if any(by_id[name] != required for name, required in FULL_REPORT_FIXED_STATUSES.items()):
+        raise OperationalUXError(
+            "full report fixed producer skip/unsupported statuses are inconsistent"
+        )
     if counts != recomputed:
         raise OperationalUXError("full report component status counts mismatch")
     if recomputed["failed"]:
@@ -770,6 +819,10 @@ def _full_report_admission(source):
     if status_value != expected_status:
         raise OperationalUXError(
             "full report status disagrees with its component ledger"
+        )
+    if status_value == "complete":
+        raise OperationalUXError(
+            "full report complete claim is unqualified by this producer version"
         )
     if len(selected_bdfs) != len(set(selected_bdfs)):
         raise OperationalUXError("full report selected_bdfs contain duplicates")
@@ -920,7 +973,7 @@ def validate_artifact_admission(value):
             "legacy-unspecified",
         ) or artifact[
             "status"
-        ] not in ("complete", "complete-with-explicit-skips", "failed"):
+        ] not in ("complete-with-explicit-skips", "failed"):
             raise OperationalUXError("full-report admitted mode/status is invalid")
         if artifact["report_mode_declared"] != (
             artifact["report_mode"] != "legacy-unspecified"
@@ -943,6 +996,18 @@ def validate_artifact_admission(value):
             for count in counts.values()
         ):
             raise OperationalUXError("full-report admitted component counts are invalid")
+        if counts["failed"]:
+            expected_status = "failed"
+        elif any(
+            counts[name] for name in ("skipped", "not-requested", "not-yet-supported")
+        ):
+            expected_status = "complete-with-explicit-skips"
+        else:
+            expected_status = "complete"
+        if artifact["status"] != expected_status:
+            raise OperationalUXError(
+                "full-report admitted status disagrees with component counts"
+            )
         entries = artifact["entries"]
         if not isinstance(entries, list) or not entries or len(entries) > MAX_SUPPORT_FILES:
             raise OperationalUXError("full-report admitted entries are invalid")

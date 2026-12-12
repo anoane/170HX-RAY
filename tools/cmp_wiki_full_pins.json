@@ -1,0 +1,3893 @@
+{
+  "authority": {
+    "execution_authorized": false,
+    "imported_claims": false
+  },
+  "captured_utc": "2026-12-12T00:31:16Z",
+  "page_count": 456,
+  "pages": [
+    {
+      "last_edit_utc": "2026-11-10T16:06:20Z",
+      "ns": 0,
+      "pageid": 1,
+      "revision_id": 1573,
+      "title": "Main Page",
+      "url": "https://cmp.wiki/wiki/Main_Page"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:39:52Z",
+      "ns": 0,
+      "pageid": 16,
+      "revision_id": 2907,
+      "title": "Unlocks",
+      "url": "https://cmp.wiki/wiki/Unlocks"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:06:08Z",
+      "ns": 0,
+      "pageid": 20,
+      "revision_id": 1570,
+      "title": "All recipes",
+      "url": "https://cmp.wiki/wiki/All_recipes"
+    },
+    {
+      "last_edit_utc": "2026-10-30T09:44:16Z",
+      "ns": 0,
+      "pageid": 21,
+      "revision_id": 435,
+      "title": "All platforms",
+      "url": "https://cmp.wiki/wiki/All_platforms"
+    },
+    {
+      "last_edit_utc": "2026-11-03T23:16:30Z",
+      "ns": 0,
+      "pageid": 22,
+      "revision_id": 908,
+      "title": "Status taxonomy",
+      "url": "https://cmp.wiki/wiki/Status_taxonomy"
+    },
+    {
+      "last_edit_utc": "2026-10-30T07:00:47Z",
+      "ns": 0,
+      "pageid": 23,
+      "revision_id": 25,
+      "title": "Contributing",
+      "url": "https://cmp.wiki/wiki/Contributing"
+    },
+    {
+      "last_edit_utc": "2026-10-31T21:36:11Z",
+      "ns": 0,
+      "pageid": 24,
+      "revision_id": 530,
+      "title": "Board how-to",
+      "url": "https://cmp.wiki/wiki/Board_how-to"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:40:19Z",
+      "ns": 0,
+      "pageid": 25,
+      "revision_id": 2912,
+      "title": "Start here",
+      "url": "https://cmp.wiki/wiki/Start_here"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:01Z",
+      "ns": 0,
+      "pageid": 26,
+      "revision_id": 2572,
+      "title": "Cooling and power",
+      "url": "https://cmp.wiki/wiki/Cooling_and_power"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:39:40Z",
+      "ns": 0,
+      "pageid": 27,
+      "revision_id": 2904,
+      "title": "Troubleshooting",
+      "url": "https://cmp.wiki/wiki/Troubleshooting"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:39:32Z",
+      "ns": 0,
+      "pageid": 28,
+      "revision_id": 2903,
+      "title": "Buying",
+      "url": "https://cmp.wiki/wiki/Buying"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:12:27Z",
+      "ns": 0,
+      "pageid": 29,
+      "revision_id": 2896,
+      "title": "Tools",
+      "url": "https://cmp.wiki/wiki/Tools"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:40:17Z",
+      "ns": 0,
+      "pageid": 126,
+      "revision_id": 2909,
+      "title": "10 GB card",
+      "url": "https://cmp.wiki/wiki/10_GB_card"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:40:27Z",
+      "ns": 0,
+      "pageid": 127,
+      "revision_id": 2547,
+      "title": "170hx-rir-tool",
+      "url": "https://cmp.wiki/wiki/170hx-rir-tool"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:22:18Z",
+      "ns": 0,
+      "pageid": 128,
+      "revision_id": 2732,
+      "title": "170tune",
+      "url": "https://cmp.wiki/wiki/170tune"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:40:17Z",
+      "ns": 0,
+      "pageid": 129,
+      "revision_id": 2910,
+      "title": "8 GB card",
+      "url": "https://cmp.wiki/wiki/8_GB_card"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:25:36Z",
+      "ns": 0,
+      "pageid": 130,
+      "revision_id": 2028,
+      "title": "ASRock PG-1600G",
+      "url": "https://cmp.wiki/wiki/ASRock_PG-1600G"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:32Z",
+      "ns": 0,
+      "pageid": 131,
+      "revision_id": 2838,
+      "title": "ASRock Rack ROMED8-2T",
+      "url": "https://cmp.wiki/wiki/ASRock_Rack_ROMED8-2T"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:03:48Z",
+      "ns": 0,
+      "pageid": 132,
+      "revision_id": 148,
+      "title": "ASUS P9X79 WS",
+      "url": "https://cmp.wiki/wiki/ASUS_P9X79_WS"
+    },
+    {
+      "last_edit_utc": "2026-11-04T02:07:19Z",
+      "ns": 0,
+      "pageid": 133,
+      "revision_id": 1006,
+      "title": "ASUS Pro WS WRX80E-SAGE SE WIFI",
+      "url": "https://cmp.wiki/wiki/ASUS_Pro_WS_WRX80E-SAGE_SE_WIFI"
+    },
+    {
+      "last_edit_utc": "2026-11-18T23:01:19Z",
+      "ns": 0,
+      "pageid": 134,
+      "revision_id": 2104,
+      "title": "ASUS Pro WS WRX90E-SAGE SE",
+      "url": "https://cmp.wiki/wiki/ASUS_Pro_WS_WRX90E-SAGE_SE"
+    },
+    {
+      "last_edit_utc": "2026-11-04T02:07:20Z",
+      "ns": 0,
+      "pageid": 135,
+      "revision_id": 1007,
+      "title": "ASUS X99-E WS",
+      "url": "https://cmp.wiki/wiki/ASUS_X99-E_WS"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:10:18Z",
+      "ns": 0,
+      "pageid": 136,
+      "revision_id": 2864,
+      "title": "Acceptance checklist",
+      "url": "https://cmp.wiki/wiki/Acceptance_checklist"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:38:40Z",
+      "ns": 0,
+      "pageid": 137,
+      "revision_id": 2770,
+      "title": "CMP 170HX",
+      "url": "https://cmp.wiki/wiki/CMP_170HX"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:07:57Z",
+      "ns": 0,
+      "pageid": 138,
+      "revision_id": 2828,
+      "title": "Chassis builds",
+      "url": "https://cmp.wiki/wiki/Chassis_builds"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:40:53Z",
+      "ns": 0,
+      "pageid": 139,
+      "revision_id": 2566,
+      "title": "Cmp-170hx-rir-burn-util",
+      "url": "https://cmp.wiki/wiki/Cmp-170hx-rir-burn-util"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:40:55Z",
+      "ns": 0,
+      "pageid": 140,
+      "revision_id": 2568,
+      "title": "Cmp170hx-testsuite",
+      "url": "https://cmp.wiki/wiki/Cmp170hx-testsuite"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:39:49Z",
+      "ns": 0,
+      "pageid": 141,
+      "revision_id": 2905,
+      "title": "Cmpunlocker forks",
+      "url": "https://cmp.wiki/wiki/Cmpunlocker_forks"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:33Z",
+      "ns": 0,
+      "pageid": 142,
+      "revision_id": 2839,
+      "title": "Consumer motherboards",
+      "url": "https://cmp.wiki/wiki/Consumer_motherboards"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:04:07Z",
+      "ns": 0,
+      "pageid": 143,
+      "revision_id": 161,
+      "title": "Dell OptiPlex 7040m",
+      "url": "https://cmp.wiki/wiki/Dell_OptiPlex_7040m"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:04:07Z",
+      "ns": 0,
+      "pageid": 144,
+      "revision_id": 162,
+      "title": "Dell PowerEdge R720",
+      "url": "https://cmp.wiki/wiki/Dell_PowerEdge_R720"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:25:38Z",
+      "ns": 0,
+      "pageid": 145,
+      "revision_id": 2031,
+      "title": "Dell PowerEdge R730",
+      "url": "https://cmp.wiki/wiki/Dell_PowerEdge_R730"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:18Z",
+      "ns": 0,
+      "pageid": 146,
+      "revision_id": 2585,
+      "title": "Dell PowerEdge R740",
+      "url": "https://cmp.wiki/wiki/Dell_PowerEdge_R740"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:04:10Z",
+      "ns": 0,
+      "pageid": 147,
+      "revision_id": 165,
+      "title": "Dell Precision T5810",
+      "url": "https://cmp.wiki/wiki/Dell_Precision_T5810"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:23Z",
+      "ns": 0,
+      "pageid": 148,
+      "revision_id": 2589,
+      "title": "Driver unlock",
+      "url": "https://cmp.wiki/wiki/Driver_unlock"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:00Z",
+      "ns": 0,
+      "pageid": 149,
+      "revision_id": 2872,
+      "title": "ECC",
+      "url": "https://cmp.wiki/wiki/ECC"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:07:57Z",
+      "ns": 0,
+      "pageid": 150,
+      "revision_id": 2829,
+      "title": "Fans and ducts",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:01Z",
+      "ns": 0,
+      "pageid": 151,
+      "revision_id": 2873,
+      "title": "Full SM unlock",
+      "url": "https://cmp.wiki/wiki/Full_SM_unlock"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:43Z",
+      "ns": 0,
+      "pageid": 152,
+      "revision_id": 2604,
+      "title": "Gds-nvme-patch",
+      "url": "https://cmp.wiki/wiki/Gds-nvme-patch"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:45Z",
+      "ns": 0,
+      "pageid": 153,
+      "revision_id": 2606,
+      "title": "Gen2 link retrain",
+      "url": "https://cmp.wiki/wiki/Gen2_link_retrain"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:34Z",
+      "ns": 0,
+      "pageid": 154,
+      "revision_id": 2840,
+      "title": "Gigabyte G292-Z20",
+      "url": "https://cmp.wiki/wiki/Gigabyte_G292-Z20"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:04:20Z",
+      "ns": 0,
+      "pageid": 155,
+      "revision_id": 173,
+      "title": "Gigabyte G481-HA0",
+      "url": "https://cmp.wiki/wiki/Gigabyte_G481-HA0"
+    },
+    {
+      "last_edit_utc": "2026-11-13T20:08:30Z",
+      "ns": 0,
+      "pageid": 156,
+      "revision_id": 1692,
+      "title": "Gigabyte MZ31-AR0",
+      "url": "https://cmp.wiki/wiki/Gigabyte_MZ31-AR0"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:35Z",
+      "ns": 0,
+      "pageid": 157,
+      "revision_id": 2841,
+      "title": "Gigabyte MZ32-AR0",
+      "url": "https://cmp.wiki/wiki/Gigabyte_MZ32-AR0"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:40:18Z",
+      "ns": 0,
+      "pageid": 158,
+      "revision_id": 2911,
+      "title": "Glossary",
+      "url": "https://cmp.wiki/wiki/Glossary"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:10:18Z",
+      "ns": 0,
+      "pageid": 159,
+      "revision_id": 2865,
+      "title": "Gpcprobe",
+      "url": "https://cmp.wiki/wiki/Gpcprobe"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:50Z",
+      "ns": 0,
+      "pageid": 160,
+      "revision_id": 2609,
+      "title": "Hbmmon",
+      "url": "https://cmp.wiki/wiki/Hbmmon"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:52Z",
+      "ns": 0,
+      "pageid": 161,
+      "revision_id": 2611,
+      "title": "Huananzhi H12D-8D",
+      "url": "https://cmp.wiki/wiki/Huananzhi_H12D-8D"
+    },
+    {
+      "last_edit_utc": "2026-11-03T19:49:12Z",
+      "ns": 0,
+      "pageid": 162,
+      "revision_id": 871,
+      "title": "Huananzhi X99-F8",
+      "url": "https://cmp.wiki/wiki/Huananzhi_X99-F8"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:47:14Z",
+      "ns": 0,
+      "pageid": 163,
+      "revision_id": 357,
+      "title": "Hyve Edge Metal G10",
+      "url": "https://cmp.wiki/wiki/Hyve_Edge_Metal_G10"
+    },
+    {
+      "last_edit_utc": "2026-11-17T18:10:13Z",
+      "ns": 0,
+      "pageid": 164,
+      "revision_id": 1972,
+      "title": "Kernel parameters and module options",
+      "url": "https://cmp.wiki/wiki/Kernel_parameters_and_module_options"
+    },
+    {
+      "last_edit_utc": "2026-11-05T05:22:31Z",
+      "ns": 0,
+      "pageid": 165,
+      "revision_id": 1234,
+      "title": "Llm-inference-bench",
+      "url": "https://cmp.wiki/wiki/Llm-inference-bench"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:38:27Z",
+      "ns": 0,
+      "pageid": 166,
+      "revision_id": 338,
+      "title": "Llm-visuals",
+      "url": "https://cmp.wiki/wiki/Llm-visuals"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:03Z",
+      "ns": 0,
+      "pageid": 167,
+      "revision_id": 2874,
+      "title": "Memory unlock on the 10 GB card",
+      "url": "https://cmp.wiki/wiki/Memory_unlock_on_the_10_GB_card"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:03Z",
+      "ns": 0,
+      "pageid": 168,
+      "revision_id": 2619,
+      "title": "Minisforum MS-01",
+      "url": "https://cmp.wiki/wiki/Minisforum_MS-01"
+    },
+    {
+      "last_edit_utc": "2026-11-22T11:21:40Z",
+      "ns": 0,
+      "pageid": 169,
+      "revision_id": 2315,
+      "title": "Mmapeak",
+      "url": "https://cmp.wiki/wiki/Mmapeak"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:04Z",
+      "ns": 0,
+      "pageid": 170,
+      "revision_id": 2620,
+      "title": "Monitoring",
+      "url": "https://cmp.wiki/wiki/Monitoring"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:39:50Z",
+      "ns": 0,
+      "pageid": 171,
+      "revision_id": 2906,
+      "title": "NVLink",
+      "url": "https://cmp.wiki/wiki/NVLink"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:08Z",
+      "ns": 0,
+      "pageid": 172,
+      "revision_id": 2623,
+      "title": "Operating systems and kernels",
+      "url": "https://cmp.wiki/wiki/Operating_systems_and_kernels"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:07:59Z",
+      "ns": 0,
+      "pageid": 173,
+      "revision_id": 2830,
+      "title": "P-states and idle power",
+      "url": "https://cmp.wiki/wiki/P-states_and_idle_power"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:06Z",
+      "ns": 0,
+      "pageid": 174,
+      "revision_id": 2876,
+      "title": "P2P",
+      "url": "https://cmp.wiki/wiki/P2P"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:14Z",
+      "ns": 0,
+      "pageid": 175,
+      "revision_id": 2627,
+      "title": "PCIe Gen3 on the 10 GB card",
+      "url": "https://cmp.wiki/wiki/PCIe_Gen3_on_the_10_GB_card"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:36Z",
+      "ns": 0,
+      "pageid": 176,
+      "revision_id": 2842,
+      "title": "Platforms",
+      "url": "https://cmp.wiki/wiki/Platforms"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:00Z",
+      "ns": 0,
+      "pageid": 177,
+      "revision_id": 2831,
+      "title": "Power supplies and cabling",
+      "url": "https://cmp.wiki/wiki/Power_supplies_and_cabling"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:41Z",
+      "ns": 0,
+      "pageid": 178,
+      "revision_id": 2647,
+      "title": "RIR fuse burn",
+      "url": "https://cmp.wiki/wiki/RIR_fuse_burn"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:08Z",
+      "ns": 0,
+      "pageid": 179,
+      "revision_id": 2878,
+      "title": "Resizable BAR and BAR1 64 GB",
+      "url": "https://cmp.wiki/wiki/Resizable_BAR_and_BAR1_64_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:47Z",
+      "ns": 0,
+      "pageid": 180,
+      "revision_id": 2652,
+      "title": "Risers and bifurcation",
+      "url": "https://cmp.wiki/wiki/Risers_and_bifurcation"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:20:54Z",
+      "ns": 0,
+      "pageid": 181,
+      "revision_id": 2719,
+      "title": "Server BIOS setup",
+      "url": "https://cmp.wiki/wiki/Server_BIOS_setup"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:59Z",
+      "ns": 0,
+      "pageid": 182,
+      "revision_id": 2661,
+      "title": "Supermicro H12DSG-O-CPU",
+      "url": "https://cmp.wiki/wiki/Supermicro_H12DSG-O-CPU"
+    },
+    {
+      "last_edit_utc": "2026-11-22T11:17:24Z",
+      "ns": 0,
+      "pageid": 183,
+      "revision_id": 2302,
+      "title": "Supermicro SYS-4028GR-TRT2",
+      "url": "https://cmp.wiki/wiki/Supermicro_SYS-4028GR-TRT2"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:02Z",
+      "ns": 0,
+      "pageid": 184,
+      "revision_id": 2663,
+      "title": "Supermicro X11SPA-TF",
+      "url": "https://cmp.wiki/wiki/Supermicro_X11SPA-TF"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:03Z",
+      "ns": 0,
+      "pageid": 185,
+      "revision_id": 2664,
+      "title": "Testing and burn-in",
+      "url": "https://cmp.wiki/wiki/Testing_and_burn-in"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:06Z",
+      "ns": 0,
+      "pageid": 186,
+      "revision_id": 2667,
+      "title": "Thermal limits",
+      "url": "https://cmp.wiki/wiki/Thermal_limits"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:20:56Z",
+      "ns": 0,
+      "pageid": 187,
+      "revision_id": 2720,
+      "title": "Tyan S8030GM2NE",
+      "url": "https://cmp.wiki/wiki/Tyan_S8030GM2NE"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:01Z",
+      "ns": 0,
+      "pageid": 188,
+      "revision_id": 2832,
+      "title": "Undervolting and power limits",
+      "url": "https://cmp.wiki/wiki/Undervolting_and_power_limits"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:20Z",
+      "ns": 0,
+      "pageid": 189,
+      "revision_id": 2677,
+      "title": "VBIOS and firmware",
+      "url": "https://cmp.wiki/wiki/VBIOS_and_firmware"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:40:20Z",
+      "ns": 0,
+      "pageid": 190,
+      "revision_id": 2913,
+      "title": "Variant comparison",
+      "url": "https://cmp.wiki/wiki/Variant_comparison"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:26Z",
+      "ns": 0,
+      "pageid": 191,
+      "revision_id": 2681,
+      "title": "Virtual machines and passthrough",
+      "url": "https://cmp.wiki/wiki/Virtual_machines_and_passthrough"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:02Z",
+      "ns": 0,
+      "pageid": 192,
+      "revision_id": 2833,
+      "title": "Water cooling",
+      "url": "https://cmp.wiki/wiki/Water_cooling"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:38:44Z",
+      "ns": 0,
+      "pageid": 193,
+      "revision_id": 2772,
+      "title": "Which card do I have",
+      "url": "https://cmp.wiki/wiki/Which_card_do_I_have"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:23Z",
+      "ns": 0,
+      "pageid": 194,
+      "revision_id": 215,
+      "title": "Driver unlock/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Driver_unlock/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-10T05:09:54Z",
+      "ns": 0,
+      "pageid": 195,
+      "revision_id": 1514,
+      "title": "ECC/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/ECC/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:25Z",
+      "ns": 0,
+      "pageid": 196,
+      "revision_id": 217,
+      "title": "Fans and ducts/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:26Z",
+      "ns": 0,
+      "pageid": 197,
+      "revision_id": 218,
+      "title": "Fans and ducts/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:28Z",
+      "ns": 0,
+      "pageid": 198,
+      "revision_id": 219,
+      "title": "Fans and ducts/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:31Z",
+      "ns": 0,
+      "pageid": 199,
+      "revision_id": 220,
+      "title": "Fans and ducts/Confirmation 4",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts/Confirmation_4"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:32Z",
+      "ns": 0,
+      "pageid": 200,
+      "revision_id": 221,
+      "title": "Fans and ducts/Confirmation 5",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts/Confirmation_5"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:33Z",
+      "ns": 0,
+      "pageid": 201,
+      "revision_id": 222,
+      "title": "Fans and ducts/Confirmation 6",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts/Confirmation_6"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:34Z",
+      "ns": 0,
+      "pageid": 202,
+      "revision_id": 223,
+      "title": "Fans and ducts/Confirmation 7",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts/Confirmation_7"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:35Z",
+      "ns": 0,
+      "pageid": 203,
+      "revision_id": 2688,
+      "title": "Fans and ducts/Confirmation 8",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts/Confirmation_8"
+    },
+    {
+      "last_edit_utc": "2026-10-30T10:02:54Z",
+      "ns": 0,
+      "pageid": 204,
+      "revision_id": 486,
+      "title": "Full SM unlock/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Full_SM_unlock/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:36Z",
+      "ns": 0,
+      "pageid": 205,
+      "revision_id": 226,
+      "title": "Gigabyte G292-Z20/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Gigabyte_G292-Z20/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:38Z",
+      "ns": 0,
+      "pageid": 206,
+      "revision_id": 227,
+      "title": "Gigabyte G292-Z20/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Gigabyte_G292-Z20/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:41Z",
+      "ns": 0,
+      "pageid": 207,
+      "revision_id": 228,
+      "title": "Gpcprobe/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Gpcprobe/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:42Z",
+      "ns": 0,
+      "pageid": 208,
+      "revision_id": 229,
+      "title": "P2P/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/P2P/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:44Z",
+      "ns": 0,
+      "pageid": 209,
+      "revision_id": 230,
+      "title": "PCIe Gen3 on the 10 GB card/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/PCIe_Gen3_on_the_10_GB_card/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:45Z",
+      "ns": 0,
+      "pageid": 210,
+      "revision_id": 231,
+      "title": "Power supplies and cabling/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Power_supplies_and_cabling/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:45Z",
+      "ns": 0,
+      "pageid": 211,
+      "revision_id": 232,
+      "title": "Power supplies and cabling/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Power_supplies_and_cabling/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:46Z",
+      "ns": 0,
+      "pageid": 212,
+      "revision_id": 233,
+      "title": "Power supplies and cabling/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/Power_supplies_and_cabling/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:47Z",
+      "ns": 0,
+      "pageid": 213,
+      "revision_id": 234,
+      "title": "RIR fuse burn/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/RIR_fuse_burn/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:49Z",
+      "ns": 0,
+      "pageid": 214,
+      "revision_id": 235,
+      "title": "Supermicro SYS-4028GR-TRT2/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Supermicro_SYS-4028GR-TRT2/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:52Z",
+      "ns": 0,
+      "pageid": 215,
+      "revision_id": 236,
+      "title": "Thermal limits/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Thermal_limits/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:53Z",
+      "ns": 0,
+      "pageid": 216,
+      "revision_id": 237,
+      "title": "Undervolting and power limits/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Undervolting_and_power_limits/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:54Z",
+      "ns": 0,
+      "pageid": 217,
+      "revision_id": 238,
+      "title": "Undervolting and power limits/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Undervolting_and_power_limits/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:55Z",
+      "ns": 0,
+      "pageid": 218,
+      "revision_id": 239,
+      "title": "Undervolting and power limits/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/Undervolting_and_power_limits/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:36Z",
+      "ns": 0,
+      "pageid": 219,
+      "revision_id": 2689,
+      "title": "Water cooling/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Water_cooling/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:57Z",
+      "ns": 0,
+      "pageid": 220,
+      "revision_id": 241,
+      "title": "Water cooling/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Water_cooling/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:57Z",
+      "ns": 0,
+      "pageid": 221,
+      "revision_id": 242,
+      "title": "Water cooling/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/Water_cooling/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:05:59Z",
+      "ns": 0,
+      "pageid": 222,
+      "revision_id": 243,
+      "title": "Water cooling/Confirmation 4",
+      "url": "https://cmp.wiki/wiki/Water_cooling/Confirmation_4"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:39:20Z",
+      "ns": 0,
+      "pageid": 223,
+      "revision_id": 2900,
+      "title": "Benchmarks",
+      "url": "https://cmp.wiki/wiki/Benchmarks"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:27:23Z",
+      "ns": 0,
+      "pageid": 224,
+      "revision_id": 1633,
+      "title": "DeepSeek V4.1 Flash heretic on 4x 8 GB",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_heretic_on_4x_8_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:07Z",
+      "ns": 0,
+      "pageid": 225,
+      "revision_id": 2577,
+      "title": "DeepSeek V4.1 Flash on 2x 8 GB (Project Maya)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_2x_8_GB_(Project_Maya)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:09Z",
+      "ns": 0,
+      "pageid": 226,
+      "revision_id": 2578,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (CurtisAccelerate TC-MoE)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(CurtisAccelerate_TC-MoE)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:27:29Z",
+      "ns": 0,
+      "pageid": 227,
+      "revision_id": 1637,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (GNmac)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(GNmac)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:11Z",
+      "ns": 0,
+      "pageid": 228,
+      "revision_id": 2580,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (Morrowmake)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(Morrowmake)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:12Z",
+      "ns": 0,
+      "pageid": 229,
+      "revision_id": 2581,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (alanoo fidelity build)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(alanoo_fidelity_build)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:14Z",
+      "ns": 0,
+      "pageid": 230,
+      "revision_id": 2582,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB plus RTX PRO 6000 (ExLlamaV3 TP5)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_plus_RTX_PRO_6000_(ExLlamaV3_TP5)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:15Z",
+      "ns": 0,
+      "pageid": 231,
+      "revision_id": 2583,
+      "title": "DeepSeek V4.1 Flash on 6x 8 GB (Deepinfer-SM80 TP2 x PP3)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_6x_8_GB_(Deepinfer-SM80_TP2_x_PP3)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:27:38Z",
+      "ns": 0,
+      "pageid": 232,
+      "revision_id": 1643,
+      "title": "DeepSeek V4.1 Flash on 6x 8 GB (TP6)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_6x_8_GB_(TP6)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:27:39Z",
+      "ns": 0,
+      "pageid": 233,
+      "revision_id": 1644,
+      "title": "DeepSeek V4.1 Flash on 8x 8 GB (Deepinfer-SM80 TP4 x PP2)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_8x_8_GB_(Deepinfer-SM80_TP4_x_PP2)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:17Z",
+      "ns": 0,
+      "pageid": 234,
+      "revision_id": 2584,
+      "title": "DeepSeek V4.1 Flash on 8x 8 GB (Zanooda PP8)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_8x_8_GB_(Zanooda_PP8)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:39:21Z",
+      "ns": 0,
+      "pageid": 235,
+      "revision_id": 2901,
+      "title": "Engines",
+      "url": "https://cmp.wiki/wiki/Engines"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:36Z",
+      "ns": 0,
+      "pageid": 236,
+      "revision_id": 2599,
+      "title": "GLM 5.3 Flash on 2x 8 GB (ExLlamaV3 TP2)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_2x_8_GB_(ExLlamaV3_TP2)"
+    },
+    {
+      "last_edit_utc": "2026-11-13T20:10:47Z",
+      "ns": 0,
+      "pageid": 237,
+      "revision_id": 1701,
+      "title": "GLM 5.3 Flash on 2x 8 GB (ExLlamaV3 layer split)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_2x_8_GB_(ExLlamaV3_layer_split)"
+    },
+    {
+      "last_edit_utc": "2026-11-22T11:46:36Z",
+      "ns": 0,
+      "pageid": 238,
+      "revision_id": 2343,
+      "title": "GLM 5.3 Flash on 2x 8 GB (Project Maya)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_2x_8_GB_(Project_Maya)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:38Z",
+      "ns": 0,
+      "pageid": 239,
+      "revision_id": 2600,
+      "title": "GLM 5.3 Flash on 3x 8 GB",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_3x_8_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:39Z",
+      "ns": 0,
+      "pageid": 240,
+      "revision_id": 2601,
+      "title": "GLM 5.3 Flash on 4x 8 GB",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:22:12Z",
+      "ns": 0,
+      "pageid": 241,
+      "revision_id": 2463,
+      "title": "GLM 5.3 on 8x 8 GB (Int4-Int8Mix PP8)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_on_8x_8_GB_(Int4-Int8Mix_PP8)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:42Z",
+      "ns": 0,
+      "pageid": 242,
+      "revision_id": 2603,
+      "title": "GLM 5.3 on 8x 8 GB (vllm-170hx-glm5)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_on_8x_8_GB_(vllm-170hx-glm5)"
+    },
+    {
+      "last_edit_utc": "2026-11-03T19:13:00Z",
+      "ns": 0,
+      "pageid": 243,
+      "revision_id": 828,
+      "title": "MiMo V2.6 Flash on 4x 8 GB",
+      "url": "https://cmp.wiki/wiki/MiMo_V2.6_Flash_on_4x_8_GB"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:06Z",
+      "ns": 0,
+      "pageid": 244,
+      "revision_id": 2850,
+      "title": "Quantization on the 170HX",
+      "url": "https://cmp.wiki/wiki/Quantization_on_the_170HX"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:33Z",
+      "ns": 0,
+      "pageid": 245,
+      "revision_id": 2642,
+      "title": "Qwen3.8 27B on 1x 8 GB (W4A16 vLLM)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_27B_on_1x_8_GB_(W4A16_vLLM)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:09Z",
+      "ns": 0,
+      "pageid": 246,
+      "revision_id": 2851,
+      "title": "Qwen3.8 Flash Next on 1x 8 GB (ElectroHobo 3 bpw)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_1x_8_GB_(ElectroHobo_3_bpw)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:28:02Z",
+      "ns": 0,
+      "pageid": 247,
+      "revision_id": 1659,
+      "title": "Qwen3.8 Flash Next on 1x 8 GB (iIIusi0n SSD PLE)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_1x_8_GB_(iIIusi0n_SSD_PLE)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:28:03Z",
+      "ns": 0,
+      "pageid": 248,
+      "revision_id": 1660,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (DUFRelic PP2)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(DUFRelic_PP2)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:36Z",
+      "ns": 0,
+      "pageid": 249,
+      "revision_id": 2644,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (ElectroHobo W4A16 TP2)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(ElectroHobo_W4A16_TP2)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:28:06Z",
+      "ns": 0,
+      "pageid": 250,
+      "revision_id": 1662,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (Morrowmake EXL3)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(Morrowmake_EXL3)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:38Z",
+      "ns": 0,
+      "pageid": 251,
+      "revision_id": 2645,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (mannydelrio PP2)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(mannydelrio_PP2)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:28:12Z",
+      "ns": 0,
+      "pageid": 252,
+      "revision_id": 1666,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (vektorprime PP2)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(vektorprime_PP2)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:28:13Z",
+      "ns": 0,
+      "pageid": 253,
+      "revision_id": 1667,
+      "title": "Qwen3.8 Flash Next on 3x 8 GB (clee PP3)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_3x_8_GB_(clee_PP3)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:39:22Z",
+      "ns": 0,
+      "pageid": 254,
+      "revision_id": 2902,
+      "title": "Recipes",
+      "url": "https://cmp.wiki/wiki/Recipes"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:39Z",
+      "ns": 0,
+      "pageid": 255,
+      "revision_id": 280,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (CurtisAccelerate TC-MoE)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(CurtisAccelerate_TC-MoE)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:40Z",
+      "ns": 0,
+      "pageid": 256,
+      "revision_id": 281,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (GNmac)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(GNmac)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:46Z",
+      "ns": 0,
+      "pageid": 257,
+      "revision_id": 282,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (GNmac)/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(GNmac)/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:47Z",
+      "ns": 0,
+      "pageid": 258,
+      "revision_id": 283,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (Morrowmake)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(Morrowmake)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:47Z",
+      "ns": 0,
+      "pageid": 259,
+      "revision_id": 284,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (Morrowmake)/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(Morrowmake)/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:48Z",
+      "ns": 0,
+      "pageid": 260,
+      "revision_id": 285,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (Morrowmake)/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(Morrowmake)/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:49Z",
+      "ns": 0,
+      "pageid": 261,
+      "revision_id": 286,
+      "title": "DeepSeek V4.1 Flash on 8x 8 GB (Zanooda PP8)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_8x_8_GB_(Zanooda_PP8)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:49Z",
+      "ns": 0,
+      "pageid": 262,
+      "revision_id": 287,
+      "title": "GLM 5.3 Flash on 2x 8 GB (ExLlamaV3 layer split)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_2x_8_GB_(ExLlamaV3_layer_split)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:50Z",
+      "ns": 0,
+      "pageid": 263,
+      "revision_id": 288,
+      "title": "GLM 5.3 Flash on 4x 8 GB/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:50Z",
+      "ns": 0,
+      "pageid": 264,
+      "revision_id": 289,
+      "title": "GLM 5.3 Flash on 4x 8 GB/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:56Z",
+      "ns": 0,
+      "pageid": 265,
+      "revision_id": 290,
+      "title": "GLM 5.3 Flash on 4x 8 GB/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:57Z",
+      "ns": 0,
+      "pageid": 266,
+      "revision_id": 291,
+      "title": "GLM 5.3 Flash on 4x 8 GB/Confirmation 4",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB/Confirmation_4"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:59Z",
+      "ns": 0,
+      "pageid": 267,
+      "revision_id": 292,
+      "title": "GLM 5.3 Flash on 4x 8 GB/Confirmation 5",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB/Confirmation_5"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:14:59Z",
+      "ns": 0,
+      "pageid": 268,
+      "revision_id": 293,
+      "title": "GLM 5.3 Flash on 4x 8 GB/Confirmation 6",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB/Confirmation_6"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:15:00Z",
+      "ns": 0,
+      "pageid": 269,
+      "revision_id": 294,
+      "title": "GLM 5.3 on 8x 8 GB (vllm-170hx-glm5)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_on_8x_8_GB_(vllm-170hx-glm5)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:38:42Z",
+      "ns": 0,
+      "pageid": 270,
+      "revision_id": 342,
+      "title": "Qwen3.8 27B on 1x 8 GB (W4A16 vLLM)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_27B_on_1x_8_GB_(W4A16_vLLM)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:15:01Z",
+      "ns": 0,
+      "pageid": 271,
+      "revision_id": 296,
+      "title": "Qwen3.8 Flash Next on 1x 8 GB (iIIusi0n SSD PLE)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_1x_8_GB_(iIIusi0n_SSD_PLE)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:15:01Z",
+      "ns": 0,
+      "pageid": 272,
+      "revision_id": 297,
+      "title": "Qwen3.8 Flash Next on 1x 8 GB (iIIusi0n SSD PLE)/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_1x_8_GB_(iIIusi0n_SSD_PLE)/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:15:07Z",
+      "ns": 0,
+      "pageid": 273,
+      "revision_id": 298,
+      "title": "Qwen3.8 Flash Next on 1x 8 GB (iIIusi0n SSD PLE)/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_1x_8_GB_(iIIusi0n_SSD_PLE)/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:15:08Z",
+      "ns": 0,
+      "pageid": 274,
+      "revision_id": 299,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (ElectroHobo W4A16 TP2)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(ElectroHobo_W4A16_TP2)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:15:09Z",
+      "ns": 0,
+      "pageid": 275,
+      "revision_id": 300,
+      "title": "Qwen3.8 Flash Next on 3x 8 GB (clee PP3)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_3x_8_GB_(clee_PP3)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:22:38Z",
+      "ns": 0,
+      "pageid": 276,
+      "revision_id": 2735,
+      "title": "Card not detected or BAR allocation fails",
+      "url": "https://cmp.wiki/wiki/Card_not_detected_or_BAR_allocation_fails"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:10:29Z",
+      "ns": 0,
+      "pageid": 277,
+      "revision_id": 2866,
+      "title": "Driver and unlock failures",
+      "url": "https://cmp.wiki/wiki/Driver_and_unlock_failures"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:10:30Z",
+      "ns": 0,
+      "pageid": 278,
+      "revision_id": 2867,
+      "title": "Instability under load",
+      "url": "https://cmp.wiki/wiki/Instability_under_load"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:57Z",
+      "ns": 0,
+      "pageid": 279,
+      "revision_id": 2615,
+      "title": "Known bad combinations",
+      "url": "https://cmp.wiki/wiki/Known_bad_combinations"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:10:31Z",
+      "ns": 0,
+      "pageid": 280,
+      "revision_id": 2868,
+      "title": "Memory errors and ECC",
+      "url": "https://cmp.wiki/wiki/Memory_errors_and_ECC"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:10:32Z",
+      "ns": 0,
+      "pageid": 281,
+      "revision_id": 2869,
+      "title": "Power and cabling warnings",
+      "url": "https://cmp.wiki/wiki/Power_and_cabling_warnings"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:10:32Z",
+      "ns": 0,
+      "pageid": 282,
+      "revision_id": 2870,
+      "title": "Recovery",
+      "url": "https://cmp.wiki/wiki/Recovery"
+    },
+    {
+      "last_edit_utc": "2026-11-18T23:06:42Z",
+      "ns": 0,
+      "pageid": 283,
+      "revision_id": 2121,
+      "title": "Xid errors",
+      "url": "https://cmp.wiki/wiki/Xid_errors"
+    },
+    {
+      "last_edit_utc": "2026-11-10T03:35:51Z",
+      "ns": 0,
+      "pageid": 293,
+      "revision_id": 1405,
+      "title": "BAR1 64 GB on ESXi",
+      "url": "https://cmp.wiki/wiki/BAR1_64_GB_on_ESXi"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:07Z",
+      "ns": 0,
+      "pageid": 294,
+      "revision_id": 2622,
+      "title": "Octominer X12 Ultra builds",
+      "url": "https://cmp.wiki/wiki/Octominer_X12_Ultra_builds"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:49:29Z",
+      "ns": 0,
+      "pageid": 295,
+      "revision_id": 370,
+      "title": "PCIe capacitor mod",
+      "url": "https://cmp.wiki/wiki/PCIe_capacitor_mod"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:07Z",
+      "ns": 0,
+      "pageid": 296,
+      "revision_id": 2877,
+      "title": "PCIe x16 capacitor mod",
+      "url": "https://cmp.wiki/wiki/PCIe_x16_capacitor_mod"
+    },
+    {
+      "last_edit_utc": "2026-10-30T08:49:33Z",
+      "ns": 0,
+      "pageid": 297,
+      "revision_id": 375,
+      "title": "PCIe x16 capacitor mod/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/PCIe_x16_capacitor_mod/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:28:07Z",
+      "ns": 0,
+      "pageid": 298,
+      "revision_id": 1663,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (Plean PP2)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(Plean_PP2)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:39Z",
+      "ns": 0,
+      "pageid": 299,
+      "revision_id": 2646,
+      "title": "Qwen3.8 Flash Next on 4x 8 GB",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_4x_8_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-06T13:30:28Z",
+      "ns": 0,
+      "pageid": 300,
+      "revision_id": 1337,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (Plean PP2)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(Plean_PP2)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:40:03Z",
+      "ns": 0,
+      "pageid": 313,
+      "revision_id": 2908,
+      "title": "Other CMP cards and other NVIDIA GPUs",
+      "url": "https://cmp.wiki/wiki/Other_CMP_cards_and_other_NVIDIA_GPUs"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:12:04Z",
+      "ns": 0,
+      "pageid": 314,
+      "revision_id": 2891,
+      "title": "Price history and market",
+      "url": "https://cmp.wiki/wiki/Price_history_and_market"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:12:05Z",
+      "ns": 0,
+      "pageid": 315,
+      "revision_id": 2892,
+      "title": "Rumours and claims to verify",
+      "url": "https://cmp.wiki/wiki/Rumours_and_claims_to_verify"
+    },
+    {
+      "last_edit_utc": "2026-10-31T21:36:15Z",
+      "ns": 6,
+      "pageid": 316,
+      "revision_id": 533,
+      "title": "File:Heretic inplace.py",
+      "upload": {
+        "sha1": "0f4f0b35f828d6012a365eeed8a9ecd1ce6b2d3b",
+        "size": 4750,
+        "timestamp": "2026-10-30T10:28:08Z",
+        "url": "https://cmp.wiki/w/images/5/5e/Heretic_inplace.py"
+      },
+      "url": "https://cmp.wiki/wiki/File:Heretic_inplace.py"
+    },
+    {
+      "last_edit_utc": "2026-10-31T13:20:39Z",
+      "ns": 6,
+      "pageid": 317,
+      "revision_id": 497,
+      "title": "File:CMP170HX 92.00.6D.00.0A.rom",
+      "upload": {
+        "sha1": "efad37d514bb94ac345719a0c56d9cd147cddfb7",
+        "size": 1044480,
+        "timestamp": "2026-10-31T13:20:39Z",
+        "url": "https://cmp.wiki/w/images/b/bc/CMP170HX_92.00.6D.00.0A.rom"
+      },
+      "url": "https://cmp.wiki/wiki/File:CMP170HX_92.00.6D.00.0A.rom"
+    },
+    {
+      "last_edit_utc": "2026-10-31T13:20:39Z",
+      "ns": 6,
+      "pageid": 318,
+      "revision_id": 498,
+      "title": "File:Vbios check rom.py",
+      "upload": {
+        "sha1": "2fb15ed0201ef9802d569738c8c8007fae7d081e",
+        "size": 3812,
+        "timestamp": "2026-10-31T13:20:39Z",
+        "url": "https://cmp.wiki/w/images/1/1c/Vbios_check_rom.py"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vbios_check_rom.py"
+    },
+    {
+      "last_edit_utc": "2026-10-31T13:20:40Z",
+      "ns": 6,
+      "pageid": 319,
+      "revision_id": 499,
+      "title": "File:Vbios flash one.py",
+      "upload": {
+        "sha1": "eb3d2beb4fee465dacdfe6123747102442bd15fa",
+        "size": 5717,
+        "timestamp": "2026-10-31T13:20:40Z",
+        "url": "https://cmp.wiki/w/images/2/28/Vbios_flash_one.py"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vbios_flash_one.py"
+    },
+    {
+      "last_edit_utc": "2026-10-31T13:21:31Z",
+      "ns": 6,
+      "pageid": 320,
+      "revision_id": 500,
+      "title": "File:Vbios window.sh.gz",
+      "upload": {
+        "sha1": "c59453369aa64280ec034ccfd470e464b4e20238",
+        "size": 3315,
+        "timestamp": "2026-10-31T13:21:30Z",
+        "url": "https://cmp.wiki/w/images/e/ec/Vbios_window.sh.gz"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vbios_window.sh.gz"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:23:18Z",
+      "ns": 0,
+      "pageid": 321,
+      "revision_id": 2743,
+      "title": "Flashing the 300 W VBIOS",
+      "url": "https://cmp.wiki/wiki/Flashing_the_300_W_VBIOS"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:19:10Z",
+      "ns": 0,
+      "pageid": 322,
+      "revision_id": 2693,
+      "title": "32 GB cards (subsystem 10de:1586)",
+      "url": "https://cmp.wiki/wiki/32_GB_cards_(subsystem_10de:1586)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:40:31Z",
+      "ns": 0,
+      "pageid": 323,
+      "revision_id": 2552,
+      "title": "Alibaba Trade Assurance, cancellations and disputes",
+      "url": "https://cmp.wiki/wiki/Alibaba_Trade_Assurance,_cancellations_and_disputes"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:29Z",
+      "ns": 0,
+      "pageid": 324,
+      "revision_id": 2802,
+      "title": "Alternatives at these prices",
+      "url": "https://cmp.wiki/wiki/Alternatives_at_these_prices"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:19:15Z",
+      "ns": 0,
+      "pageid": 325,
+      "revision_id": 2696,
+      "title": "Blowers",
+      "url": "https://cmp.wiki/wiki/Blowers"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:31Z",
+      "ns": 0,
+      "pageid": 326,
+      "revision_id": 2803,
+      "title": "Buying from China as a foreigner",
+      "url": "https://cmp.wiki/wiki/Buying_from_China_as_a_foreigner"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:31Z",
+      "ns": 0,
+      "pageid": 327,
+      "revision_id": 2804,
+      "title": "CMP 90HX unlock hub",
+      "url": "https://cmp.wiki/wiki/CMP_90HX_unlock_hub"
+    },
+    {
+      "last_edit_utc": "2026-11-20T12:18:07Z",
+      "ns": 0,
+      "pageid": 328,
+      "revision_id": 2177,
+      "title": "Card failure rates and longevity",
+      "url": "https://cmp.wiki/wiki/Card_failure_rates_and_longevity"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:33Z",
+      "ns": 0,
+      "pageid": 329,
+      "revision_id": 2805,
+      "title": "Compute, data types and missing features",
+      "url": "https://cmp.wiki/wiki/Compute,_data_types_and_missing_features"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:03Z",
+      "ns": 0,
+      "pageid": 330,
+      "revision_id": 2574,
+      "title": "DeepSeek V4 Flash 0731 on 3x 8 GB (PP3 DSpark)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4_Flash_0731_on_3x_8_GB_(PP3_DSpark)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:05Z",
+      "ns": 0,
+      "pageid": 331,
+      "revision_id": 2575,
+      "title": "DeepSeek V4 Flash 0731 on 4x 8 GB (allover326 PP4 DSpark)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4_Flash_0731_on_4x_8_GB_(allover326_PP4_DSpark)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:06Z",
+      "ns": 0,
+      "pageid": 332,
+      "revision_id": 2576,
+      "title": "DeepSeek V4 and V4.1: tool-call leaks, loops and crashes",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4_and_V4.1:_tool-call_leaks,_loops_and_crashes"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:20:30Z",
+      "ns": 0,
+      "pageid": 333,
+      "revision_id": 1986,
+      "title": "DeepSeek V4.1 Flash on 5x 8 GB (PP5 full residency)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_5x_8_GB_(PP5_full_residency)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:34Z",
+      "ns": 0,
+      "pageid": 334,
+      "revision_id": 2807,
+      "title": "Disassembly and cleaning",
+      "url": "https://cmp.wiki/wiki/Disassembly_and_cleaning"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:38Z",
+      "ns": 0,
+      "pageid": 335,
+      "revision_id": 2808,
+      "title": "Fuses and floorsweep maps",
+      "url": "https://cmp.wiki/wiki/Fuses_and_floorsweep_maps"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:27:49Z",
+      "ns": 0,
+      "pageid": 336,
+      "revision_id": 1651,
+      "title": "GLM 5.3 Flash on 4x 8 GB (kaka86mm EXL3 + Marlin sidecar + DFlash2)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB_(kaka86mm_EXL3_%2B_Marlin_sidecar_%2B_DFlash2)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:27:51Z",
+      "ns": 0,
+      "pageid": 337,
+      "revision_id": 1652,
+      "title": "GLM 5.3 Flash on 8x 8 GB (promisezackr PP8 NVFP4 DFlash2)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_8x_8_GB_(promisezackr_PP8_NVFP4_DFlash2)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:44Z",
+      "ns": 0,
+      "pageid": 338,
+      "revision_id": 2605,
+      "title": "Gen2 by platform",
+      "url": "https://cmp.wiki/wiki/Gen2_by_platform"
+    },
+    {
+      "last_edit_utc": "2026-11-04T02:04:48Z",
+      "ns": 0,
+      "pageid": 339,
+      "revision_id": 995,
+      "title": "HW Power Brake (PWRBRK)",
+      "url": "https://cmp.wiki/wiki/HW_Power_Brake_(PWRBRK)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:51Z",
+      "ns": 0,
+      "pageid": 340,
+      "revision_id": 2610,
+      "title": "How the 170HX compares",
+      "url": "https://cmp.wiki/wiki/How_the_170HX_compares"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:40Z",
+      "ns": 0,
+      "pageid": 341,
+      "revision_id": 2809,
+      "title": "Image, video, voice and training",
+      "url": "https://cmp.wiki/wiki/Image,_video,_voice_and_training"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:40Z",
+      "ns": 0,
+      "pageid": 342,
+      "revision_id": 2810,
+      "title": "Large rigs (8 or more cards)",
+      "url": "https://cmp.wiki/wiki/Large_rigs_(8_or_more_cards)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:59Z",
+      "ns": 0,
+      "pageid": 343,
+      "revision_id": 2616,
+      "title": "Llama.cpp on CMP cards",
+      "url": "https://cmp.wiki/wiki/Llama.cpp_on_CMP_cards"
+    },
+    {
+      "last_edit_utc": "2026-11-04T02:24:04Z",
+      "ns": 0,
+      "pageid": 344,
+      "revision_id": 1082,
+      "title": "Odd variants and engineering samples",
+      "url": "https://cmp.wiki/wiki/Odd_variants_and_engineering_samples"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:41Z",
+      "ns": 0,
+      "pageid": 345,
+      "revision_id": 2811,
+      "title": "PCIe switch boards (PEX88096, PEX88064, PEX8747, PLX8749)",
+      "url": "https://cmp.wiki/wiki/PCIe_switch_boards_(PEX88096,_PEX88064,_PEX8747,_PLX8749)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:42Z",
+      "ns": 0,
+      "pageid": 346,
+      "revision_id": 2812,
+      "title": "Parallelism over the PCIe link",
+      "url": "https://cmp.wiki/wiki/Parallelism_over_the_PCIe_link"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:43Z",
+      "ns": 0,
+      "pageid": 347,
+      "revision_id": 2813,
+      "title": "Press and coverage",
+      "url": "https://cmp.wiki/wiki/Press_and_coverage"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:27Z",
+      "ns": 0,
+      "pageid": 348,
+      "revision_id": 2637,
+      "title": "Price history, July to October 2026",
+      "url": "https://cmp.wiki/wiki/Price_history,_July_to_October_2026"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:49Z",
+      "ns": 0,
+      "pageid": 349,
+      "revision_id": 2816,
+      "title": "Printable shrouds and ducts",
+      "url": "https://cmp.wiki/wiki/Printable_shrouds_and_ducts"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:32Z",
+      "ns": 0,
+      "pageid": 350,
+      "revision_id": 2640,
+      "title": "Proxmox Gen2 passthrough",
+      "url": "https://cmp.wiki/wiki/Proxmox_Gen2_passthrough"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:20:50Z",
+      "ns": 0,
+      "pageid": 351,
+      "revision_id": 2001,
+      "title": "Qwen3.6 27B and 35B-A3B on one card (July and August 2026)",
+      "url": "https://cmp.wiki/wiki/Qwen3.6_27B_and_35B-A3B_on_one_card_(July_and_August_2026)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:28:09Z",
+      "ns": 0,
+      "pageid": 352,
+      "revision_id": 1664,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (Qwen-Flash-SM80, GDS TEP2)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(Qwen-Flash-SM80,_GDS_TEP2)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:28:15Z",
+      "ns": 0,
+      "pageid": 353,
+      "revision_id": 1668,
+      "title": "Qwen3.8 Flash Next on 3x or 4x 8 GB (zebgop-ops FP8 PP)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_3x_or_4x_8_GB_(zebgop-ops_FP8_PP)"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:19:31Z",
+      "ns": 0,
+      "pageid": 354,
+      "revision_id": 2705,
+      "title": "Reference library",
+      "url": "https://cmp.wiki/wiki/Reference_library"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:51Z",
+      "ns": 0,
+      "pageid": 355,
+      "revision_id": 2818,
+      "title": "Speculative decoding on the 170HX",
+      "url": "https://cmp.wiki/wiki/Speculative_decoding_on_the_170HX"
+    },
+    {
+      "last_edit_utc": "2026-11-04T02:26:40Z",
+      "ns": 0,
+      "pageid": 356,
+      "revision_id": 1101,
+      "title": "Supermicro SYS-1028GQ-TRT",
+      "url": "https://cmp.wiki/wiki/Supermicro_SYS-1028GQ-TRT"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:04Z",
+      "ns": 0,
+      "pageid": 357,
+      "revision_id": 2665,
+      "title": "The 10 GB card: provenance and the 80 GB question",
+      "url": "https://cmp.wiki/wiki/The_10_GB_card:_provenance_and_the_80_GB_question"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:52Z",
+      "ns": 0,
+      "pageid": 358,
+      "revision_id": 2819,
+      "title": "Thermal interface: paste, pads and phase-change",
+      "url": "https://cmp.wiki/wiki/Thermal_interface:_paste,_pads_and_phase-change"
+    },
+    {
+      "last_edit_utc": "2026-11-04T02:26:44Z",
+      "ns": 0,
+      "pageid": 359,
+      "revision_id": 1104,
+      "title": "Undervolting guide: where it came from",
+      "url": "https://cmp.wiki/wiki/Undervolting_guide:_where_it_came_from"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:13Z",
+      "ns": 0,
+      "pageid": 360,
+      "revision_id": 2671,
+      "title": "Unlock history: who found what, and when",
+      "url": "https://cmp.wiki/wiki/Unlock_history:_who_found_what,_and_when"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:22Z",
+      "ns": 0,
+      "pageid": 361,
+      "revision_id": 2678,
+      "title": "VLLM on sm 80: known bugs and patches",
+      "url": "https://cmp.wiki/wiki/VLLM_on_sm_80:_known_bugs_and_patches"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:53Z",
+      "ns": 0,
+      "pageid": 362,
+      "revision_id": 2820,
+      "title": "Verifying an unlock",
+      "url": "https://cmp.wiki/wiki/Verifying_an_unlock"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:21:04Z",
+      "ns": 0,
+      "pageid": 363,
+      "revision_id": 2011,
+      "title": "Xid 31 and the reserved top of VRAM",
+      "url": "https://cmp.wiki/wiki/Xid_31_and_the_reserved_top_of_VRAM"
+    },
+    {
+      "last_edit_utc": "2026-11-01T02:56:40Z",
+      "ns": 0,
+      "pageid": 364,
+      "revision_id": 650,
+      "title": "DeepSeek V4 Flash 0731 on 4x 8 GB (allover326 PP4 DSpark)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4_Flash_0731_on_4x_8_GB_(allover326_PP4_DSpark)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-01T02:56:40Z",
+      "ns": 0,
+      "pageid": 365,
+      "revision_id": 651,
+      "title": "DeepSeek V4 Flash 0731 on 4x 8 GB (allover326 PP4 DSpark)/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4_Flash_0731_on_4x_8_GB_(allover326_PP4_DSpark)/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-01T02:56:41Z",
+      "ns": 0,
+      "pageid": 366,
+      "revision_id": 652,
+      "title": "DeepSeek V4 Flash 0731 on 4x 8 GB (allover326 PP4 DSpark)/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4_Flash_0731_on_4x_8_GB_(allover326_PP4_DSpark)/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-11-01T02:56:43Z",
+      "ns": 0,
+      "pageid": 367,
+      "revision_id": 653,
+      "title": "DeepSeek V4 Flash 0731 on 4x 8 GB (allover326 PP4 DSpark)/Confirmation 4",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4_Flash_0731_on_4x_8_GB_(allover326_PP4_DSpark)/Confirmation_4"
+    },
+    {
+      "last_edit_utc": "2026-11-01T02:56:45Z",
+      "ns": 0,
+      "pageid": 368,
+      "revision_id": 654,
+      "title": "DeepSeek V4 Flash 0731 on 4x 8 GB (allover326 PP4 DSpark)/Confirmation 5",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4_Flash_0731_on_4x_8_GB_(allover326_PP4_DSpark)/Confirmation_5"
+    },
+    {
+      "last_edit_utc": "2026-11-01T02:56:46Z",
+      "ns": 0,
+      "pageid": 369,
+      "revision_id": 655,
+      "title": "GLM 5.3 Flash on 4x 8 GB/Confirmation 7",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB/Confirmation_7"
+    },
+    {
+      "last_edit_utc": "2026-11-01T02:56:47Z",
+      "ns": 0,
+      "pageid": 370,
+      "revision_id": 656,
+      "title": "Qwen3.8 27B on 1x 8 GB (W4A16 vLLM)/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_27B_on_1x_8_GB_(W4A16_vLLM)/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:36Z",
+      "ns": 0,
+      "pageid": 380,
+      "revision_id": 667,
+      "title": "Price history July to October 2026",
+      "url": "https://cmp.wiki/wiki/Price_history_July_to_October_2026"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:37Z",
+      "ns": 0,
+      "pageid": 381,
+      "revision_id": 668,
+      "title": "PCIe switch boards",
+      "url": "https://cmp.wiki/wiki/PCIe_switch_boards"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:37Z",
+      "ns": 0,
+      "pageid": 382,
+      "revision_id": 669,
+      "title": "Unlock history",
+      "url": "https://cmp.wiki/wiki/Unlock_history"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:38Z",
+      "ns": 0,
+      "pageid": 383,
+      "revision_id": 670,
+      "title": "10 GB card history",
+      "url": "https://cmp.wiki/wiki/10_GB_card_history"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:38Z",
+      "ns": 0,
+      "pageid": 384,
+      "revision_id": 671,
+      "title": "32 GB cards",
+      "url": "https://cmp.wiki/wiki/32_GB_cards"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:39Z",
+      "ns": 0,
+      "pageid": 385,
+      "revision_id": 672,
+      "title": "DeepSeek V4 Flash 0731 on 3x 8 GB",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4_Flash_0731_on_3x_8_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:39Z",
+      "ns": 0,
+      "pageid": 386,
+      "revision_id": 673,
+      "title": "Buying from China",
+      "url": "https://cmp.wiki/wiki/Buying_from_China"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:40Z",
+      "ns": 0,
+      "pageid": 387,
+      "revision_id": 674,
+      "title": "Trade Assurance and disputes",
+      "url": "https://cmp.wiki/wiki/Trade_Assurance_and_disputes"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:46Z",
+      "ns": 0,
+      "pageid": 388,
+      "revision_id": 675,
+      "title": "GLM 5.3 Flash on 4x 8 GB (kaka86mm EXL3 Marlin sidecar DFlash2)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_4x_8_GB_(kaka86mm_EXL3_Marlin_sidecar_DFlash2)"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:47Z",
+      "ns": 0,
+      "pageid": 389,
+      "revision_id": 676,
+      "title": "DeepSeek V4.1 Flash on 5x 8 GB (PP5)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_5x_8_GB_(PP5)"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:48Z",
+      "ns": 0,
+      "pageid": 390,
+      "revision_id": 677,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB (Qwen-Flash-SM80 GDS TEP2)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_(Qwen-Flash-SM80_GDS_TEP2)"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:48Z",
+      "ns": 0,
+      "pageid": 391,
+      "revision_id": 678,
+      "title": "Qwen3.8 Flash Next on 4x 8 GB (FP8 PP4)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_4x_8_GB_(FP8_PP4)"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:49Z",
+      "ns": 0,
+      "pageid": 392,
+      "revision_id": 679,
+      "title": "Qwen3.6 27B and 35B-A3B on 1x card",
+      "url": "https://cmp.wiki/wiki/Qwen3.6_27B_and_35B-A3B_on_1x_card"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:49Z",
+      "ns": 0,
+      "pageid": 393,
+      "revision_id": 680,
+      "title": "Parallelism over PCIe",
+      "url": "https://cmp.wiki/wiki/Parallelism_over_PCIe"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:50Z",
+      "ns": 0,
+      "pageid": 394,
+      "revision_id": 681,
+      "title": "Speculative decoding",
+      "url": "https://cmp.wiki/wiki/Speculative_decoding"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:50Z",
+      "ns": 0,
+      "pageid": 395,
+      "revision_id": 682,
+      "title": "Large rigs",
+      "url": "https://cmp.wiki/wiki/Large_rigs"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:57Z",
+      "ns": 0,
+      "pageid": 396,
+      "revision_id": 683,
+      "title": "Thermal interface",
+      "url": "https://cmp.wiki/wiki/Thermal_interface"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:58Z",
+      "ns": 0,
+      "pageid": 397,
+      "revision_id": 684,
+      "title": "Failure rates and longevity",
+      "url": "https://cmp.wiki/wiki/Failure_rates_and_longevity"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:58Z",
+      "ns": 0,
+      "pageid": 398,
+      "revision_id": 685,
+      "title": "VLLM on sm80 known bugs",
+      "url": "https://cmp.wiki/wiki/VLLM_on_sm80_known_bugs"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:59Z",
+      "ns": 0,
+      "pageid": 399,
+      "revision_id": 686,
+      "title": "DeepSeek tool-call leaks and loops",
+      "url": "https://cmp.wiki/wiki/DeepSeek_tool-call_leaks_and_loops"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:07:59Z",
+      "ns": 0,
+      "pageid": 400,
+      "revision_id": 687,
+      "title": "Compute and missing features",
+      "url": "https://cmp.wiki/wiki/Compute_and_missing_features"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:08:00Z",
+      "ns": 0,
+      "pageid": 401,
+      "revision_id": 688,
+      "title": "Undervolting guide history",
+      "url": "https://cmp.wiki/wiki/Undervolting_guide_history"
+    },
+    {
+      "last_edit_utc": "2026-11-01T03:08:00Z",
+      "ns": 0,
+      "pageid": 402,
+      "revision_id": 689,
+      "title": "CMP 90HX",
+      "url": "https://cmp.wiki/wiki/CMP_90HX"
+    },
+    {
+      "last_edit_utc": "2026-11-03T23:26:40Z",
+      "ns": 0,
+      "pageid": 409,
+      "revision_id": 920,
+      "title": "Mistral Large 4 on 8x 8 GB (llama.cpp lab trial)",
+      "url": "https://cmp.wiki/wiki/Mistral_Large_4_on_8x_8_GB_(llama.cpp_lab_trial)"
+    },
+    {
+      "last_edit_utc": "2026-11-03T19:12:25Z",
+      "ns": 0,
+      "pageid": 418,
+      "revision_id": 803,
+      "title": "DeepSeek V4 Flash pruned on 4x 10 GB",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4_Flash_pruned_on_4x_10_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-03T19:12:44Z",
+      "ns": 0,
+      "pageid": 419,
+      "revision_id": 816,
+      "title": "GLM 5.2 on 3x 10 GB (llama.cpp CPU offload)",
+      "url": "https://cmp.wiki/wiki/GLM_5.2_on_3x_10_GB_(llama.cpp_CPU_offload)"
+    },
+    {
+      "last_edit_utc": "2026-11-03T19:12:58Z",
+      "ns": 0,
+      "pageid": 420,
+      "revision_id": 826,
+      "title": "Laguna-S-2.1 on 2x 10 GB",
+      "url": "https://cmp.wiki/wiki/Laguna-S-2.1_on_2x_10_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-03T19:13:03Z",
+      "ns": 0,
+      "pageid": 421,
+      "revision_id": 830,
+      "title": "Qwen3.6 27B on 1x 10 GB (SGLang W8A8)",
+      "url": "https://cmp.wiki/wiki/Qwen3.6_27B_on_1x_10_GB_(SGLang_W8A8)"
+    },
+    {
+      "last_edit_utc": "2026-11-03T19:13:04Z",
+      "ns": 0,
+      "pageid": 422,
+      "revision_id": 831,
+      "title": "Qwen3.6 27B on 1x 10 GB (llama.cpp MTP)",
+      "url": "https://cmp.wiki/wiki/Qwen3.6_27B_on_1x_10_GB_(llama.cpp_MTP)"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:06:23Z",
+      "ns": 0,
+      "pageid": 423,
+      "revision_id": 1576,
+      "title": "Recipe finder",
+      "url": "https://cmp.wiki/wiki/Recipe_finder"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:22:45Z",
+      "ns": 0,
+      "pageid": 431,
+      "revision_id": 2469,
+      "title": "Seller history",
+      "url": "https://cmp.wiki/wiki/Seller_history"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:22Z",
+      "ns": 0,
+      "pageid": 437,
+      "revision_id": 2588,
+      "title": "Driver compatibility",
+      "url": "https://cmp.wiki/wiki/Driver_compatibility"
+    },
+    {
+      "last_edit_utc": "2026-11-04T00:02:23Z",
+      "ns": 6,
+      "pageid": 438,
+      "revision_id": 943,
+      "title": "File:Cmpbench.py",
+      "upload": {
+        "sha1": "748d076180716f08f3eedf7b0fd2ecf985b1dfd6",
+        "size": 60979,
+        "timestamp": "2026-11-04T00:02:22Z",
+        "url": "https://cmp.wiki/w/images/6/66/Cmpbench.py"
+      },
+      "url": "https://cmp.wiki/wiki/File:Cmpbench.py"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:23:16Z",
+      "ns": 0,
+      "pageid": 439,
+      "revision_id": 2472,
+      "title": "Benchmark protocol",
+      "url": "https://cmp.wiki/wiki/Benchmark_protocol"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:10:09Z",
+      "ns": 0,
+      "pageid": 440,
+      "revision_id": 2863,
+      "title": "Price log",
+      "url": "https://cmp.wiki/wiki/Price_log"
+    },
+    {
+      "last_edit_utc": "2026-11-05T04:47:45Z",
+      "ns": 0,
+      "pageid": 443,
+      "revision_id": 1161,
+      "title": "ASUS Z10PE-D8 WS",
+      "url": "https://cmp.wiki/wiki/ASUS_Z10PE-D8_WS"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:34Z",
+      "ns": 0,
+      "pageid": 444,
+      "revision_id": 2806,
+      "title": "Dead ends: what was tried and did not work",
+      "url": "https://cmp.wiki/wiki/Dead_ends:_what_was_tried_and_did_not_work"
+    },
+    {
+      "last_edit_utc": "2026-11-05T04:48:15Z",
+      "ns": 0,
+      "pageid": 445,
+      "revision_id": 1182,
+      "title": "GLM 5.2 on 8x 8 GB",
+      "url": "https://cmp.wiki/wiki/GLM_5.2_on_8x_8_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-05T05:23:02Z",
+      "ns": 0,
+      "pageid": 449,
+      "revision_id": 1256,
+      "title": "Buying/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Buying/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-05T05:23:04Z",
+      "ns": 0,
+      "pageid": 450,
+      "revision_id": 1257,
+      "title": "Fans and ducts/Confirmation 9",
+      "url": "https://cmp.wiki/wiki/Fans_and_ducts/Confirmation_9"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:41Z",
+      "ns": 0,
+      "pageid": 456,
+      "revision_id": 2602,
+      "title": "GLM 5.3 on 8x 8 GB (cebeuq glm53-cmp170hx-recipe)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_on_8x_8_GB_(cebeuq_glm53-cmp170hx-recipe)"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:27:58Z",
+      "ns": 0,
+      "pageid": 457,
+      "revision_id": 1656,
+      "title": "GLM 5.3 on 8x 8 GB plus 2x RTX PRO 6000 (vLLM TP2 x PP5)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_on_8x_8_GB_plus_2x_RTX_PRO_6000_(vLLM_TP2_x_PP5)"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:58:36Z",
+      "ns": 0,
+      "pageid": 458,
+      "revision_id": 2690,
+      "title": "GLM 5.3 on 8x 8 GB (cebeuq glm53-cmp170hx-recipe)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_on_8x_8_GB_(cebeuq_glm53-cmp170hx-recipe)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:50Z",
+      "ns": 0,
+      "pageid": 459,
+      "revision_id": 2817,
+      "title": "Running one model across two hosts (100 GbE, RDMA, vLLM and SGLang)",
+      "url": "https://cmp.wiki/wiki/Running_one_model_across_two_hosts_(100_GbE,_RDMA,_vLLM_and_SGLang)"
+    },
+    {
+      "last_edit_utc": "2026-11-05T17:30:35Z",
+      "ns": 6,
+      "pageid": 460,
+      "revision_id": 1286,
+      "title": "File:Glm53 cmp170hx overlays 2026-11-05 380b6f5.tar.gz",
+      "upload": {
+        "sha1": "56fbe38c1a149a2d3364b063cee3c634dddabb28",
+        "size": 189873,
+        "timestamp": "2026-11-05T17:30:35Z",
+        "url": "https://cmp.wiki/w/images/a/a1/Glm53_cmp170hx_overlays_2026-11-05_380b6f5.tar.gz"
+      },
+      "url": "https://cmp.wiki/wiki/File:Glm53_cmp170hx_overlays_2026-11-05_380b6f5.tar.gz"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:30Z",
+      "ns": 0,
+      "pageid": 461,
+      "revision_id": 2594,
+      "title": "Floorsweep read of the 8 GB card: gated versus defective partitions",
+      "url": "https://cmp.wiki/wiki/Floorsweep_read_of_the_8_GB_card:_gated_versus_defective_partitions"
+    },
+    {
+      "last_edit_utc": "2026-11-06T21:41:22Z",
+      "ns": 0,
+      "pageid": 462,
+      "revision_id": 1347,
+      "title": "Huananzhi H12D-8D/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Huananzhi_H12D-8D/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-10T01:47:57Z",
+      "ns": 0,
+      "pageid": 467,
+      "revision_id": 1399,
+      "title": "Cmpunlocker",
+      "url": "https://cmp.wiki/wiki/Cmpunlocker"
+    },
+    {
+      "last_edit_utc": "2026-11-10T04:24:26Z",
+      "ns": 6,
+      "pageid": 471,
+      "revision_id": 1489,
+      "title": "File:Gnmac dsv41 prefill 2026-11-09.tar.gz",
+      "upload": {
+        "sha1": "5e299260f3c9b7007ca07d9ced5922a956bd2610",
+        "size": 45106,
+        "timestamp": "2026-11-10T04:24:26Z",
+        "url": "https://cmp.wiki/w/images/b/bc/Gnmac_dsv41_prefill_2026-11-09.tar.gz"
+      },
+      "url": "https://cmp.wiki/wiki/File:Gnmac_dsv41_prefill_2026-11-09.tar.gz"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:41:10Z",
+      "ns": 0,
+      "pageid": 472,
+      "revision_id": 2579,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB (GNmac with copy fix and faster prefill)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_(GNmac_with_copy_fix_and_faster_prefill)"
+    },
+    {
+      "last_edit_utc": "2026-11-10T05:09:55Z",
+      "ns": 0,
+      "pageid": 473,
+      "revision_id": 1515,
+      "title": "Gen2 link retrain/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Gen2_link_retrain/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-10T05:09:56Z",
+      "ns": 0,
+      "pageid": 474,
+      "revision_id": 1516,
+      "title": "Gen2 link retrain/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Gen2_link_retrain/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:15Z",
+      "ns": 0,
+      "pageid": 475,
+      "revision_id": 2673,
+      "title": "Unlock internals: status and what is next",
+      "url": "https://cmp.wiki/wiki/Unlock_internals:_status_and_what_is_next"
+    },
+    {
+      "last_edit_utc": "2026-11-10T12:46:46Z",
+      "ns": 0,
+      "pageid": 476,
+      "revision_id": 1552,
+      "title": "Unlock internals",
+      "url": "https://cmp.wiki/wiki/Unlock_internals"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:05:53Z",
+      "ns": 0,
+      "pageid": 477,
+      "revision_id": 1555,
+      "title": "10 GB",
+      "url": "https://cmp.wiki/wiki/10_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:05:54Z",
+      "ns": 0,
+      "pageid": 478,
+      "revision_id": 1556,
+      "title": "10G",
+      "url": "https://cmp.wiki/wiki/10G"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:05:54Z",
+      "ns": 0,
+      "pageid": 479,
+      "revision_id": 1557,
+      "title": "10GB",
+      "url": "https://cmp.wiki/wiki/10GB"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:05:55Z",
+      "ns": 0,
+      "pageid": 480,
+      "revision_id": 1558,
+      "title": "10g",
+      "url": "https://cmp.wiki/wiki/10g"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:05:56Z",
+      "ns": 0,
+      "pageid": 481,
+      "revision_id": 1559,
+      "title": "10gb",
+      "url": "https://cmp.wiki/wiki/10gb"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:05:56Z",
+      "ns": 0,
+      "pageid": 482,
+      "revision_id": 1560,
+      "title": "32 GB",
+      "url": "https://cmp.wiki/wiki/32_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:05:57Z",
+      "ns": 0,
+      "pageid": 483,
+      "revision_id": 1561,
+      "title": "32G",
+      "url": "https://cmp.wiki/wiki/32G"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:05:57Z",
+      "ns": 0,
+      "pageid": 484,
+      "revision_id": 1562,
+      "title": "32GB",
+      "url": "https://cmp.wiki/wiki/32GB"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:06:04Z",
+      "ns": 0,
+      "pageid": 485,
+      "revision_id": 1563,
+      "title": "32g",
+      "url": "https://cmp.wiki/wiki/32g"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:06:04Z",
+      "ns": 0,
+      "pageid": 486,
+      "revision_id": 1564,
+      "title": "32gb",
+      "url": "https://cmp.wiki/wiki/32gb"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:06:05Z",
+      "ns": 0,
+      "pageid": 487,
+      "revision_id": 1565,
+      "title": "8 GB",
+      "url": "https://cmp.wiki/wiki/8_GB"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:06:06Z",
+      "ns": 0,
+      "pageid": 488,
+      "revision_id": 1566,
+      "title": "8G",
+      "url": "https://cmp.wiki/wiki/8G"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:06:06Z",
+      "ns": 0,
+      "pageid": 489,
+      "revision_id": 1567,
+      "title": "8GB",
+      "url": "https://cmp.wiki/wiki/8GB"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:06:07Z",
+      "ns": 0,
+      "pageid": 490,
+      "revision_id": 1568,
+      "title": "8g",
+      "url": "https://cmp.wiki/wiki/8g"
+    },
+    {
+      "last_edit_utc": "2026-11-10T16:06:07Z",
+      "ns": 0,
+      "pageid": 491,
+      "revision_id": 1569,
+      "title": "8gb",
+      "url": "https://cmp.wiki/wiki/8gb"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:14Z",
+      "ns": 0,
+      "pageid": 494,
+      "revision_id": 2672,
+      "title": "Unlock internals: detailed research notes",
+      "url": "https://cmp.wiki/wiki/Unlock_internals:_detailed_research_notes"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:28Z",
+      "ns": 0,
+      "pageid": 495,
+      "revision_id": 2800,
+      "title": "8 GB compute and HBM: limits and open questions",
+      "url": "https://cmp.wiki/wiki/8_GB_compute_and_HBM:_limits_and_open_questions"
+    },
+    {
+      "last_edit_utc": "2026-11-12T04:44:15Z",
+      "ns": 6,
+      "pageid": 496,
+      "revision_id": 1623,
+      "title": "File:Glm53 cmp170hx blackwell recipe 2026-11-11 fb1c7b9.tar.gz",
+      "upload": {
+        "sha1": "b869cc93a7ac16c2e59d31a5a4add33efd358b34",
+        "size": 366362,
+        "timestamp": "2026-11-12T04:44:15Z",
+        "url": "https://cmp.wiki/w/images/a/a7/Glm53_cmp170hx_blackwell_recipe_2026-11-11_fb1c7b9.tar.gz"
+      },
+      "url": "https://cmp.wiki/wiki/File:Glm53_cmp170hx_blackwell_recipe_2026-11-11_fb1c7b9.tar.gz"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:10:01Z",
+      "ns": 0,
+      "pageid": 497,
+      "revision_id": 2861,
+      "title": "CMP 170HX vs DGX Spark for local LLMs",
+      "url": "https://cmp.wiki/wiki/CMP_170HX_vs_DGX_Spark_for_local_LLMs"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:21:56Z",
+      "ns": 0,
+      "pageid": 498,
+      "revision_id": 2729,
+      "title": "CMP 170HX vs Mac Studio for local LLMs",
+      "url": "https://cmp.wiki/wiki/CMP_170HX_vs_Mac_Studio_for_local_LLMs"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:40:47Z",
+      "ns": 0,
+      "pageid": 499,
+      "revision_id": 2562,
+      "title": "CMP 170HX vs RTX 3090 for local LLMs",
+      "url": "https://cmp.wiki/wiki/CMP_170HX_vs_RTX_3090_for_local_LLMs"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:10:02Z",
+      "ns": 0,
+      "pageid": 500,
+      "revision_id": 2862,
+      "title": "Running DeepSeek V4.1 Flash locally: hardware and measured speeds",
+      "url": "https://cmp.wiki/wiki/Running_DeepSeek_V4.1_Flash_locally:_hardware_and_measured_speeds"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:21:57Z",
+      "ns": 0,
+      "pageid": 501,
+      "revision_id": 2730,
+      "title": "Running GLM 5.3 Flash locally: hardware and measured speeds",
+      "url": "https://cmp.wiki/wiki/Running_GLM_5.3_Flash_locally:_hardware_and_measured_speeds"
+    },
+    {
+      "last_edit_utc": "2026-11-20T12:56:00Z",
+      "ns": 0,
+      "pageid": 502,
+      "revision_id": 2240,
+      "title": "Running GLM 5.3 locally: hardware and measured speeds",
+      "url": "https://cmp.wiki/wiki/Running_GLM_5.3_locally:_hardware_and_measured_speeds"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:38:08Z",
+      "ns": 0,
+      "pageid": 503,
+      "revision_id": 2765,
+      "title": "Running Qwen3.8 Flash Next locally: hardware and measured speeds",
+      "url": "https://cmp.wiki/wiki/Running_Qwen3.8_Flash_Next_locally:_hardware_and_measured_speeds"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:40:51Z",
+      "ns": 0,
+      "pageid": 504,
+      "revision_id": 2565,
+      "title": "Cheapest ways to run a large local model at home with CMP 170HX cards",
+      "url": "https://cmp.wiki/wiki/Cheapest_ways_to_run_a_large_local_model_at_home_with_CMP_170HX_cards"
+    },
+    {
+      "last_edit_utc": "2026-11-12T05:31:43Z",
+      "ns": 0,
+      "pageid": 505,
+      "revision_id": 1677,
+      "title": "HP Z4 G4 and Z6 G4",
+      "url": "https://cmp.wiki/wiki/HP_Z4_G4_and_Z6_G4"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:30:00Z",
+      "ns": 0,
+      "pageid": 506,
+      "revision_id": 2053,
+      "title": "Lenovo ThinkStation P620",
+      "url": "https://cmp.wiki/wiki/Lenovo_ThinkStation_P620"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:54Z",
+      "ns": 0,
+      "pageid": 507,
+      "revision_id": 2860,
+      "title": "Supermicro H12SSL-i",
+      "url": "https://cmp.wiki/wiki/Supermicro_H12SSL-i"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:18Z",
+      "ns": 0,
+      "pageid": 508,
+      "revision_id": 2676,
+      "title": "Used mining cards for AI: what works",
+      "url": "https://cmp.wiki/wiki/Used_mining_cards_for_AI:_what_works"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:04Z",
+      "ns": 0,
+      "pageid": 509,
+      "revision_id": 2849,
+      "title": "GLM 5.3 Flash on 2x 8 GB (AlexBrandes vLLM EXL3 PP2)",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_2x_8_GB_(AlexBrandes_vLLM_EXL3_PP2)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:45Z",
+      "ns": 0,
+      "pageid": 510,
+      "revision_id": 2815,
+      "title": "Price history, November 2026",
+      "url": "https://cmp.wiki/wiki/Price_history,_November_2026"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:40:54Z",
+      "ns": 0,
+      "pageid": 514,
+      "revision_id": 2567,
+      "title": "Cmp170hx-ffcalc",
+      "url": "https://cmp.wiki/wiki/Cmp170hx-ffcalc"
+    },
+    {
+      "last_edit_utc": "2026-11-15T23:38:32Z",
+      "ns": 6,
+      "pageid": 518,
+      "revision_id": 1844,
+      "title": "File:CMP-170HX-Teardown-Repaste-Guide.pdf",
+      "upload": {
+        "sha1": "e5cbf7cfcca5d12580f580bf6cf4e181a8e10d38",
+        "size": 3569889,
+        "timestamp": "2026-11-15T23:38:31Z",
+        "url": "https://cmp.wiki/w/images/f/ff/CMP-170HX-Teardown-Repaste-Guide.pdf"
+      },
+      "url": "https://cmp.wiki/wiki/File:CMP-170HX-Teardown-Repaste-Guide.pdf"
+    },
+    {
+      "last_edit_utc": "2026-11-15T23:38:45Z",
+      "ns": 6,
+      "pageid": 519,
+      "revision_id": 1845,
+      "title": "File:CMP-170HX-8GB-register-readout-2026-11-13-masked.txt",
+      "upload": {
+        "sha1": "f3ea8bcf4604b93436d414c69423bded98048cc9",
+        "size": 15891,
+        "timestamp": "2026-11-15T23:38:44Z",
+        "url": "https://cmp.wiki/w/images/e/e5/CMP-170HX-8GB-register-readout-2026-11-13-masked.txt"
+      },
+      "url": "https://cmp.wiki/wiki/File:CMP-170HX-8GB-register-readout-2026-11-13-masked.txt"
+    },
+    {
+      "last_edit_utc": "2026-11-15T23:38:52Z",
+      "ns": 6,
+      "pageid": 520,
+      "revision_id": 1846,
+      "title": "File:CMP 170HX on Proxmox 9.2 next to an RTX 4090 what worked.md",
+      "upload": {
+        "sha1": "e3aaf890a16a521cb2501a65eb27c1b188641245",
+        "size": 16142,
+        "timestamp": "2026-11-15T23:38:52Z",
+        "url": "https://cmp.wiki/w/images/e/ec/CMP_170HX_on_Proxmox_9.2_next_to_an_RTX_4090_what_worked.md"
+      },
+      "url": "https://cmp.wiki/wiki/File:CMP_170HX_on_Proxmox_9.2_next_to_an_RTX_4090_what_worked.md"
+    },
+    {
+      "last_edit_utc": "2026-11-16T06:19:57Z",
+      "ns": 6,
+      "pageid": 521,
+      "revision_id": 1894,
+      "title": "File:CMPGlitch-20261115-cmpwiki.zip",
+      "upload": {
+        "sha1": "8a0f766400b4abc94448a1b20f2e1366508a3ef2",
+        "size": 3462656,
+        "timestamp": "2026-11-16T06:19:56Z",
+        "url": "https://cmp.wiki/w/images/7/72/CMPGlitch-20261115-cmpwiki.zip"
+      },
+      "url": "https://cmp.wiki/wiki/File:CMPGlitch-20261115-cmpwiki.zip"
+    },
+    {
+      "last_edit_utc": "2026-11-17T15:28:55Z",
+      "ns": 0,
+      "pageid": 522,
+      "revision_id": 1902,
+      "title": "CMPGlitch fuse research archive",
+      "url": "https://cmp.wiki/wiki/CMPGlitch_fuse_research_archive"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:10Z",
+      "ns": 0,
+      "pageid": 526,
+      "revision_id": 2879,
+      "title": "Unlock without bricking",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:54Z",
+      "ns": 0,
+      "pageid": 527,
+      "revision_id": 2657,
+      "title": "SW-IFF unlock on the 10 GB card",
+      "url": "https://cmp.wiki/wiki/SW-IFF_unlock_on_the_10_GB_card"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:42:15Z",
+      "ns": 0,
+      "pageid": 528,
+      "revision_id": 2628,
+      "title": "PCIe Gen4 on the 10 GB card",
+      "url": "https://cmp.wiki/wiki/PCIe_Gen4_on_the_10_GB_card"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:20:33Z",
+      "ns": 0,
+      "pageid": 529,
+      "revision_id": 1989,
+      "title": "GA100VFI",
+      "url": "https://cmp.wiki/wiki/GA100VFI"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:21:05Z",
+      "ns": 0,
+      "pageid": 530,
+      "revision_id": 2012,
+      "title": "8 GB compute and HBM: limits and open questions/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/8_GB_compute_and_HBM:_limits_and_open_questions/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:21:06Z",
+      "ns": 0,
+      "pageid": 531,
+      "revision_id": 2013,
+      "title": "8 GB compute and HBM: limits and open questions/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/8_GB_compute_and_HBM:_limits_and_open_questions/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:21:07Z",
+      "ns": 0,
+      "pageid": 532,
+      "revision_id": 2014,
+      "title": "8 GB compute and HBM: limits and open questions/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/8_GB_compute_and_HBM:_limits_and_open_questions/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:21:09Z",
+      "ns": 0,
+      "pageid": 533,
+      "revision_id": 2015,
+      "title": "8 GB compute and HBM: limits and open questions/Confirmation 4",
+      "url": "https://cmp.wiki/wiki/8_GB_compute_and_HBM:_limits_and_open_questions/Confirmation_4"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:21:12Z",
+      "ns": 0,
+      "pageid": 534,
+      "revision_id": 2016,
+      "title": "Fuses and floorsweep maps/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Fuses_and_floorsweep_maps/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:21:12Z",
+      "ns": 0,
+      "pageid": 535,
+      "revision_id": 2017,
+      "title": "Fuses and floorsweep maps/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Fuses_and_floorsweep_maps/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:21:14Z",
+      "ns": 0,
+      "pageid": 536,
+      "revision_id": 2018,
+      "title": "Llama.cpp on CMP cards/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Llama.cpp_on_CMP_cards/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:24:05Z",
+      "ns": 0,
+      "pageid": 537,
+      "revision_id": 2026,
+      "title": "P-states and idle power/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/P-states_and_idle_power/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:24:09Z",
+      "ns": 0,
+      "pageid": 538,
+      "revision_id": 2027,
+      "title": "Undervolting and power limits/Confirmation 4",
+      "url": "https://cmp.wiki/wiki/Undervolting_and_power_limits/Confirmation_4"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:11Z",
+      "ns": 0,
+      "pageid": 539,
+      "revision_id": 2880,
+      "title": "Voltage-glitch unlock (GA100VFI)",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:33:00Z",
+      "ns": 0,
+      "pageid": 540,
+      "revision_id": 2088,
+      "title": "Memory unlock on the 10 GB card/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Memory_unlock_on_the_10_GB_card/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:33:02Z",
+      "ns": 0,
+      "pageid": 541,
+      "revision_id": 2089,
+      "title": "Unlock without bricking/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-18T22:33:03Z",
+      "ns": 0,
+      "pageid": 542,
+      "revision_id": 2090,
+      "title": "Unlock without bricking/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:29Z",
+      "ns": 0,
+      "pageid": 546,
+      "revision_id": 2684,
+      "title": "Voltage-glitch unlock: lab method on a Pico 2 W",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_lab_method_on_a_Pico_2_W"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:30Z",
+      "ns": 0,
+      "pageid": 547,
+      "revision_id": 2685,
+      "title": "Voltage-glitch unlock: lab results and fuse findings",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_lab_results_and_fuse_findings"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:19:48Z",
+      "ns": 6,
+      "pageid": 548,
+      "revision_id": 2152,
+      "title": "File:Vfi lab bench overview card A.jpg",
+      "upload": {
+        "sha1": "2a34e5de15ace1f01990ed47231998c15c1414ab",
+        "size": 252061,
+        "timestamp": "2026-11-19T13:19:48Z",
+        "url": "https://cmp.wiki/w/images/b/b3/Vfi_lab_bench_overview_card_A.jpg"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_bench_overview_card_A.jpg"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:19:50Z",
+      "ns": 6,
+      "pageid": 549,
+      "revision_id": 2153,
+      "title": "File:Vfi lab probe placement card A.jpg",
+      "upload": {
+        "sha1": "bfe2f93ce6e25cdd2b7d08da89395e92bf45e12b",
+        "size": 340630,
+        "timestamp": "2026-11-19T13:19:49Z",
+        "url": "https://cmp.wiki/w/images/5/50/Vfi_lab_probe_placement_card_A.jpg"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_probe_placement_card_A.jpg"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:19:52Z",
+      "ns": 6,
+      "pageid": 550,
+      "revision_id": 2154,
+      "title": "File:Vfi lab needles Q808 U809 card C.jpg",
+      "upload": {
+        "sha1": "e6020db64e42d3d327d5bcae2c42d8a89d42757b",
+        "size": 367594,
+        "timestamp": "2026-11-19T13:19:51Z",
+        "url": "https://cmp.wiki/w/images/4/47/Vfi_lab_needles_Q808_U809_card_C.jpg"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_needles_Q808_U809_card_C.jpg"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:19:54Z",
+      "ns": 6,
+      "pageid": 551,
+      "revision_id": 2155,
+      "title": "File:Vfi lab needles with leads card C.jpg",
+      "upload": {
+        "sha1": "acfbe614007f399aabb43e8c7879c27978ebc326",
+        "size": 388335,
+        "timestamp": "2026-11-19T13:19:53Z",
+        "url": "https://cmp.wiki/w/images/e/e1/Vfi_lab_needles_with_leads_card_C.jpg"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_needles_with_leads_card_C.jpg"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:19:56Z",
+      "ns": 6,
+      "pageid": 552,
+      "revision_id": 2156,
+      "title": "File:Vfi lab pico wrong wiring VBUS VSYS.jpg",
+      "upload": {
+        "sha1": "0c7692f7b9c581e7bd5687e3b5e6b9d54443f7c0",
+        "size": 447149,
+        "timestamp": "2026-11-19T13:19:55Z",
+        "url": "https://cmp.wiki/w/images/2/26/Vfi_lab_pico_wrong_wiring_VBUS_VSYS.jpg"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_pico_wrong_wiring_VBUS_VSYS.jpg"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:19:57Z",
+      "ns": 6,
+      "pageid": 553,
+      "revision_id": 2157,
+      "title": "File:Vfi lab pico leads GP0 GP1 GP22.jpg",
+      "upload": {
+        "sha1": "90204a9fc90f5def0cc655da1d5eb794b475f453",
+        "size": 106549,
+        "timestamp": "2026-11-19T13:19:57Z",
+        "url": "https://cmp.wiki/w/images/5/5a/Vfi_lab_pico_leads_GP0_GP1_GP22.jpg"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_pico_leads_GP0_GP1_GP22.jpg"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:19:59Z",
+      "ns": 6,
+      "pageid": 554,
+      "revision_id": 2158,
+      "title": "File:Vfi lab pico NVVDD lead GP26.jpg",
+      "upload": {
+        "sha1": "ec4f59f903c0c5e459e42e01c373075b899e1919",
+        "size": 340631,
+        "timestamp": "2026-11-19T13:19:59Z",
+        "url": "https://cmp.wiki/w/images/7/76/Vfi_lab_pico_NVVDD_lead_GP26.jpg"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_pico_NVVDD_lead_GP26.jpg"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:20:01Z",
+      "ns": 6,
+      "pageid": 555,
+      "revision_id": 2159,
+      "title": "File:Vfi lab NVVDD needle 470 cap card C.jpg",
+      "upload": {
+        "sha1": "7cca2ebc298cd8a9b6e6ba4a660ca0208a5d6f9c",
+        "size": 343382,
+        "timestamp": "2026-11-19T13:20:01Z",
+        "url": "https://cmp.wiki/w/images/0/0d/Vfi_lab_NVVDD_needle_470_cap_card_C.jpg"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_NVVDD_needle_470_cap_card_C.jpg"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:20:03Z",
+      "ns": 6,
+      "pageid": 556,
+      "revision_id": 2160,
+      "title": "File:Vfi lab card A goldilocks 11 shots.png",
+      "upload": {
+        "sha1": "e218a4351926f27c68ffa4373d14ac65c276e0e1",
+        "size": 60490,
+        "timestamp": "2026-11-19T13:20:03Z",
+        "url": "https://cmp.wiki/w/images/5/51/Vfi_lab_card_A_goldilocks_11_shots.png"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_card_A_goldilocks_11_shots.png"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:20:05Z",
+      "ns": 6,
+      "pageid": 557,
+      "revision_id": 2161,
+      "title": "File:Vfi lab park rescue sequence.png",
+      "upload": {
+        "sha1": "c76cd31b57903a2dc2f7e37af779890525084994",
+        "size": 80387,
+        "timestamp": "2026-11-19T13:20:05Z",
+        "url": "https://cmp.wiki/w/images/3/3f/Vfi_lab_park_rescue_sequence.png"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_park_rescue_sequence.png"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:20:07Z",
+      "ns": 6,
+      "pageid": 558,
+      "revision_id": 2162,
+      "title": "File:Vfi lab card B full unlock summary.png",
+      "upload": {
+        "sha1": "541791cdc1d656d74e939426832e47e5616b0ca1",
+        "size": 104463,
+        "timestamp": "2026-11-19T13:20:07Z",
+        "url": "https://cmp.wiki/w/images/3/31/Vfi_lab_card_B_full_unlock_summary.png"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_card_B_full_unlock_summary.png"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:20:09Z",
+      "ns": 6,
+      "pageid": 559,
+      "revision_id": 2163,
+      "title": "File:Vfi lab card C NVVDD traces.png",
+      "upload": {
+        "sha1": "20e276d736e8fc11c40d9388f379aa10b960812b",
+        "size": 246129,
+        "timestamp": "2026-11-19T13:20:09Z",
+        "url": "https://cmp.wiki/w/images/8/8b/Vfi_lab_card_C_NVVDD_traces.png"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_card_C_NVVDD_traces.png"
+    },
+    {
+      "last_edit_utc": "2026-11-19T13:20:11Z",
+      "ns": 6,
+      "pageid": 560,
+      "revision_id": 2164,
+      "title": "File:Vfi lab card D 12V input joints.jpg",
+      "upload": {
+        "sha1": "a4b4415d8f8cbfdc6eea2e83e97637bbc312a052",
+        "size": 220303,
+        "timestamp": "2026-11-19T13:20:11Z",
+        "url": "https://cmp.wiki/w/images/d/d8/Vfi_lab_card_D_12V_input_joints.jpg"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vfi_lab_card_D_12V_input_joints.jpg"
+    },
+    {
+      "last_edit_utc": "2026-11-20T12:27:50Z",
+      "ns": 0,
+      "pageid": 561,
+      "revision_id": 2223,
+      "title": "Unlock without bricking/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-11-20T12:27:51Z",
+      "ns": 0,
+      "pageid": 562,
+      "revision_id": 2224,
+      "title": "Unlock without bricking/Confirmation 4",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_4"
+    },
+    {
+      "last_edit_utc": "2026-11-20T12:27:52Z",
+      "ns": 0,
+      "pageid": 563,
+      "revision_id": 2225,
+      "title": "Unlock without bricking/Confirmation 5",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_5"
+    },
+    {
+      "last_edit_utc": "2026-11-20T12:27:54Z",
+      "ns": 0,
+      "pageid": 564,
+      "revision_id": 2226,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-20T12:27:55Z",
+      "ns": 0,
+      "pageid": 565,
+      "revision_id": 2227,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-20T12:27:56Z",
+      "ns": 0,
+      "pageid": 566,
+      "revision_id": 2228,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-11-27T14:43:28Z",
+      "ns": 0,
+      "pageid": 570,
+      "revision_id": 2683,
+      "title": "Voltage-glitch unlock: finding the sweet spot",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_finding_the_sweet_spot"
+    },
+    {
+      "last_edit_utc": "2026-11-25T15:36:30Z",
+      "ns": 0,
+      "pageid": 571,
+      "revision_id": 2420,
+      "title": "PCIe Gen4 on a burned 8 GB card",
+      "url": "https://cmp.wiki/wiki/PCIe_Gen4_on_a_burned_8_GB_card"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:21:28Z",
+      "ns": 0,
+      "pageid": 572,
+      "revision_id": 2725,
+      "title": "Inkling 2 Mini on 1x 8 GB (vLLM SM80 patches)",
+      "url": "https://cmp.wiki/wiki/Inkling_2_Mini_on_1x_8_GB_(vLLM_SM80_patches)"
+    },
+    {
+      "last_edit_utc": "2026-11-22T11:19:18Z",
+      "ns": 0,
+      "pageid": 573,
+      "revision_id": 2311,
+      "title": "GLM 5.3 Flash on 2x 8 GB (AlexBrandes vLLM EXL3 PP2)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/GLM_5.3_Flash_on_2x_8_GB_(AlexBrandes_vLLM_EXL3_PP2)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-22T11:23:13Z",
+      "ns": 0,
+      "pageid": 574,
+      "revision_id": 2329,
+      "title": "PCIe x16 capacitor mod/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/PCIe_x16_capacitor_mod/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-22T11:23:15Z",
+      "ns": 0,
+      "pageid": 575,
+      "revision_id": 2330,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 4",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_4"
+    },
+    {
+      "last_edit_utc": "2026-11-22T11:23:16Z",
+      "ns": 0,
+      "pageid": 576,
+      "revision_id": 2331,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 5",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_5"
+    },
+    {
+      "last_edit_utc": "2026-11-22T11:23:17Z",
+      "ns": 0,
+      "pageid": 577,
+      "revision_id": 2332,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 6",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_6"
+    },
+    {
+      "last_edit_utc": "2026-11-22T11:23:18Z",
+      "ns": 0,
+      "pageid": 578,
+      "revision_id": 2333,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 7",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_7"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:00:22Z",
+      "ns": 0,
+      "pageid": 582,
+      "revision_id": 2360,
+      "title": "Unlock without bricking/Confirmation 6",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_6"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:00:23Z",
+      "ns": 0,
+      "pageid": 583,
+      "revision_id": 2361,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 8",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_8"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:02:38Z",
+      "ns": 6,
+      "pageid": 584,
+      "revision_id": 2364,
+      "title": "File:CMP-170HX-pogo-pin-holder-BASE-2026-11-21.stl.zip",
+      "upload": {
+        "sha1": "9e268676aae677dbb750232c83e104669790e61b",
+        "size": 303211,
+        "timestamp": "2026-11-22T14:02:38Z",
+        "url": "https://cmp.wiki/w/images/0/0f/CMP-170HX-pogo-pin-holder-BASE-2026-11-21.stl.zip"
+      },
+      "url": "https://cmp.wiki/wiki/File:CMP-170HX-pogo-pin-holder-BASE-2026-11-21.stl.zip"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:02:47Z",
+      "ns": 6,
+      "pageid": 585,
+      "revision_id": 2365,
+      "title": "File:CMP-170HX-fan-shroud-with-cutouts-2026-11-20.stp.zip",
+      "upload": {
+        "sha1": "4b9b57fead340ca7f6ce31b75d88972283281917",
+        "size": 62979,
+        "timestamp": "2026-11-22T14:02:46Z",
+        "url": "https://cmp.wiki/w/images/8/82/CMP-170HX-fan-shroud-with-cutouts-2026-11-20.stp.zip"
+      },
+      "url": "https://cmp.wiki/wiki/File:CMP-170HX-fan-shroud-with-cutouts-2026-11-20.stp.zip"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:02:55Z",
+      "ns": 6,
+      "pageid": 586,
+      "revision_id": 2366,
+      "title": "File:Nvmedia-test-NVDEC-NVJPG-suite-2026-11-21.tar.gz",
+      "upload": {
+        "sha1": "01aa94104929212cb11bd38dc0f220cc70b3ad07",
+        "size": 1002671,
+        "timestamp": "2026-11-22T14:02:55Z",
+        "url": "https://cmp.wiki/w/images/d/d3/Nvmedia-test-NVDEC-NVJPG-suite-2026-11-21.tar.gz"
+      },
+      "url": "https://cmp.wiki/wiki/File:Nvmedia-test-NVDEC-NVJPG-suite-2026-11-21.tar.gz"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:03:03Z",
+      "ns": 6,
+      "pageid": 587,
+      "revision_id": 2367,
+      "title": "File:Nvmedia-test-results-2026-11-21-masked.zip",
+      "upload": {
+        "sha1": "bef5d8410b931831d16b11b0cd69787ef86761e7",
+        "size": 2443,
+        "timestamp": "2026-11-22T14:03:03Z",
+        "url": "https://cmp.wiki/w/images/c/c1/Nvmedia-test-results-2026-11-21-masked.zip"
+      },
+      "url": "https://cmp.wiki/wiki/File:Nvmedia-test-results-2026-11-21-masked.zip"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:03:12Z",
+      "ns": 6,
+      "pageid": 588,
+      "revision_id": 2368,
+      "title": "File:Strata-CMP-170HX-recipe-2026-11-20.md",
+      "upload": {
+        "sha1": "053b2382fc4a6e20ee1124c840dceba60bec1112",
+        "size": 14897,
+        "timestamp": "2026-11-22T14:03:11Z",
+        "url": "https://cmp.wiki/w/images/6/6b/Strata-CMP-170HX-recipe-2026-11-20.md"
+      },
+      "url": "https://cmp.wiki/wiki/File:Strata-CMP-170HX-recipe-2026-11-20.md"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:03:21Z",
+      "ns": 6,
+      "pageid": 589,
+      "revision_id": 2369,
+      "title": "File:API-providers-of-abliterated-models-2026-11-14.pdf",
+      "upload": {
+        "sha1": "055b63ba5fa8eb6f4e25b73bc3c3274bd5434f45",
+        "size": 85459,
+        "timestamp": "2026-11-22T14:03:21Z",
+        "url": "https://cmp.wiki/w/images/c/c7/API-providers-of-abliterated-models-2026-11-14.pdf"
+      },
+      "url": "https://cmp.wiki/wiki/File:API-providers-of-abliterated-models-2026-11-14.pdf"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:03:31Z",
+      "ns": 6,
+      "pageid": 590,
+      "revision_id": 2370,
+      "title": "File:CMP-170HX-80GB-126SM-benchmark-2026-11-20.txt",
+      "upload": {
+        "sha1": "5b5c999172c8d5add2aa854e0b130985cd1db9da",
+        "size": 9733,
+        "timestamp": "2026-11-22T14:03:31Z",
+        "url": "https://cmp.wiki/w/images/9/99/CMP-170HX-80GB-126SM-benchmark-2026-11-20.txt"
+      },
+      "url": "https://cmp.wiki/wiki/File:CMP-170HX-80GB-126SM-benchmark-2026-11-20.txt"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:03:40Z",
+      "ns": 6,
+      "pageid": 591,
+      "revision_id": 2371,
+      "title": "File:A30-fuse-readout-AI-analysis-2026-11-21.txt",
+      "upload": {
+        "sha1": "de4d30ba48e9ca290dd64f747e1d12a63e3ee022",
+        "size": 1646,
+        "timestamp": "2026-11-22T14:03:40Z",
+        "url": "https://cmp.wiki/w/images/8/89/A30-fuse-readout-AI-analysis-2026-11-21.txt"
+      },
+      "url": "https://cmp.wiki/wiki/File:A30-fuse-readout-AI-analysis-2026-11-21.txt"
+    },
+    {
+      "last_edit_utc": "2026-11-22T14:38:42Z",
+      "ns": 6,
+      "pageid": 592,
+      "revision_id": 2380,
+      "title": "File:A100-OC-tools-2026-11-20.zip",
+      "upload": {
+        "sha1": "e616111f3e0c03cec09a3cb01fe8b911720488d8",
+        "size": 30972,
+        "timestamp": "2026-11-22T14:38:42Z",
+        "url": "https://cmp.wiki/w/images/c/ca/A100-OC-tools-2026-11-20.zip"
+      },
+      "url": "https://cmp.wiki/wiki/File:A100-OC-tools-2026-11-20.zip"
+    },
+    {
+      "last_edit_utc": "2026-11-22T19:48:17Z",
+      "ns": 6,
+      "pageid": 593,
+      "revision_id": 2407,
+      "title": "File:CMP-170HX-ff-calc-2026-11-21.py",
+      "upload": {
+        "sha1": "6b45006c9fb85cb5e57a730a3688586fe0f44840",
+        "size": 22936,
+        "timestamp": "2026-11-22T14:38:50Z",
+        "url": "https://cmp.wiki/w/images/d/db/CMP-170HX-ff-calc-2026-11-21.py"
+      },
+      "url": "https://cmp.wiki/wiki/File:CMP-170HX-ff-calc-2026-11-21.py"
+    },
+    {
+      "last_edit_utc": "2026-11-22T16:29:06Z",
+      "ns": 6,
+      "pageid": 594,
+      "revision_id": 2393,
+      "title": "File:Vbios mem.py",
+      "upload": {
+        "sha1": "415bce74c2ed8d31f08b3f399668e75aeef42514",
+        "size": 35855,
+        "timestamp": "2026-11-22T16:29:06Z",
+        "url": "https://cmp.wiki/w/images/e/e9/Vbios_mem.py"
+      },
+      "url": "https://cmp.wiki/wiki/File:Vbios_mem.py"
+    },
+    {
+      "last_edit_utc": "2026-11-22T16:41:56Z",
+      "ns": 0,
+      "pageid": 595,
+      "revision_id": 2402,
+      "title": "HBM clocks and timings in the A100 and 8 GB VBIOS",
+      "url": "https://cmp.wiki/wiki/HBM_clocks_and_timings_in_the_A100_and_8_GB_VBIOS"
+    },
+    {
+      "last_edit_utc": "2026-11-27T07:08:10Z",
+      "ns": 0,
+      "pageid": 596,
+      "revision_id": 2538,
+      "title": "Kimi K3.1 Pro on 6x 8 GB plus 2x RTX PRO 6000 (vLLM TP2 x PP4)",
+      "url": "https://cmp.wiki/wiki/Kimi_K3.1_Pro_on_6x_8_GB_plus_2x_RTX_PRO_6000_(vLLM_TP2_x_PP4)"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:21:01Z",
+      "ns": 0,
+      "pageid": 597,
+      "revision_id": 2448,
+      "title": "P-states and idle power/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/P-states_and_idle_power/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:21:02Z",
+      "ns": 0,
+      "pageid": 598,
+      "revision_id": 2449,
+      "title": "P-states and idle power/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/P-states_and_idle_power/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:21:36Z",
+      "ns": 0,
+      "pageid": 599,
+      "revision_id": 2456,
+      "title": "Tyan S8030GM2NE/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Tyan_S8030GM2NE/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:21:37Z",
+      "ns": 0,
+      "pageid": 600,
+      "revision_id": 2457,
+      "title": "Tyan S8030GM2NE/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Tyan_S8030GM2NE/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:02Z",
+      "ns": 0,
+      "pageid": 601,
+      "revision_id": 2847,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB at 80 GB (canoziia vLLM SM80 TP4)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_at_80_GB_(canoziia_vLLM_SM80_TP4)"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:22:17Z",
+      "ns": 0,
+      "pageid": 602,
+      "revision_id": 2467,
+      "title": "Inkling 2 Mini on 1x 8 GB (vLLM SM80 patches)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Inkling_2_Mini_on_1x_8_GB_(vLLM_SM80_patches)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:22:18Z",
+      "ns": 0,
+      "pageid": 603,
+      "revision_id": 2468,
+      "title": "Inkling 2 Mini on 1x 8 GB (vLLM SM80 patches)/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Inkling_2_Mini_on_1x_8_GB_(vLLM_SM80_patches)/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:23:54Z",
+      "ns": 0,
+      "pageid": 604,
+      "revision_id": 2484,
+      "title": "Card not detected or BAR allocation fails/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Card_not_detected_or_BAR_allocation_fails/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:24:28Z",
+      "ns": 0,
+      "pageid": 605,
+      "revision_id": 2493,
+      "title": "ECC/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/ECC/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:24:29Z",
+      "ns": 0,
+      "pageid": 606,
+      "revision_id": 2494,
+      "title": "Unlock without bricking/Confirmation 7",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_7"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:24:30Z",
+      "ns": 0,
+      "pageid": 607,
+      "revision_id": 2495,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 10",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_10"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:24:31Z",
+      "ns": 0,
+      "pageid": 608,
+      "revision_id": 2496,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 11",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_11"
+    },
+    {
+      "last_edit_utc": "2026-11-25T19:24:33Z",
+      "ns": 0,
+      "pageid": 609,
+      "revision_id": 2497,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 9",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_9"
+    },
+    {
+      "last_edit_utc": "2026-11-26T02:23:40Z",
+      "ns": 6,
+      "pageid": 613,
+      "revision_id": 2526,
+      "title": "File:Allspark-CMP-170HX-to-A100-unlock-guide-2026-11-20.md",
+      "upload": {
+        "sha1": "b3276daa8eb107de93484991c0463ea81916c815",
+        "size": 49252,
+        "timestamp": "2026-11-26T02:23:40Z",
+        "url": "https://cmp.wiki/w/images/c/c3/Allspark-CMP-170HX-to-A100-unlock-guide-2026-11-20.md"
+      },
+      "url": "https://cmp.wiki/wiki/File:Allspark-CMP-170HX-to-A100-unlock-guide-2026-11-20.md"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:29Z",
+      "ns": 0,
+      "pageid": 614,
+      "revision_id": 2801,
+      "title": "Allspark: CMP 170HX to A100 unlock guide",
+      "url": "https://cmp.wiki/wiki/Allspark:_CMP_170HX_to_A100_unlock_guide"
+    },
+    {
+      "last_edit_utc": "2026-12-01T01:46:28Z",
+      "ns": 0,
+      "pageid": 615,
+      "revision_id": 2776,
+      "title": "Fuse reference: every field and how to compute it",
+      "url": "https://cmp.wiki/wiki/Fuse_reference:_every_field_and_how_to_compute_it"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:19:33Z",
+      "ns": 0,
+      "pageid": 616,
+      "revision_id": 2707,
+      "title": "32 GB cards (subsystem 10de:1586)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/32_GB_cards_(subsystem_10de:1586)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:19:34Z",
+      "ns": 0,
+      "pageid": 617,
+      "revision_id": 2708,
+      "title": "CMP 90HX unlock hub/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/CMP_90HX_unlock_hub/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:20:58Z",
+      "ns": 0,
+      "pageid": 618,
+      "revision_id": 2721,
+      "title": "Gigabyte G292-Z20/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/Gigabyte_G292-Z20/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:00Z",
+      "ns": 0,
+      "pageid": 619,
+      "revision_id": 2844,
+      "title": "DeepSeek V4.1 Flash on 2x 8 GB plus 1x 10 GB (AlexBrandes A4NX 2.2 bpw PP3)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_2x_8_GB_plus_1x_10_GB_(AlexBrandes_A4NX_2.2_bpw_PP3)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:11Z",
+      "ns": 0,
+      "pageid": 620,
+      "revision_id": 2852,
+      "title": "Qwen3.8 Flash Next on 2x 8 GB at 80 GB (misericorde98 vLLM DFlash2 TP2)",
+      "url": "https://cmp.wiki/wiki/Qwen3.8_Flash_Next_on_2x_8_GB_at_80_GB_(misericorde98_vLLM_DFlash2_TP2)"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:21:35Z",
+      "ns": 0,
+      "pageid": 621,
+      "revision_id": 2728,
+      "title": "DeepSeek V4.1 Flash on 2x 8 GB plus 1x 10 GB (AlexBrandes A4NX 2.2 bpw PP3)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_2x_8_GB_plus_1x_10_GB_(AlexBrandes_A4NX_2.2_bpw_PP3)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:23:38Z",
+      "ns": 0,
+      "pageid": 622,
+      "revision_id": 2752,
+      "title": "NVLink/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/NVLink/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:23:40Z",
+      "ns": 0,
+      "pageid": 623,
+      "revision_id": 2753,
+      "title": "Unlock without bricking/Confirmation 8",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_8"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:23:42Z",
+      "ns": 0,
+      "pageid": 624,
+      "revision_id": 2754,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 12",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_12"
+    },
+    {
+      "last_edit_utc": "2026-12-01T00:23:43Z",
+      "ns": 0,
+      "pageid": 625,
+      "revision_id": 2755,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 13",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_13"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:54Z",
+      "ns": 0,
+      "pageid": 629,
+      "revision_id": 2821,
+      "title": "Voltage-glitch unlock: brick and failure reports",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_brick_and_failure_reports"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:55Z",
+      "ns": 0,
+      "pageid": 630,
+      "revision_id": 2822,
+      "title": "Voltage-glitch unlock: glitcher builds and tools",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_glitcher_builds_and_tools"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:56Z",
+      "ns": 0,
+      "pageid": 631,
+      "revision_id": 2823,
+      "title": "Voltage-glitch unlock: practical tips",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_practical_tips"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:59Z",
+      "ns": 0,
+      "pageid": 632,
+      "revision_id": 2824,
+      "title": "Voltage-glitch unlock: results and finished cards",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_results_and_finished_cards"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:07:00Z",
+      "ns": 0,
+      "pageid": 633,
+      "revision_id": 2825,
+      "title": "Voltage-glitch unlock: the A100 identity route",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock:_the_A100_identity_route"
+    },
+    {
+      "last_edit_utc": "2026-12-01T01:46:37Z",
+      "ns": 0,
+      "pageid": 634,
+      "revision_id": 2782,
+      "title": "8 GB compute and HBM: limits and open questions/Confirmation 5",
+      "url": "https://cmp.wiki/wiki/8_GB_compute_and_HBM:_limits_and_open_questions/Confirmation_5"
+    },
+    {
+      "last_edit_utc": "2026-12-01T01:47:00Z",
+      "ns": 0,
+      "pageid": 635,
+      "revision_id": 2784,
+      "title": "Undervolting and power limits/Confirmation 5",
+      "url": "https://cmp.wiki/wiki/Undervolting_and_power_limits/Confirmation_5"
+    },
+    {
+      "last_edit_utc": "2026-12-01T01:47:19Z",
+      "ns": 0,
+      "pageid": 636,
+      "revision_id": 2787,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 14",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_14"
+    },
+    {
+      "last_edit_utc": "2026-12-01T01:47:21Z",
+      "ns": 0,
+      "pageid": 637,
+      "revision_id": 2788,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 15",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_15"
+    },
+    {
+      "last_edit_utc": "2026-12-01T01:47:22Z",
+      "ns": 0,
+      "pageid": 638,
+      "revision_id": 2789,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 16",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_16"
+    },
+    {
+      "last_edit_utc": "2026-12-01T01:47:24Z",
+      "ns": 0,
+      "pageid": 639,
+      "revision_id": 2790,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 17",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_17"
+    },
+    {
+      "last_edit_utc": "2026-12-01T01:47:25Z",
+      "ns": 0,
+      "pageid": 640,
+      "revision_id": 2791,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 18",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_18"
+    },
+    {
+      "last_edit_utc": "2026-12-03T15:18:24Z",
+      "ns": 0,
+      "pageid": 643,
+      "revision_id": 2796,
+      "title": "HBM memory recovery and volatile slice testing (8 GB and 10 GB)",
+      "url": "https://cmp.wiki/wiki/HBM_memory_recovery_and_volatile_slice_testing_(8_GB_and_10_GB)"
+    },
+    {
+      "last_edit_utc": "2026-12-03T21:55:27Z",
+      "ns": 0,
+      "pageid": 644,
+      "revision_id": 2799,
+      "title": "Kimi K3.1 Pro on 8x 8 GB plus 2x RTX PRO 6000 (vLLM TP2 x PP5)",
+      "url": "https://cmp.wiki/wiki/Kimi_K3.1_Pro_on_8x_8_GB_plus_2x_RTX_PRO_6000_(vLLM_TP2_x_PP5)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:06:44Z",
+      "ns": 0,
+      "pageid": 645,
+      "revision_id": 2814,
+      "title": "Price history, December 2026",
+      "url": "https://cmp.wiki/wiki/Price_history,_December_2026"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:07:01Z",
+      "ns": 0,
+      "pageid": 646,
+      "revision_id": 2826,
+      "title": "Fuses and floorsweep maps/Confirmation 3",
+      "url": "https://cmp.wiki/wiki/Fuses_and_floorsweep_maps/Confirmation_3"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:07:02Z",
+      "ns": 0,
+      "pageid": 647,
+      "revision_id": 2827,
+      "title": "Image, video, voice and training/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Image,_video,_voice_and_training/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:03Z",
+      "ns": 0,
+      "pageid": 648,
+      "revision_id": 2834,
+      "title": "P-states and idle power/Confirmation 4",
+      "url": "https://cmp.wiki/wiki/P-states_and_idle_power/Confirmation_4"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:04Z",
+      "ns": 0,
+      "pageid": 649,
+      "revision_id": 2835,
+      "title": "Undervolting and power limits/Confirmation 6",
+      "url": "https://cmp.wiki/wiki/Undervolting_and_power_limits/Confirmation_6"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:07Z",
+      "ns": 0,
+      "pageid": 650,
+      "revision_id": 2836,
+      "title": "Undervolting and power limits/Confirmation 7",
+      "url": "https://cmp.wiki/wiki/Undervolting_and_power_limits/Confirmation_7"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:08:08Z",
+      "ns": 0,
+      "pageid": 651,
+      "revision_id": 2837,
+      "title": "Undervolting and power limits/Confirmation 8",
+      "url": "https://cmp.wiki/wiki/Undervolting_and_power_limits/Confirmation_8"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:01Z",
+      "ns": 0,
+      "pageid": 652,
+      "revision_id": 2845,
+      "title": "DeepSeek V4.1 Flash on 3x 8 GB at 80 GB (mattbelli FITQ MXFP4 TP3)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_3x_8_GB_at_80_GB_(mattbelli_FITQ_MXFP4_TP3)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:02Z",
+      "ns": 0,
+      "pageid": 653,
+      "revision_id": 2846,
+      "title": "DeepSeek V4.1 Flash on 3x 8 GB at 80 GB plus 1x 8 GB (adrienbrault vLLM MXFP4 A4NX TP4)",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_3x_8_GB_at_80_GB_plus_1x_8_GB_(adrienbrault_vLLM_MXFP4_A4NX_TP4)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:12Z",
+      "ns": 0,
+      "pageid": 654,
+      "revision_id": 2853,
+      "title": "Qwen4-35B-A3B on 1x 8 GB (snailbrainx vLLM FP8 DFlash2)",
+      "url": "https://cmp.wiki/wiki/Qwen4-35B-A3B_on_1x_8_GB_(snailbrainx_vLLM_FP8_DFlash2)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:12Z",
+      "ns": 0,
+      "pageid": 655,
+      "revision_id": 2854,
+      "title": "Qwen4-35B-A3B on 1x 8 GB at 80 GB (wanghar vLLM FP8 MTP)",
+      "url": "https://cmp.wiki/wiki/Qwen4-35B-A3B_on_1x_8_GB_at_80_GB_(wanghar_vLLM_FP8_MTP)"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:14Z",
+      "ns": 0,
+      "pageid": 656,
+      "revision_id": 2856,
+      "title": "DeepSeek V4.1 Flash on 2x 8 GB plus 1x 10 GB (AlexBrandes A4NX 2.2 bpw PP3)/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_2x_8_GB_plus_1x_10_GB_(AlexBrandes_A4NX_2.2_bpw_PP3)/Confirmation_2"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:15Z",
+      "ns": 0,
+      "pageid": 657,
+      "revision_id": 2857,
+      "title": "DeepSeek V4.1 Flash on 4x 8 GB at 80 GB (canoziia vLLM SM80 TP4)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/DeepSeek_V4.1_Flash_on_4x_8_GB_at_80_GB_(canoziia_vLLM_SM80_TP4)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:16Z",
+      "ns": 0,
+      "pageid": 658,
+      "revision_id": 2858,
+      "title": "Quantization on the 170HX/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Quantization_on_the_170HX/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:09:20Z",
+      "ns": 0,
+      "pageid": 659,
+      "revision_id": 2859,
+      "title": "Qwen4-35B-A3B on 1x 8 GB (snailbrainx vLLM FP8 DFlash2)/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Qwen4-35B-A3B_on_1x_8_GB_(snailbrainx_vLLM_FP8_DFlash2)/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:12Z",
+      "ns": 0,
+      "pageid": 660,
+      "revision_id": 2881,
+      "title": "Resizable BAR and BAR1 64 GB/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Resizable_BAR_and_BAR1_64_GB/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:13Z",
+      "ns": 0,
+      "pageid": 661,
+      "revision_id": 2882,
+      "title": "Unlock without bricking/Confirmation 10",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_10"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:14Z",
+      "ns": 0,
+      "pageid": 662,
+      "revision_id": 2883,
+      "title": "Unlock without bricking/Confirmation 11",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_11"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:16Z",
+      "ns": 0,
+      "pageid": 663,
+      "revision_id": 2884,
+      "title": "Unlock without bricking/Confirmation 12",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_12"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:17Z",
+      "ns": 0,
+      "pageid": 664,
+      "revision_id": 2885,
+      "title": "Unlock without bricking/Confirmation 9",
+      "url": "https://cmp.wiki/wiki/Unlock_without_bricking/Confirmation_9"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:19Z",
+      "ns": 0,
+      "pageid": 665,
+      "revision_id": 2886,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 19",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_19"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:21Z",
+      "ns": 0,
+      "pageid": 666,
+      "revision_id": 2887,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 20",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_20"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:22Z",
+      "ns": 0,
+      "pageid": 667,
+      "revision_id": 2888,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 21",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_21"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:11:23Z",
+      "ns": 0,
+      "pageid": 668,
+      "revision_id": 2889,
+      "title": "Voltage-glitch unlock (GA100VFI)/Confirmation 22",
+      "url": "https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI)/Confirmation_22"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:12:07Z",
+      "ns": 0,
+      "pageid": 669,
+      "revision_id": 2893,
+      "title": "Other CMP cards and other NVIDIA GPUs/Confirmation 1",
+      "url": "https://cmp.wiki/wiki/Other_CMP_cards_and_other_NVIDIA_GPUs/Confirmation_1"
+    },
+    {
+      "last_edit_utc": "2026-12-08T21:12:07Z",
+      "ns": 0,
+      "pageid": 670,
+      "revision_id": 2894,
+      "title": "Other CMP cards and other NVIDIA GPUs/Confirmation 2",
+      "url": "https://cmp.wiki/wiki/Other_CMP_cards_and_other_NVIDIA_GPUs/Confirmation_2"
+    }
+  ],
+  "schema": "170hx-xray-cmp-wiki-full-pins-v1",
+  "scope": [
+    0,
+    6
+  ],
+  "snapshot_manifest_sha256": "f581263f3486c2e1c6b071081a9bea24326fb92eff87e50c0b2b0a4e28636dc1",
+  "source": "https://cmp.wiki/w/api.php"
+}

@@ -29,6 +29,28 @@ int xray_otp_policy_transition(struct xray_otp_policy_ctx *ctx,
 				     XRAY_OTP_STATE_REFUSED;
 		return event == XRAY_OTP_EVENT_REMOVE ? -ENODEV : -ECANCELED;
 	}
+	if (event == XRAY_OTP_EVENT_COMMAND_IDLE &&
+	    ctx->state == XRAY_OTP_STATE_COMMAND_UNCERTAIN) {
+		ctx->state = XRAY_OTP_STATE_COMMAND_IDLE;
+		return 0;
+	}
+	if (event == XRAY_OTP_EVENT_SOURCE_LOW &&
+	    ctx->state == XRAY_OTP_STATE_COMMAND_IDLE) {
+		ctx->source_proven_low = true;
+		ctx->state = XRAY_OTP_STATE_SOURCE_LOW;
+		return 0;
+	}
+	if (event == XRAY_OTP_EVENT_VERIFY_OPERATION &&
+	    ctx->state == XRAY_OTP_STATE_SOURCE_LOW &&
+	    ctx->source_proven_low) {
+		ctx->state = XRAY_OTP_STATE_OP_VERIFIED;
+		return 0;
+	}
+	if (event == XRAY_OTP_EVENT_PENDING_COLD &&
+	    ctx->state == XRAY_OTP_STATE_OP_VERIFIED) {
+		ctx->state = XRAY_OTP_STATE_PENDING_COLD;
+		return 0;
+	}
 	if (event != XRAY_OTP_EVENT_COMMAND_BOUNDARY ||
 	    ctx->state != XRAY_OTP_STATE_ATTEMPT_DURABLE ||
 	    !ctx->journal_durable || !ctx->attempt_consumed)
@@ -116,6 +138,8 @@ static void test_lock_order(void)
 	struct xray_otp_device_model device = test_device();
 
 	memset(&policy, 0, sizeof(policy));
+	policy.probe_generation = device.probe_generation;
+	policy.device_epoch = device.device_epoch;
 	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) == 0);
 	assert(xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION) ==
 	       -EDEADLK);
@@ -126,6 +150,36 @@ static void test_lock_order(void)
 	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) == 0);
 	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION) == 0);
 	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_DEVICE) == 0);
+}
+
+static void test_policy_device_epoch_binding(void)
+{
+	struct xray_otp_device_model device = test_device();
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	prepare_attempt(&policy, &model);
+	policy.probe_generation++;
+	assert(xray_otp_model_fake_command_begin(&model) == -EUCLEAN);
+	assert(policy.poisoned && policy.terminal);
+	assert(model.fake_command_count == 0);
+
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command_begin(&model) == 0);
+	policy.device_epoch++;
+	assert(xray_otp_model_fake_command_end(&model) == -EUCLEAN);
+	assert(policy.poisoned && policy.terminal);
+	assert(model.fake_command_count == 1 && model.command_window_open);
+
+	memset(&policy, 0, sizeof(policy));
+	policy.probe_generation = device.probe_generation + 1;
+	policy.device_epoch = device.device_epoch;
+	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
+	       -EINVAL);
+	policy.probe_generation = device.probe_generation;
+	policy.device_epoch++;
+	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
+	       -EINVAL);
 }
 
 static void test_command_and_post_boundary_change(void)
@@ -146,6 +200,137 @@ static void test_command_and_post_boundary_change(void)
 	assert(policy.poisoned && policy.terminal && policy.attempt_consumed);
 	assert(model.command_window_open);
 	assert(xray_otp_model_fake_command_begin(&model) != 0);
+}
+
+static void test_ownership_handoff_boundaries(void)
+{
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	/* A failed attempt to release the owner during an uncertain command
+	 * must poison the session without dropping any modeled lock. */
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command_begin(&model) == 0);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+	assert(policy.poisoned && policy.terminal);
+	assert(model.lock_depth == XRAY_OTP_LOCK_SESSION);
+	assert(model.command_window_open);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+	assert(model.lock_depth == XRAY_OTP_LOCK_SESSION);
+	assert(xray_otp_model_fake_command_begin(&model) != 0);
+	assert(model.fake_command_count == 1);
+
+	/* The window can close before idle/source-low/post verification. */
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command(&model) == 0);
+	assert(!model.command_window_open);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+	assert(policy.poisoned && model.lock_depth == XRAY_OTP_LOCK_SESSION);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+
+	/* A forged pending-cold state without a source-low observation cannot
+	 * release ownership, even if the command window was already closed. */
+	prepare_attempt(&policy, &model);
+	policy.state = XRAY_OTP_STATE_PENDING_COLD;
+	policy.source_proven_low = false;
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+	assert(policy.poisoned && model.lock_depth == XRAY_OTP_LOCK_SESSION);
+	prepare_attempt(&policy, &model);
+	policy.state = XRAY_OTP_STATE_PENDING_COLD;
+	policy.journal_durable = false;
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+	assert(policy.poisoned && model.lock_depth == XRAY_OTP_LOCK_SESSION);
+	prepare_attempt(&policy, &model);
+	policy.state = XRAY_OTP_STATE_PENDING_COLD;
+	policy.attempt_consumed = false;
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+	assert(policy.poisoned && model.lock_depth == XRAY_OTP_LOCK_SESSION);
+
+	/* Setup already dirtied the controller even without a command pulse. */
+	prepare_pre_command(&policy, &model);
+	policy.state = XRAY_OTP_STATE_SETUP_DIRTY;
+	policy.setup_started = true;
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+	assert(policy.poisoned && model.lock_depth == XRAY_OTP_LOCK_SESSION);
+
+	/* A normal handoff is possible only at the pending-cold boundary. */
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command(&model) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_COMMAND_IDLE) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_SOURCE_LOW) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_PENDING_COLD) == 0);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) == 0);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION) == 0);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_DEVICE) == 0);
+	assert(model.handoff_completed && !model.handoff_started);
+	assert(xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE) == -EPERM);
+}
+
+static void test_pending_cold_handoff_revalidation(void)
+{
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command(&model) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_COMMAND_IDLE) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_SOURCE_LOW) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_PENDING_COLD) == 0);
+	/* A device/epoch change after post-command revalidation but before
+	 * owner handoff must not silently release the clean-looking session. */
+	model.observed.probe_generation++;
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+	assert(policy.poisoned && policy.terminal);
+	assert(model.lock_depth == XRAY_OTP_LOCK_SESSION);
+	assert(model.poisoned_by_device_change);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+
+	/* Each step of a multi-lock handoff must reject a newly stale device. */
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command(&model) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_COMMAND_IDLE) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_SOURCE_LOW) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_PENDING_COLD) == 0);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) == 0);
+	assert(model.handoff_started);
+	assert(xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION) == -EPERM);
+	model.observed.board_identity_sha256.bytes[0] ^= 1U;
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION) ==
+	       -EUCLEAN);
+	assert(policy.poisoned && policy.terminal);
+	assert(model.lock_depth == XRAY_OTP_LOCK_TRANSACTION);
+
+	/* A stable device snapshot cannot rehabilitate a poisoned session. */
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command_begin(&model) == 0);
+	assert(xray_otp_model_power_loss(&model) == -EUCLEAN);
+	assert(xray_otp_model_revalidate(&model) == -EUCLEAN);
+	assert(policy.poisoned && model.command_window_open);
 }
 
 static void test_failed_journal_flush_and_ambiguous_command(void)
@@ -352,6 +537,8 @@ static void test_initialization_refusals(void)
 	struct xray_otp_model_ctx model;
 
 	memset(&policy, 0, sizeof(policy));
+	policy.probe_generation = device.probe_generation;
+	policy.device_epoch = device.device_epoch;
 	device.physical_path_sha256.bytes[0] = 0;
 	assert(xray_otp_model_init(&model, &policy, &device, 0x7, 0x2) ==
 	       -EINVAL);
@@ -417,8 +604,11 @@ int main(void)
 {
 	test_lock_order();
 	test_command_and_post_boundary_change();
+	test_ownership_handoff_boundaries();
+	test_pending_cold_handoff_revalidation();
 	test_failed_journal_flush_and_ambiguous_command();
 	test_exact_revalidation();
+	test_policy_device_epoch_binding();
 	test_lifecycle_and_power_loss();
 	test_initialization_refusals();
 	test_capsule_binding_is_immutable();

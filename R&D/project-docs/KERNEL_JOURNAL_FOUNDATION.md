@@ -111,6 +111,13 @@ process-crash/replay model; it does **not** simulate
 an electrically interrupted write cache, controller firmware, FUA, or actual
 power removal. KUnit has an additional in-memory replay/torn/rollback test.
 
+The [December 12 replay audit](../research-evidence/phase3-pending-cold-handoff-2026-12-12.md)
+adds a direct duplicate `ATTEMPT_CONSUMED` test for both active acceptance and
+read-only replay. Both paths fail closed and classify the context as poisoned.
+No version-1 grammar bypass was found in that test. A replay classification
+remains a description of supplied bytes; without an independently trusted
+high-water anchor it cannot authorize cold recovery or execution.
+
 The journal C code is independently compiled as a kernel object with
 `make -C kernel otp-journal-object` when suitable Linux headers exist. It is
 linked into the optional KUnit suite, not the live OTP contract module. The

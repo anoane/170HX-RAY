@@ -33,6 +33,10 @@ The December 6 CiMP revision was [`6cd58076c8e44c5baa9253470d5d86ab6814ac7d`](ht
 
 ## CiMP December 10 follow-up
 
+The word “Current” in this dated section refers to 10 December. The audited
+12 December tip is `ea2878d`; see the
+[later source refresh](../R&D/research-evidence/upstream-refresh-2026-12-12.md).
+
 Current [`ac5d30e`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/tree/ac5d30e912cceeda93278911acbbc1ca9b7b99c1)
 adds an HBM topology/test runner, Observer v2, auto die-ID, live media/OFA
 testing, Pico flashing, bounded hunt heuristics, opt-in telemetry and a
@@ -42,6 +46,13 @@ the integrated bench workflow. CiMP's newest timing change is an offline
 tested strategy, not a measured per-card improvement. Its writer still uses
 userspace `resource0` and can continue after a journal failure, so it does not
 close XRAY's kernel ownership and durable command-boundary gates.
+
+XRAY's December 12 [format importer](../R&D/research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md)
+now reads CiMP's native snapshot and fuse-plan JSON, replays typed operations
+against a complete baseline, and exposes both through read-only CLI variants.
+Physical `B4` requires a matching complete post image. This does
+not import CiMP's writer, its producer policy, a feature effect or execution
+authority.
 
 The [source audit](../R&D/research-evidence/repository-refresh-review-2026-12-10.md)
 records more specific mismatches: all-ones FF replay and partial-row recovery
@@ -152,6 +163,7 @@ superset of XRAY.
 | Bad-controller pre-state | [The `ff_dump.py` contract says](https://github.com/kprinssu/ga100-ff-tools/blob/594e83ddd336469aea303d466d0c1d2a1edb2d05/planner/ff_dump.py#L16-L17) raw reads are refused unless the controller is idle and CRC is `0x55`, but [the implementation only records a warning and continues](https://github.com/kprinssu/ga100-ff-tools/blob/594e83ddd336469aea303d466d0c1d2a1edb2d05/planner/ff_dump.py#L183-L192). | Level 3 fails closed before the first controller transaction and records the exact entry, transaction and restored state. |
 | Physical extent | [Main rows are hard-coded to `222..487`](https://github.com/kprinssu/ga100-ff-tools/blob/594e83ddd336469aea303d466d0c1d2a1edb2d05/planner/ff_dump.py#L30-L31) in the reader, planner and burner. | XRAY retains all 512 MAIN words and the complete eight-word GA100 RIR vector, derives specimen-local boundaries, represents implicit zeroes and refuses an ambiguous allocation interval. |
 | Logical model | FF replay skips IFF records; RIR and variable `F/B/gap/S/E` boundaries are not represented. | XRAY preserves raw MAIN/RIR, FF and state-qualified IFF, repair/correction evidence, last-record-wins state and uncertainty separately. |
+| Imported decoded claims | Its `ff_dump.py` emits an 18-field `inferred_ff_options` map from replayed chains; a copied or edited JSON container can carry a contradictory map. | XRAY checks recognized claims against independent raw-row replay, withholds `B3` on contradiction, and reports whether the complete pinned 18-field container shape is present. This checks format consistency, not physical coordinates. |
 | Evidence binding | Plans bind a truncated textual hash of occupied rows `222..last`. | XRAY binds complete binary images, RIR, exact PCI identity, helper ABI/generation, register/context passes, decoder identity and canonical self-digests. |
 | No-op record | [The optional mechanism test](https://github.com/kprinssu/ga100-ff-tools/blob/594e83ddd336469aea303d466d0c1d2a1edb2d05/planner/ffcard.py#L180-L182) consumes a fresh row while writing an unchanged logical value. | XRAY rejects no-op/canary OTP records. Simulation, dry-run and separately qualified hardware are not substitutes for finite OTP space. |
 | Programming transaction | Arming is split across scripts; the burner performs a direct single-row command and immediate readback. | The experimental backend requires a sealed whole-plan receipt, fresh same-session recapture, every-prefix replay, durable journal, poison/stop states, independent cold verification and exact profile allowlisting. Electrical qualification is still an explicit external blocker. |

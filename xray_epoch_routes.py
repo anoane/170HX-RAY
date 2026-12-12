@@ -662,6 +662,7 @@ def validate_state(state):
         "rir_words", "main_sha256", "main_idv2", "rir_sha256",
     )
     _object(baseline, "$state.baseline", required)
+    _timestamp(baseline["captured_at_utc"], "$state.baseline.captured_at_utc")
     main = _hex_words(baseline["main_words"], 512, "$state.baseline.main_words")
     rir = _hex_words(baseline["rir_words"], 8, "$state.baseline.rir_words")
     if baseline["main_sha256"] != crypto.packed_u32le_sha256(main) or baseline["main_idv2"] != crypto.state_id_v2(main):
@@ -713,12 +714,18 @@ def validate_state(state):
     return state
 
 
-def next_plan_request(state):
+def next_plan_request(state, now=None):
     validate_state(state)
     if state["validation_pending"]:
         _fail("post-epoch functional validation is pending")
     if state["route_complete"]:
         _fail("route is complete; no next epoch exists")
+    age = (
+        _parse_now(now)
+        - _timestamp(state["baseline"]["captured_at_utc"], "exact baseline capture")
+    ).total_seconds()
+    if age < 0 or age > MAX_CAPTURE_AGE_SECONDS:
+        _fail("exact baseline capture is outside the current freshness window")
     stage = state["stages"][state["current_stage_index"]]
     baseline = state["baseline"]
     request = {
@@ -864,6 +871,9 @@ def advance_route(state_bytes, signed_receipt_bytes, signed_capture_bytes,
         _fail("receipt does not bind the exact prior route-state bytes")
     _validate_binding(capture, state["target"], state["campaign_id"], state["route_id"])
     _receipt_pre_matches(receipt, state["baseline"])
+    if _timestamp(receipt["completed_at_utc"], "receipt completion") < _timestamp(
+            state["baseline"]["captured_at_utc"], "exact baseline capture"):
+        _fail("receipt completion predates exact baseline capture")
     _validate_stage_bindings(stage, receipt, state)
     if receipt["pre_state"]["device"] != stage["expected_pre_device"]:
         _fail("stage pre-device mismatch")

@@ -3,8 +3,8 @@
 
 # Extended 170HX-XRAY roadmap: remaining work and acceptance gates
 
-Status: **2026-12-10, software-only checkpoint after the Phase-1/2/3
-foundation pass**. This extends the original ordered ten-phase goal with a recurring source-refresh gate and two explicit end-to-end
+Status: **2026-12-10 software-only checkpoint, with a 2026-12-12 Phase-0
+source-capture addendum after the Phase-1/2/3 foundation pass**. This extends the original ordered ten-phase goal with a recurring source-refresh gate and two explicit end-to-end
 qualification phases. The status of a tested offline model is never promoted
 to a working or safe hardware operation. See the [staged workflow](STAGED_UNLOCK_WORKFLOW.md)
 for the per-card two-window sequence.
@@ -17,19 +17,29 @@ not promote that later phase or permit a live irreversible operation.
 
 | Phase | Current state | Main remaining acceptance gate |
 |---:|---|---|
-| 0. Recurring upstream reconciliation | December 10 inventory covers 57 checkout rows and 138 CMP Wiki pages; manual daily and broad Actions runs checked nine and 45 refs. A 21:05 UTC local repeat found both Git sets unchanged; the Wiki revision/discovery APIs still returned HTTP 403. A distinct 31-hit API-search baseline is pinned. CiMP `main` was still `ac5d30e` at the later direct check and its local research checkout is now fast-forwarded to that pin | Review every detected change adversarially; verify scheduled watches and real drift/error alerts; discover new Wiki/nongit sources without treating recency as truth |
-| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** agree on synthetic FF-plus-FPF, narrow PCIe FF, HBM, SM, rate-select/DP, `(0,0)` ECC/remapper, MIG/SYS_PIPE, NVDEC and paired NVJPG/OFA images. The generators refuse `(1,1)` ECC, while ffcalc alone accepts remapper-only on that grade. Two native identity generators agree on a legacy `20b5/20b5` pair, while ffcalc's default `20b5/20f5` and A-only `20b5/20c2` routes remain distinct. A three-generator intersection adds **global** NVLink FF replay with ga100-ff-tools. Portable pinned-output fixtures replay the new intersections without external repositories; exact-pin native tests require retained upstream checkouts and a separate 16-test zero-skip gate. A public console guard proposes per-link bits 380–391, but physical mapping and feature effects remain unverified. Shadow-only producer dumps no longer receive physical-row `B2/B3` credit. Danylo policy, RECONFIG/ffcalc IFF refusal, DMP unknown-tag and six-field PCI consistency, historical GA100PLN `COND` comparison, ffcalc target replay and ga100-ff-tools loss flags are covered | Original correction-author DMP/PLN/key pair and collector, complete per-die RECONFIG readouts, discriminating per-link evidence and broader same-field cross-producer fixtures; producer authentication and physical semantics remain separate |
-| 2. Authenticated native planning | Offline v1/v2 plans and detached two-role Ed25519 approvals; v3 cold-intent/held-attestation and bounded XRAYCIB1. The hardware-inert C parser has five-kind result digests and selected outer-v3 checks; an additional 1,995 fully rehashed numeric/Unicode outer-scalar mutations across five typed kinds produced zero C/Python verdict disagreements. A bounded UTC differential then closed Python acceptance of CIB1-invalid pre-1970 creation, capture and validity sources and subsecond validity bounds. A host-only composer joins CIB1, root/keyset and two detached approvals. A separate host-only rotation check refuses a wrong `previous_keyset_sha256` against a caller-supplied prior snapshot; neither check grants authority | Full Python-v3 semantic parity, independently reviewed production wire contract, kernel-held Ed25519 root/time/rollback/journal and trust consumption, real cold/held bytes and source provenance, independently held signing keys |
-| 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor cut tests through all normal events; initialized-context and sequence-zero guards, `UNCHECKED` versus read-only pending-cold recovery; fake-owner PCI COMMAND.MSE and 16-bit-width gaps closed; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
+| 0. Recurring upstream reconciliation | December 12 refresh checked 45 Git refs, four of which advanced; the full CMP Wiki API capture now covers 418 articles, 38 File pages/uploads and five Cargo tables at exact revisions. All 138 older search pages retain their pinned revisions. A source-template catalog separates 49,707 citation occurrences from 27,302 normalized linked references; targeted newly included confirmation pages add no independent fuse coordinate. The December 10 API-403 polls remain historical failed checks | Review each changed source and attachment against its original report date and raw evidence; verify scheduled watches and real drift/error alerts. Do not equate wiki edit recency, repeated citations or a mutable repo link with independent proof |
+| 1. Binary and plan compatibility | Strict codecs and byte-preserving replay; four-producer FF comparison; pinned ffcalc and console **native generators** agree on synthetic FF-plus-FPF, narrow PCIe FF, HBM, SM, rate-select/DP, `(0,0)` ECC/remapper, MIG/SYS_PIPE, NVDEC and paired NVJPG/OFA images. The generators refuse `(1,1)` ECC, while ffcalc alone accepts remapper-only on that grade. Two native identity generators agree on a legacy `20b5/20b5` pair, while ffcalc's default `20b5/20f5` and A-only `20b5/20c2` routes remain distinct. A three-generator intersection adds **global** NVLink FF replay with ga100-ff-tools. Portable pinned-output fixtures replay the new intersections without external repositories; exact-pin native tests require retained upstream checkouts and a separate 20-test zero-skip gate. A public console guard proposes per-link bits 380–391, but physical mapping and feature effects remain unverified. Shadow-only producer dumps no longer receive physical-row `B2/B3` credit; contradictory inferred option claims refuse `B3`, with partial 18-field shape reported separately. Danylo policy, RECONFIG/ffcalc IFF refusal, DMP unknown-tag and six-field PCI consistency, historical GA100PLN `COND` comparison, ffcalc target replay and ga100-ff-tools loss flags are covered | Original correction-author DMP/PLN/key pair and collector, complete per-die RECONFIG readouts, discriminating per-link evidence and broader same-field cross-producer fixtures; producer authentication and physical semantics remain separate |
+| 2. Authenticated native planning | Offline v1/v2 plans and detached two-role Ed25519 approvals; v3 cold-intent/held-attestation and bounded XRAYCIB1. The hardware-inert C parser has five-kind result digests and selected outer-v3 checks; an additional 1,995 fully rehashed numeric/Unicode outer-scalar mutations across five typed kinds produced zero C/Python verdict disagreements. A bounded UTC differential then closed Python acceptance of CIB1-invalid pre-1970 creation, capture and validity sources and subsecond validity bounds. A host-only composer joins CIB1, root/keyset and two detached approvals. Host-only continuous admission and optional Python v1/v2 caller-retained epoch/digest/domain checks refuse same-epoch keyset replacement and wrong immediate backlinks; they grant no authority | Full Python-v3 semantic parity, independently reviewed production wire contract, kernel-held Ed25519 root/time/rollback/journal and trust consumption, real cold/held bytes and source provenance, independently held signing keys |
+| 3. Kernel-owned executor | Sealed-memory byte admission, fake owner/fault model and hardware-inert journal/anchor cut tests through all normal events; initialized-context and sequence-zero guards, `UNCHECKED` versus read-only pending-cold recovery; fake-owner PCI COMMAND.MSE, 16-bit-width and policy/device-generation gaps closed; progress ioctls refuse | Real PCI ownership, persistent poison journal, trusted policy, electrical interlocks, fault-tested command path and production recovery |
 | 4. Glitch adapters | Hardware-inert profiles, campaign models, parsers and fail-stop classifier; an offline retained-reply/normalized-ADC byte checker now verifies supplied bytes and statistics | Live bounded Pico 2/Pico/ESP32/PMBus transports, native scope-to-trace provenance, source-low and board-specific measured qualification |
-| 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; RIR polarity/precedence/recovery proof before any RIR execution |
-| 6. Planner feature coverage | Non-skippable 22-feature evidence matrix and 26 candidate profiles | Resolve unknown coordinates/relationships with per-die evidence; promote each feature only through explicit stage and functional gates |
+| 5. Typed storage planes | Offline FF/FPF/IFF/SW-IFF/RIR grammars; experimental userspace blank-FF append. IFF decode now refuses malformed SET_FIELD records and typed target planning refuses an active SET_FIELD with unmapped effects | Live reversible SW-IFF; separate qualified FF/FPF/IFF executors; named SET_FIELD effect mapping before mixed suffix planning; RIR polarity/precedence/recovery proof before any RIR execution |
+| 6. Planner feature coverage | Non-skippable 22-feature evidence matrix and 26 candidate profiles; report-side SM ceilings now require GPC/PES/TPC closure and consistent defect/disable/effective masks | Resolve unknown coordinates/relationships with per-die evidence; promote each feature only through explicit stage and functional gates |
 | 7. Multi-epoch routes | Signed offline retain-`20c2`/convert-`20b5` state machines and cold-rebase checks | Authoritative receipts, actual cold captures, automatic safe advancement, trust rotation and tested VBIOS/EFI/driver continuation |
 | 8. Functional validation | Content-closed 22-family **cold-epoch** verifier, bounded diagnostics and an offline volatile A/B byte-semantic check | Run full-range/per-SM/media/MIG/ECC/NVLink and live volatile A/B suites with independent evidence |
 | 9. Operational UX | Authenticated loopback API/web, offline preflight/history/support and read-only VBIOS inventory | Integrate approved read/glitch/SW-IFF/route operations with ownership, recovery and hardware controls; no generic write surface |
 | 10. Physical evidence | Nine strict evidence-package grammars, including a volatile SW-IFF A/B envelope with claimed commands and conditional transition log. Two new user-supplied BAR1/ECC field notes are indexed as leads without raw captures or original message metadata | Actual held `2080` and converted `20b5` specimens, electrical/power-loss/plane-cold/feature/NVLink evidence and independent reproduction |
 | 11. Reversible qualification route **(extension)** | The order and coverage are specified; offline retained-byte semantic verifier exists; live route is absent | Normal full dump → first Goldilocks → held capture → one SW-IFF hypothesis → feature A/B → physical restore → genuine cold recapture |
 | 12. Permanent convergence **(extension)** | Offline planning and experimental userspace blank-FF backend exist | Preapprove cold-rebased plan → second Goldilocks → fresh held attestation → qualified typed operation only if needed → cold functional validation and rebase |
+
+A further December 12 offline check found one CIB1 grammar mismatch: Python
+accepted a NUL-containing map key that the C reader refused. The encoder and
+reader now both reject it across all five typed kinds. Separately, the fake
+OTP owner model previously released its session lock while a command was open
+or still uncertain; it now poisons that handoff and retains lock depth. These
+are [wire-parity](../R&D/research-evidence/phase2-cib1-nul-key-parity-2026-12-12.md)
+and [state-model](../R&D/research-evidence/phase3-uncertain-handoff-2026-12-12.md)
+corrections only. Full v3/C parity, a live kernel trust consumer, an electrical
+interlock and qualified physical recovery remain open.
 
 ## Completion ledger and dependency order
 
@@ -152,6 +162,28 @@ again found 9/9 priority and 45/45 broad Git refs unchanged, including CiMP
 discovery result remains unknown. Four rendered priority pages matched
 pinned Permanent-link revisions, but the other 134 pages and new-page
 discovery were not verified.
+
+A later [complete CMP Wiki inventory](../R&D/research-evidence/cmp-wiki-full-snapshot-2026-12-12.md)
+supersedes the December 10 API availability and discovery scope. Its
+[scraper and source catalog](CMP_WIKI_SCRAPER.md) captured exact revisions,
+all 38 uploaded files and the five Cargo tables with zero errors or drift,
+then passed offline integrity verification. All older 138 page revisions
+match; the full inventory adds 280 articles and 38 File pages. The 17 newly
+included targeted confirmation pages reuse 41 Discord message IDs already
+present in the older archive. A new 53-register masked BAR0 upload supplied
+a useful comparator, but no new offset, physical MAIN/RIR image or isolated
+functional effect. Source dates and wiki edit dates remain separate, and
+the Wiki's assertions do not change a physical map or execution allowlist.
+An [offline Snowflake chronology pass](../R&D/research-evidence/cmp-wiki-snowflake-chronology-2026-12-12.md)
+now derives UTC creation time for 27,118 distinct linked Discord messages
+without replacing the wiki's editable cited date or the event date. It flags
+24 linked sources whose cited dates differ by more than one UTC day; none is
+automatically treated as wrong or as new hardware evidence.
+The [456-page metadata-only watch](../tools/check_cmp_wiki_full_inventory.py)
+then reported `no_change` across all page revisions and upload metadata in a
+retained 52-request local run at `2026-12-12T00:44:43Z`. Its new daily/manual
+workflow has not yet been observed on GitHub, and a real drift/error alert
+remains untested.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
@@ -287,7 +319,7 @@ therefore remains unverified.
 
 Fixture replay can pass in a fresh clone while an exact-pin generator test
 skips for absent upstream checkouts or Python 3.9's missing
-`int.bit_count()`. The [16-test zero-skip gate](../tools/170hx_native_provenance.py)
+`int.bit_count()`. The [20-test zero-skip gate](../tools/170hx_native_provenance.py)
 passes against the owner's exact pinned source checkouts on Python 3.15 and
 fails on skipped tests or a missing marked producer test. Its [dated result](../R&D/research-evidence/phase1-native-zero-skip-provenance-gate-2026-12-10.md)
 is source provenance for a bounded synthetic corpus, not card provenance or
@@ -305,6 +337,43 @@ closes a false `B3` award: distinct decimal/hex JSON keys for one logical
 chain or block can no longer overwrite a contradictory decoded claim. This
 is an importer correction, not evidence that an upstream producer emits
 aliases or that a physical field value is known.
+An [inferred-option boundary regression](../R&D/research-evidence/phase1-inferred-option-claim-boundary-2026-12-10.md)
+compares every recognized `inferred_ff_options` claim with independent replay
+of the producer's pinned 18-field map. A contradiction now refuses `B3`; an
+unknown name retains the raw `B2` image but withholds decoded-state credit.
+This is format consistency, not a physical coordinate proof.
+
+A December 12 compatibility pass added three bounded items. The signed-plan
+reader recognizes six more Console-described typed `RCHK` neighbor relations
+for DP control, OpenGL and VGX, with their producer provenance exposed. A
+separate CiMP JSON importer replays its pinned FF and column grammar against a
+complete caller-supplied MAIN, while a historical `FF-TABLE` importer retains
+claimed rows as a projection with every physical row unknown. The
+[RCHK](../R&D/research-evidence/phase1-rchk-console-adjacency-2026-12-12.md),
+[CiMP](../R&D/research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md)
+and [Wiki attachment](../R&D/research-evidence/phase1-wiki-attachment-ff-table-2026-12-12.md)
+notes record the tests and limits. None authenticates a physical card or
+promotes a fuse effect. CiMP's snapshot and plan plus the FF-TABLE are exposed
+through the read-only
+`inspect-public-format` CLI with distinct variants and portable subprocess
+tests. The full Wiki attachment scan found no original
+correction-author signed DMP/PLN/key pair.
+
+A later exact-source pass expanded CiMP's synthetic differential to 17
+Green/Red plans, including media, SYS_PIPE, NVLink and A100 identity shapes;
+its media sweep metadata was explicitly owner-untested and gives no engine
+proof. The pinned CMPGlitch generator's `noop`/`unlock` grammar exposed a
+false `B4` acceptance for invented modes and non-native no-op shapes, now
+refused. GA100PLN no longer reports typed-complete `RCHK` when an unexplained
+protected column accompanies known pairs. A wider archive search still
+found no original signed DMP/PLN/key pair, with one Git history not fully
+enumerated. The [CiMP](../R&D/research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md),
+[CMPGlitch](../R&D/research-evidence/phase1-cmpglitch-native-mode-boundary-2026-12-12.md)
+and [binary-corpus](../R&D/research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md)
+notes bound those results. No physical or irreversible gate moved.
+The combined offline suite then passed 1,082 tests with five explicit skips;
+the 20-test exact-source gate passed separately with no skips and complete
+marker discovery. These counts establish bounded software regression coverage.
 
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
@@ -399,15 +468,35 @@ separate [root/keyset parser](../R&D/research-evidence/phase2-host-trust-doc-par
 passes nine focused tests, including full-position byte sweeps. It refuses
 some Python-valid alternate encodings and keysets. The host caller still
 supplies the root pin, clock, rollback floor, callbacks and input buffers;
-`previous_keyset_sha256` lacks a retained prior digest check **inside that
-composition**. A separate
+`previous_keyset_sha256` lacks a retained prior digest check **inside the
+original diagnostic composition**. A separate
 [host-only continuity gate](../R&D/research-evidence/phase2-trust-rotation-host-gate-2026-12-10.md)
 now checks a same-epoch exact digest or one-step epoch advance with exact
-backlink against a caller-supplied retained snapshot. It is not linked to the
-composer or OTP and cannot establish the retained snapshot's provenance. The
-composition and continuity gate are forbidden from the OTP build and always report
+backlink against a caller-supplied retained snapshot. A new
+[host-only continuous admission](../R&D/research-evidence/phase2-host-continuity-composition-2026-12-10.md)
+calls that gate before policy and detached-approval verification; wrong
+backlinks, missing prior state, skipped epochs, same-epoch replacement and
+rollback fail in the bounded C tests. The original ABI remains available as
+a diagnostic. Neither path establishes the retained snapshot's provenance.
+The host composition and continuity gate are forbidden from the OTP build
+and always report
 `execution_authorized=false`. No trusted kernel root/time/rollback state,
 live capture provenance or executor eligibility verdict exists. The
+[December 12 scope regression](../R&D/research-evidence/phase2-root-transition-scope-2026-12-12.md)
+also shows that a separately caller-pinned root can change and lower its
+minimum epoch while the same keyset still passes this host continuity check.
+The additive host verdict now labels success as keyset continuity only, with
+root transition unverified; it grants no authority. The
+[December 12 Python keyset-continuity regression](../R&D/research-evidence/phase2-keyset-continuity-2026-12-12.md)
+adds an optional exact prior epoch, keyset SHA-256 and trust domain to the v1
+trust-status/approval CLI and v1/v2 verifier APIs. An epoch floor alone had
+accepted a different, newly root-pinned keyset at the same epoch. With all
+three independently retained caller facts supplied, same-epoch replacement,
+wrong backlink, skipped epoch and domain change fail; partial facts fail
+closed. Python trust root/keyset epoch fields are now bounded to `uint64` to
+match the host parser's integer domain. The test only checks supplied facts:
+their provenance, root handoff, trusted time and live kernel consumption
+remain open, and `execution_authorized` stays false. The
 [Linux v6.12 API audit](../R&D/research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md)
 also finds that generic `crypto_sig` exists without an established upstream
 Ed25519 provider; exact Debian capability requires a separate build/runtime
@@ -446,6 +535,12 @@ The [16-bit PCI COMMAND regression](../R&D/research-evidence/phase3-pci-command-
 also rejects synthetic high bits in the mask, expected or captured word and
 poisons on a high-bit observation before or after a fake command. This is a
 host-model invariant, not hardware ownership.
+A [policy/device-generation regression](../R&D/research-evidence/phase3-policy-device-generation-binding-2026-12-10.md)
+now checks the policy's probe generation and device epoch against the
+expected device at initialization and both sides of the fake command
+boundary. Mismatch poisons the model without retry; host ASan/UBSan tests
+pass, while KUnit source compiled but could not link against the available
+Debian headers' missing assertion exports. The live executor is unchanged.
 
 Remaining work: a per-device PCI owner across bind, hotplug, reset, AER and
 runtime-PM; D0/BAR/identity/generation revalidation around each command;
@@ -468,6 +563,12 @@ The [retained raw binding checker](GLITCH_RAW_BINDING.md) independently
 reparses supplied public-format reply bytes and checks a normalized ADC CSV
 against claimed hashes, time grid and statistics. It cannot authenticate the
 physical origin of either file or a native oscilloscope export.
+An offline transcript regression found that adapter replay accepted a fully
+rehashed ordinary-then-Goldilocks sequence whose second observation time was
+equal to or earlier than the first. Replay now enforces the base telemetry
+verifier's strictly increasing timestamp rule. This closes a model mismatch,
+not an authenticated time source or a live glitch result; see the
+[dated regression](../R&D/research-evidence/phase4-transcript-time-order-2026-12-12.md).
 
 Remaining work: exact-board Pico 2/Pico/ESP32/PMBus transports, flashed
 firmware identity, boot/device-generation and expiry binding, bounded
@@ -487,6 +588,11 @@ waveform. Goldilocks remains distinct from burn eligibility.
 The [typed-plane contracts](TYPED_STORAGE_PLANES.md) represent FF, FPF, IFF,
 SW-IFF and RIR independently. The [SW-IFF sandbox](SW_IFF_SANDBOX.md) is
 offline and currently names only SS0/SS1; it has no live save/apply/restore.
+An [offline IFF suffix regression](../R&D/research-evidence/phase5-iff-set-field-suffix-2026-12-12.md)
+closed a false plannable result for malformed SET_FIELD words and now blocks
+active valid SET_FIELD effects whose target mapping is unknown. This can
+conservatively refuse a real unrelated command; no hardware effect was
+inferred from the synthetic case.
 
 Remaining work: typed live SW-IFF transport with exact save/readback/restore,
 FLR/driver-rebind witness and cold recovery; separately allocated and
@@ -512,6 +618,22 @@ review-only and no physical evidence stage is automatically attained. Candidate
 route attachment now refuses duplicate profile or route IDs and stale component
 metadata, and records missing component IDs as explicit route blockers even
 when a different included profile satisfies the same feature floors.
+The [SM report parent-closure correction](../R&D/research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md)
+withholds a specimen ceiling when PES witnesses are missing or captured
+defect, disable and effective layers contradict. It also retains valid
+GPC/PES/TPC counts when only RECONFIG is missing. Four historical complete
+specimens still report 112, 124, 124 and 126 SM ceilings; those are topology
+arithmetic, not per-SM functional proof.
+
+A [December 12 feature-stage regression](../R&D/research-evidence/phase6-explicit-defect-proof-2026-12-12.md)
+now requires explicit preserved-defect proof for mapped defect-sensitive
+targets before a candidate profile or route receives `plannable`. A mixed
+identity/HBM profile cannot inherit a vacuous identity-only success, an
+unmapped field blocks profile-wide plannability, and dynamic TPC names are
+bounded to GPC0–7. The two backend manifest paths retain their separate
+explicit defect and projection checks; their broader preliminary predicate
+was not changed. This corrects offline evidence labels only and grants no
+execution eligibility.
 
 Remaining work: specimen-specific 64/80/96-GiB HBM and up-to-128-SM ceilings
 with defect/disable/RECONFIG and routing constraints; isolate uncertain
@@ -529,6 +651,13 @@ no specimen's target becomes portable by pattern matching alone.
 The [route tracker](MULTI_EPOCH_ROUTES.md) models retain-`20c2` and
 convert-`20b5` paths, signed captures and cold rebases. It still relies on
 external receipts, measurements and operator-run transitions.
+The [December 12 route regression](../R&D/research-evidence/phase7-epoch-chronology-freshness-2026-12-12.md)
+now refuses a signed receipt completed before its exact baseline capture and
+withholds a new planning-only request if that baseline is future-dated or
+older than 900 seconds. CLI `next-plan-request` uses current UTC by default;
+its `--now` is an offline replay override, and `inspect` remains archival.
+Long validation can age out the baseline; no qualified in-route refresh
+transition exists. These checks do not advance a live epoch.
 
 Remaining work: automate only verified epoch advancement from kernel receipts
 and fresh cold captures; bind real power removal, external SPI recovery and
@@ -549,6 +678,11 @@ evidence but runs no workloads. A separate
 images and declared command events at byte/model level; it cannot establish
 their physical source or a workload effect. Current diagnostics are bounded
 and do not prove whole-HBM or per-SM-ID health.
+The [December 12 power-span regression](../R&D/research-evidence/phase8-power-sample-span-2026-12-12.md)
+now refuses a PASS package whose declared sample count and interval require
+more time than the test lasted. The raw trace is still content-addressed but
+not parsed to recompute its count, extrema or average; a package PASS remains
+an internal consistency result, not calibrated physical measurement.
 
 Remaining work: physical-source-validated volatile A/B and cold-epoch evidence;
 executable,
@@ -570,6 +704,13 @@ No finite suite proves zero future failures; report bounded coverage.
 
 The [local console](OPERATIONAL_UX.md) supports authenticated loopback API,
 offline preflight/history/support bundles and read-only VBIOS inventory.
+A [version-bound full-report admission regression](../R&D/research-evidence/phase9-full-report-completeness-2026-12-12.md)
+now refuses a handcrafted one-component report that claims `complete`; it
+requires the current producer's 17 invariant component IDs and explicit
+unsupported/skipped anchors. A generator-produced
+`complete-with-explicit-skips` report remains admissible. Its producer
+marker is self-declared, so this is structural coverage rather than
+authenticated execution or hardware truth.
 
 Remaining work: authorized read capture/report launch, ownership-aware driver
 and power management, Pico firmware flashing, glitch campaign history,
@@ -591,6 +732,11 @@ envelope now requires apply and restore commands, a complete command
 transcript and a transition log when FLR or rebind is claimed. These artifact
 contents are retained but unparsed. `REVIEW_READY`
 does not establish that the laboratory statement is true.
+A [December 12 converted-package regression](../R&D/research-evidence/phase10-converted-declared-chronology-2026-12-12.md)
+now refuses `REVIEW_READY` when declared pre, immediate-post and post-cold
+capture times are equal or reversed. Independent-review time remains
+unconstrained because its phase meaning is not fixed by this schema. The
+ordered times are untrusted claims, not power-cycle attestation.
 
 Remaining work: same-die held `2080` and converted `20b5` pre/post/cold native
 MAIN/RIR/register artifacts; measured glitch and programming waveforms;
@@ -616,6 +762,11 @@ and independent disposition. Repeat with a **new** first-window campaign for
 each separate hypothesis. The current software models several of these
 artifacts and can check a normalized retained package offline, but cannot
 execute this route or prove physical restoration.
+A [December 12 offline A/B regression](../R&D/research-evidence/phase11-swiff-save-direction-audit-2026-12-12.md)
+now refuses a nominal baseline save event containing any declared write or
+control call, even if a read is also present and later image hashes match.
+Those direction labels and raw commands remain caller supplied; the result
+does not prove an actual read-only save, SW-IFF effect or cold restoration.
 
 **Acceptance:** each tested field has same-die before/applied/restored/cold
 bytes, exact workload evidence and an independently reviewable conclusion.
@@ -642,6 +793,16 @@ journal, cold recovery and all applicable physical evidence from Phases 2–10
 pass for the selected operation, plane, specimen and affected feature. The
 present experimental userspace v3 FF append path does **not** satisfy this
 acceptance condition.
+
+A [December 12 legacy-eligibility audit](PERMANENT_PHASE12_READINESS.md)
+separates that backend's existing `execution_eligible=true` structural
+admission from Phase 12 readiness. Its sealed manifest and offline trace now
+report `qualified_precommand_eligible=false` and
+`permanent_route_complete=false` with the missing cold rebase, independent
+pre-window approvals, second held capture, kernel ownership, electrical
+qualification and terminal post-cold validation named individually. A
+resealed attempt to promote the verdict is refused. This is a reviewer-facing
+policy correction; no physical gate or irreversible operation passed.
 
 ## Immediate work order
 

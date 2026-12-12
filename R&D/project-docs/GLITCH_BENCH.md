@@ -262,7 +262,9 @@ The additional automatic stop reasons are `disconnect`, `profile-mismatch`,
 `firmware-mismatch`, `sequence-uncertain`, and `telemetry-incomplete`.
 Malformed or out-of-order data is not converted into a trusted result: replay
 fails closed with an error, so no following response is consumed. Rehashed
-artifacts still undergo all campaign/profile/type/order/stop checks.
+artifacts still undergo all campaign/profile/type/order/stop checks, including
+strictly increasing observation timestamps across responses. This rule is
+relative to the supplied campaign clock; it does not authenticate real time.
 
 These are unkeyed SHA-256 integrity and deterministic replay bindings, not
 authentication or a global anti-replay ledger. A party able to rewrite an

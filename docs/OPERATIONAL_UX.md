@@ -256,8 +256,23 @@ explicit skips and unsupported work. Component IDs and selected BDFs must be
 unique, and the overall status must agree with the ledger (`failed` if any
 component failed, `complete-with-explicit-skips` for any skip/not-requested/
 unsupported entry, otherwise `complete`). Exactly one root report Markdown is
-required. Older sealed reports without `report_mode` are retained explicitly as
-`legacy-unspecified`; no benchmark/non-benchmark mode is inferred for them.
+required. Admission currently covers the self-declared `170hx_full_report`
+producer at version `0.8.1` and requires its 17 invariant component IDs,
+including the ECC-injection and NVENC-coordinate unsupported entries and the
+OTP/VBIOS/reset skipped entry. A one-component, internally consistent ledger
+cannot claim full-report completeness. The producer marker and digest are
+self-declared and do not authenticate the producer. This coverage floor is
+version-specific; other producer versions must be inspected separately and
+are not admitted as complete. A v0.8.1 envelope without `report_mode` is
+recorded as `legacy-unspecified` without inferring benchmark coverage.
+
+For this reviewed producer version, `complete` is not a qualified status:
+the producer always emits the three explicit unsupported/skipped components.
+The offline store accepts genuine `complete-with-explicit-skips` and `failed`
+envelopes, while refusing a fabricated `complete` claim. Rejected source
+directories remain available for manual, explicitly partial/unverified
+inspection outside the admission index. The index never asserts that each
+listed component really ran or that the report is physically true.
 
 The immutable admission record retains the complete relative path/hash/size
 inventory, report/index/Markdown hashes and explicit status counts. It always

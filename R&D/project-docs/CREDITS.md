@@ -3,7 +3,7 @@
 
 # Credits and attribution
 
-Last verified: 2026-12-02 (Europe/Rome)
+Last verified: 2026-12-12 (Europe/Rome)
 
 This is one significance-ordered list. It intentionally does not divide people
 into “special” and “other” classes. A credit identifies a contribution; it does
@@ -76,6 +76,7 @@ and
 | 53 | `mg94301-2007` | Community-requested acknowledgement only. No direct post, repository or test artifact establishing the requested “hardware tester” role was found, and the named GitHub URL returned 404 on the verification date. No contribution is asserted pending primary evidence. |
 | 54 | `@chui3705` | Reported a December 6 one-card volatile SW-IFF HBM experiment that reached 80 GiB on a defect-marked die with extensive memory testing and zero OTP burns; raw same-die captures were not independently obtained here. |
 | 55 | `@mbelli` | Reported December 8 FBP crossbar-pair and SW-IFF-first diagnostic advice after a driver-crashing card; the reported pair list is specimen evidence, not a complete GA100 physical descriptor. |
+| 56 | [tehroot](https://gist.github.com/tehroot) | Published the [SM arithmetic checker](https://gist.github.com/tehroot/f6adc6c23f196fefc4e963c77cb02a2c) and [SM scheduling stress checker](https://gist.github.com/tehroot/c638ac43da5528c32326e84b0d60f4fd). XRAY can run reviewed local copies as optional external diagnostics and records their hashes. Neither gist declares a license, so their source is not included in XRAY. A successful scheduling run does not establish arithmetic health. |
 
 Repository ownership or a commit author line establishes authorship/maintenance
 of that repository or commit, not correctness of every claim inside it. Likewise,

@@ -61,11 +61,36 @@ COMPATIBILITY_LEVELS = ("B0", "B1", "B2", "B3", "B4", "P")
 FF_FIRST = 222
 FF_LAST = 487
 MAIN_ROWS = 512
+# Refuse pathological numeric tokens before Python's integer conversion limit
+# can raise an uncaught ValueError (or consume unbounded parser work).
+MAX_NUMERIC_TOKEN_CHARS = 4096
 # The current ffcalc producer treats Chain-1 blocks 24..28 as a separate,
 # specimen-specific RECONFIG family. Its native simulator re-derives a justified
 # clear mask from per-GPC readouts. This generic physical replay does not yet
 # implement that check, so such records cannot receive a B4 compatibility claim.
 FFCALC_RECONFIG_BLOCKS = frozenset(range(24, 29))
+
+# Exact option names and bit ranges emitted by the pinned public ff_dump.py
+# copies. This reproduces their reported decode for compatibility checking;
+# it does not establish a GA100 physical field map or authorize a write.
+_PUBLIC_FF_OPTION_SPECS = {
+    "OPT_FBIO_DISABLE": (1, 83, 106),
+    "OPT_FBPA_DISABLE": (1, 107, 130),
+    "OPT_GPC_DISABLE": (1, 131, 138),
+    "OPT_PES_DISABLE": (1, 251, 274),
+    "OPT_FBP_DISABLE": (1, 307, 318),
+    "OPT_ROP_L2_DISABLE": (1, 319, 342),
+    "OPT_NVLINK_DISABLE": (1, 368, 370),
+    "OPT_SYS_PIPE_DISABLE": (1, 372, 379),
+    "OPT_PCIE_DEVIDA": (2, 593, 608),
+    "OPT_PCIE_DEVIDB": (2, 609, 624),
+}
+for _public_gpc in range(8):
+    _PUBLIC_FF_OPTION_SPECS["OPT_TPC_DISABLE_GPC%d" % _public_gpc] = (
+        1,
+        187 + 8 * _public_gpc,
+        194 + 8 * _public_gpc,
+    )
 
 
 def _no_duplicate_object(pairs):
@@ -85,6 +110,15 @@ def _reject_json_float(value):
     raise FormatIRError("floating-point JSON value is forbidden: %s" % value)
 
 
+def _parse_json_int(value):
+    if len(value) > MAX_NUMERIC_TOKEN_CHARS:
+        raise FormatIRError("JSON integer token is too long")
+    try:
+        return int(value)
+    except ValueError as exc:
+        raise FormatIRError("JSON integer token is invalid") from exc
+
+
 def strict_json_loads(data):
     """Load UTF-8 JSON while refusing duplicate object keys."""
     if isinstance(data, bytes):
@@ -98,10 +132,11 @@ def strict_json_loads(data):
         return json.loads(
             data,
             object_pairs_hook=_no_duplicate_object,
+            parse_int=_parse_json_int,
             parse_float=_reject_json_float,
             parse_constant=_reject_json_constant,
         )
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, ValueError) as exc:
         raise FormatIRError("invalid JSON: %s" % exc) from exc
 
 
@@ -111,6 +146,8 @@ def _u32(value, label):
     if isinstance(value, int):
         parsed = value
     elif isinstance(value, str):
+        if len(value) > MAX_NUMERIC_TOKEN_CHARS:
+            raise FormatIRError("%s numeric token is too long" % label)
         try:
             parsed = int(value, 0)
         except ValueError as exc:
@@ -129,11 +166,19 @@ def _ffcalc_u32(value, label):
     if isinstance(value, int):
         parsed = value
     elif isinstance(value, str):
+        if len(value) > MAX_NUMERIC_TOKEN_CHARS:
+            raise FormatIRError("%s numeric token is too long" % label)
         token = value.strip()
         if re.fullmatch(r"[0-9]+", token):
-            parsed = int(token, 10)
+            try:
+                parsed = int(token, 10)
+            except ValueError as exc:
+                raise FormatIRError("%s is not ffcalc decimal/hex" % label) from exc
         elif re.fullmatch(r"0[xX][0-9a-fA-F]+", token):
-            parsed = int(token, 16)
+            try:
+                parsed = int(token, 16)
+            except ValueError as exc:
+                raise FormatIRError("%s is not ffcalc decimal/hex" % label) from exc
         else:
             raise FormatIRError("%s is not ffcalc decimal/hex: %r" % (label, value))
     else:
@@ -165,8 +210,14 @@ def _mapping(value, label):
 
 def _row_index(value, label):
     # ffcalc serializes row coordinates as three-digit decimal labels.
-    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value.strip()):
-        value = int(value.strip(), 10)
+    if isinstance(value, str):
+        if len(value) > MAX_NUMERIC_TOKEN_CHARS:
+            raise FormatIRError("%s numeric token is too long" % label)
+        if re.fullmatch(r"[0-9]+", value.strip()):
+            try:
+                value = int(value.strip(), 10)
+            except ValueError as exc:
+                raise FormatIRError("%s is not a decimal row index" % label) from exc
     parsed = _bounded(value, MAIN_ROWS - 1, label)
     return parsed
 
@@ -443,6 +494,42 @@ def _validate_public_record_claim(raw_record, value, label):
         raise FormatIRError("%s decoded record disagrees with raw word" % label)
 
 
+def _validate_public_inferred_options(claims, replayed):
+    """Check every known producer option claim against complete FF replay.
+
+    The producer's extractor treats an absent *chain* as unknown, but an
+    absent block inside an existing chain as zero. Match that reporting rule
+    only for source-format parity; a result is not a physical fuse assertion.
+    """
+    chains = {}
+    for (chain, block), data in replayed.items():
+        chains[chain] = chains.get(chain, 0) | (data << (16 * block))
+    unrecognized = []
+    for name, raw_value in claims.items():
+        if not isinstance(name, str):
+            raise FormatIRError("inferred_ff_options name must be a string")
+        spec = _PUBLIC_FF_OPTION_SPECS.get(name)
+        if spec is None:
+            unrecognized.append(name)
+            continue
+        chain, low, high = spec
+        if chain not in chains:
+            if raw_value is not None:
+                raise FormatIRError(
+                    "inferred_ff_options.%s claims a value for absent chain %d"
+                    % (name, chain)
+                )
+            continue
+        expected = (chains[chain] >> low) & ((1 << (high - low + 1)) - 1)
+        claimed = _u32(raw_value, "inferred_ff_options.%s" % name)
+        if claimed != expected:
+            raise FormatIRError(
+                "inferred_ff_options.%s disagrees with known row replay: "
+                "got 0x%x expected 0x%x" % (name, claimed, expected)
+            )
+    return tuple(sorted(unrecognized))
+
+
 def parse_cmpglitch_dump(value, producer="CMPGlitch"):
     document, source_bytes = _document_and_bytes(value)
     if producer not in ("CMPGlitch", "ga100-ff-tools"):
@@ -523,6 +610,11 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
             "error row entries and read_errors disagree: entries=%s declared=%s"
             % (sorted(observed_errors), sorted(declared_errors))
         )
+    inferred = document.get("inferred_ff_options", {})
+    inferred = _mapping(inferred, "inferred_ff_options")
+    native_inferred_shape_complete = not shadow_only and set(inferred) == set(
+        _PUBLIC_FF_OPTION_SPECS
+    )
     chains = document.get("chains")
     has_verified_chains = chains is not None
     if chains is not None:
@@ -564,10 +656,21 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
             _ga100_ff_tools_fingerprint(rows)
         except FormatIRError as exc:
             native_occupancy_problem = str(exc)
+    unmapped_inferred = ()
+    inferred_checked = bool(inferred) and (
+        complete_default
+        and native_occupancy_problem is None
+        and (has_verified_chains or not missing_record_claims)
+    )
+    if inferred_checked:
+        unmapped_inferred = _validate_public_inferred_options(
+            inferred, replay_ff(rows, FF_FIRST, FF_LAST)
+        )
     decoded_state_verified = (
         complete_default
         and (has_verified_chains or not missing_record_claims)
         and native_occupancy_problem is None
+        and not unmapped_inferred
     )
     losses = []
     if shadow_only:
@@ -586,6 +689,16 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
         losses.append(
             "ga100-ff-tools native occupancy refuses this FF pool: %s; "
             "raw rows remain available at B2" % native_occupancy_problem
+        )
+    if unmapped_inferred:
+        losses.append(
+            "inferred option claim(s) lack a pinned producer map: %s; "
+            "raw rows remain available at B2" % ", ".join(unmapped_inferred)
+        )
+    if not shadow_only and not native_inferred_shape_complete:
+        losses.append(
+            "inferred_ff_options does not contain the pinned producer's "
+            "complete 18-field map; B3 covers only the decoded claims present"
         )
     return DumpIR(
         producer=producer,
@@ -610,6 +723,15 @@ def parse_cmpglitch_dump(value, producer="CMPGlitch"):
                 else native_occupancy_problem is None
             ),
             "producer_decoded_state_verified": decoded_state_verified,
+            "native_inferred_option_shape_complete": (
+                native_inferred_shape_complete if not shadow_only else None
+            ),
+            "checked_inferred_option_claims": sorted(
+                name for name in inferred if name in _PUBLIC_FF_OPTION_SPECS
+            )
+            if inferred_checked
+            else [],
+            "unmapped_inferred_option_claims": list(unmapped_inferred),
         },
         source_bytes=source_bytes,
     )
@@ -1259,7 +1381,7 @@ def parse_cmpglitch_plan(value, baseline, expected_post=None):
         if record.before is None and mode == "noop" and record.after != current:
             raise FormatIRError("CMPGlitch no-op record changes decoded state")
         state[(record.chain, record.block)] = record.after
-    return _finish_plan(
+    result = _finish_plan(
         "CMPGlitch",
         "cmpglitch-plan-v1",
         document,
@@ -1273,6 +1395,18 @@ def parse_cmpglitch_plan(value, baseline, expected_post=None):
         ),
         {"mode": mode},
     )
+    # The pinned ff_derive.py producer has only --noop and ordinary unlock
+    # output.  Defer this producer-shape check until after physical replay so
+    # malformed baselines and occupied/IFF target rows keep their more precise
+    # refusal diagnostics.  A matching synthetic post image must not make an
+    # invented mode or a multi-record mechanism test look native.
+    if mode not in ("noop", "unlock"):
+        raise FormatIRError("unsupported CMPGlitch native mode %r" % mode)
+    if mode == "noop" and (
+        len(records) != 1 or (records[0].chain, records[0].block) != (1, 7)
+    ):
+        raise FormatIRError("CMPGlitch native noop requires one Chain-1 Block-7 record")
+    return result
 
 
 def _ga100_ff_tools_fingerprint(rows):

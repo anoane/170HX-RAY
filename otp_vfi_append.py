@@ -75,6 +75,34 @@ TRANSACTION_TRACE_STRATEGIES = WRITE_STRATEGIES + (
     STRATEGY_INERT_THEN_ARM_TRACE,
 )
 
+
+def phase12_readiness_contract():
+    """Separate legacy backend admission from qualified permanent readiness.
+
+    The v3 manifest's ``execution_eligible`` flag is a narrow structural
+    admission signal for this experimental userspace FF backend.  Compilation
+    and transaction tracing cannot prove any of the physical second-window
+    gates below, and neither result can establish a completed route.
+    """
+    return {
+        "schema": "170hx-xray-phase12-readiness-v1",
+        "legacy_execution_eligible_scope": (
+            "experimental-userspace-blank-ff-append-structural-only"
+        ),
+        "typed_storage_plane": "blank-row-ff-append-only",
+        "qualified_precommand_eligible": False,
+        "permanent_route_complete": False,
+        "gates": {
+            "post_restore_cold_rebase_physically_attested": False,
+            "two_person_approval_before_second_window_verified": False,
+            "second_window_goldilocks_and_held_capture_physically_attested": False,
+            "kernel_owned_typed_transaction_available": False,
+            "electrical_programming_qualified": False,
+            "post_cold_validation_complete": False,
+        },
+    }
+
+
 FUSECTRL = 0x00820000
 FUSEADDR = 0x00820004
 FUSERDATA = 0x00820008
@@ -143,6 +171,7 @@ def transaction_trace(validated, write_strategy):
         "profile_id": validated["profile_id"],
         "execution_performed": False,
         "execution_eligible": strategy in WRITE_STRATEGIES,
+        "phase12_readiness": phase12_readiness_contract(),
         "controller_command_field": "FUSECTRL.CMD[1:0]",
         "exact_current_20c2_idle_word": "0xe0040000",
         "ownership_model": {
@@ -654,6 +683,9 @@ def load_and_validate_manifest(path, expected_bdf=None, expected_profile=None):
     _require(manifest.get("executable") is True and
              manifest.get("execution_eligible") is True,
              "v3 manifest is not structurally execution-eligible")
+    _require(manifest.get("phase12_readiness") ==
+             phase12_readiness_contract(),
+             "v3 manifest falsely claims Phase 12 permanent readiness")
     _require(manifest.get("execution_authorized") is False,
              "authorization must be supplied interactively at runtime")
     _require(manifest.get("hardware_backend_invoked") is False,
