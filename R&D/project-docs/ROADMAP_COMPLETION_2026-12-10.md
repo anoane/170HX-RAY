@@ -182,8 +182,13 @@ automatically treated as wrong or as new hardware evidence.
 The [456-page metadata-only watch](../../tools/check_cmp_wiki_full_inventory.py)
 then reported `no_change` across all page revisions and upload metadata in a
 retained 52-request local run at `2026-12-12T00:44:43Z`. Its new daily/manual
-workflow has not yet been observed on GitHub, and a real drift/error alert
-remains untested.
+workflow was still untested at the time of this local run. A real hosted
+drift/error alert remains untested.
+
+A subsequent [first public GitHub Actions run](../research-evidence/phase0-github-full-watch-first-run-2026-12-12.md)
+completed successfully on commit `5b69e7a` and returned `no_change` for all
+456 pinned pages. This verifies the hosted manual no-change path; the daily
+schedule and a real hosted drift/error alert remain untested.
 
 Remaining work: rerun on each material upstream change, preserve old revisions,
 diff executable code as well as guides, independently reproduce parser/plan
@@ -371,6 +376,12 @@ enumerated. The [CiMP](../research-evidence/phase1-cimp-fuseplan-format-2026-12-
 [CMPGlitch](../research-evidence/phase1-cmpglitch-native-mode-boundary-2026-12-12.md)
 and [binary-corpus](../research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md)
 notes bound those results. No physical or irreversible gate moved.
+The next [CiMP/ffcalc PCIe differential](../research-evidence/phase1-cimp-ffcalc-native-pcie-intersection-2026-12-12.md)
+runs both pinned native generators on a 512-row synthetic baseline. Their
+three emitted FF records and physical replay match, but ffcalc additionally
+declares a bit-1 target with no row and leaves it pending. XRAY records that
+loss instead of declaring the complete target sets equivalent. The 21-test
+exact-source gate ran with zero skips.
 The combined offline suite then passed 1,082 tests with five explicit skips;
 the 20-test exact-source gate passed separately with no skips and complete
 marker discovery. These counts establish bounded software regression coverage.
@@ -497,6 +508,19 @@ closed. Python trust root/keyset epoch fields are now bounded to `uint64` to
 match the host parser's integer domain. The test only checks supplied facts:
 their provenance, root handoff, trusted time and live kernel consumption
 remain open, and `execution_authorized` stays false. The
+[host UTC-spelling differential](../research-evidence/phase2-cib1-host-utc-parity-2026-12-12.md)
+also removed a raw 25-byte creation-time assumption in composed C admission
+and aligned basic `HHMMSS` structural parsing with Python. Five typed kinds
+with equivalent signed UTC spellings, a fractional-creation chronology
+boundary and 90 direct timestamp cases agree in the bounded C/Python tests,
+including Python 3.9/3.15 comparison. Root/keyset and approval timestamp
+grammars remain narrower, and full v3/C semantic parity is not established.
+An independent 1,500-case CIB1-subset differential found no disagreement,
+but exposed a pre-existing Python-only `+HHMMSS` timezone-offset fallback
+outside that subset. The v3 binary encoder/decoder now refuses it for all
+four signed document times, leaving the broad v1/v2 parser unchanged. This
+closes that observed CIB1 source-byte mismatch, not full trust grammar parity.
+The
 [Linux v6.12 API audit](../research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md)
 also finds that generic `crypto_sig` exists without an established upstream
 Ed25519 provider; exact Debian capability requires a separate build/runtime
@@ -541,6 +565,13 @@ expected device at initialization and both sides of the fake command
 boundary. Mismatch poisons the model without retry; host ASan/UBSan tests
 pass, while KUnit source compiled but could not link against the available
 Debian headers' missing assertion exports. The live executor is unchanged.
+The [premature terminal-state owner test](../research-evidence/phase3-terminal-before-handoff-2026-12-12.md)
+also found that marking a setup transaction `COMPLETE` before its real
+pending-cold handoff could skip fake-device revalidation and release locks
+after a modeled AER event. The model now refuses release and retains its lock
+depth. The previous committed model fails the new assertion; the corrected
+Linux host ASan/UBSan test passes and the KUnit object compiles. This does not
+create a real PCI owner or enable the live ioctl.
 
 Remaining work: a per-device PCI owner across bind, hotplug, reset, AER and
 runtime-PM; D0/BAR/identity/generation revalidation around each command;
@@ -680,9 +711,11 @@ their physical source or a workload effect. Current diagnostics are bounded
 and do not prove whole-HBM or per-SM-ID health.
 The [December 12 power-span regression](../research-evidence/phase8-power-sample-span-2026-12-12.md)
 now refuses a PASS package whose declared sample count and interval require
-more time than the test lasted. The raw trace is still content-addressed but
-not parsed to recompute its count, extrema or average; a package PASS remains
-an internal consistency result, not calibrated physical measurement.
+more time than the test lasted. A subsequent [raw-trace regression](../research-evidence/phase8-power-trace-recomputation-2026-12-12.md)
+parses canonical JSONL samples while hashing the same no-follow file,
+recomputes count, both extrema and floor-rounded means, and checks sample
+timing. A package PASS remains arithmetic and artifact consistency, not
+calibrated physical measurement or authenticated sensor provenance.
 
 Remaining work: physical-source-validated volatile A/B and cold-epoch evidence;
 executable,

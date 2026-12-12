@@ -7,6 +7,16 @@ for every cold route epoch. It validates results produced by external test
 harnesses; it does not start a benchmark, open a GPU, set a power limit, reset a
 card, inject an ECC error, or infer a pass from a filename.
 
+The current emitting schema is `170hx-xray-epoch-validation-manifest-v2`.
+The emitted report schema is `170hx-xray-epoch-validation-report-v2`.
+Version 2 requires parsed sampled-power traces for a complete result. Existing
+v1 manifests remain readable and their artifact bytes can still be checked,
+but their opaque trace contract is reported as `legacy-v1-unparsed` and can
+never set `functional_validation_complete`. To migrate, retain the original
+v1 artifact, collect or reconstruct actual sampled JSONL with the format
+below, change the schema to v2, update its trace digest and size, canonicalize
+and reverify. Reformatting invented samples is not a measurement.
+
 ## Required coverage
 
 A complete epoch contains all of these typed tests:
@@ -57,10 +67,27 @@ blocked/skipped/not-supported test may state
 `not-collected`, but all sampled values must then be null and its overall epoch
 cannot pass.
 
-The validator hashes the raw power trace as an artifact; it does not parse the
-trace to recompute the declared count, extrema or average. These remain
-reported measurements requiring an independent trace review and calibrated
-acquisition. A package `PASS` is not electrical or physical validation.
+For `verify`, a collected trace must be canonical ASCII JSONL: one sample per
+line, terminated by `\n`, with exactly the integer keys `elapsed_ms`,
+`limit_mw` and `draw_mw`. `elapsed_ms` is measured from that test's declared
+start. The verifier parses the trace while hashing the same no-follow file
+descriptor, recomputes count, minimum, maximum and integer-floor average for
+both limit and draw, checks increasing sample time and coverage across the
+declared test duration,
+and requires each interval to be within `max(1 ms, nominal_interval_ms // 4)` of
+the policy interval. A rehashed but numerically inconsistent trace makes the
+evidence package fail. `inspect` has no evidence root, so it cannot make this
+check. The sampler's physical source, calibration and completeness still need
+independent review; a package `PASS` is not electrical validation.
+The synthetic unit fixture exercises all 22 declared families in one second
+with a shared trace; it tests schema consistency, not genuine workload
+duration or provenance. Real runners and their raw workload receipts remain
+necessary for a physical feature claim.
+
+For example, one valid 100-ms trace line is
+`{"draw_mw":110000,"elapsed_ms":100,"limit_mw":150000}` followed by a
+newline. Its declared average is the arithmetic sum divided by the number of
+samples, rounded **down** to integer milliwatts.
 
 ## Commands
 

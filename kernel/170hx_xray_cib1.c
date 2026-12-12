@@ -663,6 +663,7 @@ static int cib1_utc_instant_parse(struct cib1_span field,
 	long long days, instant, offset = 0;
 	int direction = 0;
 	bool second_explicit = false, zone_second_explicit = false;
+	bool basic_time = false;
 	bool iso_week = false;
 
 	if (field.length < 5 || field.data[0] != 4)
@@ -736,12 +737,22 @@ static int cib1_utc_instant_parse(struct cib1_span field,
 	if (days > 3652058)
 		return -EBADMSG;
 	position = date_end + 3;
-	if (position < length && data[position] == ':') {
-		if (cib1_decimal(data, length, ++position, 2, &minute))
+	if (position < length &&
+	    (data[position] == ':' ||
+	     (data[position] >= '0' && data[position] <= '9'))) {
+		basic_time = data[position] != ':';
+		if (!basic_time)
+			++position;
+		if (cib1_decimal(data, length, position, 2, &minute))
 			return -EBADMSG;
 		position += 2;
-		if (position < length && data[position] == ':') {
-			if (cib1_decimal(data, length, ++position, 2, &second))
+		if (position < length &&
+		    ((!basic_time && data[position] == ':') ||
+		     (basic_time && data[position] >= '0' &&
+		      data[position] <= '9'))) {
+			if (!basic_time)
+				++position;
+			if (cib1_decimal(data, length, position, 2, &second))
 				return -EBADMSG;
 			position += 2;
 			second_explicit = true;
@@ -833,6 +844,20 @@ static int cib1_utc_instant_parse(struct cib1_span field,
 	*epoch = (unsigned long long)(instant / 1000000);
 	*microseconds = instant % 1000000;
 	return 0;
+}
+
+int xray_cib1_parse_utc_typed(const void *typed, size_t typed_bytes,
+			      unsigned long long *epoch_seconds,
+			      unsigned int *microseconds)
+{
+	struct cib1_span field;
+
+	if (!typed || !epoch_seconds || !microseconds || !typed_bytes ||
+	    typed_bytes > XRAY_CIB1_MAX_BYTES)
+		return -EINVAL;
+	field.data = typed;
+	field.length = typed_bytes;
+	return cib1_utc_instant_parse(field, epoch_seconds, microseconds);
 }
 
 static int cib1_utc_seconds_parse(struct cib1_span field,

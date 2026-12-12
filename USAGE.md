@@ -1673,6 +1673,10 @@ python3 tools/170hx_validate_epoch.py verify \
 
 `PASS` means all required test declarations and bytes close consistently. It
 does not set `physically_validated` or authorize the next irreversible epoch.
+The current validator emits manifest/report v2 and requires canonical sampled
+power JSONL for each collected test; run `schema` for its exact keys and
+timing rule. A v1 opaque-trace manifest can still be inspected and rehashed,
+but it cannot return a complete functional result.
 
 ## Typed storage-plane offline planning
 

@@ -139,11 +139,12 @@ int xray_otp_model_unlock(struct xray_otp_model_ctx *model,
 		return -EINVAL;
 	if ((__u8)rank != model->lock_depth)
 		return -EDEADLK;
-	/* A poisoned setup has no qualified recovery or source-isolation proof,
-	 * so the model cannot hand ownership to another controller user. */
-	if (model->policy &&
-	    ((model->policy->poisoned && model->policy->setup_started) ||
-	     (model->policy->terminal && model->command_window_open)))
+	/* A poisoned setup has no qualified recovery or source-isolation proof.
+	 * COMPLETE belongs to a later, independently checked cold epoch: marking
+	 * this transaction terminal while it still owns the device must not
+	 * bypass the PENDING_COLD handoff revalidation below. */
+	if (model->policy && model->policy->terminal &&
+	    model->policy->setup_started)
 		return -EUCLEAN;
 	/* Releasing ownership after setup began, including the interval after
 	 * command return but before source-low and verification, would let a

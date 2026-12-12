@@ -91,7 +91,7 @@ class Cib1TimestampParserTests(unittest.TestCase):
     @staticmethod
     def _parse_python(value):
         try:
-            result = xray_crypto._timestamp(value, "timestamp")
+            result = xray_crypto._cib1_timestamp(value, "timestamp")
         except xray_crypto.NativePlanError:
             return None
         if result < datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc):
@@ -156,6 +156,44 @@ class Cib1TimestampParserTests(unittest.TestCase):
         for stamp in cases:
             with self.subTest(stamp=stamp):
                 self.assertEqual(self._parse_c(stamp), self._parse_python(stamp))
+
+    def test_basic_time_forms_match_python_without_mixed_separators(self):
+        cases = []
+        for date, time, zone in itertools.product(
+            ("2026-12-02", "20261202", "2026-W49-3"),
+            (
+                "09",
+                "0900",
+                "090000",
+                "090000.5",
+                "090000,123456",
+                "09:00",
+                "09:00:00",
+                "09:0000",
+                "0900:00",
+                "0900.5",
+            ),
+            ("Z", "+00:00", "+0100"),
+        ):
+            cases.append(date + "T" + time + zone)
+        accepted = 0
+        for stamp in cases:
+            with self.subTest(stamp=stamp):
+                c_value = self._parse_c(stamp)
+                python_value = self._parse_python(stamp)
+                self.assertEqual(c_value, python_value)
+                accepted += c_value is not None
+        self.assertEqual(len(cases), 90)
+        self.assertEqual(accepted, 63)
+
+    def test_python_fallback_timezone_seconds_are_not_cib1_wire_values(self):
+        for stamp in (
+            "2026-12-02T09:00+010000",
+            "2026-12-02T24:00+010000",
+        ):
+            with self.subTest(stamp=stamp):
+                self.assertIsNone(self._parse_c(stamp))
+                self.assertIsNone(self._parse_python(stamp))
 
     def test_week_and_leap_calendar_arithmetic(self):
         cases = []

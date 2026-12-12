@@ -6,6 +6,7 @@
  */
 #include "170hx_xray_cib1_host_admission.h"
 
+#include <stdio.h>
 #include <string.h>
 
 /* Offset within the fixed 4608-byte CIB1 core. The structural parser also
@@ -195,6 +196,54 @@ static int admission_get_text(struct admission_span map, const char *key,
 		       0;
 }
 
+/* The signed CIB1 document permits several ISO-8601 UTC spellings, whereas
+ * the separate host trust checker compares a fixed whole-second UTC form.
+ * Convert the already structurally checked typed value without changing the
+ * signed bytes. For creation, round a fractional instant *up*: a whole-second
+ * approval or clock cannot be after a fractional creation in that same
+ * second. Validity bounds must be exact seconds in the CIB1 fixed core. */
+static int admission_utc_text(unsigned long long seconds, char *out,
+			      size_t capacity)
+{
+	unsigned long long days = seconds / 86400, day_time = seconds % 86400;
+	unsigned long long z = days + 719468, era = z / 146097;
+	unsigned long long doe = z - era * 146097;
+	unsigned long long yoe =
+		(doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+	unsigned long long year = yoe + era * 400;
+	unsigned long long doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+	unsigned long long mp = (5 * doy + 2) / 153;
+	unsigned long long day = doy - (153 * mp + 2) / 5 + 1;
+	unsigned long long month = mp < 10 ? mp + 3 : mp - 9;
+	int written;
+
+	year += month <= 2;
+	if (capacity < 26 || year < 1970 || year > 9999)
+		return -1;
+	written = snprintf(out, capacity,
+			   "%04llu-%02llu-%02lluT%02llu:%02llu:%02llu+00:00",
+			   year, month, day, day_time / 3600,
+			   day_time / 60 % 60, day_time % 60);
+	return written == 25 ? 0 : -1;
+}
+
+static int admission_get_utc(struct admission_span map, const char *key,
+			     char *out, size_t capacity, int round_up)
+{
+	struct admission_span field;
+	unsigned long long seconds;
+	unsigned int microseconds;
+
+	if (admission_map_get(map, key, &field) ||
+	    xray_cib1_parse_utc_typed(field.data, field.length, &seconds,
+				      &microseconds) ||
+	    (microseconds && !round_up))
+		return -1;
+	if (microseconds)
+		++seconds;
+	return admission_utc_text(seconds, out, capacity);
+}
+
 static int admission_get_u64(struct admission_span map, const char *key,
 			     uint64_t *value)
 {
@@ -283,16 +332,13 @@ static int admission_extract(const unsigned char *binary, size_t binary_bytes,
 			       sizeof(facts->campaign_id)) ||
 	    admission_get_u64(campaign, "epoch_index", &epoch) ||
 	    epoch != summary->epoch_index ||
-	    admission_get_text(document, "created_utc", facts->created_utc,
-			       sizeof(facts->created_utc)) ||
-	    admission_get_text(validity, "not_before_utc",
+	    admission_get_utc(document, "created_utc", facts->created_utc,
+			      sizeof(facts->created_utc), 1) ||
+	    admission_get_utc(validity, "not_before_utc",
 			       facts->not_before_utc,
-			       sizeof(facts->not_before_utc)) ||
-	    admission_get_text(validity, "expires_utc", facts->expires_utc,
-			       sizeof(facts->expires_utc)) ||
-	    strlen(facts->created_utc) != 25 ||
-	    strlen(facts->not_before_utc) != 25 ||
-	    strlen(facts->expires_utc) != 25 ||
+			       sizeof(facts->not_before_utc), 0) ||
+	    admission_get_utc(validity, "expires_utc", facts->expires_utc,
+			      sizeof(facts->expires_utc), 0) ||
 	    memcmp(facts->policy_sha256,
 		   binary + XRAY_CIB1_HEADER_BYTES +
 			   XRAY_CIB1_CORE_POLICY_SHA256_OFFSET,

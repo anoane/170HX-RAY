@@ -333,6 +333,45 @@ static void test_pending_cold_handoff_revalidation(void)
 	assert(policy.poisoned && model.command_window_open);
 }
 
+static void test_complete_before_handoff_cannot_release_owner(void)
+{
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	prepare_attempt(&policy, &model);
+	assert(xray_otp_model_fake_command(&model) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_COMMAND_IDLE) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_SOURCE_LOW) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
+	assert(xray_otp_policy_transition(&policy,
+					  XRAY_OTP_EVENT_PENDING_COLD) == 0);
+	/* The production policy can mark COMPLETE from PENDING_COLD without
+	 * consulting this ownership model. Simulate that premature call while
+	 * the original transaction still owns all three locks. */
+	policy.state = XRAY_OTP_STATE_COMPLETE;
+	policy.terminal = true;
+	assert(!policy.poisoned && policy.setup_started);
+	assert(xray_otp_model_device_event(&model, XRAY_OTP_DEVICE_AER) ==
+	       -EPERM);
+	assert(model.observed.aer_recovery);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) ==
+	       -EUCLEAN);
+	assert(model.lock_depth == XRAY_OTP_LOCK_SESSION);
+	assert(!model.handoff_completed);
+
+	/* A refusal before setup dirtied the device is still releasable. */
+	prepare_pre_command(&policy, &model);
+	policy.state = XRAY_OTP_STATE_REFUSED;
+	policy.terminal = true;
+	assert(!policy.setup_started);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) == 0);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION) == 0);
+	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_DEVICE) == 0);
+}
+
 static void test_failed_journal_flush_and_ambiguous_command(void)
 {
 	struct xray_otp_policy_ctx policy;
@@ -606,6 +645,7 @@ int main(void)
 	test_command_and_post_boundary_change();
 	test_ownership_handoff_boundaries();
 	test_pending_cold_handoff_revalidation();
+	test_complete_before_handoff_cannot_release_owner();
 	test_failed_journal_flush_and_ambiguous_command();
 	test_exact_revalidation();
 	test_policy_device_epoch_binding();

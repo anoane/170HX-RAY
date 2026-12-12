@@ -677,6 +677,54 @@ static void xray_otp_handoff_revalidation_test(struct kunit *test)
 	KUNIT_EXPECT_TRUE(test, policy.poisoned);
 }
 
+static void xray_otp_complete_before_handoff_test(struct kunit *test)
+{
+	struct xray_otp_policy_ctx policy;
+	struct xray_otp_model_ctx model;
+
+	KUNIT_ASSERT_EQ(test, xray_otp_test_prepare_attempt(&policy, &model),
+			0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command(&model), 0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						XRAY_OTP_EVENT_COMMAND_IDLE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						XRAY_OTP_EVENT_SOURCE_LOW),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						XRAY_OTP_EVENT_VERIFY_OPERATION),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						XRAY_OTP_EVENT_PENDING_COLD),
+			0);
+	/* The policy layer does not own the PCI locks. If a caller declares
+	 * COMPLETE before handoff, the owner must retain all locks. */
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(&policy,
+						XRAY_OTP_EVENT_COMPLETE),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_device_event(&model, XRAY_OTP_DEVICE_AER),
+			-EPERM);
+	KUNIT_EXPECT_TRUE(test, model.observed.aer_recovery);
+	KUNIT_EXPECT_EQ(test,
+			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION),
+			-EUCLEAN);
+	KUNIT_EXPECT_EQ(test, model.lock_depth, XRAY_OTP_LOCK_SESSION);
+	KUNIT_EXPECT_FALSE(test, model.handoff_completed);
+}
+
 static void xray_otp_policy_device_epoch_binding_test(struct kunit *test)
 {
 	struct xray_otp_device_model device = xray_otp_test_device();
@@ -937,6 +985,7 @@ static struct kunit_case xray_otp_policy_cases[] = {
 	KUNIT_CASE(xray_otp_fake_command_test),
 	KUNIT_CASE(xray_otp_ownership_handoff_test),
 	KUNIT_CASE(xray_otp_handoff_revalidation_test),
+	KUNIT_CASE(xray_otp_complete_before_handoff_test),
 	KUNIT_CASE(xray_otp_policy_device_epoch_binding_test),
 	KUNIT_CASE(xray_otp_post_command_identity_change_test),
 	KUNIT_CASE(xray_otp_device_lifecycle_test),

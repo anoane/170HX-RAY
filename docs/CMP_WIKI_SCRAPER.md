@@ -6,7 +6,8 @@
 The [CMP Wiki](https://cmp.wiki/wiki/Unlocks) is a useful discovery index,
 not an authority for a fuse coordinate or irreversible operation. Wiki pages
 can repeat the same Discord message, and a recent wiki edit can import an
-older report. The two offline tools below preserve those distinctions.
+older report. The capture, metadata watch and offline catalog below preserve
+those distinctions.
 
 ## Full local capture
 
@@ -58,8 +59,10 @@ SHA-1/size/time. It fetches no raw wiki text or upload bodies. Exit status 0
 means no change, 1 means new/missing/changed pages or uploads, 2 means a
 remote or ambiguous result, and 3 means invalid pins. A daily/manual GitHub
 Actions workflow runs the same check after the new public revision is pushed;
-its hosted trigger is not yet a tested result. Any drift starts a dated source
-review. It does not update pins or XRAY policy automatically.
+its [first manual hosted run](../R&D/research-evidence/phase0-github-full-watch-first-run-2026-12-12.md)
+completed successfully on the pinned 456-page no-change state. The scheduled
+trigger and a real drift/error alert remain untested. Any drift starts a
+dated source review. It does not update pins or XRAY policy automatically.
 
 ## Underlying-source catalog
 

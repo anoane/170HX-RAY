@@ -7,6 +7,8 @@
 
 The API is `xray_cib1_parse_structural(bytes, length, sha256_callback, stream_hash_ops, callback_context, summary)`. A caller supplies a pure two-segment SHA-256 callback and incremental SHA-256 operations. The parser streams Python-compatible canonical JSON from the typed map to verify the core's `source_intent_sha256` without allocating a large scratch buffer. The parser does not allocate memory, interpret C structs from untrusted bytes, or require host OpenSSL in a kernel build. The host test supplies an OpenSSL EVP adapter solely for test digests. The caller owns and resets the streaming context after a failed parse. Input must be a stable, immutable, kernel-owned copy throughout the call; `const` does not prevent concurrent mutation. A successful return means **structural, selected cross-field and bounded typed MAIN-image replay consistency**, never approval, eligibility, or physical validation. The output summary is zeroed on entry so a failed parse cannot expose a previous summary.
 
+The pure `xray_cib1_parse_utc_typed()` helper exposes the same bounded typed-string UTC grammar for host composition. It returns an epoch second and microseconds, not a trust or authorization verdict. The [December 12 host differential](../R&D/research-evidence/phase2-cib1-host-utc-parity-2026-12-12.md) uses it to normalize equivalent signed intent timestamps without changing their signed bytes.
+
 ## Checked today
 
 - Exact 56-byte `XRAYCIB1` header, version, zero flags, lengths, 1 MiB cap, and payload SHA-256.
@@ -16,6 +18,13 @@ The API is `xray_cib1_parse_structural(bytes, length, sha256_callback, stream_ha
 - Exact v3 schema and canonicalization tags, `execution_authorized=false`, five FF/FPF/IFF transaction-kind and grammar pairings, matching `intent` kind/grammar tags, and the four allowed glitch adapter types.
 - Complete 512-word MAIN and 8-word RIR pre/post arrays, with each plane's `encoding=u32le` and exact `word_count` checked; all nine fixed-core image, IDV2, policy, waveform and programming digests; every duplicate pre/post digest in `target.state` and `expected_post_state`; cold-capture size/hash, epoch, and held DSOV/CRC requirements cross-checked against the fixed core. The capture size must also satisfy the Python validator's `1 <= size_bytes <= 1 GiB` bound. This includes `target.state.capture_sha256`, the three `expected_post_state` digests, and every corresponding plane digest.
 - Every fixed-core PCI scalar is cross-checked against both `target.pci` and `runtime_requirements.expected_held_pci`: domain BDF, revision, NVIDIA vendor, cold/held device, subsystem vendor/device, and PCI class. The fixed-core not-before and expiry seconds are cross-checked against typed whole-second validity timestamps. Creation and capture chronology retains microseconds from decimal fractions after explicit seconds, including truncation after six places, and tests same-second ordering and the exact capture-age boundary. A shared Python parser now accepts this bounded CIB1 subset consistently on Python 3.9 and 3.15, including basic and ISO-week dates and fractional timezone seconds; fractions after only an hour or minute are rejected on both versions. Other `datetime.fromisoformat` spellings may remain version-dependent or fail closed in C; no parsed timezone or timestamp is silently left unbound.
+
+The C parser now also accepts basic `HHMM` and `HHMMSS` time spellings with consistent separators. Its host composition converts signed creation and whole-second validity instants to fixed UTC text for the separate trust comparator; fractional creation rounds up so an earlier whole-second approval cannot pass. This does not broaden the root/keyset or detached approval timestamp grammar.
+The v3 binary encoder/decoder now requires the bounded CIB1 subset for all
+four signed document times, rejecting Python-only `+HHMMSS` zone fallbacks
+before emission or approval. The shared v1/v2 parser retains its broader
+`datetime.fromisoformat` fallback. Full root/keyset and approval grammar
+parity remains open.
 - The December 10 outer-v3 pass requires exact keys on the root and selected nested maps, independently checks both policy/semantic proof digests, validity and held-age bounds, creation/capture chronology and age, target helper ABI, post-identity equality, two-role approval-policy shape, required runtime true flags, and cold/glitch/programming bindings. It validates nonempty target, helper, card, intent and context fields; all seven required toolchain roles and each typed component; sorted, unique bounded glitch parameters; duplicate identity-change strings; and masked post-condition address, mask, expected bits and uniqueness. These are checks of document bytes, not of a live card, signer or trusted time source.
 
 - FF append: the complete pre-image's IFF boundary and FF frontier, one-hot record grammar, logical no-ops, duplicate logical targets, blank destinations, five hard reserves and optional inert-phase nonzero condition are checked before deriving the complete MAIN post-image.
@@ -56,7 +65,7 @@ identity. A separate [host-only approval-binding model](KERNEL_COLD_INTENT_TRUST
 checks a limited detached-signature intersection. A later
 [host-only composition](../R&D/research-evidence/phase2-host-integrated-admission-2026-12-10.md)
 connects it to this parser and a strict root/keyset parser under caller-supplied
-pin, time, rollback floor, callbacks and immutable-byte preconditions. Ten
+pin, time, rollback floor, callbacks and immutable-byte preconditions. Twelve
 focused C/Python tests and five-kind ASan/UBSan pass. This composition is
 forbidden from the OTP build and always returns
 `execution_authorized=false`. A passing

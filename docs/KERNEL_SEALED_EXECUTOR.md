@@ -320,6 +320,16 @@ the suite was not run. The same audit confirmed that a duplicate
 That result does not supply a durable journal or make read-only replay an
 authorized recovery decision.
 
+A later [terminal-before-handoff fault test](../R&D/research-evidence/phase3-terminal-before-handoff-2026-12-12.md)
+found that the policy layer could mark a still-owned fake transaction
+`COMPLETE`, bypassing the model's `PENDING_COLD` revalidation during unlock.
+The model now refuses release of a setup-started terminal session and keeps
+its lock depth, including after a modeled AER event. The previous model fails
+the new assertion; the corrected Linux host and sanitizer runs pass. The
+matching KUnit object compiled against Debian `6.12.121+deb13-arm64`
+headers, but the suite was not executed. This guard
+does not supply a trusted cold witness or make policy completion authoritative.
+
 The separate hardware-inert live gate has now also passed in an isolated
 AArch64 QEMU guest running Debian kernel `6.12.118+deb13-arm64`, with no GPU or
 PCI passthrough. The module was loaded, and the userspace probe exercised real

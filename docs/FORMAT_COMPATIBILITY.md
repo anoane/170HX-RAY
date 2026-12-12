@@ -282,6 +282,17 @@ value; XRAY refuses to equate that broader plan with the console output. This
 is a narrow physical-format intersection, not a proven Gen4 link outcome,
 real-card RIR clearance or execution permission.
 
+A second [pinned PCIe differential with CiMP's native exporter](../R&D/research-evidence/phase1-cimp-ffcalc-native-pcie-intersection-2026-12-12.md)
+uses CiMP's synthetic 512-row snapshot and an explicit four-field bridge to
+ffcalc. Both independent generators emit exactly rows 251–253 with the same
+three FF words and replay the same complete `B4` physical image. ffcalc also
+declares `disable_gen3_speed_bit1=0` without a corresponding operation;
+native simulation leaves it pending and XRAY records that target loss.
+Therefore the selected four-field intersection is exact, while the complete
+declared target sets are not equivalent. The 21-test exact-source gate
+includes this new no-skip comparison. Neither synthetic comparison proves
+the PCIe link's physical behavior.
+
 A [pinned HBM native-generator differential](../R&D/research-evidence/phase1-native-hbm-intersection-2026-12-10.md)
 matches four FF records and all 512 post words from independently run ffcalc
 and console generators. ffcalc's selected FBIO, FBPA, FBP and ROP/L2 targets

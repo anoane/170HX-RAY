@@ -8467,6 +8467,14 @@ recompute count, extrema or mean, and no physical calibration or provenance
 was established. `manifest.created_utc` has no documented finalization
 meaning, so no unsupported creation-after-test rule was added.
 
+A later December 12 [raw-trace verifier](research-evidence/phase8-power-trace-recomputation-2026-12-12.md)
+supersedes the preceding opaque-trace limit: for a collected trace it now
+requires canonical sampled JSONL and recomputes count, both min/max values
+and integer-floor averages from the content-addressed bytes while checking
+sample order and policy timing. This is arithmetic consistency of supplied
+data. It does not authenticate the sensor or establish calibration, full
+sampling, actual board power or physical feature behavior.
+
 ## 125. 2026-12-12 Phase 9 full-report admission coverage
 
 The offline local API previously accepted a fully hash-closed folder with
@@ -8525,3 +8533,65 @@ passed all 95 VFI append tests. Post-cold validation is a terminal route
 gate; it is not misrepresented as a precommand prerequisite. Legacy
 experimental backend behavior was preserved, while the kernel irreversible
 executor remains unavailable and no physical GO claim follows.
+
+## 129. 2026-12-12 hosted source watch, native PCIe divergence and offline gates
+
+The public [CMP Wiki full-inventory watch](research-evidence/phase0-github-full-watch-first-run-2026-12-12.md)
+completed its first manual GitHub Actions run at source commit `5b69e7a`:
+all 456 pinned article/File identities and upload metadata returned
+`no_change`. This establishes that the hosted no-change check runs to
+completion. Its daily schedule and real drift/error notification path have
+not yet been observed, and no wiki text becomes physical fuse authority by
+passing a metadata watch.
+
+An exact-pin [CiMP/ffcalc PCIe differential](research-evidence/phase1-cimp-ffcalc-native-pcie-intersection-2026-12-12.md)
+replayed one retained **synthetic** 512-row baseline through both native
+generators. They emitted identical FF records at rows 251–253 and identical
+physical post images. ffcalc additionally declared a bit-1 target with no
+record and marked it pending, so the complete target sets are *not*
+equivalent. The 21-test native-source provenance gate passed with zero skips.
+No link training, physical row suitability or programming safety follows.
+
+The hardware-inert [Phase 3 owner test](research-evidence/phase3-terminal-before-handoff-2026-12-12.md)
+found that a policy marked terminal `COMPLETE` before its real owner handoff
+could previously release fake locks without pending-cold revalidation after
+a modeled AER event. The model now refuses release and retains the locks;
+its previous committed version fails the new assertion. Linux host
+ASan/UBSan passes and the KUnit object compiles, but no real PCI owner,
+durable poison journal or live OTP command exists.
+
+For functional evidence, the [power-trace verifier](research-evidence/phase8-power-trace-recomputation-2026-12-12.md)
+now emits validation manifest/report v2. It parses canonical sampled JSONL
+while hashing the same no-follow file, checks time coverage and recomputes
+count and limit/draw min/max/floor mean. A legacy v1 manifest remains
+readable and hash-verifiable but cannot declare complete. This closes a
+numeric self-consistency gap; the test fixture still presents all 22
+families in a synthetic one-second interval, and no sensor or workload
+origin is authenticated. Physical feature validation remains open.
+
+## 130. 2026-12-12 CIB1 signed UTC spelling and host admission parity
+
+The [bounded host UTC differential](research-evidence/phase2-cib1-host-utc-parity-2026-12-12.md)
+reproduced a Python/C composition mismatch: a signed FF cold intent with a
+valid `Z` creation time passed Python and the C structural parser but failed
+the C host's raw 25-byte timestamp assumption. A Python-valid basic
+`HHMMSS` time also failed the C structural grammar. The C parser now handles
+equivalent basic and extended UTC spellings, and the host converts the
+signed creation/validity instants into its internal whole-second comparison
+without changing signed bytes. Fractional creation rounds up for that
+comparison so an earlier whole-second approval cannot become valid by
+truncation. Five typed kinds, a 90-case timestamp differential, Python
+3.9/3.15 comparison and host sanitizer tests passed in the documented
+scope. Root/keyset and detached-approval time grammars remain narrower;
+this is not full v3/C parity, a trusted clock, a kernel key store or OTP
+authorization.
+
+An independent 1,500-case CIB1-subset differential found no mismatch but
+identified a pre-existing Python-only `+HHMMSS` timezone-offset fallback
+that the C wire reader refused. The v3 binary encoder/decoder now requires
+the CIB1 subset for all four signed document times; the shared v1/v2 parser
+retains its broader behavior. This is a conservative source-byte refusal,
+not evidence that the full root/keyset or approval grammar now matches C.
+The final integrated offline suite passed 1,130 tests with five expected
+skips. That suite does not run a real held card, electrical pulse, cold
+recovery or irreversible transaction.

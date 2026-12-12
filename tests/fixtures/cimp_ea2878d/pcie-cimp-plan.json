@@ -1,0 +1,68 @@
+{
+  "sku": "8gb",
+  "source": "fuseplan.html (vfi_snap snapshot)",
+  "uuid": null,
+  "fingerprint": null,
+  "order": "compute (chain 1 block 8 last), memory (chain 1 block 19 last), PCIe, NVLink, SYS_PIPE",
+  "groups": [
+    "pcie"
+  ],
+  "burn": [
+    {
+      "row": 251,
+      "chain": 2,
+      "block": 39,
+      "old": "0x0782",
+      "new": "0x0582",
+      "record": "0x058209c2",
+      "fields": [
+        "disable_gen3_speed_bit9"
+      ]
+    },
+    {
+      "row": 252,
+      "chain": 2,
+      "block": 47,
+      "old": "0x0059",
+      "new": "0x0051",
+      "record": "0x00510bc2",
+      "fields": [
+        "pcie_magic_gen4_dis"
+      ]
+    },
+    {
+      "row": 253,
+      "chain": 2,
+      "block": 49,
+      "old": "0x00e4",
+      "new": "0x0024",
+      "record": "0x00240c42",
+      "fields": [
+        "pcie_boot_gen23_dis",
+        "pcie_boot_gen3_dis"
+      ]
+    }
+  ],
+  "targets": {
+    "disable_gen3_speed_bit9": "0x0",
+    "pcie_magic_gen4_dis": "0x0",
+    "pcie_boot_gen23_dis": "0x0",
+    "pcie_boot_gen3_dis": "0x0"
+  },
+  "analysis": {
+    "usable_fbp": 10,
+    "fb_gib": 80,
+    "sm_count": 126,
+    "sm_per_gpc": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      14,
+      16,
+      16
+    ]
+  },
+  "warnings": []
+}

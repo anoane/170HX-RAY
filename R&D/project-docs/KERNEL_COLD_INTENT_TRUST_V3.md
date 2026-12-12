@@ -57,6 +57,15 @@ timestamp normalization. Alternate valid encodings and broader cross-field
 combinations remain unqualified. Its scoped storage-result verdict grants no
 execution authority.
 
+A later [host UTC parity check](../research-evidence/phase2-cib1-host-utc-parity-2026-12-12.md) closes one composition gap: a Python-valid signed intent with `created_utc` ending in `Z` passed the C structural parser but previously failed C host policy extraction. The host now normalizes equivalent signed intent instants, and the structural reader accepts basic time notation as well as basic dates. The detached approval and root/keyset grammar remains narrower than Python's, so this is not full trust-consumer parity.
+
+An independent differential found that Python's broad v1/v2 fallback accepted
+basic timezone seconds such as `+010000` that the CIB1 wire parser refused.
+The v3 binary path now applies the CIB1-only grammar to its four signed
+document times and refuses those source bytes before encoding or approval.
+This narrows only v3 binary admission; it does not supply a trusted clock,
+root, or complete detached-approval grammar parity.
+
 A separate **host-only** C approval-binding model
 (`kernel/170hx_xray_cib1_trust.c`) parses a bounded unescaped-ASCII canonical
 detached statement, verifies the exact binary-domain Ed25519 preimage through

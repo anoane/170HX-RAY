@@ -1,0 +1,202 @@
+{
+  "analysis": {
+    "fb_declared_fbp": null,
+    "fb_gib": null,
+    "fb_phantom_fbp": null,
+    "fb_words": {
+      "consistent": null,
+      "disagrees": 0,
+      "mismatch": [],
+      "missing": [
+        "fbp_disable",
+        "fbpa_disable",
+        "fbio_disable",
+        "rop_l2_disable"
+      ],
+      "reference": null,
+      "sets": {}
+    },
+    "hard": {
+      "beyond": [],
+      "ceiling_fbp": null,
+      "ceiling_gib": null,
+      "dead": {
+        "anomalous": null,
+        "consistent": null,
+        "list": [],
+        "mask": null,
+        "mismatch": [],
+        "sources": {}
+      },
+      "ff_headroom_gib": null,
+      "located": "row26 bit16..27",
+      "read": false,
+      "records": [],
+      "rir": {
+        "free": 0,
+        "known": true,
+        "text": "read on this bench's 8 GB SKU card: 0 of 16 slots free (rows 0-6 all 0xffffffff, row 7 0xffff0923) -- no RIR record can be issued, so the hard ceiling is permanent"
+      }
+    },
+    "media": {
+      "display": {
+        "disp_head": null,
+        "read": false,
+        "status": null
+      },
+      "engines": [
+        {
+          "after": null,
+          "cleared": false,
+          "defective": null,
+          "keys": [
+            "nvdec_disable"
+          ],
+          "label": "NVDEC",
+          "now": null,
+          "planned": false,
+          "read": false,
+          "total": 5
+        },
+        {
+          "after": null,
+          "cleared": false,
+          "defective": null,
+          "keys": [
+            "nvjpg_ofa_disable_bit146",
+            "nvjpg_ofa_disable_bit371"
+          ],
+          "label": "NVJPG",
+          "now": null,
+          "planned": false,
+          "read": false,
+          "total": 1
+        },
+        {
+          "after": null,
+          "cleared": false,
+          "defective": null,
+          "keys": [
+            "nvjpg_ofa_disable_bit146",
+            "nvjpg_ofa_disable_bit371"
+          ],
+          "label": "OFA",
+          "now": null,
+          "planned": false,
+          "read": false,
+          "total": 1
+        }
+      ],
+      "mig": {
+        "after": null,
+        "defective": 0,
+        "now": null,
+        "read": false
+      },
+      "sw_override": {
+        "dead": false,
+        "dsov": null,
+        "en": null,
+        "read": false
+      }
+    },
+    "nvlink_ok": null,
+    "pcie_gen4_ok": true,
+    "reconfig": {
+      "asked": [],
+      "blocks": [],
+      "closes": true,
+      "counts": {},
+      "gpc": [],
+      "gpc_off_after": 0,
+      "gpc_off_now": 0,
+      "keys": [],
+      "override_armed": false,
+      "read": false,
+      "reason": "the RECONFIG readout is not in this snapshot (tpc_reconfig_gpc0..7 never read; the family is at 0x820788+4*gpc, with GPC6/GPC7 at the mirrored pair 0x820b94/0x820b90), so the fourth term of the TPC status equation is unknown here and no FF row was planned for it -- re-capture with the current readout map before asking for it",
+      "sm_after": null,
+      "sm_gain": null,
+      "sm_now": null,
+      "sm_partial": false,
+      "unassigned": [],
+      "window": {
+        "24": 0,
+        "25": 0,
+        "26": 0,
+        "27": 0,
+        "28": 0
+      }
+    },
+    "sm_count": null,
+    "sm_per_gpc": [],
+    "usable_fbp": null
+  },
+  "burn": [
+    {
+      "block": 39,
+      "chain": 2,
+      "fields": [
+        "disable_gen3_speed_bit9"
+      ],
+      "new": "0x0582",
+      "old": "0x0782",
+      "record": "0x058209c2",
+      "row": 251
+    },
+    {
+      "block": 47,
+      "chain": 2,
+      "fields": [
+        "pcie_magic_gen4_dis"
+      ],
+      "new": "0x0051",
+      "old": "0x0059",
+      "record": "0x00510bc2",
+      "row": 252
+    },
+    {
+      "block": 49,
+      "chain": 2,
+      "fields": [
+        "pcie_boot_gen23_dis",
+        "pcie_boot_gen3_dis"
+      ],
+      "new": "0x0024",
+      "old": "0x00e4",
+      "record": "0x00240c42",
+      "row": 253
+    }
+  ],
+  "column": [],
+  "fingerprint": "synthetic",
+  "incomplete": [],
+  "sku": "8gb",
+  "source": "tests/fixtures/cimp_ea2878d/pcie-ffcalc-dump.json",
+  "targets": {
+    "disable_gen3_speed_bit1": "0x0",
+    "disable_gen3_speed_bit9": "0x0",
+    "pcie_boot_gen23_dis": "0x0",
+    "pcie_boot_gen3_dis": "0x0",
+    "pcie_magic_gen4_dis": "0x0"
+  },
+  "uuid": "GPU-cimp-ffcalc-pcie-only-format",
+  "warnings": [
+    "fbio_disable: no value and no defect key; skipped",
+    "fbpa_disable: no value and no defect key; skipped",
+    "gpc_disable: no value and no defect key; skipped",
+    "tpc_gpc0_disable: no value and no defect key; skipped",
+    "tpc_gpc1_disable: no value and no defect key; skipped",
+    "tpc_gpc2_disable: no value and no defect key; skipped",
+    "tpc_gpc3_disable: no value and no defect key; skipped",
+    "tpc_gpc4_disable: no value and no defect key; skipped",
+    "tpc_gpc5_disable: no value and no defect key; skipped",
+    "tpc_gpc6_disable: no value and no defect key; skipped",
+    "tpc_gpc7_disable: no value and no defect key; skipped",
+    "pes_disable: no value and no defect key; skipped",
+    "fbp_disable: no value and no defect key; skipped",
+    "rop_l2_disable: no value and no defect key; skipped",
+    "nvlink_disable: no value and no defect key; skipped",
+    "sys_pipe_disable: no value and no defect key; skipped",
+    "rate_select skipped: this card's fused selects read 0x001f3e, the 1/32 slot on every unburnt die this repo has read. The host-side override (feat_ovr_sm_spd_0/1) hides that today, and it is gated on the PCI id being 0x20c2/0x2082, so in any boot where that write is absent -- no unlocker running, or a device id its gate does not match -- the eight selects in chain2 blk78/79 decide again and the blocks run at 1/32"
+  ]
+}

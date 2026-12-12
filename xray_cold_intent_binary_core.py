@@ -58,7 +58,7 @@ def _digest_bytes(value: str, label: str) -> bytes:
 
 def _whole_utc_seconds(value: str, label: str) -> int:
     try:
-        observed = crypto._timestamp(value, label)
+        observed = crypto._cib1_timestamp(value, label)
     except crypto.NativePlanError as exc:
         raise BinaryCoreError(str(exc)) from exc
     if observed.microsecond:

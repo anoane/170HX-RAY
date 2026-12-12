@@ -1287,7 +1287,9 @@ content-addressed evidence bundle spanning HBM, per-SM operation classes,
 endpoint/root PCIe and P2P, GDS/NVMe, NVLink, MIG, NVDEC/NVJPG/OFA, ECC,
 power/clock/thermal envelopes, stability and repeated cold boots. It checks the
 requested power limit plus sampled limit/draw minimum, maximum and average for
-every test. The verifier opens no GPU and never manufactures a pass; even a
+every test. Validation manifest/report v2 recomputes those values from a
+canonical JSONL trace; legacy opaque v1 traces remain readable but cannot
+complete a route. The verifier opens no GPU and never manufactures a pass; even a
 closed all-pass bundle remains distinct from physical laboratory validation.
 See [Post-epoch functional validation](docs/FUNCTIONAL_VALIDATION.md).
 

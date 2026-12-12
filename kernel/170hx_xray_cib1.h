@@ -65,4 +65,11 @@ int xray_cib1_parse_structural(const void *data, size_t length,
 			       void *hash_context,
 			       struct xray_cib1_summary *summary);
 
+/* Parse one already bounded typed-string timestamp using the structural
+ * CIB1 UTC grammar. This is a conversion primitive, not a trust or policy
+ * verdict. The caller must still check chronology and origin. */
+int xray_cib1_parse_utc_typed(const void *typed, size_t typed_bytes,
+			      unsigned long long *epoch_seconds,
+			      unsigned int *microseconds);
+
 #endif /* _170HX_XRAY_CIB1_H */

@@ -20,8 +20,9 @@ import stat
 from pathlib import Path, PurePosixPath
 from typing import Mapping
 
-MANIFEST_SCHEMA = "170hx-xray-epoch-validation-manifest-v1"
-REPORT_SCHEMA = "170hx-xray-epoch-validation-report-v1"
+LEGACY_MANIFEST_SCHEMA = "170hx-xray-epoch-validation-manifest-v1"
+MANIFEST_SCHEMA = "170hx-xray-epoch-validation-manifest-v2"
+REPORT_SCHEMA = "170hx-xray-epoch-validation-report-v2"
 CANONICALIZATION = "xray-ascii-integer-json-v1"
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 BDF_RE = re.compile(r"^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$")
@@ -30,6 +31,8 @@ HEX8_RE = re.compile(r"^0x[0-9a-f]{2}$")
 TEST_STATUSES = ("PASS", "FAIL", "BLOCKED", "SKIPPED", "NOT_SUPPORTED")
 ASSERTION_STATUSES = ("PASS", "FAIL", "UNKNOWN")
 MAX_MANIFEST_BYTES = 16 * 1024 * 1024
+MAX_POWER_TRACE_LINE_BYTES = 256
+POWER_TRACE_SCHEMA = "170hx-xray-power-trace-jsonl-v1"
 
 
 TEST_ASSERTIONS = {
@@ -549,7 +552,7 @@ def validate_manifest(value):
         "toolchain", "test_results", "execution",
     )
     _exact_keys(value, required, (), "manifest")
-    if value["schema"] != MANIFEST_SCHEMA:
+    if value["schema"] not in (LEGACY_MANIFEST_SCHEMA, MANIFEST_SCHEMA):
         raise EpochValidationError("manifest schema mismatch")
     if value["canonicalization"] != CANONICALIZATION:
         raise EpochValidationError("manifest canonicalization mismatch")
@@ -608,10 +611,106 @@ def validate_manifest(value):
         "paths": paths,
         "results": results,
         "tools": tools,
+        "legacy_power_trace": value["schema"] == LEGACY_MANIFEST_SCHEMA,
     }
 
 
-def _hash_relative_file(root_fd, relative):
+class _PowerTraceAccumulator:
+    """Check canonical sampled power bytes while the artifact is hashed."""
+
+    def __init__(self):
+        self.pending = b""
+        self.count = 0
+        self.first_elapsed_ms = None
+        self.last_elapsed_ms = None
+        self.min_delta_ms = None
+        self.max_delta_ms = None
+        self.limit_min_mw = None
+        self.limit_max_mw = None
+        self.limit_sum_mw = 0
+        self.draw_min_mw = None
+        self.draw_max_mw = None
+        self.draw_sum_mw = 0
+
+    def feed(self, chunk):
+        parts = (self.pending + chunk).split(b"\n")
+        self.pending = parts.pop()
+        for line in parts:
+            if not line or len(line) > MAX_POWER_TRACE_LINE_BYTES:
+                raise EpochValidationError("power trace has an empty or oversized line")
+            value = _mapping(strict_json_loads(line), "power trace sample")
+            _exact_keys(
+                value, ("elapsed_ms", "limit_mw", "draw_mw"), (),
+                "power trace sample",
+            )
+            if canonical_json(value) != line:
+                raise EpochValidationError("power trace line is not canonical JSON")
+            elapsed = _integer(value["elapsed_ms"], "power trace elapsed_ms")
+            limit = _integer(value["limit_mw"], "power trace limit_mw")
+            draw = _integer(value["draw_mw"], "power trace draw_mw")
+            if self.last_elapsed_ms is not None and elapsed <= self.last_elapsed_ms:
+                raise EpochValidationError("power trace elapsed_ms is not increasing")
+            if self.last_elapsed_ms is not None:
+                delta = elapsed - self.last_elapsed_ms
+                self.min_delta_ms = delta if self.min_delta_ms is None else min(self.min_delta_ms, delta)
+                self.max_delta_ms = delta if self.max_delta_ms is None else max(self.max_delta_ms, delta)
+            if self.first_elapsed_ms is None:
+                self.first_elapsed_ms = elapsed
+            self.last_elapsed_ms = elapsed
+            self.count += 1
+            self.limit_min_mw = limit if self.limit_min_mw is None else min(self.limit_min_mw, limit)
+            self.limit_max_mw = limit if self.limit_max_mw is None else max(self.limit_max_mw, limit)
+            self.draw_min_mw = draw if self.draw_min_mw is None else min(self.draw_min_mw, draw)
+            self.draw_max_mw = draw if self.draw_max_mw is None else max(self.draw_max_mw, draw)
+            self.limit_sum_mw += limit
+            self.draw_sum_mw += draw
+        if len(self.pending) > MAX_POWER_TRACE_LINE_BYTES:
+            raise EpochValidationError("power trace line exceeds the size limit")
+
+    def finish(self):
+        if self.pending:
+            raise EpochValidationError("power trace must end with newline")
+        if not self.count:
+            raise EpochValidationError("power trace has no samples")
+        return {
+            "sample_count": self.count,
+            "first_elapsed_ms": self.first_elapsed_ms,
+            "last_elapsed_ms": self.last_elapsed_ms,
+            "min_delta_ms": self.min_delta_ms,
+            "max_delta_ms": self.max_delta_ms,
+            "limit_min_mw": self.limit_min_mw,
+            "limit_max_mw": self.limit_max_mw,
+            "limit_avg_mw": self.limit_sum_mw // self.count,
+            "draw_min_mw": self.draw_min_mw,
+            "draw_max_mw": self.draw_max_mw,
+            "draw_avg_mw": self.draw_sum_mw // self.count,
+        }
+
+
+def _check_power_trace(summary, result):
+    power = result["power"]
+    label = "power trace for %s" % result["test_id"]
+    for key in (
+        "sample_count", "limit_min_mw", "limit_max_mw", "limit_avg_mw",
+        "draw_min_mw", "draw_max_mw", "draw_avg_mw",
+    ):
+        if summary[key] != power[key]:
+            raise EpochValidationError("%s %s differs from samples" % (label, key))
+    if summary["last_elapsed_ms"] > result["duration_ms"]:
+        raise EpochValidationError("%s extends beyond test duration" % label)
+    interval = power["sample_interval_ms"]
+    tolerance = max(1, interval // 4)
+    edge = interval + tolerance
+    if (summary["first_elapsed_ms"] > edge or
+            result["duration_ms"] - summary["last_elapsed_ms"] > edge):
+        raise EpochValidationError("%s does not cover the test duration" % label)
+    if summary["sample_count"] > 1:
+        if (summary["min_delta_ms"] < interval - tolerance or
+                summary["max_delta_ms"] > interval + tolerance):
+            raise EpochValidationError("%s sampling intervals differ from policy" % label)
+
+
+def _hash_relative_file(root_fd, relative, parse_power=False):
     parts = PurePosixPath(relative).parts
     directory_fd = os.dup(root_fd)
     file_fd = -1
@@ -634,12 +733,15 @@ def _hash_relative_file(root_fd, relative):
             raise OSError("evidence entry is not a regular file")
         digest = hashlib.sha256()
         size = 0
+        power_trace = _PowerTraceAccumulator() if parse_power else None
         while True:
             chunk = os.read(file_fd, 1024 * 1024)
             if not chunk:
                 break
             size += len(chunk)
             digest.update(chunk)
+            if power_trace is not None:
+                power_trace.feed(chunk)
         after = os.fstat(file_fd)
         if (
             before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns
@@ -647,7 +749,7 @@ def _hash_relative_file(root_fd, relative):
             after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns
         ):
             raise OSError("evidence entry changed while it was being hashed")
-        return digest.hexdigest(), size
+        return digest.hexdigest(), size, power_trace.finish() if power_trace is not None else None
     finally:
         if file_fd >= 0:
             os.close(file_fd)
@@ -674,8 +776,9 @@ def _inventory_evidence_root(root):
     return actual, sorted(unsafe)
 
 
-def verify_evidence_root(root, paths):
+def verify_evidence_root(root, paths, power_traces=None):
     root = Path(root)
+    power_traces = power_traces or {}
     errors = []
     if root.is_symlink() or not root.is_dir():
         return {
@@ -709,14 +812,23 @@ def verify_evidence_root(root, paths):
         for relative in sorted(expected & actual):
             artifact = paths[relative]
             try:
-                observed_digest, observed_size = _hash_relative_file(root_fd, relative)
-            except OSError as exc:
+                observed_digest, observed_size, power_summary = _hash_relative_file(
+                    root_fd, relative,
+                    parse_power=artifact["sha256"] in power_traces,
+                )
+            except (OSError, EpochValidationError) as exc:
                 errors.append("cannot safely hash %s: %s" % (relative, exc))
                 continue
             checked += 1
             if (observed_digest != artifact["sha256"] or
                     observed_size != artifact["size_bytes"]):
                 errors.append("artifact bytes differ: %s" % relative)
+            elif power_summary is not None:
+                for result in power_traces[artifact["sha256"]]:
+                    try:
+                        _check_power_trace(power_summary, result)
+                    except EpochValidationError as exc:
+                        errors.append(str(exc))
         final_actual, final_unsafe = _inventory_evidence_root(root)
         try:
             final_path_identity = os.stat(root, follow_symlinks=False)
@@ -745,6 +857,12 @@ def aggregate_manifest(value, raw_bytes=None, evidence_root=None):
     validated = validate_manifest(value)
     canonical = canonical_json(value)
     input_canonical = raw_bytes is not None and raw_bytes == canonical
+    power_traces = {}
+    if not validated["legacy_power_trace"]:
+        for result in validated["results"].values():
+            power = result["power"]
+            if power["collection_status"] == "collected":
+                power_traces.setdefault(power["trace_artifact_sha256"], []).append(result)
     if evidence_root is None:
         evidence = {
             "verified": False,
@@ -754,7 +872,9 @@ def aggregate_manifest(value, raw_bytes=None, evidence_root=None):
             "unmanifested": [],
         }
     else:
-        evidence = verify_evidence_root(evidence_root, validated["paths"])
+        evidence = verify_evidence_root(
+            evidence_root, validated["paths"], power_traces=power_traces,
+        )
     result_status = {
         test_id: validated["results"][test_id]["status"]
         for test_id in validated["results"]
@@ -773,7 +893,8 @@ def aggregate_manifest(value, raw_bytes=None, evidence_root=None):
         state == "FAIL" for state in result_status.values()
     ):
         overall = "FAIL"
-    elif missing or any(state != "PASS" for state in result_status.values()):
+    elif (validated["legacy_power_trace"] or missing or
+            any(state != "PASS" for state in result_status.values())):
         overall = "INCOMPLETE"
     else:
         overall = "PASS"
@@ -795,6 +916,12 @@ def aggregate_manifest(value, raw_bytes=None, evidence_root=None):
         "domains": domains,
         "overall_status": overall,
         "functional_validation_complete": overall == "PASS",
+        "power_trace_validation": (
+            "legacy-v1-unparsed" if validated["legacy_power_trace"] else
+            "v2-no-collected-trace" if not power_traces else
+            "v2-trace-checked" if evidence_root is not None and evidence["verified"] else
+            "v2-trace-unverified"
+        ),
         "physically_validated": False,
         "physical_validation_reason": (
             "artifact closure cannot itself prove laboratory calibration, "
@@ -814,6 +941,7 @@ def load_manifest(data):
 def schema_document():
     return {
         "schema": MANIFEST_SCHEMA,
+        "legacy_manifest_schema": LEGACY_MANIFEST_SCHEMA,
         "canonicalization": CANONICALIZATION,
         "required_tests": {
             key: list(value) for key, value in sorted(TEST_ASSERTIONS.items())
@@ -822,6 +950,14 @@ def schema_document():
         "test_statuses": list(TEST_STATUSES),
         "assertion_statuses": list(ASSERTION_STATUSES),
         "power_units": "integer milliwatts",
+        "power_trace": {
+            "schema": POWER_TRACE_SCHEMA,
+            "format": "canonical-ascii-jsonl",
+            "sample_keys": ["draw_mw", "elapsed_ms", "limit_mw"],
+            "time_base": "milliseconds-from-declared-test-start",
+            "integer_average_rounding": "floor",
+            "interval_tolerance_ms": "max(1, sampling_interval_ms // 4)",
+        },
         "manifest_closure_required": True,
         "functional_result_is_physical_validation": False,
         "hardware_access": "absent",

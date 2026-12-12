@@ -322,6 +322,107 @@ class Cib1HostAdmissionTests(unittest.TestCase):
                 )
                 self.assertEqual(result.eligible_author_pairs_checked, 1)
 
+    def test_equivalent_utc_spellings_match_python_across_five_kinds(self):
+        # The structural C reader already accepted these source instants;
+        # the composed host path previously refused any length other than
+        # YYYY-MM-DDTHH:MM:SS+00:00 before it reached policy matching.
+        variants = (
+            {"created_utc": "2026-12-02T09:00:00Z"},
+            {"created_utc": "20261202T100000+0100"},
+            {"created_utc": "2026-12-01T22:00:00-11:00"},
+            {"created_utc": "2026-W49-3T09:00:00.250000Z"},
+            {
+                "validity.not_before_utc": "2026-12-02T10:00:00+01:00",
+                "validity.expires_utc": "2026-12-03T10:00:00+01:00",
+            },
+        )
+        for factory in (
+            ff_plan,
+            fpf_plan,
+            iff_prefix_plan,
+            iff_retarget_plan,
+            iff_empty_plan,
+        ):
+            for changes in variants:
+                with self.subTest(factory=factory.__name__, changes=changes):
+                    source = intent_fixture(factory())
+                    for path, replacement in changes.items():
+                        if path.startswith("validity."):
+                            source["validity"][path.split(".", 1)[1]] = replacement
+                        else:
+                            source[path] = replacement
+                    sample = self.fixture(source=source)
+                    self.assert_python_accepts(*sample)
+                    rc, result = self.check(*sample)
+                    self.assertEqual(rc, 0)
+                    self.assertEqual(result.two_person_approvals_valid, 1)
+
+    def test_binary_encoder_refuses_python_only_timezone_second_spelling(self):
+        for path, replacement in (
+            (("created_utc",), "2026-12-02T10:00+010000"),
+            (("target", "state", "captured_utc"), "2026-12-02T09:59+010000"),
+            (("validity", "not_before_utc"), "2026-12-02T10:00+010000"),
+            (("validity", "expires_utc"), "2026-12-03T10:00+010000"),
+        ):
+            with self.subTest(path=path):
+                source = copy.deepcopy(self.source)
+                cursor = source
+                for key in path[:-1]:
+                    cursor = cursor[key]
+                cursor[path[-1]] = replacement
+                with self.assertRaisesRegex(
+                    binary.BinaryColdIntentError, "CIB1 UTC timestamp"
+                ):
+                    binary.encode_binary_intent(crypto.canonical_json_bytes(source))
+
+    def test_fractional_creation_cannot_round_down_past_approval(self):
+        source = copy.deepcopy(self.source)
+        source["created_utc"] = "2026-12-02T10:00:00.000001Z"
+        source["target"]["state"]["captured_utc"] = "2026-12-02T09:59:30Z"
+        artifact = binary.encode_binary_intent(crypto.canonical_json_bytes(source))
+        approvals = []
+        timely_approvals = []
+        for private, key, role in (
+            (self.author_private, self.author, "author"),
+            (self.reviewer_private, self.reviewer, "independent-reviewer"),
+        ):
+            statement = binary.make_approval_statement(
+                artifact,
+                role,
+                key["principal_id"],
+                key["key_id"],
+                "2026-12-02T10:00:01+00:00",
+                "2026-12-03T08:00:00+00:00",
+                EVIDENCE,
+            )
+            timely_signature = private.sign(binary.approval_signing_preimage(statement))
+            timely_approvals.append(
+                crypto.canonical_json_bytes(
+                    binary.assemble_detached_approval(statement, timely_signature)
+                )
+            )
+            # Re-sign a statement that claims a full second too early. The
+            # signature is real; the chronology must independently refuse.
+            statement["signed_at_utc"] = "2026-12-02T10:00:00+00:00"
+            signature = private.sign(binary.approval_signing_preimage(statement))
+            approvals.append(
+                crypto.canonical_json_bytes(
+                    binary.assemble_detached_approval(statement, signature)
+                )
+            )
+        timely = artifact, self.root_bytes, self.keyset_bytes, tuple(timely_approvals)
+        self.assert_python_accepts(*timely)
+        rc, result = self.check(*timely)
+        self.assertEqual(rc, 0)
+        self.assertEqual(result.two_person_approvals_valid, 1)
+        sample = artifact, self.root_bytes, self.keyset_bytes, tuple(approvals)
+        self.assert_python_rejects(*sample)
+        rc, result = self.check(*sample)
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(result.structural_valid, 1)
+        self.assertEqual(result.policy_document_match, 1)
+        self.assertEqual(result.two_person_approvals_valid, 0)
+
     def test_reordered_approvals_are_independent(self):
         artifact, root, keyset, approvals = self.fixture()
         self.assert_python_accepts(artifact, root, keyset, approvals[::-1])

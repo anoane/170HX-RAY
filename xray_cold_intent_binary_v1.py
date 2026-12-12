@@ -197,7 +197,10 @@ def encode_binary_intent(intent_bytes: bytes) -> bytes:
     """Encode all v3 fields as a bounded canonical typed map plus fixed core."""
     try:
         value = cold.load_cold_intent(intent_bytes)
+        _validate_cib1_document_times(value)
         fixed = core.encode_core_fixture(intent_bytes)
+    except BinaryColdIntentError:
+        raise
     except (cold.ColdIntentError, core.BinaryCoreError) as exc:
         raise BinaryColdIntentError(str(exc)) from exc
     record = _encode_value(value, 0, [0])
@@ -250,6 +253,7 @@ def decode_binary_intent(data: bytes) -> dict[str, Any]:
     if type(value) is not dict or _encode_value(value, 0, [0]) != record_bytes:
         _fail("binary document is not canonical")
     document = _validated_document(value)
+    _validate_cib1_document_times(value)
     if hashlib.sha256(document).hexdigest() != fixed["source_intent_sha256"]:
         _fail("fixed core differs from complete binary document")
     try:
@@ -281,9 +285,17 @@ def decode_binary_intent(data: bytes) -> dict[str, Any]:
 
 def _utc(value: str, label: str) -> datetime.datetime:
     try:
-        return crypto._timestamp(value, label)
+        return crypto._cib1_timestamp(value, label)
     except crypto.NativePlanError as exc:
         raise BinaryColdIntentError(str(exc)) from exc
+
+
+def _validate_cib1_document_times(value: dict[str, Any]) -> None:
+    """Keep signed v3 typed dates within the unlinked C wire grammar."""
+    _utc(value["created_utc"], "intent creation")
+    _utc(value["target"]["state"]["captured_utc"], "cold capture")
+    _utc(value["validity"]["not_before_utc"], "validity start")
+    _utc(value["validity"]["expires_utc"], "validity expiry")
 
 
 def _digest(value: Any, label: str) -> str:

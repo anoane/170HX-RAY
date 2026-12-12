@@ -51,8 +51,10 @@ The [route chronology/freshness regression](phase7-epoch-chronology-freshness-20
 refuses a receipt predating its baseline and stale next-plan requests while
 keeping historical route inspection available; it adds no live epoch authority.
 The [functional power-sample span check](phase8-power-sample-span-2026-12-12.md)
-refuses impossible count/interval/duration combinations, while raw trace
-contents and calibration remain outside this offline validator's proof.
+refuses impossible count/interval/duration combinations. The later
+[power-trace recomputation check](phase8-power-trace-recomputation-2026-12-12.md)
+parses collected JSONL and independently checks the declared numbers against
+the hashed bytes; sensor origin and calibration remain outside its proof.
 The [full-report admission regression](phase9-full-report-completeness-2026-12-12.md)
 requires the current producer's structural component floor and explicit
 skipped statuses before an unsigned folder can be indexed as complete.
@@ -67,6 +69,20 @@ separates structural userspace blank-FF backend admission from a qualified
 second-window permanent route. Its sealed reviewer verdict remains false
 without physical cold rebase, second held proof, independent preapproval,
 kernel ownership, electrical qualification and terminal cold validation.
+
+The [first public GitHub Wiki watch run](phase0-github-full-watch-first-run-2026-12-12.md)
+completed its hosted manual no-change path over 456 pins; schedule and hosted
+drift/error behavior remain untested. The [CiMP/ffcalc PCIe differential](phase1-cimp-ffcalc-native-pcie-intersection-2026-12-12.md)
+finds matching emitted FF rows but an additional ffcalc target with no row,
+so complete intended targets are not equivalent. The [Phase 3 premature
+terminal-state audit](phase3-terminal-before-handoff-2026-12-12.md) keeps the
+fake owner's locks and refusal when a COMPLETE marker appears before a real
+pending-cold handoff; the live OTP module still returns `EOPNOTSUPP`.
+The [Phase 2 CIB1 host UTC parity review](phase2-cib1-host-utc-parity-2026-12-12.md)
+removes a raw-length rejection of signed UTC `Z` creation times and aligns
+basic `HHMMSS` parsing across Python and the hardware-inert C host. The
+root/keyset and detached approval timestamp grammars remain narrower; no
+kernel trust root or physical authority was added.
 
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 

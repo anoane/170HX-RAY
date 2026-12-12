@@ -30,13 +30,21 @@ def digest(data):
 
 
 def build_fixture(root):
+    power_trace = b"".join(
+        VALIDATION.canonical_json({
+            "elapsed_ms": index * 100,
+            "limit_mw": 150000,
+            "draw_mw": 100000 if index % 2 == 0 else 120000,
+        }) + b"\n"
+        for index in range(10)
+    )
     payloads = {
         "capture.bin": b"complete-cold-capture",
         "cold-receipt.json": b"cold-receipt",
         "attestation.json": b"power-attestation",
         "validator.bin": b"validator-tool",
         "evidence.json": b"test-evidence",
-        "power.jsonl": b"power-trace",
+        "power.jsonl": power_trace,
     }
     artifacts = []
     for path, data in payloads.items():
@@ -160,14 +168,109 @@ class EpochValidationTests(unittest.TestCase):
             value, raw_bytes=raw, evidence_root=self.root if root else None
         )
 
+    def replace_power_trace(self, manifest, data):
+        (self.root / "power.jsonl").write_bytes(data)
+        artifact = next(
+            item for item in manifest["artifacts"] if item["path"] == "power.jsonl"
+        )
+        artifact["sha256"] = digest(data)
+        artifact["size_bytes"] = len(data)
+        for result in manifest["test_results"]:
+            if result["power"]["collection_status"] == "collected":
+                result["power"]["trace_artifact_sha256"] = artifact["sha256"]
+
     def test_complete_closed_evidence_passes(self):
         report = self.report()
         self.assertEqual(report["overall_status"], "PASS")
+        self.assertEqual(report["power_trace_validation"], "v2-trace-checked")
         self.assertTrue(report["functional_validation_complete"])
         self.assertFalse(report["physically_validated"])
         self.assertEqual(report["reported_test_count"], len(VALIDATION.TEST_ASSERTIONS))
         self.assertTrue(all(
             item["status"] == "PASS" for item in report["domains"].values()
+        ))
+
+    def test_legacy_v1_opaque_trace_is_readable_but_never_complete(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["schema"] = VALIDATION.LEGACY_MANIFEST_SCHEMA
+        self.replace_power_trace(manifest, b"legacy-opaque-power-trace")
+        report = self.report(manifest)
+        self.assertTrue(report["artifact_bytes"]["verified"])
+        self.assertEqual(report["overall_status"], "INCOMPLETE")
+        self.assertEqual(report["power_trace_validation"], "legacy-v1-unparsed")
+        self.assertFalse(report["functional_validation_complete"])
+
+    def test_incomplete_v2_without_collected_trace_is_labeled_precisely(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["test_results"] = []
+        manifest["artifacts"] = [
+            item for item in manifest["artifacts"]
+            if item["path"] not in ("evidence.json", "power.jsonl")
+        ]
+        (self.root / "evidence.json").unlink()
+        (self.root / "power.jsonl").unlink()
+        report = self.report(manifest)
+        self.assertTrue(report["artifact_bytes"]["verified"])
+        self.assertEqual(report["overall_status"], "INCOMPLETE")
+        self.assertEqual(report["power_trace_validation"], "v2-no-collected-trace")
+
+    def test_collected_power_metrics_are_recomputed_from_raw_trace(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["test_results"][0]["power"]["draw_avg_mw"] = 110001
+        report = self.report(manifest)
+        self.assertEqual(report["overall_status"], "FAIL")
+        self.assertTrue(any(
+            "draw_avg_mw differs from samples" in error
+            for error in report["artifact_bytes"]["errors"]
+        ))
+
+    def test_rehashed_power_trace_with_clustered_samples_is_refused(self):
+        manifest = copy.deepcopy(self.manifest)
+        rows = (self.root / "power.jsonl").read_bytes().splitlines()
+        sample = VALIDATION.strict_json_loads(rows[1])
+        sample["elapsed_ms"] = 1
+        rows[1] = VALIDATION.canonical_json(sample)
+        self.replace_power_trace(manifest, b"\n".join(rows) + b"\n")
+        report = self.report(manifest)
+        self.assertEqual(report["overall_status"], "FAIL")
+        self.assertTrue(any(
+            "sampling intervals differ" in error
+            for error in report["artifact_bytes"]["errors"]
+        ))
+
+    def test_power_trace_must_cover_the_declared_test_duration(self):
+        manifest = copy.deepcopy(self.manifest)
+        result = manifest["test_results"][0]
+        result["ended_utc"] = "2026-12-02T12:00:05+00:00"
+        result["duration_ms"] = 5000
+        report = self.report(manifest)
+        self.assertEqual(report["overall_status"], "FAIL")
+        self.assertTrue(any(
+            "does not cover the test duration" in error
+            for error in report["artifact_bytes"]["errors"]
+        ))
+
+    def test_rehashed_power_trace_duplicate_keys_are_refused(self):
+        manifest = copy.deepcopy(self.manifest)
+        rows = (self.root / "power.jsonl").read_bytes().splitlines()
+        rows[0] = b'{"draw_mw":100000,"draw_mw":120000,"elapsed_ms":0,"limit_mw":150000}'
+        self.replace_power_trace(manifest, b"\n".join(rows) + b"\n")
+        report = self.report(manifest)
+        self.assertEqual(report["overall_status"], "FAIL")
+        self.assertTrue(any(
+            "duplicate JSON key" in error
+            for error in report["artifact_bytes"]["errors"]
+        ))
+
+    def test_rehashed_power_trace_without_final_newline_is_refused(self):
+        manifest = copy.deepcopy(self.manifest)
+        data = (self.root / "power.jsonl").read_bytes().removesuffix(b"\n")
+        self.replace_power_trace(manifest, data)
+        report = self.report(manifest)
+        self.assertEqual(report["overall_status"], "FAIL")
+        self.assertTrue(any(
+            "must end with newline" in error
+            for error in report["artifact_bytes"]["errors"]
         ))
 
     def test_inspection_without_evidence_bytes_never_passes(self):
@@ -277,8 +380,8 @@ class EpochValidationTests(unittest.TestCase):
         original = VALIDATION._hash_relative_file
         changed = {"done": False}
 
-        def mutate(root_fd, relative):
-            result = original(root_fd, relative)
+        def mutate(root_fd, relative, parse_power=False):
+            result = original(root_fd, relative, parse_power=parse_power)
             if not changed["done"]:
                 (self.root / "appeared-during-verification.bin").write_bytes(b"race")
                 changed["done"] = True

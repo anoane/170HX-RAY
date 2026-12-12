@@ -46,8 +46,9 @@ _CIB1_TIMESTAMP_RE = re.compile(
     r"^(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{8}|"
     r"[0-9]{4}-W[0-9]{2}-[0-9]|[0-9]{4}W[0-9]{3})"
     r"[T _](?P<hour>[0-9]{2})"
-    r"(?::(?P<minute>[0-9]{2})"
-    r"(?::(?P<second>[0-9]{2})(?P<fraction>[.,][0-9]+)?)?)?"
+    r"(?:(?P<minute_separator>:?)(?P<minute>[0-9]{2})"
+    r"(?:(?P<second_separator>:?)(?P<second>[0-9]{2})"
+    r"(?P<fraction>[.,][0-9]+)?)?)?"
     r"(?P<zone>Z|[+-][0-9]{2}(?::?[0-9]{2}"
     r"(?::[0-9]{2}(?:[.,][0-9]+)?)?)?)$"
 )
@@ -220,14 +221,18 @@ def _fraction_microseconds(value):
 def _cib1_supported_timestamp(value):
     """Parse the explicit CIB1 subset consistently on Python 3.9 and newer.
 
-    This extends older Python runtimes to the same basic/week dates and
-    fractional timezone seconds used by the unlinked C parser. Other
+    This extends older Python runtimes to the same basic/week dates, basic
+    times, and fractional timezone seconds used by the unlinked C parser. Other
     ``fromisoformat`` spellings retain their historical Python behavior;
     this function grants no kernel or hardware authority.
     """
     match = _CIB1_TIMESTAMP_RE.fullmatch(value)
     if match is None:
         return None
+    if match.group("second") is not None and (
+        match.group("minute_separator") != match.group("second_separator")
+    ):
+        raise ValueError("mixed basic and extended time separators")
     date_text = match.group("date")
     if "W" in date_text:
         if "-" in date_text:
@@ -278,6 +283,18 @@ def _cib1_supported_timestamp(value):
         _fraction_microseconds(match.group("fraction")),
         tzinfo=zone,
     )
+
+
+def _cib1_timestamp(value, path):
+    """Use only the timestamp grammar shared with the CIB1 wire parser."""
+    _string(value, path)
+    try:
+        parsed = _cib1_supported_timestamp(value)
+        if parsed is None:
+            raise ValueError("unsupported CIB1 timestamp spelling")
+        return parsed.astimezone(datetime.timezone.utc)
+    except (OverflowError, ValueError) as exc:
+        raise NativePlanError("%s must be a CIB1 UTC timestamp" % path) from exc
 
 
 def _timestamp(value, path):

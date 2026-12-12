@@ -66,6 +66,9 @@ TEST_NAMES = (
     "test_pinned_printer_populated_and_empty_tables_round_trip",
     "tests.test_cimp_native_differential.CiMPNativeDifferentialTests."
     "test_pinned_native_green_and_red_exports_match_typed_replay",
+    "tests.test_cimp_ffcalc_pcie_native_intersection."
+    "CiMPFfcalcPcieNativeIntersectionTests."
+    "test_two_pinned_native_generators_reproduce_retained_outputs",
     "tests.test_phase1_cross_format_cmpglitch_native.CMPGlitchNativeModeTests."
     "test_pinned_ff_derive_emits_only_native_noop_and_unlock",
 )

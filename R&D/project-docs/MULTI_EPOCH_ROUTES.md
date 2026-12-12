@@ -84,10 +84,12 @@ Capture acceptance moves the route into `validation_pending=true`; it does not
 unlock the next request. The gate closes only when
 `xray_epoch_validation.py` verifies canonical input, a closed evidence tree,
 all required typed tests, all assertions, and sampled power envelopes as
-`PASS`. The manifest must bind the exact campaign, route, stage, MAIN/RIR,
-signed capture, signed receipt, target identity, boot ID and prior validation
-digest. This functional gate still retains `physically_validated=false` and
-cannot make execution eligible.
+`PASS`. The current gate requires validation manifest/report v2: collected
+power traces are parsed and recomputed. Legacy v1 evidence is readable but
+remains `INCOMPLETE` and cannot advance the route. The manifest must bind
+the exact campaign, route, stage, MAIN/RIR, signed capture, signed receipt,
+target identity, boot ID and prior validation digest. This functional gate
+still retains `physically_validated=false` and cannot make execution eligible.
 
 This is signed attestation, not magical proof. The offline tool cannot prove
 that a compromised capture attestor really owned the endpoint or that a power

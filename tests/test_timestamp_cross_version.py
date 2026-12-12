@@ -62,6 +62,28 @@ def _results(cases):
     return result
 
 
+def _basic_time_corpus():
+    return [
+        date + "T" + time + zone
+        for date, time, zone in itertools.product(
+            ("2026-12-02", "20261202", "2026-W49-3"),
+            (
+                "09",
+                "0900",
+                "090000",
+                "090000.5",
+                "090000,123456",
+                "09:00",
+                "09:00:00",
+                "09:0000",
+                "0900:00",
+                "0900.5",
+            ),
+            ("Z", "+00:00", "+0100"),
+        )
+    ]
+
+
 class TimestampCrossVersionTests(unittest.TestCase):
     def test_explicit_cib1_subset_and_unsupported_partial_fractions(self):
         examples = {
@@ -106,6 +128,35 @@ class TimestampCrossVersionTests(unittest.TestCase):
             text=True,
             check=False,
         ) if Path(candidate).is_file() else None
+        if version is None or version.returncode or version.stdout.strip() != "(3, 9)":
+            self.skipTest("real Python 3.9 runtime is unavailable")
+        child = subprocess.run(
+            [candidate, "-B", "-c", _CHILD_SCRIPT],
+            input=json.dumps(cases),
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+            check=False,
+        )
+        self.assertEqual(child.returncode, 0, child.stderr)
+        self.assertEqual(json.loads(child.stdout), current)
+
+    def test_basic_time_corpus_matches_real_python39_when_available(self):
+        cases = _basic_time_corpus()
+        self.assertEqual(len(cases), 90)
+        current = _results(cases)
+        self.assertEqual(sum(value is not None for value in current), 63)
+        candidate = os.environ.get("XRAY_PYTHON39", "/usr/bin/python3")
+        version = (
+            subprocess.run(
+                [candidate, "-c", "import sys; print(sys.version_info[:2])"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if Path(candidate).is_file()
+            else None
+        )
         if version is None or version.returncode or version.stdout.strip() != "(3, 9)":
             self.skipTest("real Python 3.9 runtime is unavailable")
         child = subprocess.run(

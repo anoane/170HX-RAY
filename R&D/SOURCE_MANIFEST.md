@@ -268,10 +268,15 @@ applicable; this table records path lineage only.
 | `research-evidence/phase6-explicit-defect-proof-2026-12-12.md` | `public-tree/R&D/research-evidence/phase6-explicit-defect-proof-2026-12-12.md` | `no` |
 | `research-evidence/phase7-epoch-chronology-freshness-2026-12-12.md` | `public-tree/R&D/research-evidence/phase7-epoch-chronology-freshness-2026-12-12.md` | `no` |
 | `research-evidence/phase8-power-sample-span-2026-12-12.md` | `public-tree/R&D/research-evidence/phase8-power-sample-span-2026-12-12.md` | `no` |
+| `research-evidence/phase8-power-trace-recomputation-2026-12-12.md` | `public-tree/R&D/research-evidence/phase8-power-trace-recomputation-2026-12-12.md` | `no` |
 | `research-evidence/phase9-full-report-completeness-2026-12-12.md` | `public-tree/R&D/research-evidence/phase9-full-report-completeness-2026-12-12.md` | `no` |
 | `research-evidence/phase10-converted-declared-chronology-2026-12-12.md` | `public-tree/R&D/research-evidence/phase10-converted-declared-chronology-2026-12-12.md` | `no` |
 | `research-evidence/phase11-swiff-save-direction-audit-2026-12-12.md` | `public-tree/R&D/research-evidence/phase11-swiff-save-direction-audit-2026-12-12.md` | `no` |
 | `research-evidence/phase12-legacy-eligibility-scope-2026-12-12.md` | `public-tree/R&D/research-evidence/phase12-legacy-eligibility-scope-2026-12-12.md` | `no` |
+| `research-evidence/phase0-github-full-watch-first-run-2026-12-12.md` | `public-tree/R&D/research-evidence/phase0-github-full-watch-first-run-2026-12-12.md` | `no` |
+| `research-evidence/phase1-cimp-ffcalc-native-pcie-intersection-2026-12-12.md` | `public-tree/R&D/research-evidence/phase1-cimp-ffcalc-native-pcie-intersection-2026-12-12.md` | `no` |
+| `research-evidence/phase3-terminal-before-handoff-2026-12-12.md` | `public-tree/R&D/research-evidence/phase3-terminal-before-handoff-2026-12-12.md` | `no` |
+| `research-evidence/phase2-cib1-host-utc-parity-2026-12-12.md` | `public-tree/R&D/research-evidence/phase2-cib1-host-utc-parity-2026-12-12.md` | `no` |
 
 The three JSON files under `public-tree/evidence/public/upstream-watch-2026-12-10-2151/`
 are direct public-safe outputs of XRAY's read-only upstream watchers. Their
