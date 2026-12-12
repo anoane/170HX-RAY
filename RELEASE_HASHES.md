@@ -3,7 +3,40 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-10 source-watch, parser and UTC-admission checkpoint (current)
+## 2026-12-12 Allspark, upstream and offline safety checkpoint (current)
+
+This checkpoint reconciles the 18–20 November Allspark synthesis with the
+open fuse questions and reviews four Git refs that advanced on 11 December.
+The complete 456-page CMP Wiki metadata watch still reports no change.
+No new physical coordinate, waveform or irreversible operation was promoted.
+
+The bounded software changes accept seven equivalent whole-second UTC
+zero-offset trust/approval spellings in the C host model, refuse same-context
+OTP journal reinitialization after local history or poison, bound offline
+route receipt completion to 900 seconds after its exact baseline, and require
+SM-health CPU-anchor and per-SM coverage before accepting an external
+checker PASS. The live OTP ioctl remains `EOPNOTSUPP`.
+
+The owner Python 3.15.3 suite passed **1,136 tests with five expected skips**
+in 211.281 seconds. A focused trust/route/SM/validation run passed 93 tests,
+and the journal host test passed with strict warnings and Clang ASan/UBSan.
+KUnit was updated but could not run on this macOS host. Ruff critical
+parse/name checks, `git diff --check`, new relative-link checks and the
+public private-reference scan passed. Older links from the public runbook
+and evidence index to excluded historical archive files remain unresolved
+and are not claimed as portable artifacts.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 568 | 566 | 1 | `ceb928952fd56fd8cd887fdf92a7bc3344be4ac1ebf445ba60b5c950c358ffe6` |
+
+The public R&D archive has 266 Markdown files. Its `SHA256SUMS` SHA-256 is
+`034c6a20f35f8e55f542a81601faf2c4d7eeb0659b47a21d6c6b8546c5887143`.
+The checksums bind published source bytes, not hardware behavior. The full
+reversible/glitch route, electrical programming qualification, persistent
+poison recovery and independent same-die reproduction remain open.
+
+## 2026-12-10 source-watch, parser and UTC-admission checkpoint (previous)
 
 This checkpoint retains a dated priority/broad upstream poll with raw JSON:
 all nine priority and 45 broad Git refs were unchanged, while the CMP Wiki
