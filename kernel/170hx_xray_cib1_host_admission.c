@@ -385,6 +385,7 @@ static int admission_run(
 	const struct xray_cib1_host_admission_inputs *input,
 	const struct xray_td_snapshot *retained_prior,
 	struct xray_td_rotation_result *rotation,
+	unsigned char *root_transition_consistent,
 	xray_cib1_sha256_fn sha256_two_segments,
 	const struct xray_cib1_stream_hash_ops *stream,
 	xray_td_sha256_fn sha256_one_segment,
@@ -426,6 +427,11 @@ static int admission_run(
 	if (rotation &&
 	    xray_td_rotation_check(retained_prior, &trusted, rotation))
 		return -1;
+	if (root_transition_consistent) {
+		if (xray_td_root_transition_consistent(retained_prior, &trusted))
+			return -1;
+		*root_transition_consistent = 1;
+	}
 	if (!summary.storage_result_digest_verified ||
 	    admission_extract(input->binary, input->binary_bytes, &summary,
 			      &facts))
@@ -499,7 +505,7 @@ int xray_cib1_host_admit(const struct xray_cib1_host_admission_inputs *input,
 			 void *context,
 			 struct xray_cib1_host_admission_result *result)
 {
-	return admission_run(input, NULL, NULL, sha256_two_segments, stream,
+	return admission_run(input, NULL, NULL, NULL, sha256_two_segments, stream,
 			     sha256_one_segment, verify_ed25519, context, result);
 }
 
@@ -516,6 +522,7 @@ int xray_cib1_host_admit_continuous(
 		return -1;
 	memset(result, 0, sizeof(*result));
 	return admission_run(input, retained_prior, &result->rotation,
+			     &result->root_transition_consistent,
 			     sha256_two_segments, stream, sha256_one_segment,
 			     verify_ed25519, context, &result->admission);
 }

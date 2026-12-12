@@ -3,7 +3,37 @@
 
 # 170HX-XRAY 4.5.0 four-card capture compatibility source identity
 
-## 2026-12-12 Allspark, upstream and offline safety checkpoint (current)
+## 2026-12-12 compatibility, trust, journal and HBM checkpoint (current)
+
+This checkpoint closes one strict CiMP in-memory JSON round-trip defect,
+rejects host-only root policy/floor drift during key rotation, and adds a
+hardware-inert paired journal/anchor commit model with eleven fault cuts. An
+opt-in, exact-GA100-BDF CUDA HBM test now holds all requested allocations and
+checks full-span address-keyed data and page markers. Its independent review
+found and drove fixes for interior-only aliases, unsupported GPU labels,
+output-name races and host-memory failure. The runner has **not** been run on
+the occupied CMP cards; it proves no full physical HBM map or ECC correction.
+
+The owner Python 3.15.3 suite passed **1,158 tests with five expected skips**.
+The HBM fake-CUDA subset passed 20 tests. The paired-sink C host test passed
+under strict warnings; the trust host suite and paired-sink fault model also
+passed their focused and sanitizer checks. Ruff parse/name checks, Ruff full
+E/F on the new HBM files, Pylint errors-only, Bandit high-severity, and the
+public private-reference scan passed. KUnit and real CUDA HBM testing were
+not available on this macOS host. No electrical measurement, live kernel OTP
+admission, irreversible operation or cold recovery is claimed; the live OTP
+ioctl remains `EOPNOTSUPP`.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 577 | 575 | 1 | `ac1f1c3cff1c0994d83a5527ef886101849fe3728c90daae795b933734a259ab` |
+
+The public R&D archive has 270 Markdown files. Its `SHA256SUMS` SHA-256 is
+`398963fa32b1976ad1e8828046cef7d52ac0a61243d9d55dc304362f297100e0`.
+These hashes bind published bytes, not hardware behavior. The remaining
+physical gates in the ordered roadmap stay open.
+
+## 2026-12-12 Allspark, upstream and offline safety checkpoint (previous)
 
 This checkpoint reconciles the 18–20 November Allspark synthesis with the
 open fuse questions and reviews four Git refs that advanced on 11 December.

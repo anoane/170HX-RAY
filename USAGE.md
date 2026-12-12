@@ -938,6 +938,47 @@ python3 tools/170hx_full_report.py "$XRAY_OUT/report-archbench" \
   --power-limit-watts 150
 ```
 
+## HBM integrity check
+
+Run the opt-in CUDA-allocatable address/data and anti-alias test only when the
+selected card is idle. The configured reserve is a preflight free-memory
+headroom check, not a held allocation. If
+`requested bytes + reserve` exceed CUDA-reported free memory, it returns
+`BLOCKED` before any allocation. The requested span must be a positive multiple
+of 4096 bytes and at most 96 GiB. Each chunk may be at most 128 MiB. It uses a
+full PCI BDF, verifies a supported GA100 PCI ID in sysfs, and does not change
+fuses, BAR registers or the power limit.
+
+```sh
+python3 "$XRAY" hbm-integrity \
+  --bdf "$XRAY_BDF" --bytes 1073741824 \
+  --chunk-mib 64 --reserve-mib 1024 --retention-seconds 1 \
+  --output "$XRAY_OUT/hbm-integrity-1g.json"
+```
+
+The seven-pattern full suite is the default. Repeat `--pattern` for a smaller
+diagnostic, but a subset or less than one second of retention reports
+`INCOMPLETE`, never `PASS`. The runner holds every chunk and fills all chunks
+before it reads any of them. Address-keyed patterns vary the whole data span,
+and unique 4-KiB page markers identify alias locations. It checks the device
+BDF and PCI ID after each pattern and frees every
+allocation on return. A new output path is required; a private temporary file
+starts with an `INCOMPLETE` marker and the final JSON is published atomically
+without overwriting an output name created during the test. Exit status 0
+means `PASS`; 2 means `BLOCKED`, `FAIL`, `INCOMPLETE` or `ERROR`.
+
+The JSON includes `power_observation.draw_watts` and `limit_watts`, each with
+sampled minimum, maximum and average. The sampler uses query-only
+`nvidia-smi` and binds its rows to the same BDF and UUID. If the query fails,
+the power section says `unavailable` or `partial`; it never invents watt
+values. These are sample extrema, not a continuous analog power trace. The
+average is the arithmetic mean of checkpoint samples, not a time-weighted
+average. The test establishes only a lower bound for CUDA-allocatable bytes
+verified by its
+patterns. It does not prove a full 64/80/96-GiB physical address map or ECC
+correction and should be repeated after every cold epoch if the card changes.
+It is not included in `full-report` or `full-report-bench`; run it explicitly.
+
 ## Per-SM health checks
 
 Use the optional `sm-health` command with the two upstream scripts published

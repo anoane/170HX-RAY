@@ -3,11 +3,11 @@
 
 # Kernel OTP journal foundation (hardware inert)
 
-Status: **record and replay model implemented; persistent execution journal not
-implemented; hardware execution remains `-EOPNOTSUPP`.** This document describes
-only the software fault model in `kernel/170hx_xray_otp_journal.{h,c}` and its
-host/KUnit tests. It does not qualify an OTP pulse, a persistence device, or a
-recovery action.
+Status: **record/replay and paired-sink commit models implemented; persistent
+execution journal not implemented; hardware execution remains `-EOPNOTSUPP`.** This document describes
+only the software fault models in `kernel/170hx_xray_otp_journal.{h,c}` and
+`kernel/170hx_xray_otp_durable_model.{h,c}` with host/KUnit tests. It does not
+qualify an OTP pulse, a persistence device, or a recovery action.
 
 ## The implemented boundary
 
@@ -92,6 +92,39 @@ both stores are restored to the same old snapshot and that external floor is
 absent, the pair is still internally coherent: the model **cannot detect the
 rollback**. Neither the anchor nor the floor is authenticated or persisted by
 this code; the helper cannot authorize execution.
+
+## Paired-sink commit model
+
+`kernel/170hx_xray_otp_durable_model.{h,c}` composes the record grammar with
+three caller-supplied callbacks: load a journal/anchor pair, append and flush
+one record, then write and flush its matching anchor. Under the caller's
+declared exclusive lock, it first requires the stored pair to replay exactly
+to the active context. It appends the next record, updates the anchor, reads
+both back, verifies every prior byte plus the new record and exact anchor,
+and only then advances the in-memory context. A callback error, torn or stale
+readback, mismatched prior pair or declared high-water violation poisons that
+context; no retry or cleanup write follows. The model has no device-command
+callback. It is not linked into the live OTP contract module and has a build
+guard against `XRAY_OTP_ENABLE_REAL_HW`.
+
+Run the host cut matrix with `make -C kernel otp-durable-model-test`. It
+injects before/after append and anchor failures, a torn append, failed or
+stale pre/post reads, altered prior/new readback bytes, a corrupted prior
+record, a mismatched anchor and an over-high declared floor at the
+`ATTEMPT_CONSUMED` boundary. Every uncertain case refuses a second append in
+the same context; a fresh replay of the
+retained pair is classified as poison, whether the attempt record landed or
+only `SOURCE_ASSERTED` remained. The positive path reaches a structurally
+matched `COMPLETE` pair. A corresponding KUnit test covers an append failure
+and read-only cold classification; KUnit requires a separate Linux build/run.
+
+This composes a *test interface*, not a durable backend. The callbacks can
+lie about flush success or return cache-resident bytes, and the declared
+floor has no independent authority. The model does not own a PCI function,
+survive process/module replacement with trusted high-water state, prevent a
+second writer, prove a cold cycle or electrically measure source-low. Exact
+board/host storage qualification and real interruption tests are required
+before any kernel path could trust a callback or cross a controller command.
 
 ## Fault tests and limits
 

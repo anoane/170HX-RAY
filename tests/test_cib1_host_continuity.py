@@ -22,7 +22,11 @@ from tests.test_cib1_trust_rotation_host import RotationResult
 
 
 class ContinuityResult(ctypes.Structure):
-    _fields_ = [("admission", host.Result), ("rotation", RotationResult)]
+    _fields_ = [
+        ("admission", host.Result),
+        ("rotation", RotationResult),
+        ("root_transition_consistent", ctypes.c_ubyte),
+    ]
 
 
 class Cib1HostContinuityTests(unittest.TestCase):
@@ -57,6 +61,11 @@ class Cib1HostContinuityTests(unittest.TestCase):
             ctypes.POINTER(ContinuityResult),
         ]
         cls.admit_continuous.restype = ctypes.c_int
+        cls.root_guard = cls.library.xray_td_root_transition_consistent
+        cls.root_guard.argtypes = [
+            ctypes.POINTER(Snapshot), ctypes.POINTER(Snapshot)
+        ]
+        cls.root_guard.restype = ctypes.c_int
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -90,12 +99,21 @@ class Cib1HostContinuityTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         return snapshot
 
-    def candidate(self, *, epoch: int, backlink: Optional[str]):
+    def candidate(self, *, epoch: int, backlink: Optional[str],
+                  root_minimum: Optional[int] = None,
+                  extra_policy: bool = False):
         keyset = copy.deepcopy(json.loads(self.helper.keyset_bytes))
         keyset["epoch"] = epoch
         keyset["previous_keyset_sha256"] = backlink
+        if extra_policy:
+            additional = copy.deepcopy(keyset["policies"][0])
+            additional["policy_id"] = "extra-policy-v1"
+            additional["policy_sha256"] = "8" * 64
+            keyset["policies"].append(additional)
         keyset_bytes = crypto.canonical_json_bytes(keyset)
         root = copy.deepcopy(json.loads(self.helper.root_bytes))
+        if root_minimum is not None:
+            root["minimum_keyset_epoch"] = root_minimum
         root["trusted_keyset_sha256"] = hashlib.sha256(keyset_bytes).hexdigest()
         root_bytes = crypto.canonical_json_bytes(root)
         return self.helper.fixture(root_bytes=root_bytes, keyset_bytes=keyset_bytes)
@@ -149,6 +167,7 @@ class Cib1HostContinuityTests(unittest.TestCase):
         self.assertEqual(result.admission.two_person_approvals_valid, 1)
         self.assertEqual(result.rotation.continuity_valid, 1)
         self.assertEqual(result.rotation.advanced_one_epoch, 0)
+        self.assertEqual(result.root_transition_consistent, 1)
 
         next_keyset = self.candidate(
             epoch=4,
@@ -161,6 +180,7 @@ class Cib1HostContinuityTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(result.admission.two_person_approvals_valid, 1)
         self.assertEqual(result.rotation.advanced_one_epoch, 1)
+        self.assertEqual(result.root_transition_consistent, 1)
 
     def test_wrong_backlink_fails_after_valid_root_but_before_approvals(self) -> None:
         specimen = self.candidate(epoch=4, backlink="0" * 64)
@@ -175,6 +195,100 @@ class Cib1HostContinuityTests(unittest.TestCase):
         self.assertEqual(result.rotation.continuity_valid, 0)
         self.assertEqual(result.admission.policy_document_match, 0)
         self.assertEqual(result.admission.two_person_approvals_valid, 0)
+
+    def test_root_floor_downgrade_refuses_after_keyset_continuity(self) -> None:
+        lowered = self.candidate(
+            epoch=4,
+            backlink=hashlib.sha256(self.helper.keyset_bytes).hexdigest(),
+            root_minimum=0,
+        )
+        old_rc, old_result = self.helper.check(*lowered)
+        self.assertEqual(old_rc, 0)
+        self.assertEqual(old_result.two_person_approvals_valid, 1)
+        rc, result = self.call(lowered, self.prior)
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(result.admission.trust_documents_valid, 1)
+        self.assertEqual(result.rotation.continuity_valid, 1)
+        self.assertEqual(result.root_transition_consistent, 0)
+        self.assertEqual(result.admission.policy_document_match, 0)
+
+    def test_added_policy_refuses_after_keyset_continuity(self) -> None:
+        widened = self.candidate(
+            epoch=4,
+            backlink=hashlib.sha256(self.helper.keyset_bytes).hexdigest(),
+            extra_policy=True,
+        )
+        old_rc, old_result = self.helper.check(*widened)
+        self.assertEqual(old_rc, 0)
+        self.assertEqual(old_result.two_person_approvals_valid, 1)
+        rc, result = self.call(widened, self.prior)
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(result.admission.trust_documents_valid, 1)
+        self.assertEqual(result.rotation.continuity_valid, 1)
+        self.assertEqual(result.root_transition_consistent, 0)
+        self.assertEqual(result.admission.policy_document_match, 0)
+
+    def test_same_epoch_root_replacement_refuses(self) -> None:
+        root = copy.deepcopy(json.loads(self.helper.root_bytes))
+        root["expires_utc"] = "2028-12-01T00:00:00+00:00"
+        replaced = self.helper.fixture(root_bytes=crypto.canonical_json_bytes(root))
+        old_rc, old_result = self.helper.check(*replaced)
+        self.assertEqual(old_rc, 0)
+        self.assertEqual(old_result.two_person_approvals_valid, 1)
+        rc, result = self.call(replaced, self.prior)
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(result.rotation.continuity_valid, 1)
+        self.assertEqual(result.root_transition_consistent, 0)
+
+    def test_root_fingerprint_change_requires_separate_handoff(self) -> None:
+        candidate = self.candidate(
+            epoch=4,
+            backlink=hashlib.sha256(self.helper.keyset_bytes).hexdigest(),
+        )
+        root = copy.deepcopy(json.loads(candidate[1]))
+        root["root_fingerprint"] = "e" * 64
+        changed = self.helper.fixture(
+            root_bytes=crypto.canonical_json_bytes(root),
+            keyset_bytes=candidate[2],
+        )
+        old_rc, old_result = self.helper.check(*changed)
+        self.assertEqual(old_rc, 0)
+        self.assertEqual(old_result.two_person_approvals_valid, 1)
+        rc, result = self.call(changed, self.prior)
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(result.rotation.continuity_valid, 1)
+        self.assertEqual(result.root_transition_consistent, 0)
+
+    def test_policy_reorder_and_monotone_floor_remain_representable(self) -> None:
+        original_keyset = copy.deepcopy(json.loads(self.helper.keyset_bytes))
+        extra = copy.deepcopy(original_keyset["policies"][0])
+        extra["policy_id"] = "extra-policy-v1"
+        extra["policy_sha256"] = "8" * 64
+        original_keyset["policies"].append(extra)
+        original_keyset_bytes = crypto.canonical_json_bytes(original_keyset)
+        original_root = copy.deepcopy(json.loads(self.helper.root_bytes))
+        original_root["trusted_keyset_sha256"] = hashlib.sha256(
+            original_keyset_bytes
+        ).hexdigest()
+        prior = self.parse_prior(
+            crypto.canonical_json_bytes(original_root), original_keyset_bytes
+        )
+        candidate_keyset = copy.deepcopy(original_keyset)
+        candidate_keyset["epoch"] = 4
+        candidate_keyset["previous_keyset_sha256"] = hashlib.sha256(
+            original_keyset_bytes
+        ).hexdigest()
+        candidate_keyset["policies"].reverse()
+        candidate_keyset_bytes = crypto.canonical_json_bytes(candidate_keyset)
+        candidate_root = copy.deepcopy(original_root)
+        candidate_root["minimum_keyset_epoch"] = 4
+        candidate_root["trusted_keyset_sha256"] = hashlib.sha256(
+            candidate_keyset_bytes
+        ).hexdigest()
+        successor = self.parse_prior(
+            crypto.canonical_json_bytes(candidate_root), candidate_keyset_bytes
+        )
+        self.assertEqual(self.root_guard(ctypes.byref(prior), ctypes.byref(successor)), 0)
 
     def test_missing_prior_and_skipped_epoch_fail_closed(self) -> None:
         specimen = self.helper.fixture()

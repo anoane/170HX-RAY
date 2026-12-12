@@ -11,6 +11,7 @@
 
 #include "170hx_xray_otp_model.h"
 #include "170hx_xray_otp_journal.h"
+#include "170hx_xray_otp_durable_model.h"
 #include "170hx_xray_otp_policy.h"
 #include "170hx_xray_otp_uapi.h"
 
@@ -977,6 +978,101 @@ static void xray_otp_journal_replay_test(struct kunit *test)
 			XRAY_OTP_J_RECOVERY_POISON);
 }
 
+struct xray_otp_kunit_pair_store {
+	__u8 records[XRAY_OTP_DURABLE_MODEL_MAX_BYTES];
+	size_t length;
+	struct xray_otp_journal_anchor_model anchor;
+	bool present;
+	bool fail_append;
+};
+
+static int xray_otp_kunit_pair_load(
+	void *opaque, xray_j_u8 *records, size_t capacity, size_t *length,
+	struct xray_otp_journal_anchor_model *anchor, bool *present)
+{
+	struct xray_otp_kunit_pair_store *store = opaque;
+
+	if (store->length > capacity)
+		return -E2BIG;
+	memcpy(records, store->records, store->length);
+	*length = store->length;
+	*anchor = store->anchor;
+	*present = store->present;
+	return 0;
+}
+
+static int xray_otp_kunit_pair_append(
+	void *opaque,
+	const xray_j_u8 record[XRAY_OTP_JOURNAL_RECORD_BYTES])
+{
+	struct xray_otp_kunit_pair_store *store = opaque;
+
+	if (store->fail_append)
+		return -EIO;
+	if (store->length + XRAY_OTP_JOURNAL_RECORD_BYTES >
+	    sizeof(store->records))
+		return -E2BIG;
+	memcpy(store->records + store->length, record,
+	       XRAY_OTP_JOURNAL_RECORD_BYTES);
+	store->length += XRAY_OTP_JOURNAL_RECORD_BYTES;
+	return 0;
+}
+
+static int xray_otp_kunit_pair_anchor(
+	void *opaque, const struct xray_otp_journal_anchor_model *anchor)
+{
+	struct xray_otp_kunit_pair_store *store = opaque;
+
+	store->anchor = *anchor;
+	store->present = true;
+	return 0;
+}
+
+static void xray_otp_journal_pair_commit_test(struct kunit *test)
+{
+	static const struct xray_otp_durable_sink_model sink = {
+		.load_pair = xray_otp_kunit_pair_load,
+		.append_record_flush = xray_otp_kunit_pair_append,
+		.write_anchor_flush = xray_otp_kunit_pair_anchor,
+	};
+	struct xray_otp_kunit_pair_store store = { 0 };
+	struct xray_otp_journal_ctx writer = { 0 }, recovered = { 0 };
+	__u8 capsule[32] = { 1 }, nonce[16] = { 2 };
+	unsigned int event;
+
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_journal_init(&writer, capsule, nonce, 10, 20), 0);
+	for (event = XRAY_OTP_J_SESSION_CREATED;
+	     event <= XRAY_OTP_J_SOURCE_ASSERTED; ++event)
+		KUNIT_ASSERT_EQ(
+			test, xray_otp_journal_commit_pair_model(
+				      &writer, event, &sink, &store, event - 1U),
+			0);
+	store.fail_append = true;
+	KUNIT_EXPECT_EQ(test,
+		xray_otp_journal_commit_pair_model(
+			&writer, XRAY_OTP_J_ATTEMPT_CONSUMED, &sink, &store,
+			XRAY_OTP_J_SOURCE_ASSERTED),
+		-EIO);
+	KUNIT_EXPECT_TRUE(test, writer.invalid);
+	KUNIT_EXPECT_EQ(test,
+		xray_otp_journal_commit_pair_model(
+			&writer, XRAY_OTP_J_ATTEMPT_CONSUMED, &sink, &store,
+			XRAY_OTP_J_SOURCE_ASSERTED),
+		-EPERM);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_journal_init(&recovered, capsule, nonce, 10,
+					      20),
+			0);
+	KUNIT_ASSERT_EQ(test,
+		xray_otp_journal_replay_anchor_model(
+			&recovered, store.records, store.length,
+			&store.anchor, XRAY_OTP_J_SOURCE_ASSERTED),
+		0);
+	KUNIT_EXPECT_EQ(test, xray_otp_journal_recovery_state(&recovered),
+			XRAY_OTP_J_RECOVERY_POISON);
+}
+
 static struct kunit_case xray_otp_policy_cases[] = {
 	KUNIT_CASE(xray_otp_capsule_header_test),
 	KUNIT_CASE(xray_otp_capsule_hash_test),
@@ -997,6 +1093,7 @@ static struct kunit_case xray_otp_policy_cases[] = {
 	KUNIT_CASE(xray_otp_device_lifecycle_test),
 	KUNIT_CASE(xray_otp_power_loss_boundaries_test),
 	KUNIT_CASE(xray_otp_journal_replay_test),
+	KUNIT_CASE(xray_otp_journal_pair_commit_test),
 	{}
 };
 

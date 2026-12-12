@@ -90,6 +90,15 @@ produce kernel authorization. Linux v6.12's generic `crypto_sig` interface
 does not itself establish an Ed25519 provider; see the
 [kernel API audit](../R&D/research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md).
 
+A later [root-transition consistency check](../R&D/research-evidence/phase2-root-transition-consistency-2026-12-12.md)
+adds a separate guard to the continuous host admission path. It refuses
+same-epoch root replacement, a lowered root minimum epoch, a changed root
+fingerprint or an expanded/altered policy set before matching approvals.
+Policy-list reorder and a monotone minimum remain representable. It uses
+caller-supplied pinned roots and retained snapshots; it neither authenticates
+the handoff nor supplies a trusted rollback floor. The original keyset-only
+diagnostic remains separately available.
+
 As a first differential fixture, `xray_cold_intent_binary_core.py` emits and
 strictly decodes a fixed 4608-byte **review-only** `XRAYCIF0` record. Its 48-byte
 header declares magic, version zero, zero flags, exact length and SHA-256 of

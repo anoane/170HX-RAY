@@ -33,6 +33,17 @@ int xray_td_rotation_check(const struct xray_td_snapshot *retained_prior,
 			   const struct xray_td_snapshot *candidate,
 			   struct xray_td_rotation_result *result);
 
+/* A separate, host-only consistency guard for an already checked keyset
+ * transition. Same-epoch root bytes must be identical; a one-step keyset
+ * rotation must retain the root fingerprint and exact policy ID/hash set,
+ * and must not lower the minimum accepted keyset epoch. This is not a root
+ * signature or an authenticated handoff: both snapshots and pins remain
+ * caller supplied. A policy/root-identity change needs a separate reviewed
+ * handoff grammar that does not exist here. */
+int xray_td_root_transition_consistent(
+	const struct xray_td_snapshot *retained_prior,
+	const struct xray_td_snapshot *candidate);
+
 /* Additive diagnostic API: a positive result establishes only the keyset
  * epoch/digest chain. It does not authenticate a root transition, even if a
  * caller supplies two separately pinned root documents. No result grants

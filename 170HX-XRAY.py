@@ -15481,6 +15481,26 @@ def command_sm_health(args):
         raise AuditError(str(exc)) from exc
 
 
+def command_hbm_integrity(args):
+    """Run the opt-in CUDA-allocatable HBM anti-alias diagnostic."""
+    script = Path(__file__).resolve().parent / "diagnostics" / "hbm_integrity.py"
+    spec = importlib.util.spec_from_file_location("xray_hbm_integrity_runtime", str(script))
+    if spec is None or spec.loader is None:
+        raise AuditError("cannot load HBM integrity diagnostic: %s" % script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    command = [
+        "--bdf", args.bdf, "--bytes", str(args.bytes),
+        "--chunk-mib", str(args.chunk_mib),
+        "--reserve-mib", str(args.reserve_mib),
+        "--retention-seconds", str(args.retention_seconds),
+        "--output", args.output,
+    ]
+    for pattern in args.pattern or ():
+        command.extend(("--pattern", pattern))
+    return module.main(command)
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         description=(
@@ -16194,6 +16214,30 @@ def build_parser():
     sm_health.add_argument("--query-timeout", type=float, default=15.0)
     sm_health.add_argument("--output", default="-", help="new JSON report path or - for stdout")
     sm_health.set_defaults(handler=command_sm_health)
+
+    hbm_integrity = subparsers.add_parser(
+        "hbm-integrity",
+        help="opt-in CUDA-allocatable HBM address/anti-alias test; no fuse access",
+    )
+    hbm_integrity.add_argument("--bdf", required=True, help="exact full PCI BDF")
+    hbm_integrity.add_argument(
+        "--bytes", required=True, type=int,
+        help="CUDA-allocatable span to hold and test, in bytes",
+    )
+    hbm_integrity.add_argument("--chunk-mib", type=int, default=64)
+    hbm_integrity.add_argument("--reserve-mib", type=int, default=1024)
+    hbm_integrity.add_argument("--retention-seconds", type=float, default=1.0)
+    hbm_integrity.add_argument(
+        "--pattern", action="append",
+        choices=("address", "address-inverse", "walking-ones",
+                 "walking-zeroes", "fixed-zero", "fixed-ones", "random"),
+        help="optional subset; a partial suite never reports PASS",
+    )
+    hbm_integrity.add_argument(
+        "--output", required=True,
+        help="new JSON report path or '-' for stdout",
+    )
+    hbm_integrity.set_defaults(handler=command_hbm_integrity)
     return parser
 
 

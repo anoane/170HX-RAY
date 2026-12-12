@@ -48,6 +48,8 @@ struct xray_cib1_host_admission_result {
 struct xray_cib1_host_continuity_result {
 	struct xray_cib1_host_admission_result admission;
 	struct xray_td_rotation_result rotation;
+	/* Caller-retained consistency only; root handoff is not authenticated. */
+	unsigned char root_transition_consistent;
 };
 
 /* The callback context is shared by the SHA-256, streaming SHA-256, and

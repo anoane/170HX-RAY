@@ -395,6 +395,13 @@ The combined offline suite then passed 1,082 tests with five explicit skips;
 the 20-test exact-source gate passed separately with no skips and complete
 marker discovery. These counts establish bounded software regression coverage.
 
+A later [object-input round-trip regression](../research-evidence/phase1-object-json-roundtrip-2026-12-12.md)
+closed a false `B1/B4` award: a mutated in-memory CiMP plan containing `NaN`
+previously earned compatibility grades even though its emitted bytes failed
+the strict importer. Mapping input now passes the same strict JSON encode and
+parse boundary as byte input. This preserves format consistency; it does not
+validate a physical fuse effect, producer target or write sequence.
+
 Remaining work: obtain the correction author's native DMP/PLN/public-key pair;
 verify `IDV2`, complete `BASE/POST`, ordered `STEP`, masked `COND`, all typed
 `RCHK` adjacency and signature independently against original bytes; broaden
@@ -534,6 +541,13 @@ now aligns seven whole-second zero-offset root, keyset and detached-approval
 spellings between Python and C. The C host normalizes copied values for
 window comparisons while checking signatures and pins over the original
 bytes. Broader grammar, kernel-held trust and live authorization remain open.
+The [root-transition consistency regression](../research-evidence/phase2-root-transition-consistency-2026-12-12.md)
+refuses a re-signed candidate root that lowers its minimum keyset epoch or
+changes its full policy set, even when a one-step keyset rotation and two
+approvals otherwise validate. Same-epoch root replacement and fingerprint
+changes also refuse; policy-list reorder remains accepted. The check is
+host-only and uses caller-retained trust facts, so it authenticates no root
+handoff and grants no execution authority.
 The
 [Linux v6.12 API audit](../research-evidence/phase2-linux-kernel-trust-api-audit-2026-12-10.md)
 also finds that generic `crypto_sig` exists without an established upstream
@@ -591,6 +605,13 @@ also found that initializing the same context again erased its local accepted
 history or poison. Initialization now requires a zeroed, never-used context
 and refuses same-object reuse. It cannot stop memory replacement, module
 reload or persistent-state rollback; the live OTP ioctl still refuses.
+The [paired-sink commit model](../research-evidence/phase3-paired-sink-commit-model-2026-12-12.md)
+now checks a stored prior journal/anchor pair, appends and flushes a record,
+updates and flushes the anchor, and re-reads both before accepting the event
+in memory. Eleven modeled cuts poison without retry and read-only cold replay
+classifies them as poisoned. The sink is a test callback, not trusted durable
+storage; this does not establish physical power-loss safety, real PCI
+ownership, an electrical sequence or live OTP authority.
 
 Remaining work: a per-device PCI owner across bind, hotplug, reset, AER and
 runtime-PM; D0/BAR/identity/generation revalidation around each command;
@@ -746,11 +767,18 @@ also requires the externally pinned arithmetic checker's CPU-anchor gate and
 positive checked-block count for every reported SM before accepting its
 claimed PASS. Its partial roster and output provenance still limit the claim
 to `pass-observed` on visible units; no hidden-SM health is proven.
+An opt-in [CUDA-allocatable HBM integrity runner](../research-evidence/phase8-hbm-allocatable-integrity-2026-12-12.md)
+now holds the requested allocations together and verifies address-marked,
+anti-alias and data patterns before releasing them. Offline fake-CUDA fault
+tests pass; no live GPU execution has occurred because the available CMP
+cards are occupied. A future PASS would establish only a tested allocatable
+span lower bound, not a complete physical HBM map, ECC correction or OTP
+eligibility.
 
 Remaining work: physical-source-validated volatile A/B and cold-epoch evidence;
-executable,
-independently reviewed runners for full-range 64/80/96-GiB address/anti-alias/
-data/retention/ECC tests when a capacity is reachable; per-SM-ID correctness
+independently reviewed and physically exercised runners for full-range
+64/80/96-GiB address/anti-alias/data/retention/ECC tests when a capacity is
+reachable; per-SM-ID correctness
 and FP/INT/tensor stress; PCIe effective transfer, P2P/GDS integrity;
 per-link NVLink traffic; MIG lifecycle; NVDEC/NVJPG/OFA known answers; ECC
 injection/counters; clocks, power limits/draw, all available calibrated relevant

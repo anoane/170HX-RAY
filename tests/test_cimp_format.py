@@ -57,6 +57,34 @@ class CiMPFormatTests(unittest.TestCase):
         self.assertEqual(with_post.post_rows, post)
         self.assertIn("B4", with_post.roundtrip_levels)
 
+    def test_object_input_obeys_the_same_json_grammar_as_source_bytes(self):
+        raw, plan, baseline = _native_pair()
+        post = _synthetic_post(plan, baseline)
+        # The pinned producer's analysis values are JSON integers. Previously
+        # an in-memory NaN earned B1/B4 but serialized to invalid JSON that the
+        # byte-input path refused on re-import.
+        for value in (float("nan"), float("inf"), 7.5):
+            mutant = deepcopy(plan)
+            mutant["analysis"]["sm_count"] = value
+            with self.subTest(value=value), self.assertRaisesRegex(
+                FormatIRError, "strict JSON|floating-point JSON"
+            ):
+                parse_cimp_fuseplan(mutant, baseline, post)
+        for key, value in ((7, "coerced key"), ("future", (1, 2))):
+            mutant = deepcopy(plan)
+            mutant[key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(
+                FormatIRError, "strict JSON|changes when encoded"
+            ):
+                parse_cimp_fuseplan(mutant, baseline, post)
+        imported = parse_cimp_fuseplan(plan, baseline, post)
+        self.assertIn("B4", imported.roundtrip_levels)
+        self.assertEqual(imported.to_source_document(), plan)
+        self.assertEqual(json.loads(imported.to_source_bytes()), plan)
+        self.assertEqual(
+            parse_cimp_fuseplan(raw, baseline, post).to_source_bytes(), raw
+        )
+
     def test_duplicate_key_and_claimed_record_mutants_refused(self):
         raw, plan, baseline = _native_pair()
         with self.assertRaisesRegex(FormatIRError, "duplicate key"):
@@ -125,7 +153,11 @@ class CiMPFormatTests(unittest.TestCase):
         plan = {
             "sku": "8gb",
             "source": "fuseplan.html (synthetic)",
-            "order": "compute (chain 1 block 8 last), memory (chain 1 block 19 last), PCIe, NVDEC, NVJPG/OFA, SYS_PIPE, speed_select, reconfig, NVLink, a100_devid (+ one-shot column_writes)",
+            "order": (
+                "compute (chain 1 block 8 last), memory (chain 1 block 19 last), "
+                "PCIe, NVDEC, NVJPG/OFA, SYS_PIPE, speed_select, reconfig, "
+                "NVLink, a100_devid (+ one-shot column_writes)"
+            ),
             "groups": ["col_ecc"],
             "allow_red_groups": ["col_ecc"],
             "burn": [],
@@ -167,7 +199,8 @@ class CiMPFormatTests(unittest.TestCase):
             parse_cimp_fuseplan(wrong_red_optin, clean, post)
         wrong_group_order_label = deepcopy(plan)
         wrong_group_order_label["order"] = (
-            "compute (chain 1 block 8 last), memory (chain 1 block 19 last), PCIe, NVLink, SYS_PIPE"
+            "compute (chain 1 block 8 last), memory (chain 1 block 19 last), "
+            "PCIe, NVLink, SYS_PIPE"
         )
         with self.assertRaisesRegex(FormatIRError, "order label contradicts"):
             parse_cimp_fuseplan(wrong_group_order_label, clean, post)

@@ -21,6 +21,78 @@ static int td_domain_valid(const char domain[97])
 	return 1;
 }
 
+static int td_padded_string(const char *text, size_t capacity)
+{
+	const char *end;
+	const char *cursor;
+
+	if (!text[0])
+		return 0;
+	end = memchr(text, '\0', capacity);
+	if (!end)
+		return 0;
+	for (cursor = end + 1; cursor < text + capacity; ++cursor)
+		if (*cursor)
+			return 0;
+	return 1;
+}
+
+int xray_td_root_transition_consistent(
+	const struct xray_td_snapshot *retained_prior,
+	const struct xray_td_snapshot *candidate)
+{
+	unsigned int i, j, matches;
+
+	if (!retained_prior || !candidate ||
+	    !td_domain_valid(retained_prior->trust_domain) ||
+	    !td_domain_valid(candidate->trust_domain) ||
+	    strcmp(retained_prior->trust_domain, candidate->trust_domain) ||
+	    !td_padded_string(retained_prior->root_fingerprint, 65) ||
+	    !td_padded_string(candidate->root_fingerprint, 65) ||
+	    strcmp(retained_prior->root_fingerprint,
+		   candidate->root_fingerprint) ||
+	    retained_prior->root_minimum_keyset_epoch >
+		    retained_prior->keyset_epoch ||
+	    candidate->root_minimum_keyset_epoch > candidate->keyset_epoch ||
+	    candidate->root_minimum_keyset_epoch <
+		    retained_prior->root_minimum_keyset_epoch ||
+	    !retained_prior->policy_count ||
+	    retained_prior->policy_count > XRAY_TD_MAX_POLICIES ||
+	    candidate->policy_count != retained_prior->policy_count)
+		return -1;
+	if (candidate->keyset_epoch == retained_prior->keyset_epoch &&
+	    memcmp(candidate->root_sha256, retained_prior->root_sha256, 32))
+		return -1;
+	for (i = 0; i < retained_prior->policy_count; ++i) {
+		const struct xray_td_policy *prior =
+			&retained_prior->policies[i];
+
+		if (!td_padded_string(prior->policy_id,
+				      sizeof(prior->policy_id)))
+			return -1;
+		for (j = 0; j < i; ++j)
+			if (!strcmp(prior->policy_id,
+				    retained_prior->policies[j].policy_id))
+				return -1;
+		matches = 0;
+		for (j = 0; j < candidate->policy_count; ++j) {
+			const struct xray_td_policy *next =
+				&candidate->policies[j];
+
+			if (!td_padded_string(next->policy_id,
+					      sizeof(next->policy_id)))
+				return -1;
+			if (!strcmp(prior->policy_id, next->policy_id) &&
+			    !memcmp(prior->policy_sha256,
+				    next->policy_sha256, 32))
+				matches++;
+		}
+		if (matches != 1)
+			return -1;
+	}
+	return 0;
+}
+
 int xray_td_rotation_check(const struct xray_td_snapshot *retained_prior,
 			   const struct xray_td_snapshot *candidate,
 			   struct xray_td_rotation_result *result)

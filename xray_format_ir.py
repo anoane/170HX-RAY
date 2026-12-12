@@ -318,6 +318,19 @@ def _document_and_bytes(value):
         document = strict_json_loads(value)
     elif isinstance(value, Mapping):
         document = deepcopy(dict(value))
+        # Object input must satisfy the same strict JSON grammar as byte/text
+        # input. Otherwise B1 may be awarded to an object whose re-emitted
+        # bytes cannot even be imported (for example NaN in CiMP analysis).
+        # The equality check also catches JSON's coercion of non-string keys
+        # and tuples, which would silently change a producer container.
+        try:
+            encoded = json.dumps(
+                document, sort_keys=True, separators=(",", ":"), allow_nan=False
+            )
+        except (TypeError, ValueError, OverflowError, RecursionError) as exc:
+            raise FormatIRError(f"object input is not strict JSON: {exc}") from exc
+        if strict_json_loads(encoded) != document:
+            raise FormatIRError("object input changes when encoded as JSON")
         source_bytes = None
     else:
         raise FormatIRError("artifact must be JSON bytes, text or object")

@@ -9,7 +9,7 @@ else ifeq ($(XRAY_ONLY_OTP_KUNIT),1)
 obj-m := 170hx_xray_otp_kunit_suite.o
 170hx_xray_otp_kunit_suite-y := 170hx_xray_otp_kunit.o \
 	170hx_xray_otp_policy.o 170hx_xray_otp_model.o \
-	170hx_xray_otp_journal.o
+	170hx_xray_otp_journal.o 170hx_xray_otp_durable_model.o
 else
 obj-m := 170hx_xray.o 170hx_xray_therm.o
 endif
@@ -25,12 +25,13 @@ OTP_UAPI_TEST := .170hx_xray_otp_uapi_abi_test
 OTP_CAPSULE_ABI_TEST := .170hx_xray_otp_capsule_abi_probe
 OTP_MODEL_TEST := .170hx_xray_otp_model_host_test
 OTP_JOURNAL_TEST := .170hx_xray_otp_journal_host_test
+OTP_DURABLE_MODEL_TEST := .170hx_xray_otp_durable_model_host_test
 XRAY_CIB1_HOST_TEST := .170hx_xray_cib1_host_test
 OTP_LIVE_IOCTL_TEST := .170hx_xray_otp_live_ioctl_test
 
 .PHONY: all abi-test otp-abi-test otp-contract otp-kunit \
 	otp-kunit-objects otp-kunit-module otp-model-test \
-	otp-journal-test otp-journal-object \
+	otp-journal-test otp-journal-object otp-durable-model-test \
 	cib1-parser-host cib1-parser-test cib1-parser-object \
 	otp-live-ioctl-probe otp-live-ioctl-test clean
 
@@ -68,6 +69,17 @@ otp-journal-test:
 		170hx_xray_otp_journal_host_test.c -o $(OTP_JOURNAL_TEST)
 	./$(OTP_JOURNAL_TEST)
 	$(RM) $(OTP_JOURNAL_TEST)
+
+# Paired journal/anchor callback model with injected write/readback cuts.
+# No callback issues a device command and no production module links it.
+otp-durable-model-test:
+	$(HOSTCC) $(HOSTCFLAGS) -DXRAY_OTP_HOST_TEST -std=c11 \
+		-Wall -Wextra -Werror -pedantic -I$(CURDIR) \
+		170hx_xray_otp_journal.c 170hx_xray_otp_durable_model.c \
+		170hx_xray_otp_durable_model_host_test.c \
+		-o $(OTP_DURABLE_MODEL_TEST)
+	./$(OTP_DURABLE_MODEL_TEST)
+	$(RM) $(OTP_DURABLE_MODEL_TEST)
 
 otp-journal-object:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) 170hx_xray_otp_journal.o
@@ -121,7 +133,7 @@ otp-kunit: otp-kunit-objects
 otp-kunit-objects:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) 170hx_xray_otp_kunit.o \
 		170hx_xray_otp_policy.o 170hx_xray_otp_model.o \
-		170hx_xray_otp_journal.o
+		170hx_xray_otp_journal.o 170hx_xray_otp_durable_model.o
 
 # Requires a kernel configured with loadable KUnit support.  The ordinary
 # object target above is the portable compile gate for distribution headers.
@@ -131,5 +143,6 @@ otp-kunit-module:
 clean:
 	$(MAKE) -C $(KDIR) M=$(CURDIR) clean
 	$(RM) $(UAPI_TEST) $(OTP_UAPI_TEST) $(OTP_CAPSULE_ABI_TEST) \
-		$(OTP_MODEL_TEST) $(OTP_JOURNAL_TEST) $(XRAY_CIB1_HOST_TEST) \
+		$(OTP_MODEL_TEST) $(OTP_JOURNAL_TEST) \
+		$(OTP_DURABLE_MODEL_TEST) $(XRAY_CIB1_HOST_TEST) \
 		$(OTP_LIVE_IOCTL_TEST)

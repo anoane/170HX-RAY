@@ -2176,6 +2176,32 @@ reconfiguration, or ECC injection. Glitch-state capture is a distinct
 state. See [USAGE.md](./USAGE.md) for safe, busy-owner, offline and experimental
 examples.
 
+## Opt-in HBM integrity check
+
+`hbm-integrity` holds an exact requested CUDA allocation span on one card,
+writes all chunks before reading any back, varies the entire address-keyed
+data span, and uses a different marker in every 4-KiB page to locate aliases.
+It requires a supported GA100 PCI identity. The full suite checks
+address, inverse, walking-one, walking-zero, fixed and deterministic-random
+patterns. It records the actual requested/allocated/verified bytes and, when
+available, sampled minimum, maximum and average power draw **and power limit**
+from query-only `nvidia-smi`. It never sets a power cap or accesses fuse/BAR
+registers.
+
+```sh
+python3 170HX-XRAY.py hbm-integrity \
+  --bdf 0000:03:00.0 --bytes 1073741824 \
+  --reserve-mib 1024 --output /absolute/new/hbm-integrity.json
+```
+
+Run only during an idle maintenance window; this is a memory workload run
+explicitly outside `full-report` and `full-report-bench`. The first release
+has offline fake-CUDA fault tests but no live 64/80/96-GiB run. A `PASS`
+establishes a lower bound
+for the CUDA-allocatable span and pattern suite actually tested. It does not
+prove the complete physical HBM map, inaccessible addresses, ECC correction,
+or safety of a future unlock. See [USAGE.md](./USAGE.md#hbm-integrity-check).
+
 ## Per-SM health checks
 
 `sm-health` runs the two externally supplied

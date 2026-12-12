@@ -22,6 +22,17 @@ aligns seven whole-second UTC spellings in bounded C/Python host admission.
 The [journal constructor regression](phase3-journal-init-fail-stop-2026-12-12.md)
 refuses local same-context reinitialization after accepted or poisoned state;
 neither change creates trusted kernel admission or persistent poison.
+The [CiMP object-input round-trip regression](phase1-object-json-roundtrip-2026-12-12.md)
+refuses a false `B1/B4` award for in-memory values whose emitted JSON fails
+the strict importer. The [root-transition consistency regression](phase2-root-transition-consistency-2026-12-12.md)
+refuses a host-only root floor downgrade or policy-set change during a valid
+keyset rotation. The [paired journal/anchor model](phase3-paired-sink-commit-model-2026-12-12.md)
+poisons eleven simulated storage cuts without retry. These software tests do
+not establish physical storage durability or irreversible authority.
+The [allocatable HBM integrity runner](phase8-hbm-allocatable-integrity-2026-12-12.md)
+adds an opt-in held-allocation anti-alias and pattern test with offline fault
+tests. It has not run on the occupied CMP GPUs; a future pass cannot prove
+the physical HBM map, ECC correction or an OTP route.
 
 The [signed-plan RCHK regression](phase1-rchk-console-adjacency-2026-12-12.md)
 records six Console-described typed column relations and their source-only

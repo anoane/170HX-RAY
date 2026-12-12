@@ -8669,3 +8669,50 @@ tests with five expected skips** on Python 3.15.3. The affected trust, route
 and SM-health focused suites also passed independently. These results do not
 close the live kernel, glitch, reversible SW-IFF, electrical or cold-recovery
 gates.
+
+## 136. 2026-12-12 CiMP object-input round-trip correction
+
+The [Phase 1 regression](research-evidence/phase1-object-json-roundtrip-2026-12-12.md)
+reproduced an in-memory CiMP plan with `NaN` in `analysis.sm_count` that
+previously earned `B1/B3/B4` with a matching synthetic post image, although
+its emitted JSON failed the strict importer. Mapping input now undergoes
+strict JSON encoding and re-import before receiving any compatibility grade.
+The pinned native synthetic fixture still replays. The correction validates
+the format claim only; a `B4` replay is not a physical field, feature or
+programming-safety proof. The broader Phase 1 gate remains open.
+
+## 137. 2026-12-12 host root-transition consistency
+
+The [Phase 2 regression](research-evidence/phase2-root-transition-consistency-2026-12-12.md)
+shows that two fully re-signed candidate roots passed the earlier host
+admission while lowering `minimum_keyset_epoch` or adding a policy during an
+otherwise valid one-step keyset rotation. Continuous host admission now
+requires a monotone minimum epoch, unchanged fingerprint and exact policy
+ID/hash set; unchanged keyset state requires the same root digest. Policy
+order alone may differ. The original keyset-only diagnostic remains scoped
+to its name. The root pin and retained state are caller supplied, so this
+does not authenticate a root handoff or create a kernel trust consumer.
+`execution_authorized` remains false and Phase 2 remains open.
+
+## 138. 2026-12-12 paired journal/anchor commit model
+
+The [Phase 3 hardware-inert model](research-evidence/phase3-paired-sink-commit-model-2026-12-12.md)
+checks the complete prior stored pair, appends and flushes a record, writes
+and flushes the anchor, and re-reads both before advancing in-memory state.
+Eleven modeled crash/corruption cuts poison the context, refuse a retry and
+remain poisoned under read-only cold replay. The test sink can falsely claim
+a flush or replay volatile bytes; it is not a persistent storage backend or
+rollback-resistant high-water anchor. The model has no real PCI owner,
+electrical interlock or command callback. The live OTP ioctl still returns
+`EOPNOTSUPP`; physical power-loss safety and Phase 3 acceptance remain open.
+
+## 139. 2026-12-12 opt-in allocatable HBM integrity runner
+
+The [Phase 8 diagnostic](research-evidence/phase8-hbm-allocatable-integrity-2026-12-12.md)
+holds an explicitly requested CUDA allocation span across every write/read
+pattern and embeds a page-specific marker to detect allocation aliases.
+Offline fake-CUDA fault tests pass. It has not run on the occupied CMP GPUs.
+A future PASS is bounded to the requested CUDA-allocatable span and observed
+patterns. It does not prove complete physical HBM addressing, ECC correction,
+hidden-unit health or any permanent-unlock/OTP eligibility. Full-range
+post-unlock testing remains a separate Phase 8 acceptance gate.
