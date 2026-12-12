@@ -18,6 +18,7 @@ import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import xray_cold_intent_binary_v1 as binary
 from tests.test_cib1_outer_adversarial import _canonical_bytes
@@ -32,6 +33,12 @@ OFFSETS_MINUTES = (0, 30, -30, 60, -60, 330, -210)
 
 
 class Cib1ChronologySweepTests(unittest.TestCase):
+    base: dict[str, Any]
+    original: bytes
+    source_sha256: str
+    checker: Path
+    temporary: "tempfile.TemporaryDirectory[str]"
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -142,7 +149,7 @@ class Cib1ChronologySweepTests(unittest.TestCase):
         rng = random.Random(170100)
         utc = datetime.timezone.utc  # noqa: UP017 -- Python 3.9
         baseline = datetime.datetime(2026, 12, 2, 9, tzinfo=utc)
-        counts = Counter()
+        counts: Counter[tuple[bool, bool]] = Counter()
         mismatches = []
         for case in range(700):
             created = baseline + datetime.timedelta(

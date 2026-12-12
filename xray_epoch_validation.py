@@ -857,7 +857,7 @@ def aggregate_manifest(value, raw_bytes=None, evidence_root=None):
     validated = validate_manifest(value)
     canonical = canonical_json(value)
     input_canonical = raw_bytes is not None and raw_bytes == canonical
-    power_traces = {}
+    power_traces: dict[str, list[dict]] = {}
     if not validated["legacy_power_trace"]:
         for result in validated["results"].values():
             power = result["power"]

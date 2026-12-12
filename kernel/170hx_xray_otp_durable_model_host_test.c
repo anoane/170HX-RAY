@@ -43,7 +43,8 @@ static struct xray_otp_journal_ctx new_ctx(void)
 {
 	struct xray_otp_journal_ctx ctx = { 0 };
 
-	assert(xray_otp_journal_init(&ctx, capsule, nonce, 0x1234, 0x5678) == 0);
+	assert(xray_otp_journal_init(&ctx, capsule, nonce, 0x1234, 0x5678) ==
+	       0);
 	return ctx;
 }
 
@@ -144,13 +145,12 @@ static enum xray_otp_journal_recovery recover(struct fake_store *store,
 					      int *replay_result)
 {
 	struct xray_otp_journal_ctx recovered = new_ctx();
+	uint8_t scratch[XRAY_OTP_JOURNAL_RECORD_BYTES] = { 0 };
 
 	*replay_result = xray_otp_journal_replay_anchor_model(
-		&recovered, store->records, store->length,
-		&store->anchor, 0);
-	assert(xray_otp_journal_prepare(
-		       &recovered, XRAY_OTP_J_COMMAND_IDLE,
-		       (uint8_t[XRAY_OTP_JOURNAL_RECORD_BYTES]){ 0 }) == -EPERM);
+		&recovered, store->records, store->length, &store->anchor, 0);
+	assert(xray_otp_journal_prepare(&recovered, XRAY_OTP_J_COMMAND_IDLE,
+					scratch) == -EPERM);
 	return xray_otp_journal_recovery_state(&recovered);
 }
 
@@ -161,8 +161,8 @@ static void test_complete_pair_and_terminal_state(void)
 	unsigned int event;
 	int replay_result;
 
-	for (event = XRAY_OTP_J_SESSION_CREATED;
-	     event <= XRAY_OTP_J_COMPLETE; ++event) {
+	for (event = XRAY_OTP_J_SESSION_CREATED; event <= XRAY_OTP_J_COMPLETE;
+	     ++event) {
 		reset_calls(&store, CUT_NONE);
 		assert(xray_otp_journal_commit_pair_model(
 			       &ctx, (enum xray_otp_journal_event)event,
@@ -170,23 +170,28 @@ static void test_complete_pair_and_terminal_state(void)
 		assert(store.length ==
 		       (size_t)event * XRAY_OTP_JOURNAL_RECORD_BYTES);
 	}
-	assert(recover(&store, &replay_result) ==
-	       XRAY_OTP_J_RECOVERY_COMPLETE);
+	assert(recover(&store, &replay_result) == XRAY_OTP_J_RECOVERY_COMPLETE);
 	assert(replay_result == 0);
 	reset_calls(&store, CUT_NONE);
 	assert(xray_otp_journal_commit_pair_model(
-		       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED,
-		       &fake_ops, &store, XRAY_OTP_J_COMPLETE) == -EPROTO);
+		       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED, &fake_ops, &store,
+		       XRAY_OTP_J_COMPLETE) == -EPROTO);
 	assert(store.loads == 0 && store.appends == 0);
 }
 
 static void test_every_attempt_cut_poisoned(void)
 {
 	const enum fake_cut cuts[] = {
-		CUT_PRE_READ, CUT_APPEND_BEFORE, CUT_APPEND_TORN,
-		CUT_APPEND_AFTER, CUT_ANCHOR_BEFORE, CUT_ANCHOR_AFTER,
-		CUT_POST_READ, CUT_POST_READ_STALE,
-		CUT_POST_READ_PRIOR_BYTE, CUT_POST_READ_NEW_BYTE,
+		CUT_PRE_READ,
+		CUT_APPEND_BEFORE,
+		CUT_APPEND_TORN,
+		CUT_APPEND_AFTER,
+		CUT_ANCHOR_BEFORE,
+		CUT_ANCHOR_AFTER,
+		CUT_POST_READ,
+		CUT_POST_READ_STALE,
+		CUT_POST_READ_PRIOR_BYTE,
+		CUT_POST_READ_NEW_BYTE,
 		CUT_APPEND_PRIOR_CHANGE,
 	};
 	size_t index;
@@ -200,17 +205,15 @@ static void test_every_attempt_cut_poisoned(void)
 		prefill_source_asserted(&store, &ctx);
 		reset_calls(&store, cuts[index]);
 		assert(xray_otp_journal_commit_pair_model(
-			       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED,
-			       &fake_ops, &store,
-			       XRAY_OTP_J_SOURCE_ASSERTED) < 0);
+			       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED, &fake_ops,
+			       &store, XRAY_OTP_J_SOURCE_ASSERTED) < 0);
 		assert(ctx.invalid);
 		assert(xray_otp_journal_recovery_state(&ctx) ==
 		       XRAY_OTP_J_RECOVERY_POISON);
 		appends = store.appends;
 		assert(xray_otp_journal_commit_pair_model(
-			       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED,
-			       &fake_ops, &store,
-			       XRAY_OTP_J_SOURCE_ASSERTED) == -EPERM);
+			       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED, &fake_ops,
+			       &store, XRAY_OTP_J_SOURCE_ASSERTED) == -EPERM);
 		assert(store.appends == appends);
 		assert(recover(&store, &replay_result) ==
 		       XRAY_OTP_J_RECOVERY_POISON);
@@ -230,8 +233,8 @@ static void test_stale_prior_pair_refuses_without_append(void)
 	store.anchor.tail_crc32c ^= 1U;
 	reset_calls(&store, CUT_NONE);
 	assert(xray_otp_journal_commit_pair_model(
-		       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED,
-		       &fake_ops, &store, XRAY_OTP_J_SOURCE_ASSERTED) == -ESTALE);
+		       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED, &fake_ops, &store,
+		       XRAY_OTP_J_SOURCE_ASSERTED) == -ESTALE);
 	assert(ctx.invalid && store.appends == 0 && store.anchors == 0);
 
 	memset(&store, 0, sizeof(store));
@@ -240,8 +243,8 @@ static void test_stale_prior_pair_refuses_without_append(void)
 	store.records[3U * XRAY_OTP_JOURNAL_RECORD_BYTES + 40U] ^= 1U;
 	reset_calls(&store, CUT_NONE);
 	assert(xray_otp_journal_commit_pair_model(
-		       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED,
-		       &fake_ops, &store, XRAY_OTP_J_SOURCE_ASSERTED) < 0);
+		       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED, &fake_ops, &store,
+		       XRAY_OTP_J_SOURCE_ASSERTED) < 0);
 	assert(ctx.invalid && store.appends == 0 && store.anchors == 0);
 
 	memset(&store, 0, sizeof(store));
@@ -249,8 +252,8 @@ static void test_stale_prior_pair_refuses_without_append(void)
 	prefill_source_asserted(&store, &ctx);
 	reset_calls(&store, CUT_NONE);
 	assert(xray_otp_journal_commit_pair_model(
-		       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED,
-		       &fake_ops, &store, XRAY_OTP_J_ATTEMPT_CONSUMED) == -ESTALE);
+		       &ctx, XRAY_OTP_J_ATTEMPT_CONSUMED, &fake_ops, &store,
+		       XRAY_OTP_J_ATTEMPT_CONSUMED) == -ESTALE);
 	assert(ctx.invalid && store.appends == 0 && store.anchors == 0);
 }
 
@@ -264,8 +267,8 @@ static void test_orphan_pair_refuses_new_session(void)
 	ctx = new_ctx();
 	reset_calls(&store, CUT_NONE);
 	assert(xray_otp_journal_commit_pair_model(
-		       &ctx, XRAY_OTP_J_SESSION_CREATED,
-		       &fake_ops, &store, 0) == -ESTALE);
+		       &ctx, XRAY_OTP_J_SESSION_CREATED, &fake_ops, &store,
+		       0) == -ESTALE);
 	assert(ctx.invalid && store.appends == 0 && store.anchors == 0);
 
 	/* Neither a record without an anchor nor an anchor without records is
@@ -275,8 +278,8 @@ static void test_orphan_pair_refuses_new_session(void)
 	ctx = new_ctx();
 	reset_calls(&store, CUT_NONE);
 	assert(xray_otp_journal_commit_pair_model(
-		       &ctx, XRAY_OTP_J_SESSION_CREATED,
-		       &fake_ops, &store, 0) == -ESTALE);
+		       &ctx, XRAY_OTP_J_SESSION_CREATED, &fake_ops, &store,
+		       0) == -ESTALE);
 	assert(ctx.invalid && store.appends == 0 && store.anchors == 0);
 
 	memset(&store, 0, sizeof(store));
@@ -284,8 +287,8 @@ static void test_orphan_pair_refuses_new_session(void)
 	ctx = new_ctx();
 	reset_calls(&store, CUT_NONE);
 	assert(xray_otp_journal_commit_pair_model(
-		       &ctx, XRAY_OTP_J_SESSION_CREATED,
-		       &fake_ops, &store, 0) == -ESTALE);
+		       &ctx, XRAY_OTP_J_SESSION_CREATED, &fake_ops, &store,
+		       0) == -ESTALE);
 	assert(ctx.invalid && store.appends == 0 && store.anchors == 0);
 }
 

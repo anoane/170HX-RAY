@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import random
 import tempfile
+from typing import Any
 import unittest
 
 
@@ -20,6 +21,8 @@ NATIVE_CAPTURE = (
     / "01-level3-a.json"
 )
 SPEC = importlib.util.spec_from_file_location("xray_format_test_target", SCRIPT)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("format test target is unavailable")
 XRAY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(XRAY)
 
@@ -166,7 +169,7 @@ class FormatHardeningTests(unittest.TestCase):
             XRAY._reject_ambiguous_rir_containers({"rir": [1], "rir_rows": [1]})
 
     def test_portable_redundancy_is_cross_checked(self):
-        portable = {
+        portable: dict[str, Any] = {
             "artifact_schema": "170hx-xray-portable-dump-v1",
             "source_dump": {"selected_pass": 1},
             "passes": [{"0": "0x1"}],
@@ -219,7 +222,10 @@ class FormatHardeningTests(unittest.TestCase):
                 XRAY.load_rir_words(str(path))
 
     def test_malformed_ffcalc_option_words_fail_closed(self):
-        for option_words in ([], {"x": True}, {" x": 1}, {"x": 1 << 32}):
+        malformed_options: list[Any] = [
+            [], {"x": True}, {" x": 1}, {"x": 1 << 32},
+        ]
+        for option_words in malformed_options:
             source = {"ff_rows": {"0": "0x1"}, "option_words": option_words}
             with self.subTest(option_words=option_words):
                 with self.assertRaises(XRAY.AuditError):

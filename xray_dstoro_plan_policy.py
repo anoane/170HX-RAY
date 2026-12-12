@@ -76,6 +76,11 @@ def _digest_words(words: list[int]) -> str:
     return hashlib.sha256(struct.pack(f"<{len(words)}I", *words)).hexdigest()
 
 
+def _popcount(value: int) -> int:
+    """Count set bits on every supported Python runtime, including 3.9."""
+    return bin(value).count("1")
+
+
 def _replay(rows: list[int]) -> dict[tuple[int, int], int]:
     state = {}
     for row in range(FF_FIRST, FF_LAST + 1):
@@ -236,7 +241,8 @@ def _expected_changes(
             gen3 = _option(backup, "DISABLE_GEN3_SPEED")
             _check(gen3 in (0, 1), "Gen3 speed shadow is invalid")
             _check(
-                gen3 == 0 or _field(base, 2, 625, 1) or _field(base, 2, 633, 1),
+                gen3 == 0 or _field(base, 2, 625, 1) != 0
+                or _field(base, 2, 633, 1) != 0,
                 "Gen3 candidate bits disagree with speed shadow",
             )
             for bit in (1, 9):
@@ -266,12 +272,12 @@ def _prediction(backup: Mapping, selected: list[str]) -> dict[str, int]:
     fbp = _option(backup, "FBP_DEFECTIVE" if "memory" in selected else "FBP_DISABLE")
     if "memory" in selected:
         _check(
-            fbp.bit_count() >= 2, "memory target exceeds pinned 80-GiB geometry scope"
+            _popcount(fbp) >= 2, "memory target exceeds pinned 80-GiB geometry scope"
         )
     return {
-        "hbm_geometry_ceiling_gib": 8 * (12 - fbp.bit_count()),
+        "hbm_geometry_ceiling_gib": 8 * (12 - _popcount(fbp)),
         "sm_with_reconfig_retained": sum(
-            2 * (8 - (tpcs[i] | reconfig[i]).bit_count())
+            2 * (8 - _popcount(tpcs[i] | reconfig[i]))
             for i in range(8)
             if not gpc & (1 << i)
         ),
@@ -318,14 +324,14 @@ def validate_danylo_plan(backup, plan) -> dict:
         "plan field-change count differs from selected policy",
     )
     seen_names = set()
-    permitted_bits = {}
+    permitted_bits: dict[tuple[int, int], int] = {}
     for index, raw in enumerate(changes):
         item = _object(raw, f"changes[{index}]")
         name = item.get("name")
-        _check(
-            type(name) is str and name in expected and name not in seen_names,
-            f"changes[{index}] has unknown or repeated field",
-        )
+        if type(name) is not str or name not in expected or name in seen_names:
+            raise DanyloPolicyError(
+                f"changes[{index}] has unknown or repeated field"
+            )
         seen_names.add(name)
         chain, first, width, before, after = expected[name]
         actual = (

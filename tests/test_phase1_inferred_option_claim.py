@@ -34,6 +34,8 @@ class InferredOptionClaimTests(unittest.TestCase):
                 spec = importlib.util.spec_from_file_location(
                     "pinned_inferred_ff_dump_%d" % index, path
                 )
+                if spec is None or spec.loader is None:
+                    raise RuntimeError(f"cannot load {path}")
                 native = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(native)
                 native_map = {
@@ -96,7 +98,7 @@ class InferredOptionClaimTests(unittest.TestCase):
 
         rows = {entry["row"]: int(entry["raw"], 0) for entry in source["rows"]}
         replayed = ir.replay_ff(rows, ir.FF_FIRST, ir.FF_LAST)
-        chains = {}
+        chains: dict[int, int] = {}
         for (chain, block), data in replayed.items():
             chains[chain] = chains.get(chain, 0) | (data << (16 * block))
         source["inferred_ff_options"] = {}

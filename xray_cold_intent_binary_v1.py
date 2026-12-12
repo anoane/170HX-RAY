@@ -16,7 +16,7 @@ import datetime
 import hashlib
 import struct
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, NoReturn
 
 import xray_cold_intent_binary_core as core
 import xray_cold_intent_v3 as cold
@@ -42,7 +42,7 @@ class BinaryColdIntentError(ValueError):
     """Malformed, noncanonical, or unauthenticated offline binary artifact."""
 
 
-def _fail(message: str) -> None:
+def _fail(message: str) -> NoReturn:
     raise BinaryColdIntentError(message)
 
 

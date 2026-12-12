@@ -14,6 +14,7 @@ import os
 import stat
 import sys
 from pathlib import Path
+from typing import TypedDict
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -178,7 +179,17 @@ def command_assemble(args: argparse.Namespace) -> None:
     emit(args.output, cold.assemble_detached_approval(statement, signature))
 
 
-def trust_arguments(args: argparse.Namespace) -> dict[str, object]:
+class TrustArguments(TypedDict):
+    intent_bytes: bytes
+    approval_documents: list[bytes]
+    root_bytes: bytes
+    keyset_bytes: bytes
+    trusted_root_sha256: str
+    now: datetime.datetime | None
+    minimum_seen_epoch: int
+
+
+def trust_arguments(args: argparse.Namespace) -> TrustArguments:
     return {
         "intent_bytes": read_regular(args.intent),
         "approval_documents": [read_regular(path) for path in args.approval],
@@ -195,15 +206,15 @@ def command_verify(args: argparse.Namespace) -> None:
 
 
 def command_bind(args: argparse.Namespace) -> None:
-    options = trust_arguments(args)
-    options.update(
-        {
-            "held_bytes": read_regular(args.held),
-            "waveform_bytes": read_regular(args.waveform, limit=MAX_EVIDENCE),
-            "previous_session_nonces": args.previous_session_nonce,
-        }
+    emit(
+        args.output,
+        cold.bind_held_attestation(
+            **trust_arguments(args),
+            held_bytes=read_regular(args.held),
+            waveform_bytes=read_regular(args.waveform, limit=MAX_EVIDENCE),
+            previous_session_nonces=args.previous_session_nonce,
+        ),
     )
-    emit(args.output, cold.bind_held_attestation(**options))
 
 
 def parser() -> argparse.ArgumentParser:

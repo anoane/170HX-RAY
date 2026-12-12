@@ -89,8 +89,12 @@ static int load_file(const char *path, unsigned char **bytes, size_t *length)
 	stream = fopen(path, "rb");
 	if (!stream)
 		return -errno;
-	if (fseek(stream, 0, SEEK_END) || (size = ftell(stream)) < 0 ||
-	    (unsigned long)size > XRAY_CIB1_MAX_BYTES ||
+	if (fseek(stream, 0, SEEK_END)) {
+		fclose(stream);
+		return -EINVAL;
+	}
+	size = ftell(stream);
+	if (size < 0 || (unsigned long)size > XRAY_CIB1_MAX_BYTES ||
 	    fseek(stream, 0, SEEK_SET)) {
 		fclose(stream);
 		return -EINVAL;

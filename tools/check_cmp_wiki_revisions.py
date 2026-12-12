@@ -178,7 +178,10 @@ def _read_batch(titles: list[str], timeout: int, fetch) -> dict[str, dict]:
         # CMP Wiki's edge currently rejects some combined title queries even
         # though each title is valid. A bounded split preserves exact checks.
         code = exc.code
-        exc.close()
+        # Python 3.9 raises KeyError when closing a synthetic HTTPError with
+        # no response stream. There is no resource to release in that case.
+        if exc.fp is not None:
+            exc.close()
         if code not in (403, 414) or len(titles) == 1:
             raise
         midpoint = len(titles) // 2

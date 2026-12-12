@@ -8,6 +8,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +31,8 @@ def load_module():
     spec = importlib.util.spec_from_file_location(
         "xray_candidate_bundle_test", TOOL_PATH
     )
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {TOOL_PATH}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -363,7 +366,7 @@ class CandidateBundleTests(unittest.TestCase):
             self.assertEqual(len(ladder["sequence"]), 5)
 
     def test_a100_route_binds_reviewed_rom_only_for_80gb_projection(self):
-        projection = {
+        projection: dict[str, dict[str, Any]] = {
             "memory": {
                 "defect_preserving_target_hbm_gib": 80,
                 "current_effective_hbm_gib": 64,

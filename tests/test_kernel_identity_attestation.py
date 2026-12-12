@@ -45,6 +45,9 @@ def function_body(source, name):
 
 
 class KernelIdentityAttestationTests(unittest.TestCase):
+    source: str
+    uapi: str
+
     @classmethod
     def setUpClass(cls):
         cls.source = KERNEL.read_text(encoding="utf-8")

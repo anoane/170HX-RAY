@@ -601,7 +601,7 @@ def attach_candidate_card_summaries(card: Dict[str, Any], observed_at: str) -> N
                 )
             expected_image = (
                 profile.get("proposed_complete_image_u32le_sha256")
-                if present else None
+                if profile is not None else None
             )
             if (
                 "proposed_image_sha256" in component
@@ -610,7 +610,9 @@ def attach_candidate_card_summaries(card: Dict[str, Any], observed_at: str) -> N
                 raise FeatureFrontendError(
                     "route component image disagrees with profile inventory"
                 )
-            expected_operations = profile.get("operation_count") if present else None
+            expected_operations = (
+                profile.get("operation_count") if profile is not None else None
+            )
             if (
                 "operation_count" in component
                 and (

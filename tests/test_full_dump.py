@@ -14,6 +14,7 @@ import stat
 import tempfile
 import types
 import unittest
+from typing import Any
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "170HX-XRAY.py"
@@ -33,7 +34,9 @@ RETAINED_EVIDENCE_AVAILABLE = (
     NATIVE_CAPTURE.is_file() and LEGACY_LAYOUT2_BUNDLE.is_dir()
 )
 SPEC = importlib.util.spec_from_file_location("xray_full_dump_test_target", SCRIPT)
-XRAY = importlib.util.module_from_spec(SPEC)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("cannot load XRAY full-dump test target")
+XRAY: Any = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(XRAY)
 
 

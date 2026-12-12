@@ -167,8 +167,7 @@ static int td_timestamp_text(const char *s)
 	size_t length = strlen(s);
 	int y, m, d, h, minute, second, max_day;
 
-	if ((length != 20 && length != 22 && length != 24 &&
-	     length != 25) ||
+	if ((length != 20 && length != 22 && length != 24 && length != 25) ||
 	    s[4] != '-' || s[7] != '-' || s[10] != 'T' || s[13] != ':' ||
 	    s[16] != ':' || !td_zero_zone(s, length))
 		return -1;

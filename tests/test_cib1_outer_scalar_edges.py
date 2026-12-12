@@ -95,6 +95,11 @@ def _forge(value: dict, original: bytes) -> bytes:
 
 
 class Cib1OuterScalarEdgeTests(unittest.TestCase):
+    temporary: tempfile.TemporaryDirectory[str]
+    checker: Path
+    artifact: Path
+    source_sha256: str
+
     @classmethod
     def setUpClass(cls):
         if shutil.which("cc") is None or shutil.which("pkg-config") is None:
@@ -159,8 +164,8 @@ class Cib1OuterScalarEdgeTests(unittest.TestCase):
         return c_accepts, python_accepts
 
     def test_numeric_boundaries_and_utf8_strings_match_all_five_kinds(self):
-        counts = Counter()
-        mismatches = []
+        counts: Counter[tuple[str, bool, bool]] = Counter()
+        mismatches: list[tuple[str, tuple[object, ...], object]] = []
         for factory in FACTORIES:
             base = intent_fixture(factory())
             original = binary.encode_binary_intent(_canonical_bytes(base))
@@ -178,14 +183,14 @@ class Cib1OuterScalarEdgeTests(unittest.TestCase):
                     if verdict[0] != verdict[1]:
                         mismatches.append((factory.__name__, path, replacement))
             for path in TEXT_PATHS:
-                for replacement in TEXT_EDGES:
+                for text_replacement in TEXT_EDGES:
                     value = copy.deepcopy(base)
                     parent, key = _at(value, path)
-                    parent[key] = replacement
+                    parent[key] = text_replacement
                     verdict = self._verdicts(_forge(value, original))
                     counts[("utf8", *verdict)] += 1
                     if verdict[0] != verdict[1]:
-                        mismatches.append((factory.__name__, path, repr(replacement)))
+                        mismatches.append((factory.__name__, path, repr(text_replacement)))
         self.assertFalse(mismatches, mismatches[:10])
         self.assertEqual(
             counts,

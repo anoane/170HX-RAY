@@ -3,6 +3,7 @@
 """Hardware-inert regression tests for the five typed storage planes."""
 
 import inspect
+import operator
 import sys
 import unittest
 from pathlib import Path
@@ -614,10 +615,13 @@ class SurfaceTests(unittest.TestCase):
         source = inspect.getsource(PLANES)
         for forbidden in ("import mmap", "resource0", "CMD_PROGRAM", "FUSEADDR"):
             self.assertNotIn(forbidden, source)
+        # Exercise the forbidden runtime mutation dynamically: the static types
+        # intentionally expose these policies as read-only mappings.
+        setitem = getattr(operator, "setitem")
         with self.assertRaises(TypeError):
-            PLANES.FPF_FIELD_POLICIES["OPT_SM_TTU_EN"]["primary"] = ((0, 0),)
+            setitem(PLANES.FPF_FIELD_POLICIES["OPT_SM_TTU_EN"], "primary", ((0, 0),))
         with self.assertRaises(TypeError):
-            PLANES.IFF_TARGET_POLICIES["RAW"] = {"address": 0}
+            setitem(PLANES.IFF_TARGET_POLICIES, "RAW", {"address": 0})
 
 
 if __name__ == "__main__":

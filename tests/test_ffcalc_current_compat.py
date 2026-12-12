@@ -217,7 +217,7 @@ class FfcalcCurrentCompatibilityTests(unittest.TestCase):
         self.assertFalse(parsed.authorization["execution_eligible"])
 
     def test_ffcalc_snapshot_numeric_grammar_matches_current_loader(self):
-        source = deepcopy(_baseline().original)
+        source = dict(deepcopy(_baseline().original))
         source["ff_rows"]["0x0A"] = source["ff_rows"].pop("010")
         source["option_words"] = {"decimal": "010", "hex": "0X10"}
         source["info"] = {"decimal": "010"}

@@ -4,6 +4,9 @@
 """Hardware-inert contract tests for the constrained GA100 thermal helper."""
 
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,9 +17,11 @@ KERNEL = ROOT / "kernel" / "170hx_xray_therm.c"
 UAPI = ROOT / "kernel" / "170hx_xray_therm_uapi.h"
 ABI_TEST = ROOT / "kernel" / "170hx_xray_therm_uapi_abi_test.c"
 MAKEFILE = ROOT / "kernel" / "Makefile.therm"
-PEER = WORKSPACE / (
-    "170HX-XRAY-SANITIZED" if ROOT.name == "170HX-XRAY" else "170HX-XRAY"
-)
+PEER_NAME = {
+    "170HX-XRAY": "170HX-XRAY-SANITIZED",
+    "170HX-XRAY-SANITIZED": "170HX-XRAY",
+}.get(ROOT.name)
+PEER = WORKSPACE / PEER_NAME if PEER_NAME is not None else None
 
 
 def function_body(source: str, name: str) -> str:
@@ -45,10 +50,69 @@ def function_body(source: str, name: str) -> str:
 
 
 class ThermalHelperContractTests(unittest.TestCase):
+    source: str
+    uapi: str
+
     @classmethod
     def setUpClass(cls):
         cls.source = KERNEL.read_text(encoding="utf-8")
         cls.uapi = UAPI.read_text(encoding="utf-8")
+
+    def test_identity_equal_ignores_only_implicit_tail_padding(self):
+        compiler = shutil.which("cc")
+        if compiler is None:
+            self.skipTest("C compiler unavailable")
+        assert compiler is not None
+        body = function_body(self.source, "xray_therm_identity_equal")
+        harness = (
+            '#include <stdbool.h>\n#include <stddef.h>\n#include <string.h>\n'
+            '#include "170hx_xray_therm_uapi.h"\n'
+            'static bool xray_therm_identity_equal('
+            'const struct xray_therm_identity *a, '
+            'const struct xray_therm_identity *b)\n{\n'
+            + body
+            + '\n}\n'
+            + r'''
+_Static_assert(sizeof(struct xray_therm_identity) == 32, "ABI size");
+_Static_assert(offsetof(struct xray_therm_identity, reserved0) + 7 == 28,
+               "expected implicit padding");
+int main(void)
+{
+    struct xray_therm_identity a, b;
+    memset(&a, 0, sizeof(a));
+    a.generation = 17;
+    a.device = 0x20c2;
+    b = a;
+    ((unsigned char *)&b)[31] = 0x5a;
+    if (!xray_therm_identity_equal(&a, &b))
+        return 1;
+    b.reserved0[0] = 1;
+    if (xray_therm_identity_equal(&a, &b))
+        return 2;
+    b = a;
+    b.device ^= 1;
+    if (xray_therm_identity_equal(&a, &b))
+        return 3;
+    return 0;
+}
+'''
+        )
+        with tempfile.TemporaryDirectory(prefix="xray-therm-identity-") as temp:
+            source = Path(temp) / "identity.c"
+            binary = Path(temp) / "identity"
+            source.write_text(harness, encoding="utf-8")
+            build = subprocess.run(
+                [compiler, "-std=c11", "-Wall", "-Wextra", "-Werror",
+                 "-I", str(KERNEL.parent), str(source), "-o", str(binary)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(build.returncode, 0, build.stderr)
+            result = subprocess.run(
+                [str(binary)], capture_output=True, text=True, check=False
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_surface_is_two_fixed_ioctls_and_not_generic_mmio(self):
         ioctls = re.findall(
@@ -185,6 +249,8 @@ class ThermalHelperContractTests(unittest.TestCase):
         )
         self.assertIsNotNone(fresh_tsense_match)
         self.assertIsNotNone(fresh_active_match)
+        if fresh_tsense_match is None or fresh_active_match is None:
+            raise AssertionError("fresh liveness reads are absent")
         fresh_tsense = fresh_tsense_match.start()
         fresh_active = fresh_active_match.start()
         fresh_gate = snapshot.index("XRAY_THERM_HAS_AFFIRMATIVE_LIVENESS")
@@ -260,10 +326,12 @@ class ThermalHelperContractTests(unittest.TestCase):
         self.assertIn("M=$(CURDIR) modules", MAKEFILE.read_text(encoding="utf-8"))
 
     @unittest.skipUnless(
-        PEER.is_dir(),
+        PEER is not None and PEER.is_dir(),
         "peer edition is intentionally absent from a standalone source release",
     )
     def test_editions_are_byte_identical_and_private_tokens_absent(self):
+        self.assertIsNotNone(PEER)
+        assert PEER is not None
         self.assertTrue(PEER.is_dir())
         for relative in (
             "diagnostics/ga100_diag.cu",

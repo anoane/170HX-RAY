@@ -42,6 +42,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from typing import Any, Optional
 
 
 SCHEMA = "170hx-xray-ga100-temperature-census-v8"
@@ -808,7 +809,7 @@ def raw_context_register(name, offset, kind, raw, unavailable_reason=None):
 class GpcProbe(object):
     def __init__(self, path):
         self.path = str(Path(path))
-        self.fd = os.open(
+        self.fd: Optional[int] = os.open(
             self.path, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
         )
         self.reads_issued = 0
@@ -826,8 +827,11 @@ class GpcProbe(object):
         self.close()
 
     def _info(self):
+        fd = self.fd
+        if fd is None:
+            raise ProbeError("gpcprobe device is closed")
         payload = bytearray(GP_INFO_SIZE)
-        fcntl.ioctl(self.fd, GP_IOC_INFO, payload, True)
+        fcntl.ioctl(fd, GP_IOC_INFO, payload, True)
         words = struct.unpack("=17I", payload)
         count = words[0]
         if not 1 <= count <= 16:
@@ -850,8 +854,11 @@ class GpcProbe(object):
         return cards
 
     def read32(self, index, offset):
+        fd = self.fd
+        if fd is None:
+            raise ProbeError("gpcprobe device is closed")
         payload = bytearray(struct.pack("=III", index, offset, 0))
-        fcntl.ioctl(self.fd, GP_IOC_READ32, payload, True)
+        fcntl.ioctl(fd, GP_IOC_READ32, payload, True)
         out_index, out_offset, value = struct.unpack("=III", payload)
         if out_index != index or out_offset != offset:
             raise ProbeError("gpcprobe READ32 response identity mismatch")
@@ -876,6 +883,8 @@ def sysfs_cards(sysfs_root="/sys"):
                 class_code is None or (class_code >> 16) != 0x03):
             continue
         match = BDF_RE.fullmatch(bdf)
+        if match is None:
+            continue
         cards.append({
             "bdf": bdf,
             "domain": int(match.group("domain"), 16),
@@ -946,7 +955,7 @@ def _load_sibling_module(filename, module_name):
     except (OSError, SyntaxError, ValueError) as error:
         raise ProbeError("cannot compile sibling module %s: %s" % (path, error))
     exec(code, module.__dict__)
-    module.__xray_source_identity__ = {
+    module.__dict__["__xray_source_identity__"] = {
         "path": str(path),
         "sha256": hashlib.sha256(source).hexdigest(),
         "identity_scope": "compiled-byte-buffer",
@@ -1122,7 +1131,9 @@ def population_report(opt_ts_dis_mask, status_opt_gpc, endpoints=None):
         (value & 0xFFFF0000) == 0xBADF0000 or value == 0xFFFFFFFF
         for value in (opt_ts_dis_mask, status_opt_gpc)
     )
-    expected = [] if mask_reads_available else None
+    expected: Optional[list[tuple[int, int]]] = (
+        [] if mask_reads_available else None
+    )
     if expected is not None:
         for gpc in range(8):
             if status_opt_gpc & (1 << gpc):
@@ -1569,7 +1580,7 @@ def nvidia_smi_snapshot():
         cells = [cell.strip() for cell in line.split(",")]
         if len(cells) != len(keys):
             continue
-        row = dict(zip(keys, cells))
+        row: dict[str, Any] = dict(zip(keys, cells))
         try:
             bdf = normalize_bdf(row["bdf"])
         except ProbeError:
@@ -1864,7 +1875,7 @@ def capture_pure_reads(probe, card, hbm_data_read_mask=0,
 
     stacks = []
     for ordinal, (name, fbps) in enumerate(STACKS):
-        members = []
+        members: list[int] = []
         for fbp in fbps:
             members.extend((2 * fbp, 2 * fbp + 1))
         valid_temps = [
@@ -2119,6 +2130,8 @@ def decode_helper_pure(capture, card):
         mask_contract_ok
     )
     if snapshot_requested:
+        if fresh_prewrite_liveness is None:
+            raise ProbeError("snapshot liveness evidence is unavailable")
         pure_ok = (
             pure_ok and
             fresh_prewrite_liveness["two_signal_corroborated"]
@@ -2234,6 +2247,7 @@ def emit_document(encoded, output_name):
         raise ProbeError("refusing to overwrite output: %s" % output)
     if not output.parent.is_dir():
         raise ProbeError("output directory does not exist: %s" % output.parent)
+    descriptor: Optional[int]
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=".%s.tmp-" % output.name, dir=str(output.parent)
     )
@@ -2333,6 +2347,8 @@ def main(argv=None):
         if not selected:
             raise ProbeError("no supported GA100 targets were selected")
 
+        smi: dict[str, Any]
+        direct: dict[str, Any]
         if args.no_driver_queries:
             smi = {"status": "disabled", "cards": {}}
             direct = {"status": "disabled", "cards": {}}
@@ -2353,7 +2369,7 @@ def main(argv=None):
                 "use --allow-active-workload only after independent verification"
             )
 
-        helper_by_bdf = {
+        helper_by_bdf: dict[str, Any] = {
             card["bdf"]: helper_card for card, helper_card in helper_pairs
         }
         records = []
@@ -2382,6 +2398,8 @@ def main(argv=None):
                 "hwmon": hwmon_snapshot(card["bdf"], args.sysfs_root),
             }
             if backend == "xray-therm":
+                if helper is None:
+                    raise ProbeError("thermal helper was not initialized")
                 helper_card = helper_by_bdf[card["bdf"]]
                 if (args.access == "semantic-read" and
                         helper_card.get("driver_bound") and

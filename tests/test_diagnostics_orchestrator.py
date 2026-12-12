@@ -13,6 +13,7 @@ import re
 import stat
 import tarfile
 import tempfile
+from typing import Any
 from types import SimpleNamespace
 import unittest
 from unittest import mock
@@ -21,6 +22,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "diagnostics" / "run_diagnostics.py"
 SPEC = importlib.util.spec_from_file_location("xray_diag_test", str(SCRIPT))
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("diagnostics test module is unavailable")
 DIAG = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(DIAG)
 
@@ -318,7 +321,7 @@ def valid_fallback_record(bdf, timestamp, latency_us):
         "utilization_percent": ("0", "percentage", "percent", 0.0),
         "power_w": ("100", "power", "watt", 100.0),
     }
-    record = {
+    record: dict[str, Any] = {
         "index": 0, "bdf": nvidia_smi_bdf,
         "name": "CMP 170HX", "queries": {},
     }
@@ -483,7 +486,7 @@ def valid_temperature_document(bdfs, access="bar-read"):
         for ordinal, ((name, fbp_pair), public_label) in enumerate(zip(
                 DIAG.TEMPERATURE_STACKS,
                 DIAG.TEMPERATURE_PUBLIC_HBMMAP_LABELS)):
-            members = []
+            members: list[int] = []
             for fbp in fbp_pair:
                 members.extend((2 * fbp, 2 * fbp + 1))
             stacks.append({
@@ -1218,7 +1221,7 @@ class DiagnosticOrchestratorTests(unittest.TestCase):
             mode="p2p", power_limit_watts=150.0,
             power_sample_interval_ms=100, dry_run=False,
         )
-        report = {"commands": [
+        report: dict[str, Any] = {"commands": [
             pre_query, set_command, enforce_query, post_query,
             restore_command, restore_query,
         ], "p2p": {
@@ -1405,7 +1408,7 @@ class DiagnosticOrchestratorTests(unittest.TestCase):
                     )
 
     def test_cuda_runtime_ordinal_is_mapped_by_bdf_not_smi_index(self):
-        cards = [{
+        cards: list[dict[str, Any]] = [{
             "bdf": "0000:01:00.0", "diagnostic_eligible": True,
             "nvidia_smi": {"nvidia_smi_index": 0}, "cuda": None,
         }]
@@ -1657,7 +1660,7 @@ class DiagnosticOrchestratorTests(unittest.TestCase):
                 gds_scratch=[str(scratch)], dry_run=False, command_timeout=10,
                 gds_size=[4096], gds_io_size=4096,
             )
-            owned_roots = []
+            owned_roots: list[Path] = []
             with mock.patch.object(DIAG, "inventory_nvme", return_value=[nvme]), \
                     mock.patch.object(
                         DIAG, "nvme_controller_for_scratch", return_value=mapping
@@ -2955,12 +2958,12 @@ class DiagnosticOrchestratorTests(unittest.TestCase):
         self.assertTrue(any("falsely coherent" in item for item in errors))
         pure["fbpa_context_atomic"] = False
         pure["currently_selected_gpc_readout"]["coherent_tuple"] = False
-        for malformed in (
+        for malformed_selector in (
                 "0xbadf0000", "0xffffffff", "0x00100000",
                 "0x00080000", "0x00000003"):
-            raw_selector = int(malformed, 16)
-            snapshot["selector_entry"] = malformed
-            snapshot["selector_exit"] = malformed
+            raw_selector = int(malformed_selector, 16)
+            snapshot["selector_entry"] = malformed_selector
+            snapshot["selector_exit"] = malformed_selector
             snapshot["selector_entry_semantics"] = (
                 DIAG._temperature_selector_semantics(raw_selector)
             )

@@ -11,6 +11,7 @@ import tempfile
 import unittest
 import urllib.error
 from contextlib import redirect_stdout
+from email.message import Message
 from pathlib import Path
 from unittest import mock
 
@@ -88,7 +89,7 @@ class CmpWikiRevisionWatchTests(unittest.TestCase):
         def edge(titles, timeout):
             calls.append(tuple(titles))
             if len(titles) > 5 and self.pages[0]["title"] in titles:
-                raise urllib.error.HTTPError(wiki.API_URL, 403, "Forbidden", {}, None)
+                raise urllib.error.HTTPError(wiki.API_URL, 403, "Forbidden", Message(), None)
             return self.fake_fetch(titles, timeout)
 
         report, code = wiki.check(self.pages, fetch=edge)
@@ -100,7 +101,7 @@ class CmpWikiRevisionWatchTests(unittest.TestCase):
         def single_denial(titles, timeout):
             denied_calls.append(tuple(titles))
             if self.pages[0]["title"] in titles:
-                raise urllib.error.HTTPError(wiki.API_URL, 403, "Forbidden", {}, None)
+                raise urllib.error.HTTPError(wiki.API_URL, 403, "Forbidden", Message(), None)
             return self.fake_fetch(titles, timeout)
 
         report, code = wiki.check(self.pages, fetch=single_denial)

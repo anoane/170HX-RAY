@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any, ClassVar
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -52,12 +53,12 @@ def _rehash_capsule(value: bytearray) -> None:
     )
 
 
-def _entry(value: bytes | bytearray, index: int) -> list[object]:
+def _entry(value: bytes | bytearray, index: int) -> list[Any]:
     offset = capsule.HEADER_STRUCT.size + index * capsule.SECTION_STRUCT.size
     return list(capsule.SECTION_STRUCT.unpack_from(value, offset))
 
 
-def _replace_entry(value: bytearray, index: int, fields: list[object]) -> None:
+def _replace_entry(value: bytearray, index: int, fields: list[Any]) -> None:
     offset = capsule.HEADER_STRUCT.size + index * capsule.SECTION_STRUCT.size
     capsule.SECTION_STRUCT.pack_into(value, offset, *fields)
 
@@ -85,6 +86,18 @@ def _replace_same_length_json_section(
 
 
 class SealedCapsuleTests(unittest.TestCase):
+    plan: ClassVar[dict[str, Any]]
+    plan_bytes: ClassVar[bytes]
+    author_private: ClassVar[Any]
+    author_key: ClassVar[dict[str, Any]]
+    reviewer_private: ClassVar[Any]
+    reviewer_key: ClassVar[dict[str, Any]]
+    approvals: ClassVar[list[bytes]]
+    root: ClassVar[bytes]
+    keyset: ClassVar[bytes]
+    root_pin: ClassVar[str]
+    build: ClassVar[capsule.CapsuleBuild]
+
     @classmethod
     def setUpClass(cls):
         cls.plan = FIXTURE.valid_plan()
@@ -117,7 +130,7 @@ class SealedCapsuleTests(unittest.TestCase):
             now=FIXTURE.NOW,
         )
 
-    def inspect(self, value: bytes) -> dict[str, object]:
+    def inspect(self, value: bytes) -> dict[str, Any]:
         return capsule.inspect_capsule(value, trustworthy_time_seconds=NOW_SECONDS)
 
     def test_python_layout_matches_kernel_contract(self):

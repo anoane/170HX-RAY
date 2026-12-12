@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 import xray_crypto as crypto
 from tests.test_cib1_trust_docs import HASH, Snapshot, _sha256
@@ -38,6 +39,12 @@ class RotationResult(ctypes.Structure):
 
 
 class HostRotationTests(unittest.TestCase):
+    temporary: tempfile.TemporaryDirectory[str]
+    library: ctypes.CDLL
+    parse_document: Any  # Dynamic ctypes symbol with runtime-assigned signature.
+    check_rotation: Any
+    rotation_scope: Any
+
     @classmethod
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory()

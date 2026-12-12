@@ -20,9 +20,10 @@ import sys
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
-if str(Path(__file__).resolve().parent) not in sys.path:
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-import check_upstream_tips as priority
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from tools import check_upstream_tips as priority  # noqa: E402
 
 MANIFEST_PATH = Path(__file__).with_name("all_upstream_tip_pins.json")
 MANIFEST_SCHEMA = "170hx-xray-all-upstream-pins-v1"
@@ -187,7 +188,9 @@ def load_manifest(path=MANIFEST_PATH):
 def check(manifest, timeout=30, workers=4, probe=None):
     """Probe each unique remote once; checkout aliases remain explicit."""
     probe = priority.probe if probe is None else probe
-    aliases = {pin["id"]: [] for pin in manifest["remotes"]}
+    aliases: dict[str, list[str]] = {
+        pin["id"]: [] for pin in manifest["remotes"]
+    }
     for item in manifest["checkouts"]:
         if item["remote_checkability"] == "checkable":
             aliases[item["pin_id"]].append(item["checkout"])

@@ -118,7 +118,7 @@ def parse_ff_table(source) -> HistoricalFFTable:
     outside = lines[:begin] + lines[end + 1 :]
     commands = tuple(line for line in outside if _COMMAND.match(line))
 
-    rows = []
+    rows: list[ClaimedFFRow] = []
     seen = set()
     saw_title = saw_header = saw_empty = False
     summary = None

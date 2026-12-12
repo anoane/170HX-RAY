@@ -16,6 +16,7 @@ import tempfile
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from typing import Any
 
 from tests.native_producer_marker import native_producer_test
 from tests.test_native_ffcalc_console_bundle import _pinned_tree
@@ -179,7 +180,7 @@ class CiMPNativeDifferentialTests(unittest.TestCase):
     def test_pinned_native_green_and_red_exports_match_typed_replay(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = _pinned_tree(self, SOURCE, PIN, Path(temporary) / "pinned-cimp")
-            specimens = [
+            specimens: list[tuple[dict[str, Any], tuple[str, ...]]] = [
                 (
                     json.loads(
                         (source / "tests/burn_fixtures/synth-snap.json").read_text(

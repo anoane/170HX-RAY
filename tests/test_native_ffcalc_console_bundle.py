@@ -67,7 +67,8 @@ def _pinned_tree(test: unittest.TestCase, source: Path, pin: str, dest: Path) ->
             elif member.isfile():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 source_bytes = bundle.extractfile(member)
-                test.assertIsNotNone(source_bytes)
+                if source_bytes is None:
+                    test.fail(f"archive member could not be read: {name}")
                 with target.open("wb") as output:
                     shutil.copyfileobj(source_bytes, output)
             else:

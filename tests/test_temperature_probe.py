@@ -6,6 +6,7 @@
 import importlib.util
 from pathlib import Path
 import tempfile
+from typing import Any
 import unittest
 from unittest import mock
 
@@ -13,17 +14,23 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "diagnostics" / "temperature_probe.py"
 SPEC = importlib.util.spec_from_file_location("xray_temperature_test", str(SCRIPT))
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("temperature probe test module is unavailable")
 TEMP = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(TEMP)
 THERM_SPEC = importlib.util.spec_from_file_location(
     "xray_therm_test", str(ROOT / "diagnostics" / "xray_therm.py")
 )
+if THERM_SPEC is None or THERM_SPEC.loader is None:
+    raise RuntimeError("thermal helper test module is unavailable")
 THERM = importlib.util.module_from_spec(THERM_SPEC)
 THERM_SPEC.loader.exec_module(THERM)
 NVML_SPEC = importlib.util.spec_from_file_location(
     "xray_nvml_temperature_test",
     str(ROOT / "diagnostics" / "nvml_temperature.py"),
 )
+if NVML_SPEC is None or NVML_SPEC.loader is None:
+    raise RuntimeError("NVML test module is unavailable")
 NVML = importlib.util.module_from_spec(NVML_SPEC)
 NVML_SPEC.loader.exec_module(NVML)
 
@@ -1075,7 +1082,7 @@ class TemperatureProbeTests(unittest.TestCase):
             "device_id": "0x20c2", "subsystem_vendor_id": "0x10de",
             "subsystem_device_id": "0x0002", "revision": "0x01",
         }]
-        helper = [{
+        helper: list[dict[str, Any]] = [{
             "helper_index": 0,
             "identity": dict(sysfs[0], generation="0x0000000000000001"),
         }]

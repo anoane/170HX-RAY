@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 import copy
+from typing import Any
 import unittest
 
 import xray_feature_frontend as frontend
@@ -12,7 +13,7 @@ SHA_B = "b" * 64
 WHEN = "2026-12-02T12:00:00+00:00"
 
 
-def profile(field="OPT_FBP_DISABLE", confidence=93):
+def profile(field="OPT_FBP_DISABLE", confidence=93) -> dict[str, Any]:
     return {
         "model_id": "structured-evidence-not-name-derived",
         "baseline_complete_image_u32le_sha256": SHA_A,
@@ -240,7 +241,7 @@ class FeatureFrontendTests(unittest.TestCase):
         ]
         unknown_profile = profile("OPT_FBP_DISABLE", 0)
         unknown_profile["model_id"] = "unresolved-hbm-epoch"
-        card = {
+        card: dict[str, Any] = {
             "bdf": "0000:01:00.0",
             "physical_capture": {"sha256": "c" * 64, "generated_utc": WHEN},
             "baseline": {"complete_main_u32le_sha256": SHA_A},
@@ -309,7 +310,7 @@ class FeatureFrontendTests(unittest.TestCase):
 
     def test_tampered_attached_summary_fails_recomputation(self):
         value = profile()
-        card = {
+        card: dict[str, Any] = {
             "bdf": "0000:01:00.0",
             "physical_capture": {"sha256": "c" * 64, "generated_utc": WHEN},
             "baseline": {"complete_main_u32le_sha256": SHA_A},
@@ -331,7 +332,7 @@ class FeatureFrontendTests(unittest.TestCase):
 
     def test_card_attachment_rejects_unhashed_capture(self):
         value = profile()
-        card = {
+        card: dict[str, Any] = {
             "bdf": "0000:01:00.0",
             "physical_capture": {"sha256": "not-a-digest", "generated_utc": WHEN},
             "baseline": {"complete_main_u32le_sha256": SHA_A},
@@ -364,7 +365,7 @@ class FeatureFrontendTests(unittest.TestCase):
         value["operations"] = [{
             "fields_intentionally_changed": ["OPT_PCIE_GEN4_DISABLE"],
         }]
-        card = {
+        card: dict[str, Any] = {
             "bdf": "0000:01:00.0",
             "physical_capture": {"sha256": "c" * 64, "generated_utc": WHEN},
             "baseline": {"complete_main_u32le_sha256": SHA_A},
@@ -397,7 +398,7 @@ class FeatureFrontendTests(unittest.TestCase):
 
     def test_duplicate_profile_ids_and_stale_route_metadata_are_rejected(self):
         value = profile()
-        card = {
+        card: dict[str, Any] = {
             "bdf": "0000:01:00.0",
             "physical_capture": {"sha256": "c" * 64, "generated_utc": WHEN},
             "baseline": {"complete_main_u32le_sha256": SHA_A},
@@ -435,7 +436,7 @@ class FeatureFrontendTests(unittest.TestCase):
             "id": "path-b-retain-cmp-software-geometry-gen4",
             "steps": [{"component": {"profile_id": value["model_id"]}}],
         }
-        card = {
+        card: dict[str, Any] = {
             "bdf": "0000:01:00.0",
             "physical_capture": {"sha256": "c" * 64, "generated_utc": WHEN},
             "baseline": {"complete_main_u32le_sha256": SHA_A},

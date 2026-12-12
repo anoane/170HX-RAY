@@ -10,6 +10,11 @@ from __future__ import annotations
 
 import copy
 import unittest
+from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from tests.test_cib1_outer_adversarial import Cib1OuterAdversarialTests
 
 import xray_cold_intent_binary_v1 as binary
 import xray_cold_intent_v3 as cold
@@ -62,6 +67,9 @@ CASES = (
 
 
 class Cib1PreEpochParityTests(unittest.TestCase):
+    outer: ModuleType
+    checker: Cib1OuterAdversarialTests
+
     @classmethod
     def setUpClass(cls) -> None:
         super().setUpClass()

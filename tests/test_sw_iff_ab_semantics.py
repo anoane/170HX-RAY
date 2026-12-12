@@ -485,7 +485,7 @@ class SWIFFABSemanticTests(unittest.TestCase):
 
     def test_module_has_no_hardware_transport_import(self):
         tree = ast.parse((ROOT / "xray_sw_iff_ab_semantics.py").read_text())
-        imports = set()
+        imports: set[str] = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 imports.update(alias.name.split(".", 1)[0] for alias in node.names)

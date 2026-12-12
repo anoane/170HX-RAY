@@ -18,6 +18,7 @@ import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import xray_cold_intent_binary_v1 as binary
 from tests.test_cold_intent_v3 import intent_fixture
@@ -80,7 +81,7 @@ def _leaf_and_immediate_drop_cases(base):
         if path[0] in EXCLUDED_PLANES:
             continue
         if isinstance(old, bool):
-            alternatives = (not old,)
+            alternatives: tuple[object, ...] = (not old,)
         elif old is None:
             alternatives = ("x", 0)
         elif isinstance(old, int):
@@ -177,6 +178,12 @@ def _list_cases(base):
 class Cib1OuterAdversarialTests(unittest.TestCase):
     """Compare binary-decoder and unlinked C acceptance for fixed mutations."""
 
+    base: dict[str, Any]
+    original: bytes
+    source_sha256: str
+    checker: Path
+    temporary: "tempfile.TemporaryDirectory[str]"
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -271,7 +278,7 @@ class Cib1OuterAdversarialTests(unittest.TestCase):
     def _check_cases(self, label, cases, expected_total, expected_counts):
         cases = list(cases)
         self.assertEqual(len(cases), expected_total)
-        counts = Counter()
+        counts: Counter[tuple[bool, bool]] = Counter()
         mismatches = []
         for operation, path, replacement in cases:
             value = copy.deepcopy(self.base)
@@ -388,7 +395,7 @@ class Cib1OuterAdversarialTests(unittest.TestCase):
             "+00:00:00",
             "+00:00:00.5",
         )
-        counts = Counter()
+        counts: Counter[tuple[bool, bool]] = Counter()
         false_accepts = []
         for date, separator, core, zone in itertools.product(
             ("2026-12-02", "20261202", "2026-W49-3"),

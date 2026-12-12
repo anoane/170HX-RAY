@@ -243,7 +243,7 @@ def _load_library():
     located = ctypes.util.find_library("nvidia-ml")
     if located and located not in candidates:
         candidates.append(located)
-    errors = []
+    errors: list[dict[str, str]] = []
     for candidate in candidates:
         try:
             return ctypes.CDLL(candidate), candidate, errors

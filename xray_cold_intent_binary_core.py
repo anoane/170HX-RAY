@@ -13,7 +13,7 @@ import datetime
 import hashlib
 import re
 import struct
-from typing import Any
+from typing import Any, NoReturn
 
 import xray_cold_intent_v3 as cold
 import xray_crypto as crypto
@@ -43,7 +43,7 @@ class BinaryCoreError(ValueError):
     """The review-only binary core fixture is malformed or inconsistent."""
 
 
-def _fail(message: str) -> None:
+def _fail(message: str) -> NoReturn:
     raise BinaryCoreError(message)
 
 
@@ -166,7 +166,7 @@ def decode_core_fixture(data: bytes) -> dict[str, Any]:
     payload = data[HEADER.size :]
     if hashlib.sha256(payload).digest() != payload_hash:
         _fail("binary core payload digest mismatch")
-    values = SCALARS.unpack_from(data, HEADER.size)
+    scalar_values = SCALARS.unpack_from(data, HEADER.size)
     (
         source_hash,
         cold_hash,
@@ -185,7 +185,7 @@ def decode_core_fixture(data: bytes) -> dict[str, Any]:
         pci_class,
         not_before,
         expiry,
-    ) = values
+    ) = scalar_values
     if (
         not cold_size
         or slot > 31

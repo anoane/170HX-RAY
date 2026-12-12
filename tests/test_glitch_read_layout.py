@@ -13,6 +13,8 @@ import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "170HX-XRAY.py"
 SPEC = importlib.util.spec_from_file_location("xray_glitch_read_test_target", SCRIPT)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError(f"cannot load {SCRIPT}")
 XRAY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(XRAY)
 

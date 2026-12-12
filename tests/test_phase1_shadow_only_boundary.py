@@ -71,6 +71,8 @@ class ShadowOnlyBoundaryTests(unittest.TestCase):
                 spec = importlib.util.spec_from_file_location(
                     f"pinned_ff_dump_{len(str(path))}", path
                 )
+                if spec is None or spec.loader is None:
+                    raise RuntimeError(f"cannot load {path}")
                 native = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(native)
                 fusectrl, idle, crc = (

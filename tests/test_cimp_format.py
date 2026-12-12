@@ -14,6 +14,7 @@ import json
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from typing import Any
 
 from xray_cimp_format import parse_cimp_fuseplan
 from xray_format_ir import DumpIR, FormatIRError
@@ -70,9 +71,9 @@ class CiMPFormatTests(unittest.TestCase):
                 FormatIRError, "strict JSON|floating-point JSON"
             ):
                 parse_cimp_fuseplan(mutant, baseline, post)
-        for key, value in ((7, "coerced key"), ("future", (1, 2))):
+        for key, mutation in ((7, "coerced key"), ("future", (1, 2))):
             mutant = deepcopy(plan)
-            mutant[key] = value
+            mutant[key] = mutation
             with self.subTest(key=key), self.assertRaisesRegex(
                 FormatIRError, "strict JSON|changes when encoded"
             ):
@@ -150,7 +151,7 @@ class CiMPFormatTests(unittest.TestCase):
         rows[6] = 0
         rows[7] = 0
         clean = DumpIR("cimp", "synthetic", rows, (), {}, ("B1", "B2"))
-        plan = {
+        plan: dict[str, Any] = {
             "sku": "8gb",
             "source": "fuseplan.html (synthetic)",
             "order": (

@@ -16,6 +16,8 @@ DOC = ROOT / "UNLOCK_PLAN.md"
 
 def load_module(name, path):
     spec = importlib.util.spec_from_file_location(name, str(path))
+    if spec is None or spec.loader is None:
+        raise RuntimeError("unlock plan test module is unavailable")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -101,6 +103,8 @@ class UnlockPlanDocumentationTests(unittest.TestCase):
             r"<!-- XRAY-PLAN-CONTRACT-SHA256: ([0-9a-f]{64}) -->", text
         )
         self.assertIsNotNone(match)
+        if match is None:
+            raise AssertionError("unlock contract digest marker is absent")
         self.assertEqual(match.group(1), contract_sha256())
 
         contract = planning_contract()
@@ -112,6 +116,8 @@ class UnlockPlanDocumentationTests(unittest.TestCase):
             re.DOTALL,
         )
         self.assertIsNotNone(appendix)
+        if appendix is None:
+            raise AssertionError("unlock contract appendix is absent")
         self.assertEqual(json.loads(appendix.group(1)), contract)
         self.assertEqual(
             appendix.group(1),

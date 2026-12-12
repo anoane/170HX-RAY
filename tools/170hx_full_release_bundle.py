@@ -516,7 +516,7 @@ def validate_candidate(path, root, frontend_path,
 def _capture_relocations(source_bundle, candidate):
     """Bind candidate capture names to exact files already in read-bundle."""
     source_bundle = Path(source_bundle).resolve()
-    mappings = {}
+    mappings: dict[str, dict[str, str]] = {}
     for card in candidate["cards"]:
         capture = card.get("physical_capture")
         if not isinstance(capture, dict):
@@ -687,7 +687,7 @@ def validate_manifests(path, backend, candidate_path, candidate,
 
 def read_coverage(index):
     observations = index.get("observations", [])
-    live = {}
+    live: dict[object, list[dict]] = {}
     for item in observations if isinstance(observations, list) else []:
         if isinstance(item, dict) and item.get("origin") == "live":
             live.setdefault(item.get("requested_access"), []).append(item)
@@ -1002,7 +1002,7 @@ def _validate_implementation_dependencies(bundle, index, dependency_paths,
         raise BundleError(
             "sealed manifest inventory is not 4x%d" % len(MANIFEST_PROFILES)
         )
-    manifest_hash_sets = {
+    manifest_hash_sets: dict[str, set[object]] = {
         "backend": set(),
         "manifest-compiler": set(),
         "candidate-validator": set(),
@@ -1043,18 +1043,20 @@ def _validate_implementation_dependencies(bundle, index, dependency_paths,
     for ordinal, item in enumerate(files):
         if not isinstance(item, dict) or set(item) != {"role", "path", "sha256"}:
             raise BundleError("implementation dependency %d is malformed" % ordinal)
-        role = item.get("role")
-        if role not in dependency_paths or role in verified_paths:
+        dependency_role = item.get("role")
+        if (not isinstance(dependency_role, str) or
+                dependency_role not in dependency_paths or
+                dependency_role in verified_paths):
             raise BundleError("duplicate/unexpected implementation dependency role")
-        if item.get("path") != dependency_paths[role]:
-            raise BundleError("implementation dependency path mismatch: %s" % role)
+        if item.get("path") != dependency_paths[dependency_role]:
+            raise BundleError("implementation dependency path mismatch: %s" % dependency_role)
         path = _safe_bundle_path(
-            bundle, item["path"], "implementation dependency %s" % role, "file"
+            bundle, item["path"], "implementation dependency %s" % dependency_role, "file"
         )
         actual = sha256_file(path)
-        if item.get("sha256") != actual or actual != expected_hashes[role]:
-            raise BundleError("implementation dependency binding mismatch: %s" % role)
-        verified_paths[role] = path
+        if item.get("sha256") != actual or actual != expected_hashes[dependency_role]:
+            raise BundleError("implementation dependency binding mismatch: %s" % dependency_role)
+        verified_paths[dependency_role] = path
     if set(verified_paths) != set(dependency_paths):
         raise BundleError("implementation dependency role set is incomplete")
 
@@ -1084,7 +1086,7 @@ def _validate_implementation_dependencies(bundle, index, dependency_paths,
             raise BundleError("capture relocation digest mismatch")
         capture_map[source_path] = (path, item["sha256"])
 
-    candidate_capture_map = {}
+    candidate_capture_map: dict[str, str] = {}
     cards = candidate.get("cards")
     if not isinstance(cards, list):
         raise BundleError("candidate card inventory is absent")
@@ -1094,6 +1096,8 @@ def _validate_implementation_dependencies(bundle, index, dependency_paths,
             raise BundleError("candidate physical-capture binding is absent")
         source_path = capture.get("path")
         digest = capture.get("sha256")
+        if not isinstance(source_path, str) or not isinstance(digest, str):
+            raise BundleError("candidate physical-capture binding is malformed")
         previous = candidate_capture_map.get(source_path)
         if previous is not None and previous != digest:
             raise BundleError("candidate physical-capture binding conflicts")

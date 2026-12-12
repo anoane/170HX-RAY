@@ -14,6 +14,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest import mock
+from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +23,8 @@ TOOL_PATH = ROOT / "tools" / "170hx_full_report.py"
 
 def load_module():
     spec = importlib.util.spec_from_file_location("xray_full_report_test", TOOL_PATH)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("cannot load full-report test module")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -136,7 +139,7 @@ class FullReportTests(unittest.TestCase):
                 "profile_argument_ignored": True,
             },
         }
-        results = []
+        results: list[dict[str, Any]] = []
         statuses = []
         for index, case in enumerate(plan):
             if index < 225:
@@ -157,16 +160,16 @@ class FullReportTests(unittest.TestCase):
                 },
             })
         status_counts = dict(sorted(Counter(statuses).items()))
-        family_outcomes = {}
+        family_counts: dict[str, Counter[str]] = {}
         for row in results:
             family = row["case"]["family"]
-            counts = family_outcomes.setdefault(family, Counter())
+            counts = family_counts.setdefault(family, Counter())
             counts[row["status"]] += 1
             if row["status"] == "ok":
                 counts["validated_measured"] += 1
         family_outcomes = {
             family: dict(sorted(counts.items()))
-            for family, counts in sorted(family_outcomes.items())
+            for family, counts in sorted(family_counts.items())
         }
         summary = {
             "run_id": run_id, "selected": 235, "recorded": 235,
@@ -1001,7 +1004,7 @@ class FullReportTests(unittest.TestCase):
             args.archbench = True
             args.archbench_root = str(root / "missing-submodule")
             args.archbench_binary = str(root / "missing-worker")
-            ledger = []
+            ledger: list[dict[str, Any]] = []
             TOOL.run_archbench(args, root, FakeRunner(), [], ledger)
             self.assertIn("git submodule update --init --recursive",
                           ledger[0]["reason"])
@@ -1058,7 +1061,7 @@ class FullReportTests(unittest.TestCase):
             args.skipped_read_levels = {}
             args.include_glitch_read = False
             runner = FailingRunner()
-            ledger = []
+            ledger: list[dict[str, Any]] = []
             TOOL.run_full_dump(
                 args, ROOT, output, runner, ["0000:01:00.0"], ledger
             )
@@ -1083,7 +1086,7 @@ class FullReportTests(unittest.TestCase):
             glitch_output.mkdir()
             args.include_glitch_read = True
             glitch_runner = FailingRunner()
-            glitch_ledger = []
+            glitch_ledger: list[dict[str, Any]] = []
             TOOL.run_glitch_dump(
                 args, ROOT, glitch_output, glitch_runner,
                 ["0000:01:00.0"], glitch_ledger,
@@ -1187,7 +1190,7 @@ class FullReportTests(unittest.TestCase):
             args.skipped_read_levels = {}
             args.include_glitch_read = False
             args.physical_capture = []
-            ledger = []
+            ledger: list[dict[str, Any]] = []
             TOOL.run_full_dump(
                 args, ROOT, output, BundleRunner(), ["0000:01:00.0"], ledger
             )
@@ -1287,7 +1290,7 @@ class FullReportTests(unittest.TestCase):
             args = self.arguments(root / "unused")
             args.physical_capture = [str(capture)]
             runner = FailingRunner()
-            ledger = []
+            ledger: list[dict[str, Any]] = []
             TOOL.run_candidates(
                 args, ROOT, output, runner, ["0000:01:00.0"], ledger
             )
@@ -1344,7 +1347,7 @@ class FullReportTests(unittest.TestCase):
             path = "register/%s" % kind
             artifacts.append({"path": path, "kind": kind})
             register_paths.append(path)
-        index = {
+        index: dict[str, Any] = {
             "request": {
                 "include_unsafe_projections": True,
                 "fuseless_bounds": [222, 511],
@@ -1412,7 +1415,7 @@ class FullReportTests(unittest.TestCase):
     def test_candidate_proposed_images_export_every_profile_in_four_formats(self):
         words = [index for index in range(512)]
         digest = TOOL._candidate_packed_sha256(words)
-        document = {"cards": [{
+        document: dict[str, Any] = {"cards": [{
             "bdf": "0000:01:00.0",
             "profiles": [{
                 "model_id": profile,
@@ -1487,7 +1490,7 @@ class FullReportTests(unittest.TestCase):
             output.mkdir()
             args = self.arguments(output)
             args.include_glitch_read = True
-            ledger = []
+            ledger: list[dict[str, Any]] = []
             TOOL.run_glitch_dump(
                 args, ROOT, output, GlitchBundleRunner(),
                 ["0000:01:00.0"], ledger,
@@ -1511,7 +1514,7 @@ class FullReportTests(unittest.TestCase):
             output.mkdir()
             args = self.arguments(output)
             args.physical_capture = [str(capture)]
-            ledger = []
+            ledger: list[dict[str, Any]] = []
             TOOL.run_candidates(
                 args, ROOT, output, FakeRunner(), ["0000:01:00.0"], ledger
             )
@@ -1551,7 +1554,7 @@ class FullReportTests(unittest.TestCase):
             output.mkdir()
             args = self.arguments(output)
             args.physical_capture = [str(capture)]
-            ledger = []
+            ledger: list[dict[str, Any]] = []
             TOOL.run_candidates(
                 args, ROOT, output, CandidateRunner(),
                 ["0000:01:00.0"], ledger,
@@ -1587,7 +1590,7 @@ class FullReportTests(unittest.TestCase):
             args.benchmarks = True
             args.long_timeout = 1800.0
             runner = FakeRunner()
-            ledger = []
+            ledger: list[dict[str, Any]] = []
             TOOL.run_diagnostics(
                 args, ROOT, output, runner, ["0000:01:00.0"], ledger
             )
@@ -1840,6 +1843,8 @@ class FullReportTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location(
             "xray_manifest_matrix_full_report_test", path
         )
+        if spec is None or spec.loader is None:
+            raise RuntimeError("cannot load manifest compiler test module")
         compiler = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(compiler)
         self.assertEqual(set(TOOL.MANIFEST_PROFILES),
@@ -2149,7 +2154,7 @@ class FullReportTests(unittest.TestCase):
                 physical_capture=[], candidate_max_age_hours=24.0,
                 allow_historical_candidate=False,
             )
-            ledger = []
+            ledger: list[dict[str, Any]] = []
             TOOL.run_imported_full_dump(
                 args, ROOT, output, FakeRunner(), ["0000:01:00.0"], ledger
             )
@@ -2180,7 +2185,7 @@ class FullReportTests(unittest.TestCase):
                 physical_capture=[], candidate_max_age_hours=24.0,
                 allow_historical_candidate=True,
             )
-            allowed_ledger = []
+            allowed_ledger: list[dict[str, Any]] = []
             TOOL.run_imported_full_dump(
                 allowed_args, ROOT, allowed_output, FakeRunner(),
                 ["0000:01:00.0"], allowed_ledger,

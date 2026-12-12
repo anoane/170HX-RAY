@@ -15,6 +15,8 @@ if str(ROOT) not in sys.path:
 SPEC = importlib.util.spec_from_file_location(
     "xray_feature_evidence_cli", ROOT / "tools" / "170hx_feature_evidence.py"
 )
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("cannot load feature evidence CLI module")
 CLI = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CLI)
 

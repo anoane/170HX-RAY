@@ -334,9 +334,8 @@ static int admission_extract(const unsigned char *binary, size_t binary_bytes,
 	    epoch != summary->epoch_index ||
 	    admission_get_utc(document, "created_utc", facts->created_utc,
 			      sizeof(facts->created_utc), 1) ||
-	    admission_get_utc(validity, "not_before_utc",
-			       facts->not_before_utc,
-			       sizeof(facts->not_before_utc), 0) ||
+	    admission_get_utc(validity, "not_before_utc", facts->not_before_utc,
+			      sizeof(facts->not_before_utc), 0) ||
 	    admission_get_utc(validity, "expires_utc", facts->expires_utc,
 			      sizeof(facts->expires_utc), 0) ||
 	    memcmp(facts->policy_sha256,
@@ -381,16 +380,16 @@ static void admission_signer(struct xray_cib1_trust_signer *signer,
 						NULL;
 }
 
-static int admission_run(
-	const struct xray_cib1_host_admission_inputs *input,
-	const struct xray_td_snapshot *retained_prior,
-	struct xray_td_rotation_result *rotation,
-	unsigned char *root_transition_consistent,
-	xray_cib1_sha256_fn sha256_two_segments,
-	const struct xray_cib1_stream_hash_ops *stream,
-	xray_td_sha256_fn sha256_one_segment,
-	xray_cib1_trust_ed25519_fn verify_ed25519, void *context,
-	struct xray_cib1_host_admission_result *result)
+static int admission_run(const struct xray_cib1_host_admission_inputs *input,
+			 const struct xray_td_snapshot *retained_prior,
+			 struct xray_td_rotation_result *rotation,
+			 unsigned char *root_transition_consistent,
+			 xray_cib1_sha256_fn sha256_two_segments,
+			 const struct xray_cib1_stream_hash_ops *stream,
+			 xray_td_sha256_fn sha256_one_segment,
+			 xray_cib1_trust_ed25519_fn verify_ed25519,
+			 void *context,
+			 struct xray_cib1_host_admission_result *result)
 {
 	struct xray_cib1_trust_expectation expected = { 0 };
 	struct xray_cib1_trust_result approval_result;
@@ -428,7 +427,8 @@ static int admission_run(
 	    xray_td_rotation_check(retained_prior, &trusted, rotation))
 		return -1;
 	if (root_transition_consistent) {
-		if (xray_td_root_transition_consistent(retained_prior, &trusted))
+		if (xray_td_root_transition_consistent(retained_prior,
+						       &trusted))
 			return -1;
 		*root_transition_consistent = 1;
 	}
@@ -505,8 +505,9 @@ int xray_cib1_host_admit(const struct xray_cib1_host_admission_inputs *input,
 			 void *context,
 			 struct xray_cib1_host_admission_result *result)
 {
-	return admission_run(input, NULL, NULL, NULL, sha256_two_segments, stream,
-			     sha256_one_segment, verify_ed25519, context, result);
+	return admission_run(input, NULL, NULL, NULL, sha256_two_segments,
+			     stream, sha256_one_segment, verify_ed25519,
+			     context, result);
 }
 
 int xray_cib1_host_admit_continuous(

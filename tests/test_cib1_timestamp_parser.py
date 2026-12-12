@@ -50,6 +50,9 @@ int main(int argc, char **argv)
 
 
 class Cib1TimestampParserTests(unittest.TestCase):
+    temporary: "tempfile.TemporaryDirectory[str]"
+    checker: Path
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -112,7 +115,7 @@ class Cib1TimestampParserTests(unittest.TestCase):
         zones = (
             "Z", "+00", "+0000", "+00:00", "+00:00:00", "+00:00:00.5"
         )
-        counts = Counter()
+        counts: Counter[bool] = Counter()
         for date, separator, core, zone in itertools.product(
             ("2026-12-02", "20261202", "2026-W49-3"),
             ("T", " ", "_"), cores, zones,

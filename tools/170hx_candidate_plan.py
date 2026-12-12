@@ -27,6 +27,7 @@ from pathlib import Path
 import stat
 import struct
 import sys
+from typing import Any, Optional, TypedDict
 
 
 SCHEMA = "170hx-xray-candidate-plan-v1"
@@ -430,7 +431,31 @@ def load_python_module(path, name):
 # XRAY implementation before use.  A planner silently inheriting changed coordinates
 # is less useful than a hard mismatch.  Their evidence/confidence comes from XRAY's
 # catalog; none is promoted to an official GA100 descriptor.
-FIELD_SPECS = {
+FieldSpec = TypedDict("FieldSpec", {
+    "chain": int,
+    "bit": int,
+    "width": int,
+    "class": str,
+    "domain": str,
+    "defect": str,
+    "defects": list[str],
+    "live_register": Optional[str],
+    "comparison_registers": list[str],
+    "must_change_with": str,
+}, total=False)
+
+
+class PcieBitSpec(TypedDict):
+    chain: int
+    block: int
+    bit_in_block: int
+    live_register: str
+    live_bit: int
+    certainty_percent: int
+    reason: str
+
+
+FIELD_SPECS: dict[str, FieldSpec] = {
     "OPT_FBIO_DISABLE": {
         "chain": 1, "bit": 83, "width": 24, "defect": "FBIO_DEFECTIVE",
         "class": "disable_mask", "domain": "memory",
@@ -504,7 +529,7 @@ for _gpc in range(8):
     }
 
 
-PCIE_BIT_SPECS = {
+PCIE_BIT_SPECS: dict[str, PcieBitSpec] = {
     "OPT_DISABLE_GEN3_SPEED": {
         "chain": 2, "block": 39, "bit_in_block": 9,
         "live_register": "OPT_DISABLE_GEN3_SPEED", "live_bit": 0,
@@ -626,7 +651,16 @@ def review_only_profile(profile_id, intent, subjects):
     }
 
 
-PROFILE_SPECS = [
+class ProfileSpec(TypedDict, total=False):
+    id: str
+    model_type: str
+    intent: str
+    stages: list[dict[str, Any]]
+    public_source: str
+    review_only: dict[str, Any]
+
+
+PROFILE_SPECS: list[ProfileSpec] = [
     {
         "id": "specimen-80gb-hbm",
         "model_type": "specimen-derived",
@@ -1113,7 +1147,15 @@ BUNDLED_PUBLIC_SOURCE_PATHS = {
 
 BUNDLED_PUBLIC_LINEAGE_PATH = "evidence/public/public-source-lineage.json"
 
-PUBLIC_SOURCE_METADATA = {
+class PublicSourceMetadata(TypedDict, total=False):
+    repository_commit: Optional[str]
+    commit_date: str
+    source_date: str
+    note: str
+    expected_sha256: str
+
+
+PUBLIC_SOURCE_METADATA: dict[str, PublicSourceMetadata] = {
     "cmpglitch-reported-card": {
         "repository_commit": "feb61e250b357cae5acd424a6685b2f27c1e806a",
         "commit_date": "2026-11-21",
@@ -1338,12 +1380,12 @@ def validate_catalog_alignment(xray):
         "OPT_PCIE_BOOT_GEN23_DISABLE",
         "OPT_PCIE_BOOT_GEN3_DISABLE",
     ):
-        local = PCIE_BIT_SPECS[name]
+        pcie_local = PCIE_BIT_SPECS[name]
         remote = remote_pcie.get(name, {})
         if (
-            remote.get("chain") != local["chain"]
-            or remote.get("block") != local["block"]
-            or remote.get("bit_in_block") != local["bit_in_block"]
+            remote.get("chain") != pcie_local["chain"]
+            or remote.get("block") != pcie_local["block"]
+            or remote.get("bit_in_block") != pcie_local["bit_in_block"]
         ):
             errors.append("XRAY PCIe coordinate differs for %s" % name)
     if errors:
@@ -1362,8 +1404,8 @@ def required_live_registers():
         for defect_name in spec.get("defects", []):
             names.add(defect_name)
         names.update(spec.get("comparison_registers", []))
-    for spec in PCIE_BIT_SPECS.values():
-        names.add(spec["live_register"])
+    for pcie_spec in PCIE_BIT_SPECS.values():
+        names.add(pcie_spec["live_register"])
     names.update(CONTEXT_REGISTER_TO_PHYSICAL_KEY)
     names.update(CURRENT_ONLY_CONTEXT_REGISTERS)
     return sorted(names)
@@ -1911,21 +1953,21 @@ def field_crosscheck(baseline_state, live_card, field_evidence):
         if match is False:
             errors.append("%s physical/live mismatch" % name)
         results.append(result)
-    for name, spec in sorted(PCIE_BIT_SPECS.items()):
-        physical = (baseline_state.get((spec["chain"], spec["block"]), 0)
-                    >> spec["bit_in_block"]) & 1
-        live_full = live_register_value(live_card, spec["live_register"])
-        live = (live_full >> spec["live_bit"]) & 1
+    for name, pcie_spec in sorted(PCIE_BIT_SPECS.items()):
+        physical = (baseline_state.get((pcie_spec["chain"], pcie_spec["block"]), 0)
+                    >> pcie_spec["bit_in_block"]) & 1
+        live_full = live_register_value(live_card, pcie_spec["live_register"])
+        live = (live_full >> pcie_spec["live_bit"]) & 1
         match = physical == live
         results.append({
             "field": name,
             "physical_projection": physical,
-            "live_register": spec["live_register"],
-            "live_register_bit": spec["live_bit"],
+            "live_register": pcie_spec["live_register"],
+            "live_register_bit": pcie_spec["live_bit"],
             "live_projection": live,
             "exact_match": match,
-            "certainty_percent": spec["certainty_percent"],
-            "certainty_reason": spec["reason"],
+            "certainty_percent": pcie_spec["certainty_percent"],
+            "certainty_reason": pcie_spec["reason"],
         })
         if not match:
             errors.append("%s physical/live mismatch" % name)
@@ -2270,8 +2312,8 @@ def known_fields_intersecting_block(chain, block):
         field_end = field_start + spec["width"] - 1
         if field_start <= end and field_end >= start:
             names.append(name)
-    for name, spec in PCIE_BIT_SPECS.items():
-        if spec["chain"] == chain and spec["block"] == block:
+    for name, pcie_spec in PCIE_BIT_SPECS.items():
+        if pcie_spec["chain"] == chain and pcie_spec["block"] == block:
             names.append(name)
     return sorted(names)
 
@@ -2317,7 +2359,7 @@ def dependency_risks(state, target_fields, completed_stage):
 def build_operations(profile, baseline_state, live_card, first_row, boundary,
                      normalized_targets=None):
     state = dict(baseline_state)
-    operations = []
+    operations: list[dict[str, Any]] = []
     selected = selected_fields(profile)
     for name in selected:
         partner = FIELD_SPECS[name].get("must_change_with")
@@ -2337,7 +2379,7 @@ def build_operations(profile, baseline_state, live_card, first_row, boundary,
     for stage_index, stage_spec in enumerate(profile["stages"]):
         before_stage = dict(state)
         touched = set()
-        field_masks = {}
+        field_masks: dict[tuple[int, int], list[str]] = {}
         for name in stage_spec["fields"]:
             spec = FIELD_SPECS[name]
             changed = apply_bits(
@@ -2348,10 +2390,10 @@ def build_operations(profile, baseline_state, live_card, first_row, boundary,
             for key in changed:
                 field_masks.setdefault(key, []).append(name)
         for name in stage_spec["pcie_bits"]:
-            spec = PCIE_BIT_SPECS[name]
-            key = (spec["chain"], spec["block"])
+            pcie_spec = PCIE_BIT_SPECS[name]
+            key = (pcie_spec["chain"], pcie_spec["block"])
             before = state.get(key, 0)
-            after = before & ~(1 << spec["bit_in_block"])
+            after = before & ~(1 << pcie_spec["bit_in_block"])
             if after != before:
                 state[key] = after
                 touched.add(key)
@@ -3459,7 +3501,7 @@ def rate_reconfig_review(baseline_state, live_card):
     """Attach hardware-inert field review without creating candidate FF words."""
     path = Path(__file__).resolve().parents[1] / "xray_rate_reconfig_review.py"
     review = load_python_module(path, "xray_candidate_rate_reconfig_review")
-    issues = []
+    issues: list[str] = []
     rate_names = {
         "ss_ffma": "OPT_SM_SPEED_SELECT_FFMA",
         "ss_fmla16": "OPT_SM_SPEED_SELECT_FMLA16",
@@ -4058,7 +4100,7 @@ def build_report(root, physical_dir, live_path, xray_path, selected_profile_ids=
             "note": "no selected profile depends on a public-faithful source",
         }
     script_path = Path(__file__).resolve()
-    sources = {
+    sources: dict[str, object] = {
         "current_decoder": {
             "path": path_for_report(root, xray_path),
             "sha256": sha256_file(xray_path),
@@ -4076,6 +4118,8 @@ def build_report(root, physical_dir, live_path, xray_path, selected_profile_ids=
     if context_mode == "same-capture-level3":
         sources["same_capture_level3_register_contexts"] = same_capture_context_sources
     else:
+        if live_document is None:
+            raise PlanFailure("validated live capture is missing")
         sources["live_capture"] = {
             "path": path_for_report(root, live_path), "sha256": sha256_file(live_path),
             "generated_utc": live_document.get("generated_utc"),

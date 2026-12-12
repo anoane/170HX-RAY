@@ -32,6 +32,9 @@ KERNEL = ROOT / "kernel"
 
 
 class Cib1CParserTests(unittest.TestCase):
+    temporary: "tempfile.TemporaryDirectory[str]"
+    checker: Path
+
     @classmethod
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory()
@@ -512,10 +515,13 @@ class Cib1CParserTests(unittest.TestCase):
         for transition in shifted_result["details"]["physical_transitions"]:
             shifted_post[transition["row"]] = int(transition["after"], 16)
         shifted_transaction = copy.deepcopy(transaction)
-        shifted_transaction["descriptor"]["image_sha256"] = storage.words_sha256(
+        shifted_descriptor_payload = shifted_transaction["descriptor"]
+        if not isinstance(shifted_descriptor_payload, dict):
+            raise AssertionError("shifted IFF descriptor fixture is malformed")
+        shifted_descriptor_payload["image_sha256"] = storage.words_sha256(
             pre_with_tail
         )
-        shifted_transaction["descriptor"]["suffix_sha256"] = storage.words_sha256(
+        shifted_descriptor_payload["suffix_sha256"] = storage.words_sha256(
             pre_with_tail[510:]
         )
         shifted_plan = base_v2(
@@ -689,6 +695,8 @@ class Cib1CParserTests(unittest.TestCase):
             kind = ("iff-prefix", "iff-retarget", "iff-empty-initialize")[case % 3]
             with self.subTest(case=case, kind=kind):
                 pre = [0] * 512
+                write_intents: list[storage.IFFWriteDwordIntent] = []
+                retarget_intents: list[storage.IFFRetargetIntent] = []
                 if case % 4:
                     pre[222] = 1  # An existing FF row outside the IFF suffix.
                 source = f"IFF source λ-{case}" if case % 2 else f"IFF source {case}"
@@ -712,17 +720,18 @@ class Cib1CParserTests(unittest.TestCase):
                         storage.words_sha256(pre[start:]), source,
                         live_start=start, live_last=live_last,
                     )
-                    intents = [
+                    write_intents = [
                         storage.IFFWriteDwordIntent(
                             "FEAT_OVR_SM_SPD", 0x88888888, f"ss0-μ-{case}"
                         )
                     ]
                     if case % 2:
-                        intents.append(storage.IFFWriteDwordIntent(
+                        write_intents.append(storage.IFFWriteDwordIntent(
                             "FEAT_OVR_SM_SPD_1", 8, f"ss1-{case}"
                         ))
                     reserve = storage.IFFReservePolicy(1, 2, 1)
-                    result = storage.plan_iff_prefix(pre, descriptor, intents, reserve)
+                    result = storage.plan_iff_prefix(
+                        pre, descriptor, write_intents, reserve)
                 elif kind == "iff-retarget":
                     start = 482 + rng.randrange(0, 16)
                     source_row = start
@@ -747,10 +756,11 @@ class Cib1CParserTests(unittest.TestCase):
                         storage.words_sha256(pre[start:]), source,
                         live_start=start, live_last=live_last,
                     )
-                    intents = [storage.IFFRetargetIntent(
+                    retarget_intents = [storage.IFFRetargetIntent(
                         "P2P_PRIV_FROM_FACTORY_TRAP13", f"p2p-μ-{case}"
                     )]
-                    result = storage.plan_iff_retargets(pre, descriptor, intents)
+                    result = storage.plan_iff_retargets(
+                        pre, descriptor, retarget_intents)
                 else:
                     marker_rows = ((500, 501), (510, 511), (500, 510), ())[
                         case % 4
@@ -764,16 +774,16 @@ class Cib1CParserTests(unittest.TestCase):
                         storage.words_sha256(pre[start:]), source,
                         live_start=start, live_last=511,
                     )
-                    intents = [storage.IFFWriteDwordIntent(
+                    write_intents = [storage.IFFWriteDwordIntent(
                         "FEAT_OVR_SM_SPD", 0x88888888, f"ss0-μ-{case}"
                     )]
                     if case % 3 == 2:
-                        intents.append(storage.IFFWriteDwordIntent(
+                        write_intents.append(storage.IFFWriteDwordIntent(
                             "FEAT_OVR_SM_SPD_1", 8, f"ss1-{case}"
                         ))
                     reserve = storage.IFFReservePolicy(1, 2, 1)
                     result = storage.plan_iff_replacement(
-                        pre, descriptor, intents, reserve
+                        pre, descriptor, write_intents, reserve
                     )
                 self.assertTrue(result["evidence_stages"]["plannable"], result)
                 post = pre[:]
@@ -796,7 +806,7 @@ class Cib1CParserTests(unittest.TestCase):
                 if kind == "iff-retarget":
                     transaction["intents"] = [
                         {"policy_id": intent.policy_id, "intent_id": intent.intent_id}
-                        for intent in intents
+                        for intent in retarget_intents
                     ]
                 else:
                     transaction["reserve_policy"] = {
@@ -811,7 +821,7 @@ class Cib1CParserTests(unittest.TestCase):
                             "value": f"0x{intent.value:08x}",
                             "intent_id": intent.intent_id,
                         }
-                        for intent in intents
+                        for intent in write_intents
                     ]
                 plan = base_v2(kind, pre, post, rir, rir, transaction, result)
                 data = self.artifact(plan)

@@ -844,7 +844,7 @@ def load_manifest(data):
 
 
 def schema_document():
-    campaign_types = {
+    campaign_types: dict[str, dict[str, object]] = {
         key: {"required_artifact_roles": list(value)}
         for key, value in sorted(CAMPAIGN_REQUIRED_ROLES.items())
     }

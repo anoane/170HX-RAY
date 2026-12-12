@@ -118,11 +118,13 @@ Use pinned tool versions in CI when they are available. A tool being unavailable
 is a recorded waiver, not a silent pass.
 
 ```sh
-ruff check --no-cache --select E9,F 170HX-XRAY.py otp_vfi_append.py diagnostics tools
+ruff check --no-cache --select E9,F \
+  170HX-XRAY.py otp_vfi_append.py xray_*.py tools diagnostics tests
 pylint --errors-only --jobs=1 \
-  170HX-XRAY.py otp_vfi_append.py diagnostics/*.py tools/*.py
-mypy --cache-dir=/dev/null --check-untyped-defs xray_*.py
-bandit -r 170HX-XRAY.py xray_*.py diagnostics tools
+  170HX-XRAY.py otp_vfi_append.py xray_*.py tools/*.py diagnostics/*.py tests/*.py
+mypy --cache-dir=/dev/null --check-untyped-defs --explicit-package-bases \
+  170HX-XRAY.py otp_vfi_append.py xray_*.py tools/*.py diagnostics/*.py tests
+bandit -q -r -lll 170HX-XRAY.py otp_vfi_append.py xray_*.py diagnostics tools tests
 semgrep scan --no-git-ignore --timeout=120 \
   --config p/python --config p/c --metrics=off \
   170HX-XRAY.py otp_vfi_append.py xray_*.py diagnostics tools kernel tests

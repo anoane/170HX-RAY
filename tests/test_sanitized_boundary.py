@@ -19,6 +19,8 @@ def _joined(*parts):
 
 def load_xray():
     spec = importlib.util.spec_from_file_location("xray_sanitized_test_target", SCRIPT)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("XRAY test target is unavailable")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -26,6 +28,8 @@ def load_xray():
 
 def load_module(path, name):
     spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("sanitized test module is unavailable")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

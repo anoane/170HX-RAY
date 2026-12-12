@@ -220,9 +220,10 @@ class StoreTests(unittest.TestCase):
             UX.strict_json_loads('{"same":1,"same":2}')
         with self.assertRaisesRegex(UX.OperationalUXError, "floating"):
             UX.strict_json_loads('{"float":1.5}')
-        value = current = {}
+        value: dict[str, object] = {}
+        current = value
         for _ in range(66):
-            child = {}
+            child: dict[str, object] = {}
             current["next"] = child
             current = child
         with self.assertRaisesRegex(UX.OperationalUXError, "safety limits"):

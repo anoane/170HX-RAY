@@ -49,6 +49,7 @@ int xray_td_root_transition_consistent(
  * epoch/digest chain. It does not authenticate a root transition, even if a
  * caller supplies two separately pinned root documents. No result grants
  * execution authority. The return value is a static string. */
-const char *xray_td_rotation_scope(const struct xray_td_rotation_result *result);
+const char *
+xray_td_rotation_scope(const struct xray_td_rotation_result *result);
 
 #endif /* _170HX_XRAY_TRUST_ROTATION_HOST_H */

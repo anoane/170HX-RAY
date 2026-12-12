@@ -188,7 +188,8 @@ def _read_relative(root_fd: int, relative: str, expected_size: int) -> bytes:
 def _local_source_sha256(module: Any) -> str:
     """Hash the checked-out source file; this is not runtime code attestation."""
     source = getattr(module, "__file__", None)
-    _require(isinstance(source, str), "loaded local model has no source path")
+    if not isinstance(source, str):
+        _fail("loaded local model has no source path")
     flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
     flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     descriptor = os.open(source, flags)
@@ -403,7 +404,7 @@ def _intent(
     )
     _time(value["created_utc"], "intent.created_utc")
     _require(
-        isinstance(value["intents"], list) and value["intents"],
+        isinstance(value["intents"], list) and bool(value["intents"]),
         "intent needs at least one typed write",
     )
     _require(
@@ -502,7 +503,10 @@ def _event(value: Mapping[str, Any], label: str, manifest: Mapping[str, Any]) ->
     _digest(value["observation_sha256"], label + ".observation_sha256")
     _require(isinstance(value["intents"], list), f"{label}.intents must be an array")
     calls = value["transport_calls"]
-    _require(isinstance(calls, list) and calls, f"{label} needs raw transport calls")
+    _require(
+        isinstance(calls, list) and bool(calls),
+        f"{label} needs raw transport calls",
+    )
     call_times = []
     for index, call in enumerate(calls):
         path = f"{label}.transport_calls[{index}]"

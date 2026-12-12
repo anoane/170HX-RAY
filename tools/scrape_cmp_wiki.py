@@ -178,7 +178,7 @@ class WikiClient:
             raise ScrapeError(
                 "request URL is outside the permitted wiki API/data paths"
             )
-        last_error = None
+        last_error: ScrapeError | None = None
         for attempt in range(self.attempts):
             if self.requests >= self.max_requests:
                 raise ScrapeError("request budget exhausted")
@@ -266,7 +266,7 @@ def discover_namespace(client: WikiClient, namespace: int) -> list[dict]:
     observed_titles = set()
     observed_tokens = set()
     result = []
-    continuation = {}
+    continuation: dict[str, str] = {}
     for _ in range(MAX_DISCOVERY_BATCHES):
         document = client.api(
             {

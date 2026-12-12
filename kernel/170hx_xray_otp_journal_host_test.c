@@ -39,10 +39,10 @@ static void test_init_does_not_clear_same_context_history(void)
 	uint8_t damaged[XRAY_OTP_JOURNAL_RECORD_BYTES] = { 0 };
 
 	assert(xray_otp_journal_prepare(&active, XRAY_OTP_J_SESSION_CREATED,
-					 record) == 0);
+					record) == 0);
 	assert(xray_otp_journal_accept(&active, record) == 0);
-	assert(xray_otp_journal_init(&active, capsule, nonce, 0x1234,
-				     0x5678) == -EALREADY);
+	assert(xray_otp_journal_init(&active, capsule, nonce, 0x1234, 0x5678) ==
+	       -EALREADY);
 	assert(active.last_event == XRAY_OTP_J_SESSION_CREATED);
 	assert(active.next_sequence == 2);
 
@@ -53,7 +53,7 @@ static void test_init_does_not_clear_same_context_history(void)
 	assert(xray_otp_journal_recovery_state(&poisoned) ==
 	       XRAY_OTP_J_RECOVERY_POISON);
 	assert(xray_otp_journal_prepare(&poisoned, XRAY_OTP_J_SESSION_CREATED,
-					 record) == -EPERM);
+					record) == -EPERM);
 }
 
 static struct xray_otp_journal_anchor_model
@@ -119,6 +119,7 @@ static void test_each_cut_and_replay(void)
 {
 	char path[] = "/tmp/xray-otp-journal-XXXXXX";
 	uint8_t bytes[MAX_BYTES];
+	uint8_t scratch[XRAY_OTP_JOURNAL_RECORD_BYTES] = { 0 };
 	struct xray_otp_journal_ctx ctx = new_ctx();
 	struct xray_otp_journal_ctx recovered;
 	int dirfd, fd;
@@ -144,10 +145,9 @@ static void test_each_cut_and_replay(void)
 		assert(recovered.last_event ==
 		       (enum xray_otp_journal_event)event);
 		assert(recovered.next_sequence == event + 1U);
-		assert(xray_otp_journal_prepare(
-			       &recovered, XRAY_OTP_J_ATTEMPT_CONSUMED,
-			       (uint8_t[XRAY_OTP_JOURNAL_RECORD_BYTES]){ 0 }) ==
-		       -EPERM);
+		assert(xray_otp_journal_prepare(&recovered,
+						XRAY_OTP_J_ATTEMPT_CONSUMED,
+						scratch) == -EPERM);
 		assert(xray_otp_journal_accept(&recovered, bytes) == -EPERM);
 		if (event < XRAY_OTP_J_SETUP_INTENT)
 			assert(xray_otp_journal_recovery_state(&recovered) ==
@@ -264,7 +264,8 @@ static void test_duplicate_attempt_is_terminal(void)
 
 	for (event = XRAY_OTP_J_SESSION_CREATED;
 	     event <= XRAY_OTP_J_ATTEMPT_CONSUMED; ++event) {
-		uint8_t *record = records +
+		uint8_t *record =
+			records +
 			(size_t)(event - 1U) * XRAY_OTP_JOURNAL_RECORD_BYTES;
 
 		assert(xray_otp_journal_prepare(
@@ -272,15 +273,14 @@ static void test_duplicate_attempt_is_terminal(void)
 			       record) == 0);
 		assert(xray_otp_journal_accept(&writer, record) == 0);
 	}
-	assert(xray_otp_journal_prepare(&writer,
-					XRAY_OTP_J_ATTEMPT_CONSUMED,
+	assert(xray_otp_journal_prepare(&writer, XRAY_OTP_J_ATTEMPT_CONSUMED,
 					candidate) == -EPROTO);
 	memcpy(records + 7U * XRAY_OTP_JOURNAL_RECORD_BYTES,
 	       records + 6U * XRAY_OTP_JOURNAL_RECORD_BYTES,
 	       XRAY_OTP_JOURNAL_RECORD_BYTES);
 	recovered = new_ctx();
-	assert(xray_otp_journal_replay(&recovered, records,
-				       sizeof(records), 7U) < 0);
+	assert(xray_otp_journal_replay(&recovered, records, sizeof(records),
+				       7U) < 0);
 	assert(xray_otp_journal_recovery_state(&recovered) ==
 	       XRAY_OTP_J_RECOVERY_POISON);
 	assert(xray_otp_journal_prepare(&recovered, XRAY_OTP_J_COMMAND_IDLE,

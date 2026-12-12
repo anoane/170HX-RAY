@@ -138,23 +138,22 @@ class HBMIntegrityTests(unittest.TestCase):
         observed = []
 
         def capture(name, pointer, buffer, size):
+            def callback(actual_pointer, actual_buffer, actual_size):
+                observed.append(
+                    (
+                        name,
+                        actual_pointer,
+                        HBM.ctypes.string_at(actual_buffer, actual_size),
+                    )
+                )
+                return 0
+
             transfer = HBM.ctypes.CFUNCTYPE(
                 HBM.ctypes.c_int,
                 HBM.ctypes.c_uint64,
                 HBM.ctypes.c_void_p,
                 HBM.ctypes.c_size_t,
-            )(
-                lambda actual_pointer, actual_buffer, actual_size: (
-                    observed.append(
-                        (
-                            name,
-                            actual_pointer,
-                            HBM.ctypes.string_at(actual_buffer, actual_size),
-                        )
-                    )
-                    or 0
-                )
-            )
+            )(callback)
             self.assertEqual(transfer(pointer, buffer, size), 0)
 
         with mock.patch.object(driver, "_call", side_effect=capture):
@@ -240,7 +239,7 @@ class HBMIntegrityTests(unittest.TestCase):
         self.assertFalse(driver.storage)
 
     def test_invalid_inputs_are_rejected_before_select(self):
-        invalid = (
+        invalid: tuple[dict[str, object], ...] = (
             {"bdf": "02:00.0"},
             {"requested_bytes": HBM.PAGE_BYTES + 1},
             {"chunk_bytes": 0},
@@ -319,8 +318,8 @@ class HBMIntegrityTests(unittest.TestCase):
         def fail_host_memory(_pointer, _size):
             raise MemoryError("simulated host allocation failure")
 
-        driver.download = fail_host_memory
-        result = run(driver)
+        with mock.patch.object(driver, "download", new=fail_host_memory):
+            result = run(driver)
         self.assertEqual(result["status"], "ERROR")
         self.assertIn("host memory allocation failed", result["reason"])
         self.assertFalse(driver.storage)

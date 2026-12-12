@@ -67,6 +67,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any, Optional
 
 
 def _load_ga100_artifact_module():
@@ -137,7 +138,7 @@ FORMAT_IR = _load_format_ir_module()
 
 
 TOOL_NAME = "170HX-XRAY"
-TOOL_VERSION = "4.6.0"
+TOOL_VERSION = "4.6.1"
 SCHEMA_VERSION = "170hx-xray-v1"
 # Read-only compatibility with immutable evidence produced by the final RAY
 # release. New documents are always emitted with the XRAY identity above.
@@ -1657,7 +1658,7 @@ GOALS = {
 # Empirical logical-FF coordinates are hypotheses unless an official GA100
 # descriptor is named.  Zero-confidence entries are deliberately retained so
 # the planner cannot silently turn a register name into a physical recipe.
-LOGICAL_FIELD_CATALOG = [
+LOGICAL_FIELD_CATALOG: list[dict[str, Any]] = [
     {"name": "OPT_FBIO_DISABLE", "plane": "FF", "chain": 1, "bit": 83, "width": 24, "certainty": 95},
     {"name": "OPT_FBPA_DISABLE", "plane": "FF", "chain": 1, "bit": 107, "width": 24, "certainty": 95},
     {"name": "OPT_GPC_DISABLE", "plane": "FF", "chain": 1, "bit": 131, "width": 8, "certainty": 97},
@@ -1968,7 +1969,7 @@ def parse_bdf(bdf):
 
 def discover_pci_cards(sysfs_root):
     root = Path(sysfs_root)
-    cards = []
+    cards: list[dict[str, object]] = []
     if not root.is_dir():
         return cards
     for device_path in sorted(root.iterdir(), key=lambda item: item.name):
@@ -2036,7 +2037,7 @@ class GpcProbeDevice:
         if hasattr(os, "O_CLOEXEC"):
             flags |= os.O_CLOEXEC
         self.path = path
-        self.fd = os.open(path, flags)
+        self.fd: Optional[int] = os.open(path, flags)
         info = bytearray(4 + 16 * 4)
         try:
             fcntl.ioctl(self.fd, GP_IOC_INFO, info, True)
@@ -2116,8 +2117,8 @@ def _xray_identity_document(identity):
 
 def _xray_snapshot_document(snapshot):
     return {
-        name: hex32(getattr(snapshot, name))
-        for name, _ctype in XrayControllerSnapshot._fields_
+        field[0]: hex32(getattr(snapshot, field[0]))
+        for field in XrayControllerSnapshot._fields_
     }
 
 
@@ -2129,7 +2130,7 @@ class XrayHelperDevice:
         if hasattr(os, "O_CLOEXEC"):
             flags |= os.O_CLOEXEC
         self.path = path
-        self.fd = os.open(path, flags)
+        self.fd: Optional[int] = os.open(path, flags)
         try:
             info = _ioctl_structure(self.fd, XRAY_IOC_INFO, XrayInfo())
         except BaseException:
@@ -2158,7 +2159,7 @@ class XrayHelperDevice:
         self.capabilities = info.capabilities
         self.module_generation = info.module_generation
         self.cards = []
-        self._identities = {}
+        self._identities: dict[str, XrayIdentity] = {}
         self.read_count = 0
         for index in range(info.count):
             ci = info.cards[index]
@@ -2343,12 +2344,12 @@ class XrayHelperDevice:
             protocol_errors.append("response has an impossible MMIO-write count")
 
         entry_values = {
-            name: int(getattr(response.entry, name))
-            for name, _ctype in XrayControllerSnapshot._fields_
+            field[0]: int(getattr(response.entry, field[0]))
+            for field in XrayControllerSnapshot._fields_
         }
         exit_values = {
-            name: int(getattr(response.exit, name))
-            for name, _ctype in XrayControllerSnapshot._fields_
+            field[0]: int(getattr(response.exit, field[0]))
+            for field in XrayControllerSnapshot._fields_
         }
         if status == 0:
             ctrl_exact_idle = 0xE0040000
@@ -2596,7 +2597,7 @@ class SysfsResourceBackend:
         flags = os.O_RDONLY
         if hasattr(os, "O_CLOEXEC"):
             flags |= os.O_CLOEXEC
-        self.fd = os.open(resource_path, flags)
+        self.fd: Optional[int] = os.open(resource_path, flags)
         length = max(max(self.allowed_offsets) + 4, BAR0_MIN_LENGTH)
         try:
             stat_size = os.fstat(self.fd).st_size
@@ -2604,7 +2605,7 @@ class SysfsResourceBackend:
                 raise AuditError(
                     "BAR0 resource is too small: 0x%x < 0x%x" % (stat_size, length)
                 )
-            self.mapping = mmap.mmap(
+            self.mapping: Optional[mmap.mmap] = mmap.mmap(
                 self.fd, length, flags=mmap.MAP_SHARED, prot=mmap.PROT_READ
             )
         except BaseException:
@@ -2613,17 +2614,22 @@ class SysfsResourceBackend:
             raise
 
     def close(self):
-        if getattr(self, "mapping", None) is not None:
-            self.mapping.close()
+        mapping = getattr(self, "mapping", None)
+        if mapping is not None:
+            mapping.close()
             self.mapping = None
-        if getattr(self, "fd", None) is not None:
-            os.close(self.fd)
+        fd = getattr(self, "fd", None)
+        if fd is not None:
+            os.close(fd)
             self.fd = None
 
     def read32(self, offset):
         if offset not in self.allowed_offsets:
             raise AuditError("offset is not in the passive-read allowlist: 0x%x" % offset)
-        value = struct.unpack("<I", self.mapping[offset:offset + 4])[0]
+        mapping = self.mapping
+        if mapping is None:
+            raise AuditError("BAR0 resource is closed")
+        value = struct.unpack("<I", mapping[offset:offset + 4])[0]
         self.read_count += 1
         return value
 
@@ -2712,7 +2718,7 @@ class NvmlReadonlyQueries:
         return str(result)
 
     def close(self):
-        if getattr(self, "initialized", False):
+        if getattr(self, "initialized", False) and self.lib is not None:
             self.lib.nvmlShutdown()
             self.initialized = False
 
@@ -2745,6 +2751,8 @@ class NvmlReadonlyQueries:
         }
 
     def query_card(self, bdf):
+        if self.lib is None:
+            raise AuditError("NVML library is unavailable")
         handle = ctypes.c_void_p()
         result = self.lib.nvmlDeviceGetHandleByPciBusId_v2(
             bdf.encode("ascii"), ctypes.byref(handle)
@@ -2766,7 +2774,7 @@ class NvmlReadonlyQueries:
             else:
                 core_count["derived_ga100_sm_count"] = None
                 core_count["derivation_warning"] = "core count is not divisible by 64"
-        nvlink = {"links": []}
+        nvlink: dict[str, Any] = {"links": []}
         nvlink_function = getattr(self.lib, "nvmlDeviceGetNvLinkState", None)
         if nvlink_function is None:
             nvlink["status"] = "symbol_unavailable"
@@ -3061,7 +3069,7 @@ def summarize_passes(passes):
 
 
 def stable_register_values(passes):
-    stable = {}
+    stable: dict[str, dict[str, Any]] = {}
     if not passes:
         return stable
     for register in _captured_register_definitions(passes):
@@ -3100,7 +3108,7 @@ def unknown_register_census(stable_values, register_profile):
         item["name"] for item in registers_for_profile(register_profile)
     }
     entries = []
-    counts = {}
+    counts: dict[str, int] = {}
     for register in CURATED_REGISTERS:
         reading = stable_values.get(register["name"])
         if not register["capture_safe"] or register["access_effect"] != "pure_read":
@@ -3508,8 +3516,8 @@ def normalize_ga100_topology(stable_values, gib_per_subpartition=None,
             "fbio": "STATUS_OPT_FBIO",
         },
     }
-    memory_layers = {}
-    memory_raw = {}
+    memory_layers: dict[str, dict[str, Any]] = {}
+    memory_raw: dict[str, dict[str, int]] = {}
     for layer_name, names in memory_specs.items():
         masks = {}
         layer_missing = []
@@ -3533,12 +3541,16 @@ def normalize_ga100_topology(stable_values, gib_per_subpartition=None,
         )
         enabled = (
             GA100_SUBPARTITION_COUNT - _popcount(expected)
-            if pairing_exact else None
+            if pairing_exact and expected is not None else None
         )
         numeric_exact = bool(
             pairing_exact and half_complete and not half_nonzero and density_qualified
         )
-        capacity = enabled * density_value if numeric_exact else None
+        capacity = (
+            enabled * density_value
+            if numeric_exact and enabled is not None and density_value is not None
+            else None
+        )
         if isinstance(capacity, float) and capacity.is_integer():
             capacity = int(capacity)
         memory_layers[layer_name] = {
@@ -3573,7 +3585,7 @@ def normalize_ga100_topology(stable_values, gib_per_subpartition=None,
         memory_violations.append(
             "HALF_FBPA is nonzero; whole-subpartition capacity arithmetic is unsafe"
         )
-    if not density_qualified:
+    if not density_qualified and density_reason is not None:
         memory_violations.append(density_reason)
     for layer_name, layer in memory_layers.items():
         if not layer["pairing_exact"]:
@@ -3594,7 +3606,7 @@ def normalize_ga100_topology(stable_values, gib_per_subpartition=None,
             count * density_value
             for count in supported_subpartition_counts
         ]
-        if density_qualified else []
+        if density_qualified and density_value is not None else []
     )
     if (
         defect_enabled_subpartitions is not None
@@ -3723,7 +3735,7 @@ def analyze_memory_layers(stable_values):
     pair-expansion of the 12-bit FBP mask.  A mismatch is reported, never
     rounded into an optimistic capacity.
     """
-    planes = {
+    planes: dict[str, dict[str, Any]] = {
         "fbp": {
             "width": GA100_FBP_COUNT,
             "unit_gib": GA100_GIB_PER_FBP,
@@ -3761,8 +3773,12 @@ def analyze_memory_layers(stable_values):
     }
     missing = []
     result_planes = {}
-    capacities = {"defective": {}, "disable": {}, "effective_status": {}}
-    masks = {"defective": {}, "disable": {}, "effective_status": {}}
+    capacities: dict[str, dict[str, int]] = {
+        "defective": {}, "disable": {}, "effective_status": {},
+    }
+    masks: dict[str, dict[str, int]] = {
+        "defective": {}, "disable": {}, "effective_status": {},
+    }
     for plane_name, definition in planes.items():
         width_mask = (1 << definition["width"]) - 1
         raw = {}
@@ -3910,7 +3926,7 @@ def analyze_tpc_layers(stable_values):
     """
     per_gpc = []
     missing = []
-    totals = {
+    totals: dict[str, Any] = {
         "defect_ceiling_tpcs": 0,
         "disable_layer_enabled_tpcs": 0,
         "effective_enabled_tpcs": 0,
@@ -3954,7 +3970,7 @@ def analyze_tpc_layers(stable_values):
                 missing.append(name)
                 continue
             values[layer] = value
-        item = {
+        item: dict[str, Any] = {
             "gpc": gpc,
             "registers": names,
             "unavailable": unavailable,
@@ -4027,6 +4043,7 @@ def analyze_tpc_layers(stable_values):
         normalized_core_complete and not compute_invariants
     )
     legacy_totals = dict(totals) if totals_complete else None
+    reported_totals: Optional[dict[str, Any]] = None
     if normalized_capacity_complete:
         # Replace the legacy GPC+TPC-only arithmetic with the full
         # GPC/PES(3/3/2)/TPC closure whenever all PES witnesses are present.
@@ -4070,11 +4087,11 @@ def analyze_tpc_layers(stable_values):
                     (effective_layer["pes_mask"] >> (3 * gpc)) & 0x7
                 ),
             })
+        reported_totals = totals
     else:
         # A GPC/TPC-only count can overstate the specimen ceiling when a PES
         # parent is missing or defect/disable layers contradict each other.
         # Keep it as a named diagnostic only.
-        totals = None
         for item in per_gpc:
             legacy_counts = {}
             for key in (
@@ -4108,7 +4125,7 @@ def analyze_tpc_layers(stable_values):
             else "incomplete"
         ),
         "per_gpc": per_gpc,
-        "totals": totals,
+        "totals": reported_totals,
         "legacy_gpc_tpc_only_diagnostic": (
             {
                 "totals": legacy_totals,
@@ -4166,7 +4183,7 @@ def analyze_tpc_layers(stable_values):
                     if totals["current_unsuppressed_reconfig_tpcs"] is not None else None
                 ),
             }
-            if totals is not None else None
+            if reported_totals is not None else None
         ),
         "missing_or_unusable": sorted(set(missing + parent_closure_missing)),
         "certainty": {
@@ -4613,7 +4630,7 @@ def attach_serialized_helper_dumps(captured, helper, card, args):
     # failed, malformed, redirected, bound, incoherent, or un-restored MAIN
     # response ends the controller sequence; never compound it with RIR writes.
     if not main_available:
-        rir_dump = {
+        rir_dump: dict[str, Any] = {
             "kind": "rir",
             "performed": False,
             "status": None,
@@ -5054,7 +5071,7 @@ def command_live(args):
             partial_bar_reads = 0
             partial_bar_backends = []
             helper_identity = None
-            backend = None
+            backend: Optional[object] = None
             passive_bar_context = bool(
                 card.get("runtime_status") in ("active", "unsupported")
                 and card.get("pci_power_state") == "D0"
@@ -5480,7 +5497,7 @@ def parse_header_text(text, source="<memory>", sha256=None):
                 })
                 break
 
-    aliases = {}
+    aliases: dict[tuple[str, str, int], dict[str, Any]] = {}
     alias_re = re.compile(
         r"^(?P<base>NV_FUSE_.+?)__(?P<kind>PRI|RED)_ALIAS_(?P<index>\d+)"
         r"(?:_(?P<suffix>DATA|WIDTH))?$"
@@ -5522,7 +5539,7 @@ def parse_header_text(text, source="<memory>", sha256=None):
             except ValueError:
                 entry["width_expression"] = definition["value"]
 
-    aliases_by_base = {}
+    aliases_by_base: dict[str, list[dict[str, Any]]] = {}
     for entry in aliases.values():
         aliases_by_base.setdefault(entry["base"], []).append(entry)
     alias_schema = []
@@ -5883,7 +5900,7 @@ def _parse_text_rows(text, allow_log_messages=False):
 
 
 def _selector_identities(item, index=None):
-    identities = set()
+    identities: set[str] = set()
     if index is not None:
         identities.add(str(index))
     if not isinstance(item, dict):
@@ -5903,7 +5920,7 @@ def _selector_identities(item, index=None):
 
 
 def _strong_selector_identities(item):
-    identities = set()
+    identities: set[str] = set()
     if not isinstance(item, dict):
         return identities
     for key in ("domain_bdf", "uuid", "bdf", "pci"):
@@ -6018,7 +6035,7 @@ def _dstoro_backup_profile(parsed):
     artifact.  Content digests are independently checked and exposed as
     claims, but a damaged backup remains identifiable as that file format.
     """
-    result = {
+    result: dict[str, Any] = {
         "profile_claimed": False,
         "matches_profile": False,
         "content_integrity_valid": False,
@@ -6191,6 +6208,8 @@ def _normalize_legacy_xray_document(value):
                 "ray_projection_schema": "xray_projection_schema",
                 "integrated_170hx_ray_helper": "integrated_170hx_xray_helper",
             }.get(key, key)
+            if not isinstance(mapped, str):
+                raise AuditError("legacy identity contains a non-string object key")
             if mapped.startswith("_170hx_ray_"):
                 mapped = "_170hx_xray_" + mapped[len("_170hx_ray_"):]
             if mapped in result:
@@ -7135,7 +7154,7 @@ def _parse_ffcalc_option_words(source, label="ffcalc option_words"):
 
 
 def _conversion_register_values(capture):
-    values = {}
+    values: dict[str, int] = {}
     if not isinstance(capture, dict):
         return values
 
@@ -7206,7 +7225,7 @@ def _conversion_register_values(capture):
 def _conversion_identity(loaded, bdf_override=None):
     capture = loaded.get("selected_capture")
     selected = loaded.get("selected_card")
-    identity = {}
+    identity: dict[str, Any] = {}
 
     def add(source):
         if not isinstance(source, dict):
@@ -7434,7 +7453,7 @@ def _public_ff_record(value):
 
 
 def _public_ff_chains(rows, start, end):
-    chains = {}
+    chains: dict[int, dict[int, int]] = {}
     for row in range(start, end + 1):
         record = _public_ff_record(rows[row])
         if record is None or record["iff"] or record["chain"] in (0, 0x1F):
@@ -7581,7 +7600,7 @@ def _conversion_rir_pairing(loaded, rir):
     transaction-envelope verifier.  Raw or separately supplied RIR remains useful
     transport evidence, but is explicitly unqualified for that projection.
     """
-    result = {
+    result: dict[str, Any] = {
         "available": rir is not None,
         "same_artifact_sha256": False,
         "same_specimen_identity_bound": False,
@@ -8151,7 +8170,7 @@ def registry_provenance_census(header_schema=None):
         return census
 
     header_registers = header_schema.get("registers", [])
-    header_by_address = {}
+    header_by_address: dict[int, list[dict[str, Any]]] = {}
     for item in header_registers:
         header_by_address.setdefault(item["address_u32"], []).append(item)
     safe_in_header = sorted(SAFE_READ_OFFSETS.intersection(header_by_address))
@@ -8780,7 +8799,8 @@ def _parse_native_snapshot(value, label, errors):
         errors.append("%s controller snapshot is not an object" % label)
         return None
     result = {}
-    for name, _ctype in XrayControllerSnapshot._fields_:
+    for field in XrayControllerSnapshot._fields_:
+        name = field[0]
         try:
             word = parse_int(value.get(name), "%s %s" % (label, name))
         except AuditError:
@@ -8968,7 +8988,7 @@ def verify_native_capture_attestation(capture, selected_metadata, kind,
         transaction.get("exit"), "exit", errors
     )
     if entry is not None and exit_snapshot is not None:
-        stable_fields = tuple(name for name, _ctype in XrayControllerSnapshot._fields_)
+        stable_fields = tuple(field[0] for field in XrayControllerSnapshot._fields_)
         for name in stable_fields:
             if name == "fusectrl":
                 continue
@@ -9141,7 +9161,7 @@ def load_embedded_rir(loaded):
 
 def normalize_row_pass(row_pass, sparse_policy):
     missing = [index for index in range(MAX_FUSE_ROWS) if index not in row_pass]
-    result = [None] * MAX_FUSE_ROWS
+    result: list[Optional[int]] = [None] * MAX_FUSE_ROWS
     for index, value in row_pass.items():
         result[index] = value
     assumptions = []
@@ -9184,7 +9204,7 @@ def build_region_hashes(row_passes, decoded, main_attestation):
             "regions": {},
         }
     provenance = main_attestation.get("software_iff_provenance", {})
-    interval = {}
+    interval: Optional[dict[str, Any]] = {}
     if isinstance(provenance, dict):
         interval = provenance.get(
             "controller_iff_interval_observation",
@@ -9242,7 +9262,7 @@ def build_region_hashes(row_passes, decoded, main_attestation):
 
 
 def compare_row_passes(passes):
-    mismatches = []
+    mismatches: list[dict[str, Any]] = []
     if len(passes) < 2:
         return mismatches
     for index in range(MAX_FUSE_ROWS):
@@ -9268,7 +9288,7 @@ def decode_ga100_rir_words(words):
                 % row
             )
     entries = []
-    enabled_by_address = {}
+    enabled_by_address: dict[int, list[dict[str, Any]]] = {}
     for row, word in enumerate(words):
         if word is None:
             entries.extend([
@@ -9819,7 +9839,7 @@ def decode_ff_iff(rows, fuseless_start, fuseless_end):
         rows, fuseless_start, fuseless_end, "FF/IFF decoder input"
     )
     ff_records = []
-    effective = {}
+    effective: dict[str, dict[str, Any]] = {}
     iff_start = None
     stop_reason = None
     first_available = fuseless_start
@@ -10095,6 +10115,14 @@ def decode_logical_field_catalog(ff_analysis, rows):
                     )
             elif "candidate_bits" in item:
                 block = item.get("block")
+                if not isinstance(block, int):
+                    result.update({
+                        "status": "unlocated",
+                        "value": None,
+                        "reason": "candidate bit range lacks a valid FF block",
+                    })
+                    results.append(result)
+                    continue
                 candidates = []
                 for candidate_bit in item["candidate_bits"]:
                     decoded = _decode_effective_ff_bits(
@@ -10364,7 +10392,7 @@ def command_analyze_rows(args):
     header_registry = parse_header_file(header_path) if header_path else None
     normalized = []
     pass_summaries = []
-    all_assumptions = []
+    all_assumptions: list[str] = []
     for index, row_pass in enumerate(loaded["passes"]):
         rows, missing, assumptions = normalize_row_pass(row_pass, args.sparse_policy)
         normalized.append(rows)
@@ -10991,7 +11019,7 @@ def _normalized_identity(source):
     """Flatten only explicit, scalar specimen identity fields."""
     if not isinstance(source, dict):
         return {}
-    result = {}
+    result: dict[str, Any] = {}
     nested_candidates = [source]
     for key in ("card", "selected_card", "identity", "xray_helper_identity"):
         nested = source.get(key)
@@ -11950,7 +11978,7 @@ def _confirmation_read(prompt):
 
 def _run_full_write_confirmations(source_sha256, target_tokens, operation_count):
     """Confirmation-only UX; this function has and invokes no write backend."""
-    result = {
+    result: dict[str, Any] = {
         "requested": True,
         "interactive_tty_required": True,
         "completed": False,
@@ -12480,7 +12508,7 @@ def _full_dump_capture_operational_effects(document):
     """Copy auditable live-operation counters out of one capture artifact."""
     access = document.get("access") if isinstance(document, dict) else None
     access = access if isinstance(access, dict) else {}
-    effects = {
+    effects: dict[str, Any] = {
         "source": "capture.access",
         "counts_complete": access.get("counts_complete") is True,
         "missing_or_invalid_counters": [],
@@ -12597,7 +12625,7 @@ def _full_dump_operational_totals(observations):
         + totals["pci_config_writes"]
         + totals["runtime_pm_writes"]
     )
-    result = dict(totals)
+    result: dict[str, Any] = dict(totals)
     result.update({
         "aggregation_scope": (
             "live observations acquired by this full-dump invocation; imported "
@@ -12866,7 +12894,7 @@ def _full_dump_export_main(index, state, root, specimen, source_path,
             / ("pass-%03d" % pass_index)
         )
         _full_dump_make_directory(pass_root)
-        pass_entry = {
+        pass_entry: dict[str, Any] = {
             "pass": pass_index,
             "known_rows": len(rows),
             "complete": len(rows) == MAX_FUSE_ROWS,
@@ -12948,7 +12976,7 @@ def _full_dump_plan_specimen(index, state, root, specimen, source_path,
         model_root = planning_root / model
         _full_dump_make_directory(model_root)
         plan_path = model_root / "plan.json"
-        plan_entry = {"model": model, "status": "unavailable"}
+        plan_entry: dict[str, Any] = {"model": model, "status": "unavailable"}
         try:
             command_plan(argparse.Namespace(
                 input=source_path,
@@ -13353,7 +13381,7 @@ def _verify_full_dump_backups(root, index_document, entries, artifact_by_path,
     referenced = set()
     seen_bdf = set()
     unavailable = index_document.get("unavailable", [])
-    serial_counts = {}
+    serial_counts: dict[str, int] = {}
     for candidate in cards:
         if isinstance(candidate, dict) and isinstance(candidate.get("serial"), str):
             serial_counts[candidate["serial"]] = serial_counts.get(candidate["serial"], 0) + 1
@@ -14452,7 +14480,7 @@ def _full_dump_die_rows_digest(card_capture):
 
 def _full_dump_backup_cards(index, root):
     """Correlate live observations by full BDF, retaining the best row binding."""
-    cards = {}
+    cards: dict[str, dict[str, Any]] = {}
     for observation in index.get("observations", []):
         if observation.get("origin") != "live" or not observation.get("artifact"):
             continue
@@ -15751,12 +15779,14 @@ def _self_test_rir_and_manifest():
         and disabled["blank_slots"] == 15,
         "RIR enable-clear record is nonblank but inactive",
     )
-    sample = {"artifact_schema": "test", "executable": False}
+    sample: dict[str, Any] = {"artifact_schema": "test", "executable": False}
     attach_integrity(sample)
     _check(verify_integrity(sample)["valid"], "manifest integrity")
     sample["executable"] = True
     _check(not verify_integrity(sample)["valid"], "manifest tamper rejection")
-    algorithm_tamper = {"artifact_schema": "test", "executable": False}
+    algorithm_tamper: dict[str, Any] = {
+        "artifact_schema": "test", "executable": False,
+    }
     attach_integrity(algorithm_tamper)
     algorithm_tamper["integrity"]["algorithm"] = "untrusted"
     _check(
@@ -15953,7 +15983,7 @@ def _self_test_helper_protocol():
             }
 
     failed_helper = FailedMainHelper()
-    capture = {"goal_assessments": {}}
+    capture: dict[str, Any] = {"goal_assessments": {}}
     attach_serialized_helper_dumps(
         capture, failed_helper, {"domain_bdf": "0000:01:00.0"},
         argparse.Namespace(
@@ -16032,7 +16062,7 @@ def _self_test_native_capture_attestation():
         "otp_commands": 0,
     }
     provenance = _helper_software_iff_provenance(transaction)
-    capture = {
+    capture: dict[str, Any] = {
         "card": {
             "domain_bdf": identity["domain_bdf"],
             "xray_helper_identity": identity,

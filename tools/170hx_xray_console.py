@@ -12,6 +12,7 @@ import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,8 +88,12 @@ def _load_hbm_preflight():
     return module
 
 
-class ReadOnlyPreflightError(UX.OperationalUXError):
-    """The read-only query was attempted but could not establish a result."""
+if TYPE_CHECKING:
+    class ReadOnlyPreflightError(Exception):
+        """The read-only query was attempted but could not establish a result."""
+else:
+    class ReadOnlyPreflightError(UX.OperationalUXError):
+        """The read-only query was attempted but could not establish a result."""
 
 
 def _observe_hbm_preflight(body, hbm):

@@ -6,6 +6,7 @@ import copy
 import json
 import unittest
 from pathlib import Path
+from typing import Any, ClassVar
 
 from xray_format_ir import (
     DumpIR,
@@ -18,6 +19,11 @@ FIXTURE = Path(__file__).with_name("fixtures") / "native_global_nvlink_three_way
 
 
 class UnknownPlanMembersTests(unittest.TestCase):
+    baseline: ClassVar[DumpIR]
+    post: ClassVar[dict[int, int]]
+    ffcalc_plan: ClassVar[dict[str, Any]]
+    fftools_plan: ClassVar[dict[str, Any]]
+
     @classmethod
     def setUpClass(cls):
         fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))

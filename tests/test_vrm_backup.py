@@ -6,7 +6,7 @@ import hashlib
 import sys
 import types
 import unittest
-from typing import ClassVar
+from typing import ClassVar, Optional
 from unittest import mock
 
 import xray_vrm_backup as vrm
@@ -103,7 +103,7 @@ class FakeSerial:
     instances: ClassVar[list] = []
     fail_release = False
     fail_status = False
-    fail_reg = None
+    fail_reg: ClassVar[Optional[int]] = None
 
     def __init__(self, _port, **_kwargs):
         self.commands = []

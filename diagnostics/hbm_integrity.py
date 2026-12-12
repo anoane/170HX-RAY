@@ -492,8 +492,8 @@ def run_integrity(
         }
     ):
         raise HBMError("GA100 PCI identity reader returned an invalid result")
-    power_samples = []
-    power_errors = []
+    power_samples: list[dict[str, object]] = []
+    power_errors: list[str] = []
 
     def observe_power():
         if power_sampler is None:
@@ -555,7 +555,7 @@ def run_integrity(
     if requested_bytes > total or requested_bytes > context_total:
         report["reason"] = "requested span exceeds CUDA-reported device capacity"
         return report
-    allocations = []
+    allocations: list[tuple[int, int, int]] = []
     try:
         remaining = requested_bytes
         offset = 0

@@ -141,7 +141,7 @@ and actual drift/error notification remain to be observed.
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to
 answer *what this exact card contains* before anyone proposes an irreversible
-change. It is not a turnkey unlock recipe. Version 4.6.0 retains one deliberately
+change. It is not a turnkey unlock recipe. Version 4.6.1 retains one deliberately
 narrow experimental fuse backend: it can append only a reviewed, hash-sealed
 record to a verified blank GA100 FF row. It is not a generic fuse/MMIO writer.
 
@@ -152,7 +152,7 @@ physically qualified permanent writer. The experimental userspace v3 FF
 backend does not close those gates. The intended two-window order and exact
 missing evidence are in the [staged workflow](docs/STAGED_UNLOCK_WORKFLOW.md).
 
-The current tool is version 4.6.0. Its Python entry point is
+The current tool is version 4.6.1. Its Python entry point is
 [`170HX-XRAY.py`](./170HX-XRAY.py), and its integrated Linux observation helper is
 version 4.2.0 with native LP64 ABI 6 in [`kernel/`](./kernel/). Helper 4.2.0
 adds sixteen raw pure-read runtime observations, expands only the fixed READ32
@@ -2697,7 +2697,7 @@ derived artifact or evidence report and preserve the source hash.
 
 The immutable RAY 3.4.0/3.7.0 capture and predecessor-release hashes remain in
 the legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is the
-current XRAY 4.6.0 public identity ledger. Recoverable pre-migration archives
+current XRAY 4.6.1 public identity ledger. Recoverable pre-migration archives
 and their checksums are under
 [`release-backups/pre-xray-3.7.0-2026-11-23`](docs/PROVENANCE.md#workspace-only-evidence).
 The legacy manifest separately identifies

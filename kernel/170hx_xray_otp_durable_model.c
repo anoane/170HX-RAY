@@ -44,9 +44,9 @@ xray_d_anchor(const struct xray_otp_journal_ctx *ctx, xray_j_u64 sequence,
 	return anchor;
 }
 
-static bool xray_d_anchor_equal(
-	const struct xray_otp_journal_anchor_model *left,
-	const struct xray_otp_journal_anchor_model *right)
+static bool
+xray_d_anchor_equal(const struct xray_otp_journal_anchor_model *left,
+		    const struct xray_otp_journal_anchor_model *right)
 {
 	return !memcmp(left->capsule_sha256, right->capsule_sha256, 32) &&
 	       !memcmp(left->session_nonce, right->session_nonce, 16) &&
@@ -57,10 +57,10 @@ static bool xray_d_anchor_equal(
 	       left->tail_event == right->tail_event;
 }
 
-static int xray_d_load(
-	const struct xray_otp_durable_sink_model *sink, void *opaque,
-	xray_j_u8 *records, size_t *length,
-	struct xray_otp_journal_anchor_model *anchor, bool *present)
+static int xray_d_load(const struct xray_otp_durable_sink_model *sink,
+		       void *opaque, xray_j_u8 *records, size_t *length,
+		       struct xray_otp_journal_anchor_model *anchor,
+		       bool *present)
 {
 	const struct xray_otp_journal_anchor_model empty = { 0 };
 
@@ -114,12 +114,13 @@ int xray_otp_journal_commit_pair_model(
 		ctx->invalid = true;
 		return -ENOMEM;
 	}
-	ret = xray_d_load(sink, opaque, before, &before_length,
-			  &prior_anchor, &prior_present);
+	ret = xray_d_load(sink, opaque, before, &before_length, &prior_anchor,
+			  &prior_present);
 	if (ret)
 		goto poison;
 	if (ctx->next_sequence == 1) {
-		if (before_length || prior_present || declared_minimum_sequence) {
+		if (before_length || prior_present ||
+		    declared_minimum_sequence) {
 			ret = -ESTALE;
 			goto poison;
 		}
@@ -128,9 +129,9 @@ int xray_otp_journal_commit_pair_model(
 			xray_d_anchor(ctx, ctx->next_sequence - 1,
 				      ctx->previous_crc32c, ctx->last_event);
 
-		if (!prior_present || before_length !=
-		    (size_t)(ctx->next_sequence - 1) *
-			XRAY_OTP_JOURNAL_RECORD_BYTES ||
+		if (!prior_present ||
+		    before_length != (size_t)(ctx->next_sequence - 1) *
+					     XRAY_OTP_JOURNAL_RECORD_BYTES ||
 		    !xray_d_anchor_equal(&prior_anchor, &expected)) {
 			ret = -ESTALE;
 			goto poison;
@@ -154,8 +155,8 @@ int xray_otp_journal_commit_pair_model(
 		ret = -EIO;
 		goto poison;
 	}
-	ret = xray_d_load(sink, opaque, after, &after_length,
-			  &read_anchor, &after_present);
+	ret = xray_d_load(sink, opaque, after, &after_length, &read_anchor,
+			  &after_present);
 	if (ret)
 		goto poison;
 	if (!after_present ||

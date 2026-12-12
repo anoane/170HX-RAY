@@ -183,14 +183,19 @@ def _relational_cases(base):
             ),
         ),
     )
-    for name, *edits in coupled:
+    for coupled_case in coupled:
+        coupled_name = coupled_case[0]
+        coupled_edits = coupled_case[1:]
         value = copy.deepcopy(base)
-        for path, replacement in edits:
+        for path, replacement in coupled_edits:
             _set_path(value, path, replacement)
-        yield name, value
+        yield coupled_name, value
 
 
 class Cib1OuterPairwiseTests(unittest.TestCase):
+    host: adversarial.Cib1OuterAdversarialTests
+    source_sha256: str
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -210,7 +215,7 @@ class Cib1OuterPairwiseTests(unittest.TestCase):
     def _differential(self, label, base, cases):
         harness = adversarial.Cib1OuterAdversarialTests
         harness.original = binary.encode_binary_intent(_canonical_bytes(base))
-        counts = Counter()
+        counts: Counter[tuple[bool, bool]] = Counter()
         mismatches = []
         for case_name, value in cases:
             artifact = harness._forge(value)
@@ -238,7 +243,7 @@ class Cib1OuterPairwiseTests(unittest.TestCase):
         return counts
 
     def test_all_five_kinds_plane_metadata_power_set(self):
-        totals = Counter()
+        totals: Counter[tuple[bool, bool]] = Counter()
         for name, factory in (
             ("ff-append", None),
             ("fpf-columns", fpf_plan),
@@ -256,7 +261,7 @@ class Cib1OuterPairwiseTests(unittest.TestCase):
         )
 
     def test_all_five_kinds_outer_relational_pairs(self):
-        totals = Counter()
+        totals: Counter[tuple[bool, bool]] = Counter()
         for name, factory in (
             ("ff-append", None),
             ("fpf-columns", fpf_plan),

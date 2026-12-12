@@ -11,11 +11,14 @@ import tempfile
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "xray_format_ir", ROOT / "xray_format_ir.py"
 )
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("cannot load xray_format_ir.py")
 IR = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = IR
 SPEC.loader.exec_module(IR)
@@ -31,7 +34,7 @@ def main_rows():
     return rows
 
 
-def ffcalc_dump(full=True):
+def ffcalc_dump(full=True) -> dict[str, Any]:
     rows = main_rows()
     selected = range(512) if full else range(222, 488)
     return {
@@ -45,9 +48,9 @@ def ffcalc_dump(full=True):
     }
 
 
-def cmp_dump(timeout=None):
+def cmp_dump(timeout=None) -> dict[str, Any]:
     rows = main_rows()
-    entries = []
+    entries: list[dict[str, Any]] = []
     blanks = []
     errors = []
     for index in range(222, 488):
@@ -356,7 +359,7 @@ class PlanIRTests(unittest.TestCase):
         self.assertIn("not both bound", " ".join(parsed.projection_losses))
 
     def test_plan_bad_encoding_old_or_occupied_row_is_refused(self):
-        plan = {
+        plan: dict[str, Any] = {
             "burn": [{
                 "row": 223, "chain": 1, "block": 7,
                 "old": "0x9999", "new": "0x5678",
@@ -410,7 +413,7 @@ class PlanIRTests(unittest.TestCase):
 
     def test_cmpglitch_noop_requires_unchanged_decoded_state(self):
         baseline = IR.parse_cmpglitch_dump(cmp_dump())
-        plan = {"mode": "noop", "records": [{
+        plan: dict[str, Any] = {"mode": "noop", "records": [{
             "row": 223, "chain": 1, "block": 7,
             "new_data": "0x1234", "encoded": "0x%08X" % word(1, 7, 0x1234),
         }]}
@@ -425,7 +428,7 @@ class PlanIRTests(unittest.TestCase):
         baseline = IR.parse_cmpglitch_dump(cmp_dump(), "ga100-ff-tools")
         rows = dict(baseline.rows)
         last, fingerprint = IR._ga100_ff_tools_fingerprint(rows)
-        plan = {
+        plan: dict[str, Any] = {
             "mode": "sm_hbm", "card": "gpu0", "order": 1,
             "source_dump": "dump.json", "source_defects": "defects.json",
             "baseline": {"last_row": last, "fingerprint": fingerprint},
@@ -450,7 +453,7 @@ class PlanIRTests(unittest.TestCase):
         )
         baseline = IR.parse_cmpglitch_dump(source, "ga100-ff-tools")
         last, fingerprint = IR._ga100_ff_tools_fingerprint(dict(baseline.rows))
-        plan = {
+        plan: dict[str, Any] = {
             "mode": "sm_hbm", "order": 1,
             "baseline": {"last_row": last, "fingerprint": fingerprint},
             "records": [
@@ -546,7 +549,7 @@ class PlanIRTests(unittest.TestCase):
     def test_ga100_ff_tools_rejects_forbidden_and_non_native_mode_coordinates(self):
         baseline = IR.parse_cmpglitch_dump(cmp_dump(), "ga100-ff-tools")
         last, fingerprint = IR._ga100_ff_tools_fingerprint(dict(baseline.rows))
-        plan = {
+        plan: dict[str, Any] = {
             "mode": "sm_hbm", "order": 1,
             "baseline": {"last_row": last, "fingerprint": fingerprint},
             "records": [{
@@ -613,7 +616,7 @@ class PlanIRTests(unittest.TestCase):
              "encoded": f"0x{word(chain, block, new):08X}"}
             for index, (chain, block, old, new) in enumerate(IR.GA100_FF_TOOLS_PCIE)
         ]
-        plan = {"mode": "pcie_gen3_gen4", "order": 2,
+        plan: dict[str, Any] = {"mode": "pcie_gen3_gen4", "order": 2,
                 "baseline": {"last_row": last, "fingerprint": fingerprint},
                 "expect_registers": dict(IR.GA100_FF_TOOLS_PCIE_EXPECT_REGISTERS),
                 "records": records}

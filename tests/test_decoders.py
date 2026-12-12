@@ -7,20 +7,25 @@ import importlib.util
 import random
 import unittest
 from pathlib import Path
+from types import ModuleType
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "170HX-XRAY.py"
 
 
-def load_xray():
+def load_xray() -> ModuleType:
     spec = importlib.util.spec_from_file_location("xray_decoder_test_target", SCRIPT)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {SCRIPT}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 class DecoderHardeningTests(unittest.TestCase):
+    xray: ModuleType
+
     @classmethod
     def setUpClass(cls):
         cls.xray = load_xray()

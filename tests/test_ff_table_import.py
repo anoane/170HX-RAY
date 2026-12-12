@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "xray_ff_table_import", ROOT / "xray_ff_table_import.py"
 )
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("cannot load FF table import module")
 FF = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = FF
 SPEC.loader.exec_module(FF)

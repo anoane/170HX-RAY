@@ -9,6 +9,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from typing import Any, ClassVar
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,12 +20,18 @@ UAPI = ROOT / "kernel" / "170hx_xray_uapi.h"
 
 def load_xray():
     spec = importlib.util.spec_from_file_location("xray_registry_test_target", SCRIPT)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("cannot load XRAY test target")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 class RegistryAccessTests(unittest.TestCase):
+    xray: ClassVar[Any]
+    kernel_text: ClassVar[str]
+    uapi_text: ClassVar[str]
+
     @classmethod
     def setUpClass(cls):
         cls.xray = load_xray()
@@ -62,7 +69,7 @@ class RegistryAccessTests(unittest.TestCase):
             result = self.xray._strict_identity_status(identity)
             self.assertTrue(result["valid"], (device, result))
             native_identity = dict(identity, generation="0x1")
-            errors = []
+            errors: list[str] = []
             parsed = self.xray._capture_identity_tuple(
                 native_identity, "test", errors
             )

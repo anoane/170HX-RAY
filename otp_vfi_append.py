@@ -30,6 +30,7 @@ import stat
 import struct
 import time
 import uuid
+from typing import Any, Optional
 
 
 BACKEND_ID = "ga100-vfi-ff-append-v1"
@@ -638,8 +639,8 @@ def _runtime_reconstruct_manifest(manifest):
     module_name = "xray_vfi_runtime_rebuild_%s" % _sha256_file(compiler_path)[:16]
     try:
         spec = importlib.util.spec_from_file_location(module_name, str(compiler_path))
-        _require(spec is not None and spec.loader is not None,
-                 "cannot construct pinned compiler import")
+        if spec is None or spec.loader is None:
+            raise VfiAppendError("cannot construct pinned compiler import")
         compiler = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(compiler)
         source = manifest["candidate_source"]
@@ -1373,9 +1374,13 @@ class MappedBar0(object):
         return False
 
     def read32(self, offset):
+        if self.mapping is None:
+            raise VfiAppendError("BAR0 mapping is unavailable")
         return struct.unpack_from("<I", self.mapping, offset)[0]
 
     def write32(self, offset, value):
+        if self.mapping is None:
+            raise VfiAppendError("BAR0 mapping is unavailable")
         struct.pack_into("<I", self.mapping, offset, value & 0xFFFFFFFF)
 
 
@@ -1395,6 +1400,8 @@ def _require_journal_basename(path, bdf):
 
 class DurableJournal(object):
     """Create-only, fsync-per-event, hash-chained live-session journal."""
+
+    fd: Optional[int]
 
     def __init__(self, path, validated, boot_id, backend_file_sha256,
                  write_strategy=STRATEGY_EVIDENCE_GUARDED):
@@ -1438,6 +1445,8 @@ class DurableJournal(object):
             os.close(parent_fd)
 
     def append(self, state, event, **details):
+        if self.fd is None:
+            raise VfiAppendError("durable journal is closed")
         record = {
             "schema": JOURNAL_SCHEMA,
             "session_id": self.session_id,
@@ -1574,7 +1583,7 @@ def verify_journal(path, expected=None):
         expected.get("content_sha256") if isinstance(expected, dict) else expected
     )
     previous = "0" * 64
-    records = []
+    records: list[dict[str, Any]] = []
     immutable = None
     immutable_manifest_path = None
     terminal_states = {
@@ -1620,7 +1629,10 @@ def verify_journal(path, expected=None):
                  "journal contains activity after a terminal state")
         previous = claimed
         records.append(record)
-    _require(bool(records), "journal is empty")
+    if not records:
+        raise VfiAppendError("journal is empty")
+    if immutable is None:
+        raise VfiAppendError("journal has no immutable header")
     _require(records[0].get("event") == "session-created",
              "journal does not start with session-created")
     _require(records[-1].get("state") in terminal_states,
@@ -1669,7 +1681,7 @@ def verify_journal(path, expected=None):
             event in stage_events for event in lifecycle_events):
         _require(len(runtime_records) == 1,
                  "live journal lacks one exact runtime authorization")
-    lifecycles = {}
+    lifecycles: dict[str, list[tuple[str, int, dict[str, Any]]]] = {}
     token_order = []
     for position, record in enumerate(records):
         event = record.get("event")
@@ -1968,7 +1980,7 @@ def _validate_native_cold_capture(path, validated, expected,
     card_identity = _native_identity(card.get("card"), "post-cold card")
     identity_policy = (validated["post_cold_expectations"]
                        if expected_identity is None else expected_identity)
-    identity_keys = ("domain_bdf", "vendor", "device")
+    identity_keys: tuple[str, ...] = ("domain_bdf", "vendor", "device")
     if expected_identity is not None:
         identity_keys = identity_keys + (
             "subsystem_vendor", "subsystem_device", "revision")
@@ -1991,6 +2003,9 @@ def _validate_native_cold_capture(path, validated, expected,
 
     physical = card.get("physical_rows")
     rir = card.get("rir_rows")
+    if not isinstance(physical, dict) or not isinstance(rir, dict):
+        raise VfiAppendError(
+            "post-cold native MAIN/RIR objects are unavailable or incoherent")
     _require(isinstance(physical, dict) and physical.get("available") is True and
              physical.get("coherent") is True and
              isinstance(rir, dict) and rir.get("available") is True and
@@ -2362,13 +2377,12 @@ class VfiAppendSession(object):
         self.ownership_check = ownership_check
         self.authorization_nonce = authorization_nonce
         self.write_strategy = validate_write_strategy(write_strategy)
+        self.runtime_baseline: Optional[list[int]] = None
         if held_baseline is not None:
             _require(isinstance(held_baseline, list) and
                      len(held_baseline) == MAIN_ROWS,
                      "held-state baseline must contain 512 words")
             self.runtime_baseline = list(held_baseline)
-        else:
-            self.runtime_baseline = None
         self.poisoned = False
         self.command_uncertain = False
         self.program_commands = 0
@@ -2781,8 +2795,8 @@ class VfiAppendSession(object):
                 "after_sbfe": after_sbfe, "armed": armed}
 
     def _expected_prefix(self, operation_index):
-        _require(self.runtime_baseline is not None,
-                 "held-state baseline was not established")
+        if self.runtime_baseline is None:
+            raise VfiAppendError("held-state baseline was not established")
         expected = list(self.runtime_baseline)
         for operation in self.validated["operations"][:operation_index + 1]:
             expected[operation["row"]] = operation["word"]
@@ -2792,6 +2806,8 @@ class VfiAppendSession(object):
         """Prove arming did not alter the sealed held image before OTP."""
         _require(self.phase == "armed",
                  "armed-plane finalization requires the newly armed phase")
+        if self.runtime_baseline is None:
+            raise VfiAppendError("held-state baseline was not established")
         expected = list(self.runtime_baseline)
         capture = self.capture_pair_with_expected(
             expected, "same-session armed-plane baseline",
@@ -2845,8 +2861,10 @@ class VfiAppendSession(object):
                  (row, current))
         self._active_operation = operation
         attempt_token = uuid.uuid4().hex
-        _require(self.current_compare_image is not None,
-                 "live compare image was not retained from preflight")
+        compare_image = self.current_compare_image
+        if compare_image is None:
+            raise VfiAppendError(
+                "live compare image was not retained from preflight")
         if self.journal is not None:
             self.journal.append(
                 "ATTEMPT_COMMITTED", "attempt-committed",
@@ -2854,7 +2872,7 @@ class VfiAppendSession(object):
                 word="0x%08x" % word, expected_old="0x00000000",
                 attempt_token=attempt_token,
                 current_compare_u32le_sha256=
-                _packed_sha256(self.current_compare_image))
+                _packed_sha256(compare_image))
         self.attempts_committed += 1
         self.command_uncertain = True
         try:
@@ -2907,6 +2925,11 @@ class VfiAppendSession(object):
                 expected,
                 "post-program row %d complete expected prefix" % row,
             )
+            captured_compare_image = self.current_compare_image
+            if (captured_compare_image is None or
+                    captured_compare_image[row] != word):
+                raise VfiAppendUncertain(
+                    "verified compare image lacks the programmed row")
             if self.journal is not None:
                 self.journal.append(
                     "PREFIX_IMAGE_VERIFIED", "prefix-image-verified",
@@ -2919,7 +2942,6 @@ class VfiAppendSession(object):
                     passes=2, rows_per_pass=MAIN_ROWS)
             self.verified_program_commands += 1
             self.command_uncertain = False
-            self.current_compare_image[row] = word
             self.next_operation_index += 1
             return {"checked_rows": checked_rows,
                     "complete_capture": complete_capture,
@@ -3209,6 +3231,8 @@ def run_live(validated, sysfs_root="/sys/bus/pci/devices", execute=False,
                 write_strategy=strategy)
         try:
             if journal is not None:
+                if receipt is None or held_state is None:
+                    raise VfiAppendError("journal requires reviewed held-state inputs")
                 journal.append(
                     "CREATED", "session-created", backend=BACKEND_ID,
                     write_strategy=strategy,
@@ -3251,6 +3275,8 @@ def run_live(validated, sysfs_root="/sys/bus/pci/devices", execute=False,
                              "PCI ownership/resource binding changed")
                     return True
                 if journal is not None:
+                    if receipt is None:
+                        raise VfiAppendError("journal lacks reviewed receipt")
                     journal.append(
                         "IDENTITY_BOUND", "identity-bound",
                         live_identity=rebound["identity"],

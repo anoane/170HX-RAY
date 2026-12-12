@@ -28,6 +28,7 @@ import re
 import struct
 import sys
 import uuid
+from typing import Optional
 
 
 TOOL_VERSION = "0.2.0"
@@ -252,7 +253,8 @@ def select_card_and_profile(candidate, bdf, profile_id):
             "exact BDF must select exactly one card; got %d" % len(matching_cards))
     card = matching_cards[0]
     profiles = card.get("profiles")
-    require(isinstance(profiles, list), "card profiles must be an array")
+    if not isinstance(profiles, list):
+        raise SpecFailure("card profiles must be an array")
     matching_profiles = [profile for profile in profiles
                          if isinstance(profile, dict) and profile.get("model_id") == profile_id]
     require(len(matching_profiles) == 1,
@@ -395,7 +397,7 @@ def validate_candidate_profile(candidate, bdf, profile_id):
             "invalid IFF boundary")
 
     image = list(baseline)
-    op_rows = []
+    op_rows: list[int] = []
     sealed_ops = []
     prefixes = profile.get("prefixes")
     require(isinstance(prefixes, list) and len(prefixes) == len(operations) + 1,
@@ -822,7 +824,7 @@ class DurableJournal(object):
         self.sequence = 0
         self.previous = "0" * 64
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_APPEND
-        self.fd = os.open(str(self.path), flags, 0o600)
+        self.fd: Optional[int] = os.open(str(self.path), flags, 0o600)
         directory_fd = os.open(str(self.path.parent), os.O_RDONLY)
         try:
             os.fsync(directory_fd)
@@ -830,6 +832,9 @@ class DurableJournal(object):
             os.close(directory_fd)
 
     def append(self, state, event, row=None, word=None, detail=None):
+        fd = self.fd
+        if fd is None:
+            raise SpecFailure("durable journal is closed")
         record = {
             "schema": JOURNAL_SCHEMA,
             "session_id": self.session_id,
@@ -849,11 +854,11 @@ class DurableJournal(object):
         payload = canonical_json_bytes(record) + b"\n"
         view = memoryview(payload)
         while view:
-            written = os.write(self.fd, view)
+            written = os.write(fd, view)
             if written <= 0:
                 raise SpecFailure("short/failed durable journal write")
             view = view[written:]
-        os.fsync(self.fd)
+        os.fsync(fd)
         self.previous = record["event_sha256"]
         self.sequence += 1
         return record
@@ -1060,8 +1065,8 @@ def verify_journal(path, expected_manifest_digest=None):
     require(all(record.get("state") not in terminal_states for record in records[:-1]),
             "journal contains a non-final terminal state")
 
-    attempt_counts = {}
-    command_counts = {}
+    attempt_counts: dict[object, int] = {}
+    command_counts: dict[object, int] = {}
     armed_at = {}
     attempt_at = {}
     command_at = {}

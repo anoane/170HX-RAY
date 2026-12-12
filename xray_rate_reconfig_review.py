@@ -85,7 +85,7 @@ def review_rate_select(
         "execution_eligible": False,
     }
     slot_values = None
-    if not missing:
+    if o78 is not None and o79 is not None:
         packed = o78 | ((o79 & 0xFF) << 16)
         slot_values = [(packed >> (3 * i)) & 7 for i in range(8)]
         out["ff_packed_24"] = packed
@@ -162,13 +162,13 @@ def review_reconfig(
         both = None if ff_byte is None or live is None else ff_byte & live
         excess = (
             None
-            if None in (status, disable, defective)
+            if status is None or disable is None or defective is None
             else status & ~(disable | defective) & 0xFF
         )
         defect_backed = None if both is None or defective is None else both & defective
         potentially_effective = (
             None
-            if None in (both, defective, override)
+            if both is None or defective is None or override is None
             else both & ~defective & ~override & 0xFF
         )
         status_witness = (
@@ -178,6 +178,8 @@ def review_reconfig(
             or gpc_disabled is not False
             else potentially_effective & excess
         )
+        ff_only = None if ff_byte is None or live is None else ff_byte & ~live & 0xFF
+        live_only = None if ff_byte is None or live is None else live & ~ff_byte & 0xFF
         entries.append(
             {
                 "gpc": gpc,
@@ -192,8 +194,8 @@ def review_reconfig(
                 "ff_byte": ff_byte,
                 "live_reconfig": live,
                 "ff_live_equal": None if both is None else ff_byte == live,
-                "ff_only": None if both is None else ff_byte & ~live & 0xFF,
-                "live_only": None if both is None else live & ~ff_byte & 0xFF,
+                "ff_only": ff_only,
+                "live_only": live_only,
                 "tpc_defective": defective,
                 "defect_backed": defect_backed,
                 "override": override,
@@ -205,16 +207,14 @@ def review_reconfig(
                 "missing_ff_block": word is None,
             }
         )
+    block24 = _block(blocks, 1, 24)
+    block28 = _block(blocks, 1, 28)
     return {
         "feature": "reconfig",
         "status": "review_only",
         "gpcs": entries,
-        "unassigned_block24_low": None
-        if _block(blocks, 1, 24) is None
-        else _block(blocks, 1, 24) & 0xFF,
-        "unassigned_block28_high": None
-        if _block(blocks, 1, 28) is None
-        else (_block(blocks, 1, 28) >> 8),
+        "unassigned_block24_low": None if block24 is None else block24 & 0xFF,
+        "unassigned_block28_high": None if block28 is None else block28 >> 8,
         "physical_writes": [],
         "execution_eligible": False,
     }

@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "xray_dstoro_test_frontend", ROOT / "170HX-XRAY.py"
 )
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("cannot load 170HX-XRAY.py")
 XRAY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(XRAY)
 BUNDLE = XRAY.DSTORO_BUNDLE

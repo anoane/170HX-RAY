@@ -19,9 +19,10 @@ import re
 import sys
 from pathlib import Path
 
-if str(Path(__file__).resolve().parent) not in sys.path:
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-import scrape_cmp_wiki as wiki
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from tools import scrape_cmp_wiki as wiki  # noqa: E402
 
 SCHEMA = "170hx-xray-cmp-wiki-full-pins-v1"
 RESULT_SCHEMA = "170hx-xray-cmp-wiki-full-watch-v1"

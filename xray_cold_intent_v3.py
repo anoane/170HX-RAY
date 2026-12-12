@@ -18,7 +18,7 @@ import hashlib
 import re
 import struct
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, NoReturn
 
 import xray_crypto as crypto
 import xray_native_plan_v2 as native
@@ -41,7 +41,7 @@ class ColdIntentError(crypto.NativePlanError):
     """The offline v3 contract, approval, or held evidence is invalid."""
 
 
-def _fail(message: str) -> None:
+def _fail(message: str) -> NoReturn:
     raise ColdIntentError(message)
 
 
@@ -392,15 +392,15 @@ def validate_cold_intent(intent: Mapping[str, Any]) -> dict[str, Any]:
     # These four hashes are embedded in the fixed CIB1 core.  The binary
     # encoder and C reader reject a zero digest, so signed v3 JSON must not
     # claim a plan is valid when that core cannot represent it.
-    for path in (
+    for digest_path in (
         ("cold_capture_binding", "sha256"),
         ("authorization_policy", "policy_sha256"),
         ("glitch_constraints", "waveform_profile_sha256"),
         ("programming_binding", "profile_sha256"),
     ):
-        value = intent[path[0]][path[1]]
-        if _digest(value, "$." + ".".join(path)) == "0" * 64:
-            _fail("$.%s cannot be the zero CIB1 digest" % ".".join(path))
+        digest_value = intent[digest_path[0]][digest_path[1]]
+        if _digest(digest_value, "$." + ".".join(digest_path)) == "0" * 64:
+            _fail("$.%s cannot be the zero CIB1 digest" % ".".join(digest_path))
     if (
         typed["transaction_kind"] not in native.OTP_MAIN_KINDS
         or typed["maximum_evidence_stage"] != "plannable"

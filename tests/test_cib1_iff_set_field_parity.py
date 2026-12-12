@@ -115,6 +115,9 @@ def _forged_set_field(command):
 
 
 class Cib1IffSetFieldParityTests(unittest.TestCase):
+    temporary: "tempfile.TemporaryDirectory[str]"
+    checker: Path
+
     @classmethod
     def setUpClass(cls):
         if shutil.which("cc") is None or shutil.which("pkg-config") is None:

@@ -6,6 +6,7 @@
 import importlib.util
 from pathlib import Path
 import sys
+from types import ModuleType
 import unittest
 
 
@@ -19,12 +20,17 @@ import xray_vbios_catalog as catalog
 
 def load_tool(name, relative):
     spec = importlib.util.spec_from_file_location(name, ROOT / relative)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("VBIOS catalog test module is unavailable")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 class VbiosCatalogTests(unittest.TestCase):
+    candidate: ModuleType
+    report: ModuleType
+
     @classmethod
     def setUpClass(cls):
         cls.candidate = load_tool(

@@ -143,8 +143,8 @@ class CMPGlitchNativeModeTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location(
             "pinned_cmpglitch_ff_dump", NATIVE_DUMP
         )
-        self.assertIsNotNone(spec)
-        self.assertIsNotNone(spec.loader)
+        if spec is None or spec.loader is None:
+            self.fail(f"cannot load {NATIVE_DUMP}")
         native = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(native)
 

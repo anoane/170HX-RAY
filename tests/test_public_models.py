@@ -6,6 +6,7 @@
 import importlib.util
 import unittest
 from pathlib import Path
+from types import ModuleType
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,12 +15,16 @@ SCRIPT = ROOT / "170HX-XRAY.py"
 
 def load_xray():
     spec = importlib.util.spec_from_file_location("xray_public_model_target", SCRIPT)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("public model target is unavailable")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 class PublicModelTests(unittest.TestCase):
+    xray: ModuleType
+
     @classmethod
     def setUpClass(cls):
         cls.xray = load_xray()

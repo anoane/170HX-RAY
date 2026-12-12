@@ -227,7 +227,14 @@ xray_therm_attest_identity(struct pci_dev *pdev,
 static bool xray_therm_identity_equal(const struct xray_therm_identity *a,
 				      const struct xray_therm_identity *b)
 {
-	return !memcmp(a, b, sizeof(*a));
+	/* The UAPI struct has four bytes of implicit tail padding.  Userspace
+	 * does not own those bytes, so compare only the defined ABI fields. */
+	return a->generation == b->generation && a->domain == b->domain &&
+	       a->bus == b->bus && a->devfn == b->devfn &&
+	       a->vendor == b->vendor && a->device == b->device &&
+	       a->subvendor == b->subvendor && a->subdevice == b->subdevice &&
+	       a->revision == b->revision &&
+	       !memcmp(a->reserved0, b->reserved0, sizeof(a->reserved0));
 }
 
 static struct xray_therm_card *

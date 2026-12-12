@@ -26,6 +26,7 @@ import stat
 import struct
 import subprocess
 import sys
+from typing import Any, Optional, TypedDict
 
 
 VERSION = "0.8.1"
@@ -167,7 +168,22 @@ OPTION_PROPOSED_FILENAMES = {
     "raw-u32le": "proposed-main.raw-u32le.bin",
 }
 CURRENT_ROUTE_PROFILE = "xray-common-permanent-topology"
-ROUTE_DEFINITIONS = (
+
+
+class RouteOptionalFields(TypedDict, total=False):
+    identity_profile: str
+    reviewed_80gb_vbios: dict[str, Any]
+
+
+class RouteDefinition(RouteOptionalFields):
+    route_id: str
+    candidate_route_id: str
+    final_device_id: str
+    final_vbios_policy: str
+    segments: tuple[tuple[str, Optional[str], str], ...]
+
+
+ROUTE_DEFINITIONS: tuple[RouteDefinition, ...] = (
     {
         "route_id": "retain-cmp-20c2",
         "candidate_route_id": "path-b-retain-cmp-software-geometry-gen4",
@@ -559,7 +575,6 @@ def _feature_command(record, key, uuid, smi_path, smi_sha256):
              not isinstance(record.get("returncode"), int)) or
             not _finite_number(record.get("duration_seconds"), minimum=0)):
         raise ReportError("feature command %s provenance mismatch" % key)
-    queried = FEATURE_COMMAND_FIELDS.get(key)
     expected_argv = {
         "identity": [
             smi_path, "-i", uuid,
@@ -569,15 +584,15 @@ def _feature_command(record, key, uuid, smi_path, smi_sha256):
         "full_text": [smi_path, "-i", uuid, "-q"],
         "full_xml": [smi_path, "-i", uuid, "-q", "-x"],
         "ecc": [
-            smi_path, "-i", uuid, "--query-gpu=%s" % ",".join(queried),
+            smi_path, "-i", uuid, "--query-gpu=%s" % ",".join(FEATURE_COMMAND_FIELDS["ecc"]),
             "--format=csv,noheader,nounits",
         ] if key == "ecc" else None,
         "mig_mode": [
-            smi_path, "-i", uuid, "--query-gpu=%s" % ",".join(queried),
+            smi_path, "-i", uuid, "--query-gpu=%s" % ",".join(FEATURE_COMMAND_FIELDS["mig_mode"]),
             "--format=csv,noheader,nounits",
         ] if key == "mig_mode" else None,
         "sessions": [
-            smi_path, "-i", uuid, "--query-gpu=%s" % ",".join(queried),
+            smi_path, "-i", uuid, "--query-gpu=%s" % ",".join(FEATURE_COMMAND_FIELDS["sessions"]),
             "--format=csv,noheader,nounits",
         ] if key == "sessions" else None,
         "mig_gpu_profiles": [smi_path, "mig", "-i", uuid, "-lgip"],
@@ -630,7 +645,7 @@ def _nvlink_query_status(record, success):
 
 def _media_functional_rows(document, selected_bdfs):
     """Return explicit per-card functional states; absence means not run."""
-    rows = {
+    rows: dict[str, dict[str, Optional[str]]] = {
         bdf: {
             "nvenc_functional": "not-run",
             "nvdec_functional": "not-run",
@@ -912,8 +927,8 @@ def diagnostics_power_rows(document, selected_bdfs, expected_limit):
         raise ReportError("diagnostics power scope count mismatch")
     selected = set(selected_bdfs)
     family_positions = {family: 0 for family in requested_families}
-    executed_families = set()
-    executed_targets = {}
+    executed_families: set[str] = set()
+    executed_targets: dict[str, set[str]] = {}
     rows = []
     for scope_position, scope in enumerate(scopes):
         expected_scope_keys = {
@@ -926,7 +941,7 @@ def diagnostics_power_rows(document, selected_bdfs, expected_limit):
                 "diagnostics power scope %d shape mismatch" % scope_position
             )
         family = scope.get("family")
-        if family not in family_positions:
+        if not isinstance(family, str) or family not in family_positions:
             raise ReportError("diagnostics power scope has unknown family")
         if scope.get("scope_index") != family_positions[family]:
             raise ReportError("diagnostics power scope index mismatch")
@@ -1023,6 +1038,8 @@ def diagnostics_power_rows(document, selected_bdfs, expected_limit):
                     not _power_limit_equal(
                         card.get("observed_limit_after_restore_watts"), original)):
                 raise ReportError("benchmark power limit lifecycle mismatch")
+            if original is None:
+                raise ReportError("benchmark power limit lifecycle mismatch")
             if (card.get("limit_enforced_during_benchmark") is not True or
                     card.get("restore_attempted") is not True or
                     card.get("restore_succeeded") is not True or
@@ -1113,7 +1130,7 @@ def telemetry_power_summary(path):
     path = Path(path)
     if not path.is_file():
         raise ReportError("telemetry file is absent: %s" % path)
-    groups = {"__all__": []}
+    groups: dict[str, list[float]] = {"__all__": []}
     monotonic = []
     failed_samples = 0
     lines = 0
@@ -1409,7 +1426,7 @@ def validate_archbench_run(directory, expected_bdf, expected_uuid,
         raise ReportError("ArchBench device/timeout policy mismatch")
 
     plan_by_id = {}
-    plan_families = Counter()
+    plan_families: Counter[str] = Counter()
     for index, case in enumerate(plan):
         case_id = _archbench_case(case, "plan[%d]" % index)
         if case_id in plan_by_id:
@@ -1440,8 +1457,8 @@ def validate_archbench_run(directory, expected_bdf, expected_uuid,
         raise ReportError("ArchBench source/build identity mismatch")
 
     result_by_id = {}
-    statuses = Counter()
-    family_outcomes = {}
+    statuses: Counter[str] = Counter()
+    family_outcomes: dict[str, Counter[str]] = {}
     validated_measured = 0
     with_positive_samples = 0
     for index, row in enumerate(results):
@@ -1689,7 +1706,7 @@ def positive_integer(value):
 
 
 def discover_bdfs(sysfs_root):
-    found = []
+    found: list[str] = []
     root = Path(sysfs_root)
     if not root.is_dir():
         return found
@@ -1804,7 +1821,7 @@ def power_query(runner, smi, bdfs):
         smi, "--query-gpu=pci.bus_id,power.limit,power.min_limit,power.max_limit",
         "--format=csv,noheader,nounits",
     ])
-    values = {}
+    values: dict[str, dict[str, object]] = {}
     if result["returncode"] == 0:
         for line in result["stdout"].decode("utf-8", "replace").splitlines():
             fields = [part.strip() for part in line.split(",")]
@@ -2004,7 +2021,7 @@ def full_dump_product_coverage(index, requested_access_scope="ordinary"):
             continue
         transports = observation.get("transports")
         valid = isinstance(transports, dict)
-        if valid:
+        if isinstance(transports, dict):
             for name, kind in OBSERVATION_TRANSPORT_KINDS.items():
                 path = transports.get(name)
                 if (not isinstance(path, str) or
@@ -2074,7 +2091,7 @@ def full_dump_product_coverage(index, requested_access_scope="ordinary"):
                     "plan-canonical-json-bin-%s" % model
                 ),
             }
-            if valid:
+            if valid and isinstance(transports, dict):
                 for name, kind in expected_kinds.items():
                     path = transports.get(name)
                     if (not isinstance(path, str) or
@@ -2921,7 +2938,7 @@ def candidate_target_summary(document, bdfs):
     if isinstance(document, dict) and "feature_evidence_contract" in document and not isinstance(contract, dict):
         raise ReportError("candidate feature-evidence contract is malformed")
     has_feature_contract = isinstance(contract, dict)
-    if has_feature_contract and (
+    if isinstance(contract, dict) and (
         contract.get("schema") != frontend.SCHEMA
         or contract.get("feature_count") != len(frontend.STAGES.FEATURE_CATALOG)
         or contract.get("profile_names_create_evidence") is not False
@@ -3007,9 +3024,11 @@ def candidate_target_summary(document, bdfs):
         memory = projection.get("memory")
         compute = projection.get("compute")
         pipe = projection.get("system_pipe")
-        if not all(isinstance(value, dict) for value in (memory, compute, pipe)):
+        if (not isinstance(memory, dict) or
+                not isinstance(compute, dict) or
+                not isinstance(pipe, dict)):
             raise ReportError("candidate specimen ceiling planes are absent: %s" % bdf)
-        values = {
+        raw_values = {
             "current_hbm_gib": memory.get("current_effective_hbm_gib"),
             "target_hbm_gib": memory.get("defect_preserving_target_hbm_gib"),
             "usable_fbps": memory.get("projected_usable_fbps"),
@@ -3018,9 +3037,11 @@ def candidate_target_summary(document, bdfs):
             "usable_tpcs": compute.get("projected_usable_tpcs"),
             "system_pipes": pipe.get("projected_nondefective_bits"),
         }
-        if any(isinstance(value, bool) or not isinstance(value, int)
-               for value in values.values()):
-            raise ReportError("candidate ceiling contains a non-integer: %s" % bdf)
+        values: dict[str, int] = {}
+        for key, value in raw_values.items():
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ReportError("candidate ceiling contains a non-integer: %s" % bdf)
+            values[key] = value
         if (values["target_hbm_gib"] not in (64, 80, 96) or
                 values["target_hbm_gib"] != values["usable_fbps"] * 8 or
                 not 0 <= values["current_hbm_gib"] <= values["target_hbm_gib"] or
@@ -3672,19 +3693,19 @@ def build_route_aware_outputs(output, candidate_path, candidate_document,
         ("nvlink-rejected", ("specimen-nvlink-global",)),
     )
     overlay_entries = []
-    for overlay_id, profile_ids in overlay_specs:
+    for overlay_id, overlay_profile_ids in overlay_specs:
         overlay_dir = create_dir(overlays_root / overlay_id)
         bindings = [
             {
                 "bdf": bdf, "profile_id": profile_id,
                 "option_matrix_binding": option_profile_bindings[(bdf, profile_id)],
             }
-            for bdf in bdfs for profile_id in profile_ids
+            for bdf in bdfs for profile_id in overlay_profile_ids
         ]
         overlay_document = {
             "schema": "170hx-xray-route-overlay-v1",
             "overlay_id": overlay_id,
-            "profile_ids": list(profile_ids),
+            "profile_ids": list(overlay_profile_ids),
             "bindings": bindings,
             "state": "separate-experimental-option-not-in-either-route",
             "cumulative": False,
@@ -4076,7 +4097,7 @@ def run_candidates(args, project, output, runner, bdfs, ledger):
         ))
         return
     inputs = create_dir(output / "candidate-inputs")
-    copied_by_source = {}
+    copied_by_source: dict[str, Path] = {}
     copied_artifacts = []
     copied_inputs = []
     for raw in args.physical_capture:

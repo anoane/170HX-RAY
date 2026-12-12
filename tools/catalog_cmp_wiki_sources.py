@@ -122,7 +122,7 @@ def _token_at(text: str, index: int, top: str | None) -> str | None:
 
 def _top_level_parts(body: str, separator: str) -> list[str]:
     parts = []
-    stack = []
+    stack: list[str] = []
     start = 0
     index = 0
     while index < len(body):
@@ -151,7 +151,7 @@ def _source_name(body: str) -> bool:
 def source_templates(text: str) -> tuple[list[dict], list[dict]]:
     """Return complete Source templates and explicit unclosed-template issues."""
     masked = _mask_inactive(text)
-    stack = []
+    stack: list[tuple[str, int]] = []
     templates = []
     issues = []
     position = 0
@@ -184,7 +184,13 @@ def source_templates(text: str) -> tuple[list[dict], list[dict]]:
     for kind, start in stack:
         if kind == "{{" and _source_name(text[start + 2 :]):
             issues.append({"kind": "unclosed_source_template", "char_offset": start})
-    templates.sort(key=lambda item: item["char_offset"])
+    def template_offset(item: dict[str, object]) -> int:
+        offset = item["char_offset"]
+        if not isinstance(offset, int):
+            raise CatalogError("source template has no numeric offset")
+        return offset
+
+    templates.sort(key=template_offset)
     return templates, issues
 
 
@@ -340,7 +346,8 @@ def _parse_template(template: dict, page: dict, line_starts: list[int]) -> dict:
         issues.append("source_identity_missing")
     message_created_utc = discord_message_created_utc(source_id)
     source_date_day_offset = None
-    if message_created_utc is not None and date_status == "valid":
+    if (message_created_utc is not None and date_status == "valid" and
+            report_date is not None):
         source_date_day_offset = (
             datetime.date.fromisoformat(report_date)
             - datetime.date.fromisoformat(message_created_utc[:10])
@@ -482,7 +489,7 @@ def catalog(
             }
         )
     sources.sort(key=lambda item: (-item["occurrences"], item["source_id"]))
-    issue_counts = defaultdict(int)
+    issue_counts: defaultdict[str, int] = defaultdict(int)
     for item in occurrences:
         for issue in item["issues"]:
             issue_counts[issue] += 1

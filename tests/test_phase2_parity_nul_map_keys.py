@@ -24,6 +24,8 @@ from tests.test_native_plan_v2 import (
 
 
 class Phase2ParityNulMapKeysTests(unittest.TestCase):
+    host: cib1_host.Cib1CParserTests
+
     @classmethod
     def setUpClass(cls):
         cib1_host.Cib1CParserTests.setUpClass()

@@ -37,6 +37,8 @@ DEC10_SOURCE_SHA256 = "53b09fce926836bfcf6937434a3134b1da802580df2d3d32c8a7d78a8
 
 def load_ga100_ff(path: Path):
     spec = importlib.util.spec_from_file_location("console_dec10_ga100_ff", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load console module: {path}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)

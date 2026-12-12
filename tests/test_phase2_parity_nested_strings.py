@@ -11,6 +11,7 @@ import hashlib
 import random
 import unittest
 from collections import Counter
+from collections.abc import Mapping
 
 import xray_cold_intent_binary_v1 as binary
 from tests import test_cib1_outer_adversarial as adversarial
@@ -45,13 +46,15 @@ EDGE_VALUES = ("", "\x01", "\x7f", "é", "\u2028", "Z" * 4096)
 
 
 def _availability_cases():
-    cases = [("edge", {key: value}) for key in EDGE_KEYS for value in EDGE_VALUES]
+    cases: list[tuple[str, Mapping[str, object]]] = [
+        ("edge", {key: value}) for key in EDGE_KEYS for value in EDGE_VALUES
+    ]
     rng = random.Random(SEED)
     key_alphabet = 'abcABC012-_\\"\t\n\x01\x1f\x7f'
     value_alphabet = "aBé雪😀\u2028\uffff\U0010ffff\x01\x7f"
     for index in range(75):
         count = rng.choice((1, 2, 3, 7, 32, 63, 64))
-        keys = set()
+        keys: set[str] = set()
         while len(keys) < count:
             if count > 7:
                 keys.add("k" + str(rng.randrange(1000)))
@@ -72,7 +75,7 @@ def _availability_cases():
                 },
             )
         )
-    nested = "ok"
+    nested: object = "ok"
     for index in range(16):
         nested = {f"k{index}": nested}
     cases.extend(
@@ -87,6 +90,9 @@ def _availability_cases():
 
 
 class Phase2ParityNestedStringsTests(unittest.TestCase):
+    host: adversarial.Cib1OuterAdversarialTests
+    c_source_digest: str
+
     @classmethod
     def setUpClass(cls):
         adversarial.Cib1OuterAdversarialTests.setUpClass()
@@ -114,7 +120,7 @@ class Phase2ParityNestedStringsTests(unittest.TestCase):
     def test_nested_key_value_and_identity_matrix(self):
         cases = _availability_cases()
         self.assertEqual(len(cases), 163)
-        counts = Counter()
+        counts: Counter[tuple[bool, bool]] = Counter()
         for factory in FACTORIES:
             base = intent_fixture(factory())
             adversarial.Cib1OuterAdversarialTests.original = (

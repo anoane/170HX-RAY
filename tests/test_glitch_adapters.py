@@ -572,7 +572,7 @@ class CliAndBoundaryTests(unittest.TestCase):
     def test_adapter_module_imports_no_live_transport_modules(self):
         source = (ROOT / "xray_glitch_adapters.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
-        imported = set()
+        imported: set[str] = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 imported.update(alias.name.split(".")[0] for alias in node.names)

@@ -1,9 +1,73 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.6.0 public source identity
+# 170HX-XRAY 4.6.1 public source identity
 
-## 2026-12-12 frontend 4.6.0 and identity/PCIe question correction (current)
+## 2026-12-12 frontend 4.6.1 typing and C validation (current)
+
+The public frontend reports **4.6.1**. The first-party Python production and
+test modules received type corrections and annotations for the checked
+`mypy --check-untyped-defs` scope. The Linux helper sources were brought into
+the pinned Linux 6.12 formatting policy; the C build, host-test and static
+validation scope belongs to the frozen-candidate release record. These source
+changes do not establish any new GPU or fuse-write authority. The candidate
+planner remains 0.6.2, and the Linux helper, ArchBench submodule and hardware
+protocols retain their separate versions.
+
+The final source passed the complete 1,228-test XRAY suite on Python 3.15.3
+(6 skips), Python 3.14.11 (6 skips), and Python 3.9.25 in an isolated
+public-only container (117 skips where private companion fixtures and Linux
+facilities were absent). The unchanged pinned ArchBench submodule passed its
+own 134 host tests on Python 3.15.3. The generated unlock-plan contract,
+XRAY self-test and register audit passed. No live GPU, glitch, flash or OTP
+action was performed for this release.
+
+One genuine C defect was corrected: thermal identity comparison previously
+included four implicit tail-padding bytes of the ABI struct. It now compares
+the defined identity fields and reserved bytes; a compiled C regression
+accepts differing padding while rejecting a changed device or reserved byte.
+Python 3.9 compatibility fixes replace `int.bit_count()` in the Danylo plan
+review, tolerate its earlier rejection of invalid CIB1 timezone spelling in
+the test, and avoid closing a synthetic HTTP error without a response stream.
+Script imports now have one canonical package path, allowing a single Mypy
+invocation to check all 182 tracked first-party Python files without errors.
+
+The final static gates passed: Mypy `--check-untyped-defs` on 182 files,
+Ruff E9/F, Pylint errors-only, Bandit high-severity, Python 3.9 grammar,
+Python compileall, and pip-audit on the pinned cryptography requirement.
+Semgrep reported 24 triaged advisory matches in Python and three Linux-macro
+parse warnings; its permission matches recommend weakening intentionally
+private `0700` directories, and its SHA-1 matches refer to MediaWiki metadata
+or fixtures rather than a security decision. Full Ruff and Mypy strict remain
+legacy advisory debt, not release gates.
+
+The C matrix passed GCC 14 and Clang 19 kernel builds with `W=1
+KCFLAGS=-Werror` against Debian Linux 6.12.118-1 source/config, Sparse C=2,
+GCC and Clang host ABI/model/journal/CIB1 tests, exact Linux clang-format on
+all kernel C/H, and CUDA 13.5 `nvcc` compilation of the diagnostic source.
+Clang-tidy's kernel analyzer/core checks found no remaining source defect;
+broader bugprone checks retain advisory warnings. Checkpatch on changed kernel
+files reported zero errors, 31 style warnings and 81 style checks. Clang-tidy
+could not parse CUDA 13.5 vendor headers with the available Clang 19, so the
+CUDA tidy gate is unqualified; the NVCC compile was compile-only.
+
+| Clang-built module | SHA-256 |
+|---|---|
+| `170hx_xray.ko` | `7fd7b49e20c57d3a626b580ebc3ed2241712b0120cc1d4b00a0506ce0546441c` |
+| `170hx_xray_therm.ko` | `39f7a32c02e5da4fad392eb91e5216175c7b8d63d40dbfe0682ce974c735ebcb` |
+| `170hx_xray_otp_contract.ko` | `3acc80191d661c0beec4cdb99419228975c060f2ad56515279c05065a9e67c32` |
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 609 | 607 | 1 | `dfc0db2d0c1c6a1ad53e81ea7452b2b7dcb279c881f13ab5215d925e23bcea14` |
+
+The R&D archive contains 294 Markdown files; its `SHA256SUMS` SHA-256 is
+`dfb94a97949143229a8b7f92cb0f1eb591e50e01237e572ed7b273838c827753`.
+The fresh public-clone admission result is recorded after the reviewed
+candidate has been pushed. These hashes bind source bytes, not authorization
+or hardware behavior.
+
+## 2026-12-12 frontend 4.6.0 and identity/PCIe question correction (previous)
 
 The public frontend reports **4.6.0** in place of 4.5.0. README version text
 and the generated `UNLOCK_PLAN.md` contract, including its R&D mirror, were

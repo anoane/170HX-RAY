@@ -316,7 +316,7 @@ class MultiTargetCrossProducerTests(unittest.TestCase):
                     # image. The producer's route composes their disjoint rows;
                     # no single compound B4 plan is claimed for this tool.
                     physical = list(base)
-                    planned_rows = set()
+                    planned_rows: set[int] = set()
                     for plan in components:
                         for record in plan.records:
                             self.assertNotIn(record.row, planned_rows)

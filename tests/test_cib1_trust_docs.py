@@ -16,6 +16,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 import xray_crypto as crypto
 from tests.test_native_plan_auth import key_material, trust_documents
@@ -80,6 +81,10 @@ class Snapshot(ctypes.Structure):
 
 
 class TrustDocumentTests(unittest.TestCase):
+    temporary: tempfile.TemporaryDirectory[str]
+    library: ctypes.CDLL
+    parse: Any  # Dynamic ctypes symbol with runtime-assigned signature.
+
     @classmethod
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory()
@@ -382,18 +387,18 @@ class TrustDocumentTests(unittest.TestCase):
                     continue
                 changed = bytearray(original)
                 changed[offset] = replacement
-                changed = bytes(changed)
+                changed_bytes = bytes(changed)
                 tried += 1
                 root = copy.deepcopy(self.root)
-                root["trusted_keyset_sha256"] = crypto.sha256_hex(changed)
+                root["trusted_keyset_sha256"] = crypto.sha256_hex(changed_bytes)
                 try:
-                    parsed = crypto.load_canonical_json(changed)
+                    parsed = crypto.load_canonical_json(changed_bytes)
                     crypto.validate_trust_keyset(parsed)
                 except crypto.NativePlanError:
                     expected_invalid = True
                 else:
                     expected_invalid = False
-                rc, _ = self.call(root, keyset_bytes=changed)
+                rc, _ = self.call(root, keyset_bytes=changed_bytes)
                 if expected_invalid:
                     self.assertNotEqual(rc, 0, (offset, replacement))
         self.assertGreaterEqual(tried, 11000)
@@ -407,18 +412,18 @@ class TrustDocumentTests(unittest.TestCase):
                     continue
                 changed = bytearray(original)
                 changed[offset] = replacement
-                changed = bytes(changed)
+                changed_bytes = bytes(changed)
                 tried += 1
                 try:
-                    parsed = crypto.load_canonical_json(changed)
+                    parsed = crypto.load_canonical_json(changed_bytes)
                     crypto.validate_trust_root(parsed)
                 except crypto.NativePlanError:
                     expected_invalid = True
                 else:
                     expected_invalid = False
                 rc, _ = self.call(
-                    root_bytes=changed,
-                    pin=hashlib.sha256(changed).digest(),
+                    root_bytes=changed_bytes,
+                    pin=hashlib.sha256(changed_bytes).digest(),
                 )
                 if expected_invalid:
                     self.assertNotEqual(rc, 0, (offset, replacement))

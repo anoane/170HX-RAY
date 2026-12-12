@@ -35,6 +35,8 @@ BACKEND_PATH = (_PACKAGE_BACKEND if _PACKAGE_BACKEND.is_file()
 
 def _load_module(name, path):
     spec = importlib.util.spec_from_file_location(name, str(path))
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load module at %s" % path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -686,6 +688,8 @@ def _validate_native_capture(capture_path, capture_sha256, bdf, baseline, rir):
 
     card_access = capture_card.get("access")
     ordinary = capture_card.get("capture")
+    if not isinstance(card_access, dict):
+        raise CompileError("native capture card did not complete exact semantic-read")
     require(isinstance(card_access, dict) and
             card_access.get("canonical_requested_access") == "semantic-read" and
             card_access.get("effective_access") == "semantic-read" and
@@ -707,6 +711,8 @@ def _validate_native_capture(capture_path, capture_sha256, bdf, baseline, rir):
 
     physical = capture_card.get("physical_rows")
     rir_rows = capture_card.get("rir_rows")
+    if not isinstance(physical, dict) or not isinstance(rir_rows, dict):
+        raise CompileError("native MAIN/RIR rows are unavailable or incoherent")
     require(isinstance(physical, dict) and physical.get("available") is True and
             physical.get("coherent") is True and
             physical.get("view") == "locked_controller_main",
@@ -1016,6 +1022,8 @@ def _validate_exact_current_and_replay(candidate, validated, candidate_path,
                     "%s live-register proof is not native" % field,
                 )
         else:
+            if actual_live_register is None:
+                raise CompileError("%s has no native live register" % field)
             require("components" not in entry and
                     entry.get("live_register") == live_register and
                     _u32(entry.get("live_register_bit"),
@@ -1030,6 +1038,8 @@ def _validate_exact_current_and_replay(candidate, validated, candidate_path,
         require(projection == expected_projection,
                 "independent baseline projection disagrees for %s" % field)
         if field not in PAIRED_MEDIA_FIELDS:
+            if actual_live_register is None:
+                raise CompileError("%s has no native live register" % field)
             require(
                 projection == (
                     actual_live_register if live_bit is None else

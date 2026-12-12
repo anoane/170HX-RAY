@@ -115,7 +115,7 @@ def evaluate_bundle(value):
         raise stages.EvidenceStageError("unsupported evidence bundle schema")
     if not isinstance(value["records"], list) or not isinstance(value["routes"], list):
         raise stages.EvidenceStageError("records and routes must be lists")
-    states = {}
+    states: dict[str, stages.FeatureState] = {}
     for index, raw in enumerate(value["records"]):
         record = record_from_json(raw, index)
         state = states.setdefault(record.feature, stages.FeatureState(record.feature))

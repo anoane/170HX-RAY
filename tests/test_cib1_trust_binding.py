@@ -19,6 +19,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
@@ -124,6 +125,11 @@ def _ed25519(public_key, length, signature, preimage, size, _context):
 
 
 class Cib1TrustBindingTests(unittest.TestCase):
+    temporary: tempfile.TemporaryDirectory[str]
+    library_path: Path
+    library: ctypes.CDLL
+    check: Any  # Dynamic ctypes symbol with runtime-assigned signature.
+
     @classmethod
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory()

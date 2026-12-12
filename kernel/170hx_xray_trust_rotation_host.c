@@ -40,9 +40,9 @@ static int td_padded_string(const char *text, size_t capacity)
 /* A successor may retire a key, but it may not make a retained key usable by
  * dropping or postponing an already recorded revocation. This is a one-step
  * snapshot check, not a durable revocation tombstone or a root handoff. */
-static int td_retained_revocations_preserved(
-	const struct xray_td_snapshot *prior,
-	const struct xray_td_snapshot *candidate)
+static int
+td_retained_revocations_preserved(const struct xray_td_snapshot *prior,
+				  const struct xray_td_snapshot *candidate)
 {
 	unsigned int i, j;
 
@@ -67,8 +67,9 @@ static int td_retained_revocations_preserved(
 				return 0;
 			if (strcmp(old->key_id, next->key_id))
 				continue;
-			if (!td_padded_string(next->revoked_effective_utc,
-					      sizeof(next->revoked_effective_utc)) ||
+			if (!td_padded_string(
+				    next->revoked_effective_utc,
+				    sizeof(next->revoked_effective_utc)) ||
 			    strcmp(next->revoked_effective_utc,
 				   old->revoked_effective_utc) > 0)
 				return 0;
@@ -125,8 +126,8 @@ int xray_td_root_transition_consistent(
 					      sizeof(next->policy_id)))
 				return -1;
 			if (!strcmp(prior->policy_id, next->policy_id) &&
-			    !memcmp(prior->policy_sha256,
-				    next->policy_sha256, 32))
+			    !memcmp(prior->policy_sha256, next->policy_sha256,
+				    32))
 				matches++;
 		}
 		if (matches != 1)

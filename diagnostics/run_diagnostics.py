@@ -39,6 +39,7 @@ import tempfile
 import threading
 import time
 import xml.etree.ElementTree as ElementTree
+from typing import Any, Optional
 
 
 SCHEMA = "170hx-xray-diagnostics-v1"
@@ -700,6 +701,9 @@ class BenchmarkPowerEvidence(object):
         return record, draw, limit
 
     def _sample_once(self, entry):
+        if self.started_monotonic is None:
+            entry["sample_failures"] += 1
+            return
         command = self._query_argv(entry)
         started = time.monotonic()
         try:
@@ -907,8 +911,8 @@ def parse_nvidia_smi_mapping(record):
     different ordinal to the same BDF. The adjacent CUDA helper is the sole
     authority for CUDA runtime ordinals.
     """
-    mapping = {}
-    indices = {}
+    mapping: dict[str, dict[str, Any]] = {}
+    indices: dict[int, str] = {}
     if record.get("returncode") != 0:
         return mapping
     for line in record.get("stdout", "").splitlines():
@@ -1148,6 +1152,8 @@ def probe_ofa_api(candidates=None, loader=None):
     }
     if library is None:
         return base
+    if selected is None:
+        raise DiagnosticError("loaded OFA library has no selected candidate")
     try:
         query = getattr(library, "NvOFGetMaxSupportedApiVersion")
     except AttributeError:
@@ -1160,7 +1166,7 @@ def probe_ofa_api(candidates=None, loader=None):
         return_code = int(query(ctypes.byref(version)))
     except (OSError, TypeError, ValueError, ctypes.ArgumentError) as exc:
         base["status"] = "query-failed"
-        base["load_errors"].append({"candidate": selected, "error": str(exc)})
+        load_errors.append({"candidate": selected, "error": str(exc)})
         return base
     resolved = _ofa_loaded_path(selected)
     base.update({
@@ -1328,10 +1334,11 @@ def collect_feature_inventory(cards, args, runner):
                 identity_fields.get("uuid") == uuid
             )
         xml_identity = _xml_identity(commands.get("full_xml"))
+        full_text = commands.get("full_text")
         required_ok = bool(
             smi and identity_ok and
-            isinstance(commands.get("full_text"), dict) and
-            commands["full_text"].get("returncode") == 0 and
+            isinstance(full_text, dict) and
+            full_text.get("returncode") == 0 and
             xml_identity == {"bdf": card.get("bdf"), "uuid": uuid}
         )
         records.append({
@@ -1583,9 +1590,12 @@ def _validate_feature_command(record, expected_argv, label):
         errors.append("%s execution provenance mismatch" % label)
     timestamp = record.get("started_utc")
     try:
-        parsed = datetime.datetime.fromisoformat(timestamp)
-        timestamp_valid = parsed.tzinfo is not None
-    except (TypeError, ValueError):
+        parsed = (
+            datetime.datetime.fromisoformat(timestamp)
+            if isinstance(timestamp, str) else None
+        )
+        timestamp_valid = parsed is not None and parsed.tzinfo is not None
+    except ValueError:
         timestamp_valid = False
     if not timestamp_valid:
         errors.append("%s timestamp is malformed" % label)
@@ -1846,6 +1856,7 @@ def validate_power_evidence(document, cards, args, family):
     provenance = document.get("sampling_provenance")
     if not isinstance(provenance, dict):
         errors.append("power evidence provenance is not an object")
+        provenance = {}
     else:
         errors.extend(_exact_keys(provenance, {
             "backend", "executable", "executable_sha256", "query_fields",
@@ -1930,12 +1941,12 @@ def validate_power_evidence(document, cards, args, family):
             set_argv = [
                 executable, "-i", entry.get("uuid"),
                 "--power-limit=%s" % format(float(requested), ".6g"),
-            ] if _is_finite_number(requested, positive=True) else None
+            ] if requested is not None and _is_finite_number(requested, positive=True) else None
             original = entry.get("original_limit_watts")
             restore_argv = [
                 executable, "-i", entry.get("uuid"),
                 "--power-limit=%s" % format(float(original), ".6g"),
-            ] if _is_finite_number(original, positive=True) else None
+            ] if original is not None and _is_finite_number(original, positive=True) else None
             if (entry.get("set_command") is not None and
                     (set_argv is None or not _power_command_matches(
                         entry["set_command"], set_argv))):
@@ -1970,7 +1981,7 @@ def validate_power_evidence(document, cards, args, family):
                 errors.append("%s offset is invalid" % sample_label)
             else:
                 prior_offset = offset
-            if not _is_finite_number(draw, minimum=0):
+            if draw is None or not _is_finite_number(draw, minimum=0):
                 errors.append("%s power draw is invalid" % sample_label)
             else:
                 draws.append(float(draw))
@@ -2004,6 +2015,10 @@ def validate_power_evidence(document, cards, args, family):
     if requested is not None and getattr(args, "dry_run", False) and status != "planned":
         errors.append("dry-run power evidence status mismatch")
     if status == "pass":
+        if not isinstance(requested, (int, float)) or not _is_finite_number(
+                requested, positive=True):
+            errors.append("passing power evidence has no valid requested limit")
+            return errors
         for entry in entries:
             if (not isinstance(entry, dict) or
                     entry.get("limit_enforced_during_benchmark") is not True or
@@ -2039,6 +2054,11 @@ def validate_power_evidence(document, cards, args, family):
                         "passing power evidence query proof mismatch: %s" %
                         command_key
                     )
+            original_limit = entry.get("original_limit_watts")
+            if (not isinstance(original_limit, (int, float)) or
+                    not _is_finite_number(original_limit, positive=True)):
+                errors.append("passing power evidence lacks original limit")
+                continue
             set_argv = [
                 executable, "-i", entry.get("uuid"),
                 "--power-limit=%s" % format(float(requested), ".6g"),
@@ -2046,7 +2066,7 @@ def validate_power_evidence(document, cards, args, family):
             restore_argv = [
                 executable, "-i", entry.get("uuid"),
                 "--power-limit=%s" % format(
-                    float(entry.get("original_limit_watts")), ".6g"
+                    float(original_limit), ".6g"
                 ),
             ]
             if (not _power_command_matches(
@@ -2118,7 +2138,7 @@ def build_benchmark_power_summary(report, cards, args):
     inventory = {card.get("bdf"): card for card in cards}
     family_positions = {family: 0 for family in requested_families}
     scopes = []
-    all_errors = []
+    all_errors: list[str] = []
     for family, component_path, component, executed, fallback_bdfs in (
             _benchmark_power_scope_sources(report)):
         evidence = component.get("power_evidence")
@@ -2331,7 +2351,7 @@ def validate_telemetry_document(telemetry, expected_scope):
     if not isinstance(telemetry.get("status"), str) or not telemetry["status"]:
         errors.append("telemetry.status is missing")
     sample_count = telemetry.get("sample_count")
-    if not _is_int(sample_count, minimum=0):
+    if not isinstance(sample_count, int) or not _is_int(sample_count, minimum=0):
         errors.append("telemetry.sample_count is invalid")
         sample_count = None
     elif telemetry.get("nvml_available") is True and sample_count < 1:
@@ -2357,7 +2377,9 @@ def validate_telemetry_document(telemetry, expected_scope):
                 errors.append("telemetry valid count is invalid: %s" % key)
             if not _is_int(bad, minimum=0, maximum=sample_count):
                 errors.append("telemetry failure count is invalid: %s" % key)
-            if _is_int(good, minimum=0) and _is_int(bad, minimum=0) and good + bad != sample_count:
+            if (isinstance(good, int) and isinstance(bad, int) and
+                    _is_int(good, minimum=0) and _is_int(bad, minimum=0) and
+                    good + bad != sample_count):
                 errors.append("telemetry counts do not sum to sample_count: %s" % key)
     metric_bounds = {
         "power_w_avg": (0, None), "power_w_max": (0, None),
@@ -2388,7 +2410,7 @@ def validate_telemetry_document(telemetry, expected_scope):
         }
         for count_key, metric_keys in count_to_metrics.items():
             count = valid.get(count_key)
-            if not _is_int(count, minimum=0):
+            if not isinstance(count, int) or not _is_int(count, minimum=0):
                 continue
             for metric_key in metric_keys:
                 metric = telemetry.get(metric_key)
@@ -2409,7 +2431,8 @@ def validate_telemetry_document(telemetry, expected_scope):
             ("memory_util_percent_avg", "memory_util_percent_max")):
         average = telemetry.get(average_key)
         maximum = telemetry.get(maximum_key)
-        if (_is_finite_number(average) and
+        if (average is not None and maximum is not None and
+                _is_finite_number(average) and
                 _is_finite_number(maximum) and maximum < average):
             errors.append("telemetry maximum is below average: %s" % maximum_key)
     return errors
@@ -2443,6 +2466,9 @@ def validate_bandwidth_document(document, card, args):
                 errors.append("bandwidth result %d is not an object" % position)
                 continue
             dtype = result.get("dtype")
+            if not isinstance(dtype, str):
+                errors.append("bandwidth dtype is unknown or duplicated")
+                continue
             type_spec = expected_types.get(dtype)
             if type_spec is None or dtype in seen:
                 errors.append("bandwidth dtype is unknown or duplicated")
@@ -2485,7 +2511,8 @@ def validate_bandwidth_document(document, card, args):
                 errors.append("bandwidth timing is invalid: %s" % dtype)
             if not _is_finite_number(gbps, positive=True):
                 errors.append("bandwidth rate is invalid: %s" % dtype)
-            if (_is_finite_number(milliseconds, positive=True) and
+            if (isinstance(milliseconds, (int, float)) and
+                    _is_finite_number(milliseconds, positive=True) and
                     _is_finite_number(gbps, positive=True)):
                 expected_gbps = (
                     2.0 * expected_bytes * args.bandwidth_iterations /
@@ -2515,7 +2542,8 @@ def validate_bandwidth_document(document, card, args):
             item.get("sample_count") for item in per_dtype_telemetry
         ]
         if (all(_is_int(value, minimum=0) for value in sample_counts) and
-                root_telemetry.get("sample_count") != sum(sample_counts)):
+                root_telemetry.get("sample_count") != sum(
+                    value for value in sample_counts if isinstance(value, int))):
             errors.append("aggregate telemetry sample count mismatch")
         spans = [
             item.get("sampling_span_seconds") for item in per_dtype_telemetry
@@ -2524,7 +2552,9 @@ def validate_bandwidth_document(document, card, args):
                 _is_finite_number(root_telemetry.get("sampling_span_seconds"),
                                   minimum=0) and
                 not _approximately_equal(
-                    root_telemetry["sampling_span_seconds"], sum(spans))):
+                    root_telemetry["sampling_span_seconds"], sum(
+                        float(value) for value in spans
+                        if isinstance(value, (int, float))))):
             errors.append("aggregate telemetry sampling span mismatch")
         if any(item.get("nvml_available") is not
                root_telemetry.get("nvml_available")
@@ -2545,7 +2575,9 @@ def validate_bandwidth_document(document, card, args):
                 if (isinstance(root_counts, dict) and
                         all(_is_int(value, minimum=0)
                             for value in component_counts) and
-                        root_counts.get(key) != sum(component_counts)):
+                        root_counts.get(key) != sum(
+                            value for value in component_counts
+                            if isinstance(value, int))):
                     errors.append("aggregate telemetry %s mismatch: %s" %
                                   (count_object, key))
         for count_key, average_key, maximum_key in (
@@ -2564,13 +2596,15 @@ def validate_bandwidth_document(document, card, args):
             ]
             averages = [item.get(average_key) for item in per_dtype_telemetry]
             maxima = [item.get(maximum_key) for item in per_dtype_telemetry]
-            total = (sum(metric_counts)
+            total = (sum(value for value in metric_counts
+                         if isinstance(value, int))
                      if all(_is_int(value, minimum=0)
                             for value in metric_counts) else None)
             if (total and all(_is_finite_number(value)
                               for value in averages + maxima)):
                 expected_average = sum(
                     value * count for value, count in zip(averages, metric_counts)
+                    if isinstance(value, (int, float)) and isinstance(count, int)
                 ) / total
                 if (not _is_finite_number(root_telemetry.get(average_key)) or
                         not _is_finite_number(
@@ -2578,7 +2612,9 @@ def validate_bandwidth_document(document, card, args):
                         not _approximately_equal(
                             root_telemetry.get(average_key), expected_average) or
                         not _approximately_equal(
-                            root_telemetry.get(maximum_key), max(maxima))):
+                            root_telemetry.get(maximum_key), max(
+                                value for value in maxima
+                                if isinstance(value, (int, float))))):
                     errors.append("aggregate telemetry metric mismatch: %s" %
                                   average_key)
     return errors
@@ -2692,7 +2728,8 @@ def validate_p2p_document(document, first, second, args):
             if isinstance(direct, dict):
                 if direct.get("available") is not direction.get("peer_access_enabled"):
                     errors.append("%s direct availability mismatch" % label)
-                if (_is_int(result_bytes, minimum=1) and
+                if (isinstance(result_bytes, int) and
+                        _is_int(result_bytes, minimum=1) and
                         direct.get("available") is True and all(
                         _is_finite_number(direct.get(key), positive=True)
                         for key in ("latency_ms", "gbps"))):
@@ -2703,7 +2740,8 @@ def validate_p2p_document(document, first, second, args):
             if isinstance(host, dict):
                 if host.get("path") != "D2H-then-H2D-pinned":
                     errors.append("%s host-staged path mismatch" % label)
-                if (_is_int(result_bytes, minimum=1) and all(
+                if (isinstance(result_bytes, int) and
+                        _is_int(result_bytes, minimum=1) and all(
                         _is_finite_number(host.get(key), positive=True)
                         for key in ("latency_ms", "gbps"))):
                     expected_gbps = result_bytes / (
@@ -4235,10 +4273,12 @@ def validate_temperature_document(document, cards, args,
     if requested_backend != "auto" and backend != requested_backend:
         errors.append("temperature probe backend does not match request")
     requested_device = getattr(args, "temperature_probe_device", "auto")
-    expected_device = requested_device if requested_device != "auto" else {
-        "xray-therm": "/dev/170hx_xray_therm",
-        "gpcprobe": "/dev/gpcprobe",
-    }.get(backend)
+    expected_device = requested_device if requested_device != "auto" else (
+        {
+            "xray-therm": "/dev/170hx_xray_therm",
+            "gpcprobe": "/dev/gpcprobe",
+        }.get(backend) if isinstance(backend, str) else None
+    )
     if document.get("probe_device") != expected_device:
         errors.append("temperature probe-device provenance mismatch")
     expected_bound_ack = bool(getattr(
@@ -4334,9 +4374,12 @@ def validate_temperature_document(document, cards, args,
                 errors.append("temperature component identity mismatch: %s" % name)
             if expected_component_identity is not None:
                 before = expected_component_identity.get(name)
+                component_sha = (
+                    component.get("sha256") if isinstance(component, dict) else None
+                )
                 if (not isinstance(before, dict) or
                         before.get("path") != str(path) or
-                        before.get("sha256") != component.get("sha256")):
+                        before.get("sha256") != component_sha):
                     errors.append(
                         "temperature component changed during capture: %s" % name
                     )
@@ -4451,7 +4494,8 @@ def validate_temperature_document(document, cards, args,
                      not isinstance(identity.get("driver"), str))):
                 errors.append("%s identity PCI fields are not canonical" % label)
             probe_index = identity.get("probe_index")
-            if (not _is_int(probe_index, 0) or
+            if (not isinstance(probe_index, int) or
+                    not _is_int(probe_index, 0) or
                     probe_index in seen_probe_indices or
                     probe_index <= last_probe_index or
                     probe_index != position):
@@ -4698,17 +4742,18 @@ def validate_temperature_document(document, cards, args,
                 "vendor_id", "device_id", "subsystem_vendor_id",
                 "subsystem_device_id", "revision",
             }
+            identity_fields = identity if isinstance(identity, dict) else {}
             if (not isinstance(helper_identity, dict) or
                     set(helper_identity) != helper_identity_keys or
                     not generation_valid or not helper_components_valid or
                     helper_identity.get("bdf") != bdf or
-                    helper_identity.get("vendor_id") != identity.get("vendor_id") or
-                    helper_identity.get("device_id") != identity.get("device_id") or
+                    helper_identity.get("vendor_id") != identity_fields.get("vendor_id") or
+                    helper_identity.get("device_id") != identity_fields.get("device_id") or
                     helper_identity.get("subsystem_vendor_id") !=
-                    identity.get("subsystem_vendor_id") or
+                    identity_fields.get("subsystem_vendor_id") or
                     helper_identity.get("subsystem_device_id") !=
-                    identity.get("subsystem_device_id") or
-                    helper_identity.get("revision") != identity.get("revision")):
+                    identity_fields.get("subsystem_device_id") or
+                    helper_identity.get("revision") != identity_fields.get("revision")):
                 errors.append("%s dedicated-helper full identity is inconsistent" % label)
             elif generation_valid:
                 helper_generations.add(generation)
@@ -4773,17 +4818,20 @@ def validate_temperature_document(document, cards, args,
                 len(fixed_context) != len(TEMPERATURE_FIXED_CONTEXT)):
             errors.append("%s fixed thermal context count mismatch" % label)
         else:
-            for index, specification in enumerate(TEMPERATURE_FIXED_CONTEXT):
+            for index, fixed_specification in enumerate(TEMPERATURE_FIXED_CONTEXT):
                 errors.extend(_validate_raw_thermal_context(
-                    fixed_context[index], specification,
+                    fixed_context[index], fixed_specification,
                     "%s fixed context[%d]" % (label, index)))
             expected_skipped_context = {
                 "nv_therm_gpc_tsense_override": bool(selector_skip_mask & 2),
                 "nv_therm_gpc_tsense_hs_offset": bool(selector_skip_mask & 4),
             }
             for item in fixed_context:
-                name = item.get("name") if isinstance(item, dict) else None
-                expected_skip = expected_skipped_context.get(name, False)
+                context_name = item.get("name") if isinstance(item, dict) else None
+                expected_skip = (
+                    expected_skipped_context.get(context_name, False)
+                    if isinstance(context_name, str) else False
+                )
                 if isinstance(item, dict) and (
                         item.get("read_skipped") is not expected_skip or
                         (item.get("raw") is None) is not expected_skip):
@@ -5047,7 +5095,7 @@ def validate_temperature_document(document, cards, args,
                     "state_name": (
                         TEMPERATURE_I1500_BRIDGE_STATES.get(
                             bridge_state, "reserved")
-                        if bridge_available else None
+                        if bridge_available and bridge_state is not None else None
                     ),
                     "idle": bridge_state == 0 if bridge_available else None,
                     "transaction_active_or_nonidle": (
@@ -5286,7 +5334,7 @@ def validate_temperature_document(document, cards, args,
                     tuple(fbp_value)
                     if isinstance(fbp_value, (list, tuple)) else None
                 )
-                if (stack.get("stack") != name or
+                if (fbp_pair is None or stack.get("stack") != name or
                         not _strict_equal(fbp_value, list(expected_pair)) or
                         not _is_int(stack.get("firmware_site_ordinal"),
                                     ordinal, ordinal) or
@@ -5296,7 +5344,7 @@ def validate_temperature_document(document, cards, args,
                         "presentation-only-membership-authoritative"):
                     errors.append("%s HBM stack mapping mismatch" % label)
                     continue
-                expected_fbpas = []
+                expected_fbpas: list[int] = []
                 for fbp in fbp_pair:
                     expected_fbpas.extend((2 * fbp, 2 * fbp + 1))
                 if not _strict_equal(stack.get("fbpas"), expected_fbpas):
@@ -5561,10 +5609,14 @@ def validate_temperature_document(document, cards, args,
                     pair_valid = (
                         _is_int(pair[0], 0, 7) and _is_int(pair[1], 0, 2)
                     )
+                    expected_selector = (
+                        (pair[0] << 16) | pair[1]
+                        if pair_valid and isinstance(pair[0], int) and
+                        isinstance(pair[1], int) else 0
+                    )
                     if (not pair_valid or
                             endpoint.get("selector") != "0x%08x" % (
-                                (pair[0] << 16) | pair[1]
-                                if pair_valid else 0)):
+                                expected_selector)):
                         errors.append("%s endpoint selector mismatch" % label)
                     if (endpoint.get("journal_state") != "complete" or
                             endpoint.get("endpoint_kind") !=
@@ -5586,9 +5638,9 @@ def validate_temperature_document(document, cards, args,
                 if not isinstance(endpoint, dict):
                     errors.append("%s dedicated-helper endpoint is malformed" % label)
                     break
-                expected_selector = endpoint.get("selector")
-                if (endpoint.get("selector_before") != expected_selector or
-                        endpoint.get("selector_after") != expected_selector):
+                endpoint_selector = endpoint.get("selector")
+                if (endpoint.get("selector_before") != endpoint_selector or
+                        endpoint.get("selector_after") != endpoint_selector):
                     errors.append("%s dedicated-helper endpoint selector race" % label)
                     break
         observed_population = [
@@ -5630,9 +5682,9 @@ def validate_temperature_document(document, cards, args,
         if not isinstance(snapshot_aggregates, list) or len(snapshot_aggregates) != 4:
             errors.append("%s snapshot aggregate count mismatch" % label)
         else:
-            for index, (aggregate, specification) in enumerate(zip(
+            for index, (aggregate, snapshot_specification) in enumerate(zip(
                     snapshot_aggregates, TEMPERATURE_SNAPSHOT_AGGREGATES)):
-                name, offset = specification
+                name, offset = snapshot_specification
                 errors.extend(_validate_temperature_readout(
                     aggregate, "%s snapshot aggregate[%d]" % (label, index),
                     expected_encoding="valid-bit", expected_name=name,
@@ -5841,7 +5893,7 @@ def _link_values(device_path):
 
 def inventory_nvme(sysfs_root):
     root = Path(sysfs_root) / "class" / "nvme"
-    devices = []
+    devices: list[dict[str, Any]] = []
     if not root.is_dir():
         return devices
     for entry in sorted(root.iterdir(), key=lambda item: item.name):
@@ -6234,6 +6286,11 @@ def run_gds(cards, args, runner, sysfs_root, owned_roots):
         }
     # gdsio documents -d in the NVML/nvidia-smi device-index namespace,
     # unlike the CUDA helper and nvmedia scripts which take CUDA ordinals.
+    if not isinstance(selected_gpu, dict):
+        return {
+            "status": "skipped", "reason": "GDS GPU selection is unavailable",
+            "capability": capability,
+        }
     smi = selected_gpu.get("nvidia_smi")
     if smi is None:
         return {
@@ -6756,13 +6813,14 @@ def emit_report(report, output):
         raise DiagnosticError("refusing to overwrite output: %s" % path)
     if not path.parent.is_dir():
         raise DiagnosticError("output directory does not exist: %s" % path.parent)
-    descriptor, temporary_name = tempfile.mkstemp(
+    descriptor_value, temporary_name = tempfile.mkstemp(
         prefix=".%s.tmp-" % path.name, dir=str(path.parent)
     )
+    descriptor: Optional[int] = descriptor_value
     temporary = Path(temporary_name)
     try:
-        os.fchmod(descriptor, 0o600)
-        with os.fdopen(descriptor, "wb") as stream:
+        os.fchmod(descriptor_value, 0o600)
+        with os.fdopen(descriptor_value, "wb") as stream:
             descriptor = None
             stream.write(encoded)
             stream.flush()
@@ -6786,7 +6844,7 @@ def emit_report(report, output):
 
 
 def collect_component_failures(report):
-    failures = []
+    failures: list[str] = []
     bandwidth = report.get("bandwidth")
     if isinstance(bandwidth, list):
         failures.extend(

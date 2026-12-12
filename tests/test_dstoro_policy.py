@@ -42,7 +42,7 @@ def _set_field(blocks, chain, first, width, value):
 
 
 def synthetic_noop():
-    blocks = {}
+    blocks: dict[tuple[int, int], int] = {}
     _set_field(blocks, 2, 593, 16, 0x20C2)
     _set_field(blocks, 2, 609, 16, 0x20C2)
     _set_field(blocks, 2, 730, 32, 0x00200000)
@@ -235,6 +235,8 @@ class DanyloPolicyTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location(
             "danylo_native_offline_policy", NATIVE
         )
+        if spec is None or spec.loader is None:
+            raise RuntimeError("native offline policy test module is unavailable")
         native = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = native
         spec.loader.exec_module(native)

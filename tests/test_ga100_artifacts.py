@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "xray_ga100_artifact_frontend", ROOT / "170HX-XRAY.py"
 )
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("cannot load 170HX-XRAY.py")
 XRAY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(XRAY)
 ART = XRAY.GA100_ARTIFACTS
@@ -154,6 +156,10 @@ def sign_plan(unsigned, private_key):
 
 
 class Ga100ArtifactTests(unittest.TestCase):
+    keys: tempfile.TemporaryDirectory
+    private_key: Path
+    public_key: Path
+
     @classmethod
     def setUpClass(cls):
         if not shutil_which("openssl"):

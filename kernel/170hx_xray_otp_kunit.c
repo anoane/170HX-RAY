@@ -558,29 +558,30 @@ static void xray_otp_ownership_handoff_test(struct kunit *test)
 	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command(&model), 0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						  XRAY_OTP_EVENT_COMMAND_IDLE),
+						   XRAY_OTP_EVENT_COMMAND_IDLE),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						  XRAY_OTP_EVENT_SOURCE_LOW),
+						   XRAY_OTP_EVENT_SOURCE_LOW),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(
-			&policy, XRAY_OTP_EVENT_VERIFY_OPERATION),
+				&policy, XRAY_OTP_EVENT_VERIFY_OPERATION),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						  XRAY_OTP_EVENT_PENDING_COLD),
+						   XRAY_OTP_EVENT_PENDING_COLD),
 			0);
-	KUNIT_ASSERT_EQ(test,
-			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_ASSERT_EQ(
+		test, xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION), 0);
 	KUNIT_EXPECT_TRUE(test, model.handoff_started);
 	KUNIT_EXPECT_EQ(test,
-			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), -EPERM);
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION),
+			-EPERM);
 	model.observed.board_identity_sha256.bytes[0] ^= 1U;
-	KUNIT_EXPECT_EQ(test,
-			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION),
-			-EUCLEAN);
+	KUNIT_EXPECT_EQ(
+		test, xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION),
+		-EUCLEAN);
 	KUNIT_EXPECT_TRUE(test, policy.poisoned);
 	KUNIT_EXPECT_EQ(test, model.lock_depth, XRAY_OTP_LOCK_TRANSACTION);
 
@@ -596,31 +597,31 @@ static void xray_otp_ownership_handoff_test(struct kunit *test)
 	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command(&model), 0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						  XRAY_OTP_EVENT_COMMAND_IDLE),
+						   XRAY_OTP_EVENT_COMMAND_IDLE),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						  XRAY_OTP_EVENT_SOURCE_LOW),
+						   XRAY_OTP_EVENT_SOURCE_LOW),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(
-			&policy, XRAY_OTP_EVENT_VERIFY_OPERATION),
+				&policy, XRAY_OTP_EVENT_VERIFY_OPERATION),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						  XRAY_OTP_EVENT_PENDING_COLD),
+						   XRAY_OTP_EVENT_PENDING_COLD),
 			0);
-	KUNIT_EXPECT_EQ(test,
-			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION), 0);
-	KUNIT_EXPECT_EQ(test,
-			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION),
-			0);
+	KUNIT_EXPECT_EQ(
+		test, xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION), 0);
+	KUNIT_EXPECT_EQ(
+		test, xray_otp_model_unlock(&model, XRAY_OTP_LOCK_TRANSACTION),
+		0);
 	KUNIT_EXPECT_EQ(test,
 			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_DEVICE), 0);
 	KUNIT_EXPECT_TRUE(test, model.handoff_completed);
 	KUNIT_EXPECT_FALSE(test, model.handoff_started);
-	KUNIT_EXPECT_EQ(test,
-			xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE), -EPERM);
+	KUNIT_EXPECT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_DEVICE),
+			-EPERM);
 }
 
 static void xray_otp_handoff_revalidation_test(struct kunit *test)
@@ -640,19 +641,19 @@ static void xray_otp_handoff_revalidation_test(struct kunit *test)
 	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command(&model), 0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						  XRAY_OTP_EVENT_COMMAND_IDLE),
+						   XRAY_OTP_EVENT_COMMAND_IDLE),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						  XRAY_OTP_EVENT_SOURCE_LOW),
+						   XRAY_OTP_EVENT_SOURCE_LOW),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(
-			&policy, XRAY_OTP_EVENT_VERIFY_OPERATION),
+				&policy, XRAY_OTP_EVENT_VERIFY_OPERATION),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						  XRAY_OTP_EVENT_PENDING_COLD),
+						   XRAY_OTP_EVENT_PENDING_COLD),
 			0);
 	model.observed.probe_generation++;
 	KUNIT_EXPECT_EQ(test,
@@ -697,29 +698,29 @@ static void xray_otp_complete_before_handoff_test(struct kunit *test)
 	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command(&model), 0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						XRAY_OTP_EVENT_COMMAND_IDLE),
+						   XRAY_OTP_EVENT_COMMAND_IDLE),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						XRAY_OTP_EVENT_SOURCE_LOW),
+						   XRAY_OTP_EVENT_SOURCE_LOW),
+			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_policy_transition(
+				&policy, XRAY_OTP_EVENT_VERIFY_OPERATION),
 			0);
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						XRAY_OTP_EVENT_VERIFY_OPERATION),
-			0);
-	KUNIT_ASSERT_EQ(test,
-			xray_otp_policy_transition(&policy,
-						XRAY_OTP_EVENT_PENDING_COLD),
+						   XRAY_OTP_EVENT_PENDING_COLD),
 			0);
 	/* The policy layer does not own the PCI locks. If a caller declares
 	 * COMPLETE before handoff, the owner must retain all locks. */
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_transition(&policy,
-						XRAY_OTP_EVENT_COMPLETE),
+						   XRAY_OTP_EVENT_COMPLETE),
 			0);
-	KUNIT_ASSERT_EQ(test,
-			xray_otp_model_device_event(&model, XRAY_OTP_DEVICE_AER),
-			-EPERM);
+	KUNIT_ASSERT_EQ(
+		test, xray_otp_model_device_event(&model, XRAY_OTP_DEVICE_AER),
+		-EPERM);
 	KUNIT_EXPECT_TRUE(test, model.observed.aer_recovery);
 	KUNIT_EXPECT_EQ(test,
 			xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION),
@@ -736,15 +737,16 @@ static void xray_otp_policy_device_epoch_binding_test(struct kunit *test)
 
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_policy_init(&policy,
-				device.probe_generation + 1,
-				device.device_epoch), 0);
+					     device.probe_generation + 1,
+					     device.device_epoch),
+			0);
 	KUNIT_EXPECT_EQ(test,
 			xray_otp_model_init(&model, &policy, &device, 0x7, 0x2),
 			-EINVAL);
 	KUNIT_ASSERT_EQ(test,
-			xray_otp_policy_init(&policy,
-				device.probe_generation,
-				device.device_epoch + 1), 0);
+			xray_otp_policy_init(&policy, device.probe_generation,
+					     device.device_epoch + 1),
+			0);
 	KUNIT_EXPECT_EQ(test,
 			xray_otp_model_init(&model, &policy, &device, 0x7, 0x2),
 			-EINVAL);
@@ -756,8 +758,8 @@ static void xray_otp_policy_device_epoch_binding_test(struct kunit *test)
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
 			0);
-	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION),
-			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), 0);
 	policy.probe_generation++;
 	KUNIT_EXPECT_EQ(test, xray_otp_model_fake_command_begin(&model),
 			-EUCLEAN);
@@ -771,8 +773,8 @@ static void xray_otp_policy_device_epoch_binding_test(struct kunit *test)
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
 			0);
-	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION),
-			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), 0);
 	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command_begin(&model), 0);
 	policy.device_epoch++;
 	KUNIT_EXPECT_EQ(test, xray_otp_model_fake_command_end(&model),
@@ -818,23 +820,23 @@ static void xray_otp_model_reinit_fail_stop_test(struct kunit *test)
 	KUNIT_ASSERT_EQ(test,
 			xray_otp_model_lock(&model, XRAY_OTP_LOCK_TRANSACTION),
 			0);
-	KUNIT_ASSERT_EQ(test, xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION),
-			0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_model_lock(&model, XRAY_OTP_LOCK_SESSION), 0);
 	KUNIT_ASSERT_EQ(test, xray_otp_model_fake_command_begin(&model), 0);
 	before = model;
 	KUNIT_EXPECT_EQ(test,
-		xray_otp_model_init(&model, &policy, &device, 0x7, 0x2),
-		-EALREADY);
+			xray_otp_model_init(&model, &policy, &device, 0x7, 0x2),
+			-EALREADY);
 	KUNIT_EXPECT_EQ(test, memcmp(&model, &before, sizeof(model)), 0);
 	KUNIT_EXPECT_TRUE(test, model.command_window_open);
 
-	KUNIT_ASSERT_EQ(test, xray_otp_model_device_event(&model,
-						       XRAY_OTP_DEVICE_AER),
-			-EUCLEAN);
+	KUNIT_ASSERT_EQ(
+		test, xray_otp_model_device_event(&model, XRAY_OTP_DEVICE_AER),
+		-EUCLEAN);
 	before = model;
 	KUNIT_EXPECT_EQ(test,
-		xray_otp_model_init(&model, &policy, &device, 0x7, 0x2),
-		-EALREADY);
+			xray_otp_model_init(&model, &policy, &device, 0x7, 0x2),
+			-EALREADY);
 	KUNIT_EXPECT_EQ(test, memcmp(&model, &before, sizeof(model)), 0);
 	KUNIT_EXPECT_TRUE(test, policy.poisoned);
 }
@@ -1041,8 +1043,7 @@ static int xray_otp_kunit_pair_load(
 }
 
 static int xray_otp_kunit_pair_append(
-	void *opaque,
-	const xray_j_u8 record[XRAY_OTP_JOURNAL_RECORD_BYTES])
+	void *opaque, const xray_j_u8 record[XRAY_OTP_JOURNAL_RECORD_BYTES])
 {
 	struct xray_otp_kunit_pair_store *store = opaque;
 
@@ -1057,8 +1058,9 @@ static int xray_otp_kunit_pair_append(
 	return 0;
 }
 
-static int xray_otp_kunit_pair_anchor(
-	void *opaque, const struct xray_otp_journal_anchor_model *anchor)
+static int
+xray_otp_kunit_pair_anchor(void *opaque,
+			   const struct xray_otp_journal_anchor_model *anchor)
 {
 	struct xray_otp_kunit_pair_store *store = opaque;
 
@@ -1080,34 +1082,35 @@ static void xray_otp_journal_pair_commit_test(struct kunit *test)
 	unsigned int event;
 
 	KUNIT_ASSERT_EQ(test,
-			xray_otp_journal_init(&writer, capsule, nonce, 10, 20), 0);
+			xray_otp_journal_init(&writer, capsule, nonce, 10, 20),
+			0);
 	for (event = XRAY_OTP_J_SESSION_CREATED;
 	     event <= XRAY_OTP_J_SOURCE_ASSERTED; ++event)
-		KUNIT_ASSERT_EQ(
-			test, xray_otp_journal_commit_pair_model(
-				      &writer, event, &sink, &store, event - 1U),
-			0);
+		KUNIT_ASSERT_EQ(test,
+				xray_otp_journal_commit_pair_model(
+					&writer, event, &sink, &store,
+					event - 1U),
+				0);
 	store.fail_append = true;
 	KUNIT_EXPECT_EQ(test,
-		xray_otp_journal_commit_pair_model(
-			&writer, XRAY_OTP_J_ATTEMPT_CONSUMED, &sink, &store,
-			XRAY_OTP_J_SOURCE_ASSERTED),
-		-EIO);
+			xray_otp_journal_commit_pair_model(
+				&writer, XRAY_OTP_J_ATTEMPT_CONSUMED, &sink,
+				&store, XRAY_OTP_J_SOURCE_ASSERTED),
+			-EIO);
 	KUNIT_EXPECT_TRUE(test, writer.invalid);
 	KUNIT_EXPECT_EQ(test,
-		xray_otp_journal_commit_pair_model(
-			&writer, XRAY_OTP_J_ATTEMPT_CONSUMED, &sink, &store,
-			XRAY_OTP_J_SOURCE_ASSERTED),
-		-EPERM);
-	KUNIT_ASSERT_EQ(test,
-			xray_otp_journal_init(&recovered, capsule, nonce, 10,
-					      20),
-			0);
-	KUNIT_ASSERT_EQ(test,
-		xray_otp_journal_replay_anchor_model(
-			&recovered, store.records, store.length,
-			&store.anchor, XRAY_OTP_J_SOURCE_ASSERTED),
+			xray_otp_journal_commit_pair_model(
+				&writer, XRAY_OTP_J_ATTEMPT_CONSUMED, &sink,
+				&store, XRAY_OTP_J_SOURCE_ASSERTED),
+			-EPERM);
+	KUNIT_ASSERT_EQ(
+		test, xray_otp_journal_init(&recovered, capsule, nonce, 10, 20),
 		0);
+	KUNIT_ASSERT_EQ(test,
+			xray_otp_journal_replay_anchor_model(
+				&recovered, store.records, store.length,
+				&store.anchor, XRAY_OTP_J_SOURCE_ASSERTED),
+			0);
 	KUNIT_EXPECT_EQ(test, xray_otp_journal_recovery_state(&recovered),
 			XRAY_OTP_J_RECOVERY_POISON);
 }

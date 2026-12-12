@@ -14,6 +14,7 @@ import hashlib
 import json
 import unittest
 from typing import Optional
+from typing import Any
 
 import xray_crypto as crypto
 from tests import test_cib1_host_admission as host
@@ -30,6 +31,11 @@ class ContinuityResult(ctypes.Structure):
 
 
 class Cib1HostContinuityTests(unittest.TestCase):
+    library: ctypes.CDLL
+    parse_document: Any  # Dynamic ctypes symbols with runtime-assigned signatures.
+    admit_continuous: Any
+    root_guard: Any
+
     @classmethod
     def setUpClass(cls) -> None:
         super().setUpClass()

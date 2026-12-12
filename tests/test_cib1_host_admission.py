@@ -20,6 +20,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 import xray_cold_intent_binary_v1 as binary
 import xray_crypto as crypto
@@ -74,13 +75,19 @@ def _stream_begin(_context):
 
 @UPDATE
 def _stream_update(_context, data, length):
-    _active_stream.update(ctypes.string_at(data, length))
+    stream = _active_stream
+    if stream is None:
+        return -1
+    stream.update(ctypes.string_at(data, length))
     return 0
 
 
 @FINISH
 def _stream_finish(_context, out):
-    ctypes.memmove(out, _active_stream.digest(), 32)
+    stream = _active_stream
+    if stream is None:
+        return -1
+    ctypes.memmove(out, stream.digest(), 32)
     return 0
 
 
@@ -138,6 +145,10 @@ def _approval(private, key, role, binary_bytes):
 
 
 class Cib1HostAdmissionTests(unittest.TestCase):
+    temporary: tempfile.TemporaryDirectory[str]
+    library: ctypes.CDLL
+    admit: Any  # Dynamic ctypes symbol with runtime-assigned signature.
+
     @classmethod
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory()
@@ -398,7 +409,7 @@ class Cib1HostAdmissionTests(unittest.TestCase):
         self.assertEqual(result.two_person_approvals_valid, 1)
         self.assertEqual(result.execution_authorized, 0)
 
-    def test_binary_encoder_refuses_python_only_timezone_second_spelling(self):
+    def test_binary_encoder_refuses_non_cib1_timezone_second_spelling(self):
         for path, replacement in (
             (("created_utc",), "2026-12-02T10:00+010000"),
             (("target", "state", "captured_utc"), "2026-12-02T09:59+010000"),
@@ -412,7 +423,7 @@ class Cib1HostAdmissionTests(unittest.TestCase):
                     cursor = cursor[key]
                 cursor[path[-1]] = replacement
                 with self.assertRaisesRegex(
-                    binary.BinaryColdIntentError, "CIB1 UTC timestamp"
+                    binary.BinaryColdIntentError, "CIB1 UTC timestamp|ISO-8601"
                 ):
                     binary.encode_binary_intent(crypto.canonical_json_bytes(source))
 

@@ -8,6 +8,7 @@ from __future__ import print_function
 import ctypes
 import fcntl
 import os
+from typing import Optional
 
 
 ABI_VERSION = 5
@@ -463,7 +464,7 @@ class ThermHelper(object):
         assert_layout()
         self.path = str(path)
         flags = os.O_RDWR if allow_snapshot else os.O_RDONLY
-        self.fd = os.open(self.path, flags | getattr(os, "O_CLOEXEC", 0))
+        self.fd: Optional[int] = os.open(self.path, flags | getattr(os, "O_CLOEXEC", 0))
         try:
             self.info = _ioctl_structure(self.fd, IOC_INFO, Info())
             _validate_info(self.info)

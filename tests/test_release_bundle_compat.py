@@ -14,6 +14,8 @@ HISTORICAL = (
 spec = importlib.util.spec_from_file_location(
     "xray_release_bundle_compat", ROOT / "tools" / "170hx_full_release_bundle.py"
 )
+if spec is None or spec.loader is None:
+    raise RuntimeError("cannot load release bundle tool")
 bundle = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bundle)
 

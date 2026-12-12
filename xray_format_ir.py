@@ -514,7 +514,7 @@ def _validate_public_inferred_options(claims, replayed):
     absent block inside an existing chain as zero. Match that reporting rule
     only for source-format parity; a result is not a physical fuse assertion.
     """
-    chains = {}
+    chains: dict[int, int] = {}
     for (chain, block), data in replayed.items():
         chains[chain] = chains.get(chain, 0) | (data << (16 * block))
     unrecognized = []

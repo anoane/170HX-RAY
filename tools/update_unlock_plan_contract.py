@@ -22,6 +22,8 @@ def _contract_module():
     spec = importlib.util.spec_from_file_location(
         "xray_unlock_plan_contract_generator", str(TEST_MODULE)
     )
+    if spec is None or spec.loader is None:
+        raise RuntimeError("cannot load unlock plan contract generator")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

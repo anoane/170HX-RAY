@@ -34,7 +34,8 @@ static bool xray_otp_model_bytes_nonzero(const __u8 *bytes, size_t length)
 	return false;
 }
 
-static bool xray_otp_model_context_zeroed(const struct xray_otp_model_ctx *model)
+static bool
+xray_otp_model_context_zeroed(const struct xray_otp_model_ctx *model)
 {
 	const unsigned char *bytes = (const unsigned char *)model;
 	size_t index;
@@ -108,8 +109,8 @@ int xray_otp_model_init(struct xray_otp_model_ctx *model,
 	 * fail-stop only; persistent anti-rollback needs a separate sink. */
 	if (!xray_otp_model_context_zeroed(model))
 		return -EALREADY;
-	if (!expected->probe_generation ||
-	    !expected->device_epoch || !expected->bar0_length ||
+	if (!expected->probe_generation || !expected->device_epoch ||
+	    !expected->bar0_length ||
 	    policy->probe_generation != expected->probe_generation ||
 	    policy->device_epoch != expected->device_epoch ||
 	    !expected->mapping_generation ||
@@ -189,8 +190,7 @@ int xray_otp_model_unlock(struct xray_otp_model_ctx *model,
 		model->handoff_started = true;
 	}
 	model->lock_depth--;
-	if (model->lock_depth == XRAY_OTP_LOCK_NONE &&
-	    model->handoff_started) {
+	if (model->lock_depth == XRAY_OTP_LOCK_NONE && model->handoff_started) {
 		model->handoff_started = false;
 		model->handoff_completed = true;
 	}

@@ -340,7 +340,7 @@ class BinaryColdIntentTests(unittest.TestCase):
             keyset = folder / "keyset.json"
             root.write_bytes(self.root)
             keyset.write_bytes(self.keyset)
-            approvals = []
+            approvals: list[str] = []
             for name, private, key, role in (
                 ("author", self.author_private, self.author, "author"),
                 (

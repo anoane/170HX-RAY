@@ -274,7 +274,7 @@ def main(argv=None):
         return 3
     if args.validate_only:
         try:
-            baseline = load_baseline(args.baseline, pages)
+            validated_baseline = load_baseline(args.baseline, pages)
         except SearchError as exc:
             print(json.dumps({
                 "schema": SCHEMA,
@@ -288,7 +288,7 @@ def main(argv=None):
             "decision": "LOCAL_INPUTS_VALIDATED_ONLY",
             "summary": {
                 "inventory_pages": len(pages),
-                "baseline_api_hits": len(baseline["hits"]),
+                "baseline_api_hits": len(validated_baseline["hits"]),
                 "remote_queries": 0,
             },
             "authority": {"updated_pins": False, "imported_claims": False,
@@ -296,7 +296,7 @@ def main(argv=None):
         }
         print(json.dumps(report, sort_keys=True, indent=2))
         return 0
-    baseline = None
+    baseline: dict | None = None
     if not args.bootstrap:
         try:
             baseline = load_baseline(args.baseline, pages)

@@ -9,10 +9,13 @@ import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "scrape_cmp_wiki.py"
 SPEC = importlib.util.spec_from_file_location("scrape_cmp_wiki", SCRIPT)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("cannot load CMP Wiki scraper module")
 wiki = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(wiki)
 
@@ -118,7 +121,7 @@ class ScraperTests(unittest.TestCase):
 
     def test_exact_revision_rejects_missing_and_short_content(self):
         meta = metadata(content="ABC")
-        body = {
+        body: dict[str, Any] = {
             "pageid": 1,
             "ns": 0,
             "title": "Main",
@@ -262,7 +265,7 @@ class ScraperTests(unittest.TestCase):
         info = {
             "status": "metadata-only",
             "size": len(payload),
-            "sha1": hashlib.sha1(payload).hexdigest(),
+            "sha1": hashlib.sha1(payload, usedforsecurity=False).hexdigest(),
             "url": "https://cmp.wiki/w/images/a/aa/evidence.txt",
         }
 

@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from typing import Any
 import unittest
 
 
@@ -18,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "xray_glitch_bench_test", ROOT / "xray_glitch_bench.py"
 )
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError("glitch bench test module is unavailable")
 BENCH = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = BENCH
 SPEC.loader.exec_module(BENCH)
@@ -29,6 +32,7 @@ FOUR = "4" * 64
 
 
 def strategy(kind):
+    parameters: dict[str, Any]
     if kind == "fixed":
         parameters = {
             "delay_ns": 1200,
@@ -165,7 +169,7 @@ class CampaignTests(unittest.TestCase):
 
     def test_bench_imports_no_live_transport_modules(self):
         tree = ast.parse((ROOT / "xray_glitch_bench.py").read_text(encoding="utf-8"))
-        imported = set()
+        imported: set[str] = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 imported.update(alias.name.split(".", 1)[0] for alias in node.names)

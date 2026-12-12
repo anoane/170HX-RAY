@@ -41,8 +41,7 @@ int xray_otp_policy_transition(struct xray_otp_policy_ctx *ctx,
 		return 0;
 	}
 	if (event == XRAY_OTP_EVENT_VERIFY_OPERATION &&
-	    ctx->state == XRAY_OTP_STATE_SOURCE_LOW &&
-	    ctx->source_proven_low) {
+	    ctx->state == XRAY_OTP_STATE_SOURCE_LOW && ctx->source_proven_low) {
 		ctx->state = XRAY_OTP_STATE_OP_VERIFIED;
 		return 0;
 	}
@@ -271,10 +270,10 @@ static void test_ownership_handoff_boundaries(void)
 	assert(xray_otp_model_fake_command(&model) == 0);
 	assert(xray_otp_policy_transition(&policy,
 					  XRAY_OTP_EVENT_COMMAND_IDLE) == 0);
-	assert(xray_otp_policy_transition(&policy,
-					  XRAY_OTP_EVENT_SOURCE_LOW) == 0);
-	assert(xray_otp_policy_transition(&policy,
-					  XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
+	assert(xray_otp_policy_transition(&policy, XRAY_OTP_EVENT_SOURCE_LOW) ==
+	       0);
+	assert(xray_otp_policy_transition(
+		       &policy, XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
 	assert(xray_otp_policy_transition(&policy,
 					  XRAY_OTP_EVENT_PENDING_COLD) == 0);
 	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) == 0);
@@ -293,10 +292,10 @@ static void test_pending_cold_handoff_revalidation(void)
 	assert(xray_otp_model_fake_command(&model) == 0);
 	assert(xray_otp_policy_transition(&policy,
 					  XRAY_OTP_EVENT_COMMAND_IDLE) == 0);
-	assert(xray_otp_policy_transition(&policy,
-					  XRAY_OTP_EVENT_SOURCE_LOW) == 0);
-	assert(xray_otp_policy_transition(&policy,
-					  XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
+	assert(xray_otp_policy_transition(&policy, XRAY_OTP_EVENT_SOURCE_LOW) ==
+	       0);
+	assert(xray_otp_policy_transition(
+		       &policy, XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
 	assert(xray_otp_policy_transition(&policy,
 					  XRAY_OTP_EVENT_PENDING_COLD) == 0);
 	/* A device/epoch change after post-command revalidation but before
@@ -315,10 +314,10 @@ static void test_pending_cold_handoff_revalidation(void)
 	assert(xray_otp_model_fake_command(&model) == 0);
 	assert(xray_otp_policy_transition(&policy,
 					  XRAY_OTP_EVENT_COMMAND_IDLE) == 0);
-	assert(xray_otp_policy_transition(&policy,
-					  XRAY_OTP_EVENT_SOURCE_LOW) == 0);
-	assert(xray_otp_policy_transition(&policy,
-					  XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
+	assert(xray_otp_policy_transition(&policy, XRAY_OTP_EVENT_SOURCE_LOW) ==
+	       0);
+	assert(xray_otp_policy_transition(
+		       &policy, XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
 	assert(xray_otp_policy_transition(&policy,
 					  XRAY_OTP_EVENT_PENDING_COLD) == 0);
 	assert(xray_otp_model_unlock(&model, XRAY_OTP_LOCK_SESSION) == 0);
@@ -347,10 +346,10 @@ static void test_complete_before_handoff_cannot_release_owner(void)
 	assert(xray_otp_model_fake_command(&model) == 0);
 	assert(xray_otp_policy_transition(&policy,
 					  XRAY_OTP_EVENT_COMMAND_IDLE) == 0);
-	assert(xray_otp_policy_transition(&policy,
-					  XRAY_OTP_EVENT_SOURCE_LOW) == 0);
-	assert(xray_otp_policy_transition(&policy,
-					  XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
+	assert(xray_otp_policy_transition(&policy, XRAY_OTP_EVENT_SOURCE_LOW) ==
+	       0);
+	assert(xray_otp_policy_transition(
+		       &policy, XRAY_OTP_EVENT_VERIFY_OPERATION) == 0);
 	assert(xray_otp_policy_transition(&policy,
 					  XRAY_OTP_EVENT_PENDING_COLD) == 0);
 	/* The production policy can mark COMPLETE from PENDING_COLD without

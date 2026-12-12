@@ -19,6 +19,8 @@ SOURCES = ROOT.parent / "research-sources"
 
 def load_module(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
     spec.loader.exec_module(module)
@@ -804,8 +806,8 @@ class StandaloneConsoleCompatibilityCLITests(unittest.TestCase):
         self.assertEqual(schema.returncode, 0, schema.stderr)
         self.assertFalse(json.loads(schema.stdout)["authority"]["execution_eligible"])
 
-        with tempfile.TemporaryDirectory() as directory:
-            directory = Path(directory)
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
             snapshot_doc = snapshot_document()
             snapshot_path = directory / "snapshot.json"
             snapshot_path.write_text(json.dumps(snapshot_doc, indent=2))

@@ -24,8 +24,12 @@ result_document = GATE["_result_document"]
 registry_document = GATE["_registry_document"]
 
 
-def _result(count: int) -> unittest.TestResult:
-    result = unittest.TestResult()
+class NativeTestResult(unittest.TestResult):
+    executed_ids: list[str]
+
+
+def _result(count: int) -> NativeTestResult:
+    result = NativeTestResult()
     result.testsRun = count
     result.executed_ids = list(TEST_NAMES[:count])
     return result

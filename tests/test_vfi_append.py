@@ -58,6 +58,8 @@ EXTERNAL_EVIDENCE_AVAILABLE = all(path.is_file() for path in (
 
 def load_module(name, path):
     spec = importlib.util.spec_from_file_location(name, str(path))
+    if spec is None or spec.loader is None:
+        raise RuntimeError("VFI append test module is unavailable")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -1275,8 +1277,15 @@ class SessionTests(unittest.TestCase):
 
     def test_ownership_is_reattested_immediately_before_every_pulse(self):
         calls = []
-        bar, session = self.session(
-            ownership_check=lambda: calls.append(len(bar.command_log)) or True
+        bar = FakeBar(self.validated["baseline"])
+
+        def ownership_check():
+            calls.append(len(bar.command_log))
+            return True
+
+        _, session = self.session(
+            bar=bar,
+            ownership_check=ownership_check,
         )
         session.run(execute=True, test_row_only=True)
         self.assertGreaterEqual(len(calls), 3)
