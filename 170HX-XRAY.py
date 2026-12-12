@@ -137,7 +137,7 @@ FORMAT_IR = _load_format_ir_module()
 
 
 TOOL_NAME = "170HX-XRAY"
-TOOL_VERSION = "4.5.0"
+TOOL_VERSION = "4.6.0"
 SCHEMA_VERSION = "170hx-xray-v1"
 # Read-only compatibility with immutable evidence produced by the final RAY
 # release. New documents are always emitted with the XRAY identity above.

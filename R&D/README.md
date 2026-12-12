@@ -8,6 +8,10 @@ It is documentation and evidence analysis, **not authorization to perform irreve
 fuse operations**. Any irreversible operation can permanently damage a CMP 170HX or
 A100-class device.
 
+The current frontend release is **4.6.0** and the candidate planner is **0.6.2**.
+Dated research notes retain the software versions they described at the time;
+their earlier "current" labels are historical.
+
 ## Contents
 
 - [`CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md`](CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md) — current consolidated runbook.

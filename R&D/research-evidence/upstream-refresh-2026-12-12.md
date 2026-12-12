@@ -3,15 +3,18 @@
 
 # Public source refresh, 12 December 2026
 
-This dated review fetched the 45 Git references in XRAY's 10 December source
-watch, checked two additional public branches, and retained one unavailable
-historical repository as unverified. Forty-one pinned references were unchanged.
-Four advanced. The refresh is source review and does not change the pinned
-producer fixtures or establish behavior on another card.
+The initial 12 December review fetched the 45 Git references in XRAY's 10
+December source watch, checked two additional public branches, and retained
+one unavailable historical repository as unverified. Forty-one pinned
+references were unchanged and four advanced at that pass. A later targeted
+CiMP recheck on 12 December found a newer default-branch commit, recorded
+below; this does not add a fifth advanced project. The refresh is source
+review and does not change the pinned producer fixtures or establish behavior
+on another card.
 
 | Source | Previous pinned commit | Current default-branch commit | Review result |
 |---|---|---|---|
-| [CiMP](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/commit/ea2878da973e41f5e5006a3214693eb108fc13f9) | `ac5d30e912cceeda93278911acbbc1ca9b7b99c1` | `ea2878da973e41f5e5006a3214693eb108fc13f9` | New hunt UI and SM arithmetic checker. The firmware tree, fuse-burn tool tree, media verifier and A100 helper are byte-identical Git tree objects across these commits. The commit therefore does not resolve prior fuse-plan or hand-back questions. |
+| [CiMP](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/commit/b0af266c849d65e129e933f3aedfa16c54a12316) | `ac5d30e912cceeda93278911acbbc1ca9b7b99c1` | `b0af266c849d65e129e933f3aedfa16c54a12316` | Initial pass reached `ea2878d`: new hunt UI and SM arithmetic checker, with unchanged firmware/fuse writer trees versus `ac5d30e`. The later `ea2878d → b0af266` commit changes only `tools/cimp/cimp_telemetry.py`, `tools/hunter/trough_hunter.py`, and their two tests: repeated slow `stall_01` handling, td=56/53 and short-dip overlap, and manual-plan telemetry metadata. `docs/FUSES.md`, `docs/ALLSPARK.md`, firmware and the fuse writer are unchanged across that last commit. The stock-strap, paired pre-flash `DEVIDA/DEVIDB` guidance in FUSES was present by 6 December `50adab8`; it conflicts with Allspark's older B-after-flash guidance and is not new physical validation at `b0af266`. |
 | [CMP driver study](https://github.com/givisok/cmp-170hx-driver-fuse/commit/e907011fb4d5197ae69ead759f8c5a20ad0b953d) | `5a0899fd2fc8f8622f98925f9aa55452db58618b` | `e907011fb4d5197ae69ead759f8c5a20ad0b953d` | Host kernel and installer documentation changed. This does not isolate a new physical fuse effect. |
 | [A100 unlock lite](https://github.com/sayhellotojungle/a100-unlock-lite/commit/8ba9301b4943b3a30178e84bb289bbd93ef23941) | `956e249353ba1e2299c5bbfe033c70c7deada2dd` | `8ba9301b4943b3a30178e84bb289bbd93ef23941` | Kernel, packaging and validation material changed. Its [validation notes](https://github.com/sayhellotojungle/a100-unlock-lite/blob/8ba9301b4943b3a30178e84bb289bbd93ef23941/docs/VALIDATION.md) report bounded memory, link and workload observations. They do not provide a matched native A100 fuse baseline or isolate the native feature fields. |
 | [cmpunlocker](https://github.com/amoghmunikote/cmpunlocker/commit/65762126633a679d14e98244feda363fc95afe8f) | `cec3596d8a124c084f055b5d675329e46dff78cd` | `65762126633a679d14e98244feda363fc95afe8f` | HBM power-management logging and tests changed. This adds visibility into runtime behavior, without a new native fuse map. |
@@ -44,12 +47,12 @@ The arithmetic checker's pinned header says only FP32 and F16 MMA had a live
 GA100 run as of 16 November. Its other six suites passed selftest and ptxas,
 so a first hardware disagreement can indicate a checker defect.
 
-The public [Allspark synthesis](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/ea2878da973e41f5e5006a3214693eb108fc13f9/docs/ALLSPARK.md)
+The public [Allspark synthesis](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/b0af266c849d65e129e933f3aedfa16c54a12316/docs/ALLSPARK.md)
 has a substantive date of 18–20 November. The current CiMP copy adds only an
 attribution preface. Allspark proposes that DEVIDB relates to SR-IOV/vGPU and
 that MIG can function without it. It labels one Gen4 disable bit in
 `PCIE_MAGIC_BITS_D` and names CMP ECC, remapper and DP columns. It gives no
-matched native A100 capture for chain 2 block 81, the physical meaning of
+native A100 capture for chain 2 block 81, the physical meaning of
 neighboring `MAGIC_D` bits, or isolated ECC/DP column and IFF comparisons.
 Its blanket description of its listed columns as “undo bits” conflicts with
 the pinned [ffcalc ECC map](https://github.com/sayhellotojungle/cmp170hx-ffcalc/blob/30f46ff663fe6d631a70b42d0399926aab06b943/ffcalc/columnfuses.py#L132-L166),

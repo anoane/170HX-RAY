@@ -1,9 +1,45 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.5.0 four-card capture compatibility source identity
+# 170HX-XRAY 4.6.0 public source identity
 
-## 2026-12-12 per-card backup capture and open questions (current)
+## 2026-12-12 frontend 4.6.0 and identity/PCIe question correction (current)
+
+The public frontend reports **4.6.0** in place of 4.5.0. README version text
+and the generated `UNLOCK_PLAN.md` contract, including its R&D mirror, were
+refreshed to match. The candidate planner remains 0.6.2, and the Linux helper,
+ArchBench submodule and hardware protocols retain their separate versions.
+This version change adds no decoder, planner, glitch, flash or OTP execution
+behavior. Earlier dated validation records preserve their historical labels.
+
+The public open-question and answer sheets now distinguish Allspark's
+`DEVIDB`-after-flash proposal from CiMP's paired pre-flash proposal under its
+claimed stock strap. Neither has a matched isolated cold-card proof of a
+required order. For `MAGIC_D`, the documented CMP `0x16680000` example and
+native A100 `0x00200000` shadow value differ at bits 19, 22, 25, 26 and 28;
+only bit 25 has the identified Gen4-disable meaning here. A native SXM40 MAIN
+read gives chain-2 block 81 data `0x0020`, while retained CMP images give
+`0x0040`; no P2P attribution or native PCIe80 MAIN/RIR image follows. A
+targeted CiMP refresh reached `b0af266`, whose last update changed hunt and
+telemetry code rather than the fuse writer or physical evidence. These are
+source and evidence-boundary corrections, not new burn authority.
+
+The post-bump Python 3.15.3 regression suite passed **1,227 tests with five
+expected skips** in 345.194 seconds. The generated unlock contract check,
+Ruff critical E9/F, Mypy on both backup modules, Pylint errors-only on the
+frontend and backup modules, Bandit high-severity, and XRAY self-test passed.
+The R&D source review passed independently. No live hardware capture or
+irreversible action was part of these checks.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 609 | 607 | 1 | `48f0d661fb28a2687904c5c52b6b2dc4629924427aeae054e684729c6e01b0ca` |
+
+The R&D archive contains 294 Markdown files; its `SHA256SUMS` SHA-256 is
+`98417131b9d262f1f907595dd3cc6a26796d750db5e9665f9b611d857a084e03`.
+These hashes bind source bytes, not authorization or hardware behavior.
+
+## 2026-12-12 per-card backup capture and open questions (previous)
 
 XRAY's opt-in `full-dump` backup path now keeps each live card in a separate
 private directory with caller-supplied serial, two-pass fuse-row fingerprint
