@@ -1,5 +1,18 @@
 # Goal: evidence-driven, per-card voltage-glitch tuning
 
+## 2026-12-13 reported 71-card aggregate
+
+The owner supplied an unattributed community summary of 71 reportedly
+unlocked cards with Goldilocks settings for 69. The
+[dated audit](goldilocks-71-card-field-report-2026-12-13.md) preserves every
+disclosed group, the suggested exact tuples and width orders, and the
+internally consistent SM/yield arithmetic. Failed attempts, 24 other settings,
+per-card waveforms, and source identity are absent. The disclosed groups
+establish at least 45/69 with `p=1,d=0`, not a proven exact 45/69 total; no
+success probability or transferable optimum follows. Keep this as an opt-in
+search prior and retain the same-card waveform and stop criteria below. XRAY
+does not implement a live sweep or a lossless import for these short tuples.
+
 ## 2026-12-10 source and wiki refresh
 
 The [dated source review](../../docs/UPSTREAM_RECONCILIATION_2026-12-10.md)

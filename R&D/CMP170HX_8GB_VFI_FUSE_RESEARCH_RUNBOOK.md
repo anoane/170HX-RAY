@@ -8985,3 +8985,33 @@ and [answers](DISCORD_FUSE_ANSWERS_2026-12-12.md) distinguish those observed
 bytes, candidate maps and remaining physical tests. All other section-24
 confidence grades are retained; new cross-specimen agreement has not been
 turned into irreversible execution eligibility.
+
+## 150. 2026-12-13 field-note addendum: glitch distribution and ECC/remapper
+
+A newly supplied, unattributed community [71-card report](research-evidence/goldilocks-71-card-field-report-2026-12-13.md)
+claims 71/71 cards reached 80 GiB and provides Goldilocks settings for 69.
+Its SM table is internally consistent: 40 cards with eight GPCs, 31 with
+seven, and 8,400 reported SMs total (118.31 per card). The eight named
+parameter groups cover 45 settings with `p=1,d=0`, while 24 “Other” settings
+are undisclosed; 65.2% is therefore a lower bound from the displayed groups,
+not an independently confirmed exact share. The exact three-tuple count,
+recommended pulse-width order and per-attempt hit rate cannot be reconstructed
+without the missing per-card and failed-shot records. The abbreviated tuple
+also lacks a pinned firmware/board/VRM profile and a measured waveform. It is
+a search prior only; XRAY's defaults, hardware-inert campaign boundary,
+Goldilocks classifier and burn authority are unchanged.
+
+The separate [ECC/row-remapper warning](research-evidence/ecc-row-remap-warning-2026-12-13.md)
+sharpens an existing one-die negative report. “Software ECC” likely means
+enabling GPU ECC through software in that context; the phrase does not establish
+which correction mechanism was active. On one converted
+`(1,1)` die, ECC configurations reportedly failed with Booter `0x57` after a
+12-write burn containing the remapper; the compound write does not isolate
+the causal bit. An ECC-enabled readout or same-session ECC+remapper plan cannot
+establish that ECC correction works before remapper OTP becomes irreversible.
+If native ECC correction is unavailable or unproven after cold boot, remapper
+programming remains **NO-GO**. Both ECC and remapper columns remain
+review-only with **0% execution authorization**. Any future review must first
+establish same-die, post-cold correction and firmware/InfoROM behavior, then
+evaluate remapper separately; this is a conservative qualification order, not
+a proven burn sequence.

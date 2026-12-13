@@ -44,6 +44,9 @@ authority. The [December 12 source refresh](./R&D/research-evidence/upstream-ref
 places CiMP's audited `main` at `ea2878d`; its reported
 ECC/remapper regression is retained as a one-die warning, not a proven
 population-wide fuse rule.
+The newer [ECC/remapper caution](./R&D/research-evidence/ecc-row-remap-warning-2026-12-13.md)
+keeps remapper OTP at NO-GO when native ECC correction is unavailable or
+unproven; software-enabled ECC status is not a correction test.
 Pinned synthetic [speed/DP](./R&D/research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md)
 and [ECC/remapper](./R&D/research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md)
 comparisons now have a separate [zero-skip native-source gate](./tools/170hx_native_provenance.py).
@@ -1171,6 +1174,9 @@ Goldilocks phenotype sets `successful_glitch=true` while
 `eligible_to_burn=false`. Adapter/profile inspection, inert compilation,
 loopback, replay, and retained-output parsing are documented in
 [Glitch bench](docs/GLITCH_BENCH.md).
+The [reported 71-card Goldilocks settings](R&D/research-evidence/goldilocks-71-card-field-report-2026-12-13.md)
+are retained as an unverified aggregate, with no change to default campaigns
+or hardware execution authority.
 The separate [raw reply/ADC binding check](docs/GLITCH_RAW_BINDING.md)
 reparses supplied public-format reply bytes and checks a normalized ADC CSV
 against the response's exact hash, sample grid and statistics. It remains an

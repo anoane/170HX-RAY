@@ -3,7 +3,31 @@
 
 # 170HX-XRAY 4.6.1 public source identity
 
-## 2026-12-12 frontend 4.6.1 typing and C validation (current)
+## 2026-12-13 research-only field-note update (current)
+
+The public source now retains the owner-supplied 71-card Goldilocks/yield
+aggregate and an ECC/row-remapper warning in dated R&D notes, with cross-links
+from the runbook, glitch-bench guide and answer sheet. The aggregate's
+arithmetic was checked; its author, original post, individual attempts,
+waveforms and functional outcomes have not been independently verified. The
+warning and prior one-die adverse report do not isolate remapper causality.
+No source code, glitch default, planner eligibility or irreversible authority
+changed. Frontend and component versions remain 4.6.1 and their prior pins.
+
+The focused glitch, ECC-policy and public-release tests passed (43 tests), as
+did the generated unlock-plan contract check. A fresh public checkout and the
+release admission gate remain required before promoting this document-only
+candidate; the preceding 4.6.1 C/Python validation below applies to the
+unchanged implementation, not to new physical evidence.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 611 | 609 | 1 | `1b5ca92362bb6188fa8325f7ae3047f8e2df6ebe7e05da14aa1cc6ea6804365d` |
+
+The R&D archive contains 296 Markdown files; its `SHA256SUMS` SHA-256 is
+`c2f195e9359d7f6fde0e8de4d0f74e85ecf8a728c8d1d7adb921decf7440c27d`.
+
+## 2026-12-12 frontend 4.6.1 typing and C validation (previous)
 
 The public frontend reports **4.6.1**. The first-party Python production and
 test modules received type corrections and annotations for the checked

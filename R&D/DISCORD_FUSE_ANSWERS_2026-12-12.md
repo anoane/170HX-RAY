@@ -3,6 +3,16 @@
 
 # CMP 170HX open questions, evidence review as of 12 December 2026
 
+**13 December field-note addendum.** A new [ECC/row-remapper warning](research-evidence/ecc-row-remap-warning-2026-12-13.md)
+reinforces the conservative refusal on an ECC-control `(1,1)` die, but it does
+not isolate the remapper from the other eleven reported burns or prove a safe
+order on `(0,0)` dies. An ECC-enabled status alone is not an error-correction
+test. A separate [71-card Goldilocks aggregate](research-evidence/goldilocks-71-card-field-report-2026-12-13.md)
+has internally consistent yield arithmetic, but lacks failed-shot logs,
+per-card waveforms, original message provenance and functional captures. It
+does not change the answers' fuse authority or supply a portable glitch
+profile.
+
 This document answers the questions in [the 11 December list](DISCORD_FUSE_OPEN_QUESTIONS_2026-12-11.md) to the extent that the available sources permit. It records observed behavior, code behavior and outstanding physical tests. A register value, generated target, plan signature or successful command can establish a narrower claim than a working feature. Confidence below is qualitative and applies to the stated claim on the cited specimen or revision. It is not a probability that an irreversible operation will succeed on another card.
 
 A 12 December bounded source and firmware pass adds register/column definitions and a target-ROM HULK identity comparison. The decrypted slices establish instruction behavior for the retained images, not that every path executed on a production card or that an OTP change is safe. The separately recovered source variants disagree in places, so a source routine without a verified GA100 dispatch is not treated as deployed behavior. [Firmware inventory](research-evidence/ga100-firmware-artifacts-2026-11-23/README.md), [boot-chain audit](research-evidence/ga100-firmware-dsov-boot-chain-re-2026-11-23.md).

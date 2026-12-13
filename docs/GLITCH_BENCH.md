@@ -123,6 +123,21 @@ parameters. The wiki also reports a slow single-pulse ramp and partial-CRC
 guided sweeps on a few cards; these are candidate search priors with no
 portable success-rate estimate.
 
+### December 13 user-supplied 71-card aggregate
+
+A [new field-report audit](../R&D/research-evidence/goldilocks-71-card-field-report-2026-12-13.md)
+records reported settings for 69 of 71 unlocked cards and checks the yield
+arithmetic. The eight disclosed parameter groups cover 45 settings with the
+short notation `p=1,d=0`; 24 other settings and all failed attempts are
+undisclosed. Thus the claimed exact 65.2% share and three-tuple count cannot
+be independently reconstructed, and no per-attempt hit rate is available.
+The notation probably refers to requested dip/restore voltages, pulse count,
+width and delay, but the original tool, firmware, board/VRM profile and full
+waveform are not bound. Its common 78–100 µs widths differ from the older
+console seed; do not copy them into a live default or treat their frequency
+as a safety qualification. XRAY's inert grammar does not encode the restore
+voltage or pulse count needed to represent these tuples losslessly.
+
 ## Mandatory stop semantics
 
 The exact stop list is:
