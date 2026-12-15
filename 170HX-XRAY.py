@@ -138,7 +138,7 @@ FORMAT_IR = _load_format_ir_module()
 
 
 TOOL_NAME = "170HX-XRAY"
-TOOL_VERSION = "4.6.1"
+TOOL_VERSION = "4.6.2"
 SCHEMA_VERSION = "170hx-xray-v1"
 # Read-only compatibility with immutable evidence produced by the final RAY
 # release. New documents are always emitted with the XRAY identity above.
@@ -16481,6 +16481,44 @@ def command_hbm_integrity(args):
     return module.main(command)
 
 
+def command_inforom_compare(args):
+    """Compare every byte of two saved flat IFR images without GPU access."""
+    from xray_inforom_compare import compare_flat_ifr, read_flat_ifr
+
+    try:
+        before = read_flat_ifr(args.before)
+        after = read_flat_ifr(args.after)
+        result = compare_flat_ifr(before, after)
+    except ValueError as exc:
+        raise AuditError(str(exc)) from exc
+    if args.output != "-" and Path(args.output).resolve() in (
+        Path(args.before).resolve(), Path(args.after).resolve()
+    ):
+        raise AuditError("output must not replace either IFR input")
+    emit_json(result, args.output)
+    return 0
+
+
+def command_first_shot_audit(args):
+    """Audit retained per-boot attempts without a glitch transport."""
+    import xray_first_shot_audit
+
+    return xray_first_shot_audit.main(
+        ["--input", args.input, "--capture-scope", args.capture_scope]
+    )
+
+
+def command_sw_iff_hbm_review(args):
+    """Review a fixed HBM SW-IFF capture without a GPU transport."""
+    script = Path(__file__).resolve().parent / "tools" / "170hx_sw_iff_hbm_review.py"
+    spec = importlib.util.spec_from_file_location("xray_hbm_swiff_review", str(script))
+    if spec is None or spec.loader is None:
+        raise AuditError("cannot load HBM SW-IFF review")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.main(["--request", args.request, "--output", args.output])
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         description=(
@@ -17247,6 +17285,35 @@ def build_parser():
         help="new JSON report path or '-' for stdout",
     )
     hbm_integrity.set_defaults(handler=command_hbm_integrity)
+
+    inforom_compare = subparsers.add_parser(
+        "inforom-compare",
+        help="offline whole-byte and object comparison of two flat InfoROM exports",
+    )
+    inforom_compare.add_argument("--before", required=True, help="original flat .ifr")
+    inforom_compare.add_argument("--after", required=True, help="later flat .ifr")
+    inforom_compare.add_argument("--output", default="-", help="new JSON report path or - for stdout")
+    inforom_compare.set_defaults(handler=command_inforom_compare)
+
+    first_shot_audit = subparsers.add_parser(
+        "first-shot-audit",
+        help="offline per-boot glitch attempt and conditioning audit",
+    )
+    first_shot_audit.add_argument("--input", required=True, help="retained attempt JSONL")
+    first_shot_audit.add_argument(
+        "--capture-scope",
+        choices=("complete-attempts", "successful-settings-only", "unknown"),
+        default="unknown",
+    )
+    first_shot_audit.set_defaults(handler=command_first_shot_audit)
+
+    sw_iff_hbm_review = subparsers.add_parser(
+        "sw-iff-hbm-review",
+        help="offline, fixed-field HBM pair SW-IFF capture review",
+    )
+    sw_iff_hbm_review.add_argument("--request", required=True, help="canonical JSON request or -")
+    sw_iff_hbm_review.add_argument("--output", default="-", help="new JSON report or -")
+    sw_iff_hbm_review.set_defaults(handler=command_sw_iff_hbm_review)
     return parser
 
 

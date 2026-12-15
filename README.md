@@ -144,7 +144,7 @@ and actual drift/error notification remain to be observed.
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to
 answer *what this exact card contains* before anyone proposes an irreversible
-change. It is not a turnkey unlock recipe. Version 4.6.1 retains one deliberately
+change. It is not a turnkey unlock recipe. Version 4.6.2 retains one deliberately
 narrow experimental fuse backend: it can append only a reviewed, hash-sealed
 record to a verified blank GA100 FF row. It is not a generic fuse/MMIO writer.
 
@@ -155,7 +155,7 @@ physically qualified permanent writer. The experimental userspace v3 FF
 backend does not close those gates. The intended two-window order and exact
 missing evidence are in the [staged workflow](docs/STAGED_UNLOCK_WORKFLOW.md).
 
-The current tool is version 4.6.1. Its Python entry point is
+The current tool is version 4.6.2. Its Python entry point is
 [`170HX-XRAY.py`](./170HX-XRAY.py), and its integrated Linux observation helper is
 version 4.2.0 with native LP64 ABI 6 in [`kernel/`](./kernel/). Helper 4.2.0
 adds sixteen raw pure-read runtime observations, expands only the fixed READ32
@@ -2703,7 +2703,7 @@ derived artifact or evidence report and preserve the source hash.
 
 The immutable RAY 3.4.0/3.7.0 capture and predecessor-release hashes remain in
 the legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is the
-current XRAY 4.6.1 public identity ledger. Recoverable pre-migration archives
+current XRAY 4.6.2 public identity ledger. Recoverable pre-migration archives
 and their checksums are under
 [`release-backups/pre-xray-3.7.0-2026-11-23`](docs/PROVENANCE.md#workspace-only-evidence).
 The legacy manifest separately identifies
@@ -2790,6 +2790,7 @@ present but has not yet been run on GitHub.
 | [portz3r0/pico-ga100vfi-console](https://github.com/portz3r0/pico-ga100vfi-console) | `5575e2d93bf345bb3051f6797f1a42cdd97b3e6c` (2026-12-06) | Shot receipts, near-miss sentinel and software timing telemetry are useful observation ideas. Its fixed 222–487 scan, skipped row errors/reserves, host-boot ledger and poison continuation remain unqualified. Push2/push3 is a port plan, not a current hardware-alarm implementation. |
 | [darkmaniac7/cmp170hx-8gb-vfi-tools](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools) | `ac5d30e912cceeda93278911acbbc1ca9b7b99c1` (2026-12-09); [dated audit](docs/UPSTREAM_RECONCILIATION_2026-12-10.md) | Adds six-site HBM inventory, ECC/remapper dependency and bounded trough-hunter/fast-shot heuristics. The prior [burn-path audit](docs/CIMP_RECONCILIATION_2026-12-06.md) remains relevant; simulator-tested search changes and one-die reports do not qualify live OTP. |
 | [repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock](https://github.com/repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock) | `e3826fee39583f1e8f03ef97c1914f3631f1c005` (2026-11-22) | One-card SYS_PIPE/NVDEC/NVJPG/OFA burn-and-function report. It raises coordinate confidence but does not separate the two NVJPG/OFA bits or supply an independently sealed campaign bundle. |
+| [repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper](https://github.com/repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper) | `b6c2b169a58e6f784fd44aeb2b467e1da6e6a70c` (2026-12-14); [audit](docs/HBM_POWER_RRL_RESEARCH_2026-12-15.md) | Candidate HBM VRM, timing and InfoROM RRL observation points. Its control paths have voltage-result, readback, ownership and raw IFR comparison gaps; XRAY imports no voltage, clock, timing or SPI writer. |
 | [sayhellotojungle/cmp170hx-ffcalc](https://github.com/sayhellotojungle/cmp170hx-ffcalc) | `30f46ff663fe6d631a70b42d0399926aab06b943` (2026-12-07) | Adds experimental FP64/ECC/remapper columns, RECONFIG bytes and unknown-block inventory. Column burns are author-labeled untested; the allocator remains fixed to 222–487 despite live IFF evidence. |
 | [scrameta/cmpunlocker_fused](https://github.com/scrameta/cmpunlocker_fused) | `d3dad998c85fe7e253ab15c176bd51a3a86916f4` (2026-12-05) | Volatile software continuation plus new core/HBM/max sensors and HBM governor controls. It adds no permanent fuse coordinate or validated ECC correction. |
 | [sayhellotojungle/cmpunlocker](https://github.com/sayhellotojungle/cmpunlocker) | `cec3596d8a124c084f055b5d675329e46dff78cd` (2026-12-09) | Adds an integrated converted-`20b5` driver path with per-card BAR1 and volatile SS/RECONFIG/ECC/P2P controls; its own docs say that combined path is not yet live-tested. |
@@ -2845,6 +2846,10 @@ For operational decisions, read these together:
 - [persistent-DSOV goal](./R&D/research-evidence/goals_persistent_dsov0.md)
 - [DSOV/pre-SW-IFF qualification contract](./docs/DSOV_QUALIFICATION.md)
 - [offline SW-IFF save/apply/readback/restore sandbox](./docs/SW_IFF_SANDBOX.md)
+- [offline HBM SW-IFF pair review and limits](./docs/SW_IFF_HBM_REVIEW.md)
+- [first-shot glitch-log audit](./docs/FIRST_SHOT_AUDIT.md)
+- [HBM voltage, timing and InfoROM RRL source review](./docs/HBM_POWER_RRL_RESEARCH_2026-12-15.md)
+- [per-card backup and offline InfoROM comparison](./docs/GPU_BACKUPS.md)
 - [pre-glitch research sequence](./docs/PRE_GLITCH_RESEARCH_SEQUENCE.md)
 - [physical-evidence intake program](./docs/PHYSICAL_EVIDENCE_PROGRAM.md)
 - [public-tree rebuild and release gate](./docs/PUBLIC_RELEASE_REBUILD.md)

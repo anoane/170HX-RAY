@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: f00688e6b60e911d67fd699da02005d846ff32f1d38fe56e8ae1e210dbe5311b -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: 2eecb63a01c995398efa5a869f78c4c98094e1a28053a3eaaf1dd8f45b37de2d -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -37,7 +37,7 @@ any of those objects must update this document and digest together.
 
 Current inventory: 11 observation goals, 24 candidate profiles, twelve of them
 zero-operation review-only profiles, and seven compiler/runtime-eligible
-profiles. The frontend is version `4.6.1`; the candidate planner is version
+profiles. The frontend is version `4.6.2`; the candidate planner is version
 `0.6.2`, the compiler is version `0.6.0`, and the backend is version `1.1.0`. Its allowlist
 reduction is a safety policy and changes its source hash even though the backend
 ID remains `ga100-vfi-ff-append-v1`. The current sealed schema is
@@ -211,7 +211,7 @@ memory testing. The raw capture is not independently retained here. XRAY does
 not promote that override to an OTP target or claim that all `0x852` dies are
 healthy. It should be investigated as a separate, restorable SW-IFF hypothesis.
 
-A later [December 15 field-report audit](../research-evidence/upstream-and-field-refresh-2026-12-15.md)
+A later [December 15 field-report audit](R&D/research-evidence/upstream-and-field-refresh-2026-12-15.md)
 records a claimed **post-cold** 80-GiB result on a die said to retain
 `FBP_DEFECTIVE=0x852` after `DISABLE`-only FF records. If its same-die raw
 captures are confirmed, the defect mask is not an absolute physical capacity
@@ -256,7 +256,7 @@ captured defect mask outside either disable or effective status is an
 invariant violation; the planner already refuses such a candidate. Missing
 RECONFIG readings leave current boot-policy counts unknown while preserving
 a separately witnessed defect ceiling. See the
-[bounded parent-closure regression](../research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md).
+[bounded parent-closure regression](R&D/research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md).
 
 ### Target rules
 
@@ -3339,7 +3339,7 @@ release/PR gate.
     "backend_id": "ga100-vfi-ff-append-v1",
     "candidate": "0.6.2",
     "compiler": "0.6.0",
-    "frontend": "4.6.1"
+    "frontend": "4.6.2"
   }
 }
 ```

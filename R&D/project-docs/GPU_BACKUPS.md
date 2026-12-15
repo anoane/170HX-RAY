@@ -99,6 +99,23 @@ manifest proves **self-consistency**, not hardware provenance or authenticity.
 Backups may contain serials, board data and persistent error history; retain
 the originals offline and do not publish them with the source repository.
 
+## Offline whole-image InfoROM comparison
+
+`170HX-XRAY.py inforom-compare` compares two saved flat `.ifr` exports without
+opening a GPU. It verifies both structural inventories, hashes every full
+image, counts every changed byte, and reports changed offsets outside both
+the old and new named-object maps. This last check matters: identical object
+hashes do not imply that unclassified directory gaps are unchanged. The result
+also records whether an
+`RRL` payload moved from nonzero bytes to all zero bytes, but does not decode
+retired-row entries or infer why they changed. A nonzero RRL is not evidence of
+overclock damage and is never automatically cleared.
+
+The compare result cannot establish same-card identity from IFR bytes alone.
+Check the card-bound manifests, die fingerprint and original raw backups before
+interpreting a before/after pair. The command performs no flashing, repair,
+ECC provisioning or remapper change and grants no write authorization.
+
 ## A100 migration use
 
 Capture and seal each original CMP card's IFR and ROM before changing its

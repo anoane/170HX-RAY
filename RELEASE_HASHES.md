@@ -1,9 +1,35 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.6.1 public source identity
+# 170HX-XRAY 4.6.2 public source identity
 
-## 2026-12-15 evening source and field-report review (current)
+## 2026-12-15 HBM/InfoROM diagnostic update (current)
+
+Frontend 4.6.2 adds three offline review paths: per-boot first-shot glitch-log
+audit, fixed-field HBM SW-IFF capture review, and whole-byte InfoROM comparison.
+The retained `repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper` source is
+audited at commit `b6c2b169a58e6f784fd44aeb2b467e1da6e6a70c`. Its HBM
+power/timing, BAR0 clock, and InfoROM flash control paths were not imported.
+The new reviewers have no hardware transport; no fuse or volatile-write
+eligibility changed. The R&D archive, runbook, README, usage and credits were
+synchronized with this exact candidate.
+
+The complete XRAY Python suite passed on local Python 3.15.3 (six skips), as
+did focused first-shot, HBM SW-IFF, InfoROM backup/compare and public CLI
+tests. Ruff E9/F, Mypy across 189 first-party Python files, Bandit high
+severity for the new paths, and full Pylint errors-only passed. The generated
+unlock-plan contract and diff checks passed. No live GPU, glitch, SPI, VRM
+write, power change or fuse operation was performed. A fresh public checkout
+and release-admission check are required before promotion.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 628 | 626 | 1 | `f12ff7b574a0ca08d2cd25ed9b7a2ef3d3860437c12d9c34db9e7e553fc44af0` |
+
+The R&D archive contains 301 Markdown files; its `SHA256SUMS` SHA-256 is
+`93afd55936e6e8d0948d43c3627664c06eee878b2fda29fd3e738ef6514dd796`.
+
+## 2026-12-15 evening source and field-report review (previous)
 
 This documentation-only candidate records the 19:43 CET upstream ref check,
 CiMP's first-shot hunter change, and seven newly supplied field documents.

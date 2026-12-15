@@ -83,7 +83,9 @@ python3 -m unittest -v \
   tests.test_feature_stages tests.test_feature_frontend \
   tests.test_epoch_routes tests.test_epoch_validation \
   tests.test_operational_ux \
-  tests.test_full_dump tests.test_inforom_backup tests.test_vrm_backup
+  tests.test_full_dump tests.test_inforom_backup tests.test_inforom_compare \
+  tests.test_vrm_backup tests.test_first_shot_audit \
+  tests.test_sw_iff_hbm_review
 python3 tools/update_unlock_plan_contract.py --check
 python3 170HX-XRAY.py self-test --output /tmp/xray-self-test-new.json
 python3 170HX-XRAY.py registry-audit \

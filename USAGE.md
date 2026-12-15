@@ -361,6 +361,22 @@ used for XRAY. A driver-bound inventory with `nvidia-smi` and a driverless
 NVFlash export are separate maintenance sessions; compare their die hashes and
 other identity evidence before treating them as one card history.
 
+Compare two *already exported* InfoROM images offline, including bytes outside
+recognized objects, after confirming their card identity from the backup
+manifests. The output is a new private JSON report; it never changes either
+input image or a GPU:
+
+```sh
+python3 "$XRAY" inforom-compare \
+  --before "$XRAY_OUT/before/nvflash/original.ifr" \
+  --after "$XRAY_OUT/after/nvflash/original.ifr" \
+  --output "$XRAY_OUT/inforom-comparison.json"
+```
+
+The RRL/EEN/ECC entries are object inventories and byte differences, not
+decoded row retirement or proof of ECC behavior. Do not treat nonzero RRL bytes
+as dispensable data.
+
 If the card's serial has been independently recorded, add
 `--backup-serial "$XRAY_BDF=ACTUAL_SERIAL"` to the creation command;
 XRAY labels this value as caller asserted.
@@ -1661,6 +1677,20 @@ telemetry requirements and a nonce-seed digest, and set execution to
 `compile-replay` with `hardware_transport=absent`. See
 `docs/GLITCH_BENCH.md` for the compatibility matrix and schema details.
 
+For retained attempt logs that include a card ID, boot ID, one-based shot
+number, conditioning/probe role, settings ID, and outcome, run the separate
+first-shot audit. It flags missing or uncounted first shots and conditioning
+bias. Its success-rate field is deliberately null even when the caller says
+all attempts were captured:
+
+```sh
+python3 "$XRAY" first-shot-audit --input attempts.jsonl \
+  --capture-scope complete-attempts > "$XRAY_OUT/first-shot-audit.json"
+```
+
+See [the record schema and limitations](docs/FIRST_SHOT_AUDIT.md). A list of
+successful settings alone cannot establish a hit rate.
+
 Already-retained public output can be normalized without opening an adapter:
 
 ```sh
@@ -1938,6 +1968,20 @@ These commands are software-only. `apply-model` compiles an expectation; it
 does not write a register, stage SW-IFF on a card, alter a driver, glitch, or
 burn a fuse. See `docs/SW_IFF_SANDBOX.md` for the exact canonical request
 shape, all fault dispositions, and physical non-claims.
+
+Review a fixed eight-register HBM pair hypothesis and supplied post-FLR/cold
+observations separately from the permanent IFF target policy:
+
+```sh
+python3 "$XRAY" sw-iff-hbm-review \
+  --request hbm-swiff-review-request.json \
+  --output "$XRAY_OUT/hbm-swiff-review.json"
+```
+
+The reviewer checks full MAIN/RIR and stock IFF input, paired FBP/companion
+masks, a bounded preview, and submitted observation consistency. It cannot
+apply SW-IFF or establish that a defective bank is healthy. See
+[the HBM review schema](docs/SW_IFF_HBM_REVIEW.md).
 
 Validate the structure and byte closure of future physical evidence without
 accessing hardware:

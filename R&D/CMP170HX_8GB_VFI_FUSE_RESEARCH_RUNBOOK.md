@@ -9054,3 +9054,38 @@ game, not a population survey. Neither aggregate changes yield confidence or
 the glitch search defaults. The one post-DEVID PCIe Gen1 recovery account is
 confounded by a possible slot move; host Gen1 is a preflighted fallback, not
 a guaranteed PCI flash path or an excuse to skip the post-ID capture gate.
+
+## 152. 2026-12-15 HBM rail, InfoROM and diagnostic additions
+
+The [pinned HBM/VRM/InfoROM source review](project-docs/HBM_POWER_RRL_RESEARCH_2026-12-15.md)
+identifies candidate HBM VRM telemetry at MP2888B slave `0x26`, separate from
+XRAY's existing Pico snapshot of the `0x25` rail. The cited tool's source
+performs active voltage, timing, privilege and InfoROM writes. In particular,
+it proceeds with timing writes after a voltage failure, can accept a previous
+latched rail output as success for a new target, and has a claimed 1,320 mV
+limit inconsistent with a 1,325 mV acceptance edge at a 1,300 mV request.
+Those paths are neither XRAY control logic nor validated operating limits.
+Any future `0x26` observation requires its own board/VRM identity, driverless
+ownership, PMBus transaction audit and raw-versus-decoded telemetry record.
+
+The source's InfoROM cleaner zeroes the entire non-header `RRL` payload and
+flashes by default. A nonzero RRL byte is not evidence that the retired-row
+record is dispensable. XRAY now provides an **offline whole-image IFR compare**:
+it compares every raw byte, reports changes in object gaps separately, and
+flags a nonzero-to-zero RRL payload transition without interpreting entries.
+It cannot establish same-card identity; match sealed per-card backups first.
+This adds no SPI writer, ECC claim or row-remapper authorization.
+
+The [first-shot audit](project-docs/FIRST_SHOT_AUDIT.md) partitions retained
+glitch logs by card, boot, shot number and conditioning/probe role. It detects
+missing first shots and gaps, and deliberately leaves hit rate unknown because
+a successful-settings collection cannot supply the failed-attempt denominator.
+It does not operate a glitch controller or change the campaign defaults.
+
+The [HBM SW-IFF review](project-docs/SW_IFF_HBM_REVIEW.md) is a separate,
+offline eight-field pair hypothesis checker. It binds complete submitted
+MAIN/RIR, the stock IFF interval and target mask arithmetic, then checks
+submitted post-FLR and post-cold observations as **claims**. It does not
+extend the permanent IFF allowlist, apply SW-IFF, establish healthy defective
+memory, or authorize a later fuse write. Confirming memory, per-SM health,
+ECC, Xid and long-run stability still needs same-die physical experiments.

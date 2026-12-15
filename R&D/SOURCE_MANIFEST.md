@@ -24,10 +24,12 @@ private provenance labels or an absolute local path were replaced.
 | `project-docs/CREDITS.md` | `public-tree/docs/CREDITS.md` | `no` |
 | `project-docs/DSOV_QUALIFICATION.md` | `public-tree/docs/DSOV_QUALIFICATION.md` | `no` |
 | `project-docs/FEATURE_EVIDENCE_STAGES.md` | `public-tree/docs/FEATURE_EVIDENCE_STAGES.md` | `no` |
+| `project-docs/FIRST_SHOT_AUDIT.md` | `public-tree/docs/FIRST_SHOT_AUDIT.md` | `no` |
 | `project-docs/FORMAT_COMPATIBILITY.md` | `public-tree/docs/FORMAT_COMPATIBILITY.md` | `no` |
 | `project-docs/FUNCTIONAL_VALIDATION.md` | `public-tree/docs/FUNCTIONAL_VALIDATION.md` | `no` |
 | `project-docs/GLITCH_BENCH.md` | `public-tree/docs/GLITCH_BENCH.md` | `no` |
 | `project-docs/GPU_BACKUPS.md` | `public-tree/docs/GPU_BACKUPS.md` | `no` |
+| `project-docs/HBM_POWER_RRL_RESEARCH_2026-12-15.md` | `public-tree/docs/HBM_POWER_RRL_RESEARCH_2026-12-15.md` | `no` |
 | `project-docs/KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md` | `public-tree/docs/KERNEL_LIVE_IOCTL_VALIDATION_2026-12-02.md` | `no` |
 | `project-docs/KERNEL_SEALED_EXECUTOR.md` | `public-tree/docs/KERNEL_SEALED_EXECUTOR.md` | `no` |
 | `project-docs/MULTI_EPOCH_ROUTES.md` | `public-tree/docs/MULTI_EPOCH_ROUTES.md` | `no` |
@@ -50,6 +52,7 @@ private provenance labels or an absolute local path were replaced.
 | `project-docs/STATIC_AND_KERNEL_VALIDATION_2026-12-02.md` | `public-tree/docs/STATIC_AND_KERNEL_VALIDATION_2026-12-02.md` | `no` |
 | `project-docs/STAGED_UNLOCK_WORKFLOW.md` | `public-tree/docs/STAGED_UNLOCK_WORKFLOW.md` | `no` |
 | `project-docs/SW_IFF_SANDBOX.md` | `public-tree/docs/SW_IFF_SANDBOX.md` | `no` |
+| `project-docs/SW_IFF_HBM_REVIEW.md` | `public-tree/docs/SW_IFF_HBM_REVIEW.md` | `no` |
 | `project-docs/TOOL_COMPARISON.md` | `public-tree/docs/TOOL_COMPARISON.md` | `no` |
 | `project-docs/UNLOCK_PLAN.md` | `public-tree/UNLOCK_PLAN.md` | `no` |
 | `project-docs/TYPED_STORAGE_PLANES.md` | `public-tree/docs/TYPED_STORAGE_PLANES.md` | `no` |
