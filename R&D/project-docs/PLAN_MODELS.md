@@ -107,6 +107,14 @@ independently compiled manifests. The 32-manifest count belongs only to the
 historical 4.2 report/release validation performed before global NVLink was
 removed from the eight-class execution policy; it is not current authority.
 
+The December 15 [field-report audit](../research-evidence/upstream-and-field-refresh-2026-12-15.md)
+adds a claimed one-die post-cold 80-GiB result with an unchanged
+`FBP_DEFECTIVE=0x852` shadow. The current HBM model deliberately retains the
+defect mask as a **conservative planning policy**. A confirmed raw same-die
+counterexample would require a separately qualified policy and evidence
+stage; it does not make an arbitrary defect-marked FBP eligible in these
+seven compiler/runtime profiles.
+
 An independent oracle reopens all source captures and reconstructs source bindings, images,
 FF replay, allocation, every prefix, PCIe ordering, identity, RIR, defect ceilings, recovery,
 model separation and unresolved-target inventories without importing the planner or XRAY.

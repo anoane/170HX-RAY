@@ -3,7 +3,29 @@
 
 # 170HX-XRAY 4.6.1 public source identity
 
-## 2026-12-15 upstream source refresh (current)
+## 2026-12-15 evening source and field-report review (current)
+
+This documentation-only candidate records the 19:43 CET upstream ref check,
+CiMP's first-shot hunter change, and seven newly supplied field documents.
+It adds evidence-graded SW-IFF, defective-HBM, Gen1-recovery and glitch
+telemetry notes. The reported post-cold defect-marked 80-GiB result is not
+promoted into XRAY's conservative permanent planner. No XRAY code, source
+watch pins, fuse coordinate, physical write grammar or execution authority
+changed; frontend and component versions remain 4.6.1 and their prior pins.
+
+The focused public-release, unlock-plan, SW-IFF and glitch-bench tests passed
+(76 tests, one skip), and the generated unlock-plan contract check passed.
+A fresh public checkout and release admission gate are required before this
+candidate is promoted.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 615 | 613 | 1 | `ae3bdd6a3b15dbbf604f4a10a636f9c9b22b51d89f9072c74f412c0254d11eaf` |
+
+The R&D archive contains 298 Markdown files; its `SHA256SUMS` SHA-256 is
+`ff34901a2aba9598b8db05318f06cf5e160b61c012f590b1895751452768b3d8`.
+
+## 2026-12-15 upstream source refresh (previous)
 
 The public source now includes a dated read-only audit of all 45 checkable
 upstream references in the 10 December watch, a machine-readable exact-ref

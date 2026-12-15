@@ -138,6 +138,38 @@ console seed; do not copy them into a live default or treat their frequency
 as a safety qualification. XRAY's inert grammar does not encode the restore
 voltage or pulse count needed to represent these tuples losslessly.
 
+### December 15 first-shot and post-burn evidence
+
+A user-supplied 14 December Discord account reports a card whose apparent
+`under -> lost` wall hid a disturbed *first* shot: the first shot stopped the
+boot, but its cell had no counted parked shots. This tally hazard is now
+implemented and tested in [CiMP `b6ff1c1`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/commit/b6ff1c168a06b7cda969863da72536e41ed2f637):
+its [method guide](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/b6ff1c168a06b7cda969863da72536e41ed2f637/docs/METHOD.md#L30-L55)
+separates the initial PWM-VID shot from later PMBus-held shots, and its
+[tally regression](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/b6ff1c168a06b7cda969863da72536e41ed2f637/tests/test_hunter.py#L682-L729)
+flags a cell with an uncounted first-shot stall/loss and zero counted shots.
+That proves the source's counting rule, not the reported card's electrical
+outcome. A shallow conditioning shot can make later samples comparable on
+that bench; it is not a universal voltage or success recipe.
+
+A separate user-supplied Card #4 postmortem reports that after a first burn,
+the apparent sweet spot shifted with a roughly 3.7 °C change in die-to-VRM
+thermal offset. It also reports adjacent MP2888B VID codes 6.25 mV apart,
+one-code firmware dither and a faster recovery slew before a second held
+frame. The described 1,961-shot ledger and rail traces were not supplied
+here. Treat the temperature shift, half-code interpretation and reported
+success as one-card observations, not validated waveform calibration or a
+default for another card.
+
+For every future shot, retain the card/VRM/firmware identity, boot ID and shot
+index, first/parked/conditioning state, requested millivolts **and encoded VID
+code**, measured NVVDD trough and trace digest, sensor identity and
+temperature, reset-edge and PMBus timing, and the complete same-frame
+classifier readout. Compare first shots only with equivalent first-shot
+states, and keep conditioning shots outside the target-cell denominator.
+Do not infer a new timing, temperature gate or voltage default from either
+report. The current XRAY campaign and adapter remain hardware-inert.
+
 ## Mandatory stop semantics
 
 The exact stop list is:

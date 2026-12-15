@@ -27,7 +27,8 @@ their earlier "current" labels are historical.
   including the wiki revision index, native A100/CMP primary-dump comparison,
   bounded firmware-disassembly result, dated source refreshes, the
   [71-card Goldilocks aggregate audit](research-evidence/goldilocks-71-card-field-report-2026-12-13.md),
-  and the [ECC/row-remapper warning](research-evidence/ecc-row-remap-warning-2026-12-13.md).
+  the [ECC/row-remapper warning](research-evidence/ecc-row-remap-warning-2026-12-13.md),
+  and the [December 15 evening upstream and field-report review](research-evidence/upstream-and-field-refresh-2026-12-15.md).
 
 Generated full hardware reports, raw dumps, binaries, third-party source mirrors, and
 machine-output bundles are intentionally excluded. They are not authored R&D prose and

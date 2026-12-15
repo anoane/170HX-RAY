@@ -26,6 +26,37 @@ must be isolated from OTP arming, record the exact program/sense state, and
 verify readback before interpreting an apparent no-effect result. The current
 XRAY sandbox remains entirely offline and never sets `EN_PROGRAM`.
 
+A December 15 user-supplied prose follow-up reports that, on one `20c2` die,
+overriding only the four HBM `DISABLE` words did not change `STATUS_OPT_FBP`
+after GPU-only FLR, while an eight-word `DISABLE` plus `DEFECTIVE` SW-IFF
+overlay did. The report claims `GFW_BOOT=0x3ff`, 20 active LTCs and an 80-GiB
+driver/memory test. A later cold-boot report, said to concern the same die,
+claims five permanent
+`DISABLE` FF records yielded `STATUS_OPT_FBP=0x840` even though
+`OPT_FBP_DEFECTIVE` remained `0x852`. These are **one-die observations**, not a
+general rule that defect-marked HBM is healthy or that cold sensing ignores
+defect bits. The supplied prose has selected register values but no complete
+same-die MAIN/RIR pre/post/cold images, raw SW-IFF transaction log, driver
+log, memory-test output or independent reproduction in this archive.
+
+A second December 15 prose report describes a candidate with clean driverless
+`GFW_BOOT=0x3ff` that later produced GSP/Xid 140 and uncorrectable HBM errors
+on driver load, and another candidate that hard-rebooted the host. Its pair
+labels and numeric FBP masks are swapped: `{7,8}` is `0x180`, while `{9,10}`
+is `0x600`. The failed candidate therefore cannot be assigned to one named
+physical pair from that text alone. Driverless boot progress, LTC count and
+local-memory range are preliminary observations, not memory-health proof.
+
+An eight-word HBM trial would need a separate, explicitly experimental
+**offline** grammar binding the complete stock IFF stream, live interval,
+per-card baseline and candidate masks, the exact record order, post-FLR
+register readbacks, workload evidence and post-cold restoration. The current
+SS0/SS1 target allowlist is shared with physical IFF planners; adding HBM
+targets to it would also enlarge permanent planning. This sandbox does not
+make that change, provide a live SW-IFF transport, or authorize a defect-bit
+override or OTP burn. An analogous SM-defect trial needs separate GPC/TPC/PES
+closure and per-SM functional evidence.
+
 `xray_sw_iff_sandbox.py` extends the typed in-memory `SWIFFSandbox` with a
 canonical, replayable transaction artifact. The command-line entry point is
 `tools/170hx_sw_iff_sandbox.py`.

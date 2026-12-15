@@ -9015,3 +9015,42 @@ review-only with **0% execution authorization**. Any future review must first
 establish same-die, post-cold correction and firmware/InfoROM behavior, then
 evaluate remapper separately; this is a conservative qualification order, not
 a proven burn sequence.
+
+## 151. 2026-12-15 evening upstream and field-report correction
+
+The [dated review](research-evidence/upstream-and-field-refresh-2026-12-15.md)
+records an exact 45-ref Git refresh and seven newly supplied files. CiMP's
+`b6ff1c1` adds source-tested detection of an uncounted first-shot boot tip and
+a conditioning-shot workflow; it changes no fuse planner, writer, coordinates
+or firmware. The conditioning voltage and a separate Card #4 dither/thermal
+success are card-specific reports, not portable waveform defaults.
+
+A newly supplied follow-up claims that one `20c2` die with
+`OPT_FBP_DEFECTIVE=0x852` reached 80 GiB after volatile eight-word HBM
+`DISABLE`+`DEFECTIVE` SW-IFF and GPU-only FLR, then remained at 80 GiB after
+five permanent `DISABLE` FF records and a cold power cycle while the defect
+shadow still read `0x852`. If authentic, its reported post-cold
+`STATUS_OPT_FBP=0x840` disproves an **unconditional**
+`STATUS=DISABLE|DEFECTIVE` rule. The prose lacks complete same-die MAIN/RIR
+pre/post/cold captures, journals and raw workload logs, so this is not a
+general defective-silicon unlock method. All earlier defect-mask-based
+64/80/96-GiB calculations in this runbook and XRAY remain conservative
+**permanent planning policy**, not a proven physical ceiling when a defect
+shadow is set. No planner target or execution eligibility was relaxed.
+
+A second reported 64-GiB card suffered GSP/Xid 140 errors for one candidate
+and a host reboot for another despite driverless boot progress. Its physical
+pair labels are reversed: `{7,8}=0x180`, expanded `0x03c000`, while
+`{9,10}=0x600`, expanded `0x3c0000`. Without raw logs, the failure cannot be
+assigned to the report's named pair. Full driver, memory/ECC/Xid and cold
+return checks remain necessary even for a volatile trial. An HBM SW-IFF
+experiment needs a separate offline policy; the current SS0/SS1 allowlist is
+shared with permanent IFF planning and must not be widened casually.
+
+The revised Allspark's claimed 43-card FF-population glitch model lacks its
+raw campaign data here. Its 6,071-card SM/HBM yield table is arithmetically
+consistent, but the cited `deced/CMP-170HX-GAMBLE` project is a randomized
+game, not a population survey. Neither aggregate changes yield confidence or
+the glitch search defaults. The one post-DEVID PCIe Gen1 recovery account is
+confounded by a possible slot move; host Gen1 is a preflighted fallback, not
+a guaranteed PCI flash path or an excuse to skip the post-ID capture gate.

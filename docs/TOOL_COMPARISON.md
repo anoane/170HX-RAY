@@ -13,6 +13,22 @@ equivalent or stricter way to represent and verify the useful behavior. It does
 not mean that every proposed fuse semantic is proven, or that an XRAY candidate
 plan is permission to program OTP.
 
+## December 15 evening source check
+
+The [exact-ref and field-report review](../R&D/research-evidence/upstream-and-field-refresh-2026-12-15.md)
+finds one new relevant default-branch commit since the earlier December 15
+scan: [CiMP `b6ff1c1`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/commit/b6ff1c168a06b7cda969863da72536e41ed2f637)
+adds first-shot tally detection, conditioning and overlap-search changes.
+It does not change CiMP's fuse writer, planner, coordinates or firmware.
+The source-tested tally fix is useful for XRAY's future glitch telemetry;
+its 400 mV shot is still a real, card-specific voltage operation, not a
+universal safe default. The other checked planning, burn and Pico/console
+heads did not add a new fuse plan or physical burn sequence. New HBM/row-
+remapper code from [repeaterdroid](https://github.com/repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper/tree/b6c2b169a58e6f784fd44aeb2b467e1da6e6a70c)
+performs active voltage and InfoROM writes, lacks raw per-card captures in
+its repository, and is GPL-2.0-only; it is a separate research input, not
+an XRAY behavior import.
+
 ## December 10 controlling refresh
 
 The [December 10 source and wiki reconciliation](UPSTREAM_RECONCILIATION_2026-12-10.md)

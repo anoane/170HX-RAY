@@ -211,6 +211,15 @@ memory testing. The raw capture is not independently retained here. XRAY does
 not promote that override to an OTP target or claim that all `0x852` dies are
 healthy. It should be investigated as a separate, restorable SW-IFF hypothesis.
 
+A later [December 15 field-report audit](R&D/research-evidence/upstream-and-field-refresh-2026-12-15.md)
+records a claimed **post-cold** 80-GiB result on a die said to retain
+`FBP_DEFECTIVE=0x852` after `DISABLE`-only FF records. If its same-die raw
+captures are confirmed, the defect mask is not an absolute physical capacity
+bound under every sensing path. This formula remains XRAY's conservative
+**permanent plan policy** until full pre/post/cold images, transaction logs,
+memory-health evidence and an independent repeat establish a safe exception.
+No executable target below a defect mask follows from the prose report.
+
 The paired-bit expansion above maps each FBP to its two FBPA/FBIO/ROP-L2
 subpartitions. It does **not** establish physical crossbar-pair routing. A
 [December 8 card report](https://cmp.wiki/wiki/Voltage-glitch_unlock_(GA100VFI))

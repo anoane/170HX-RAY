@@ -58,6 +58,28 @@ The state machine represents sequencing and evidence continuity only. It does
 not assert that any proposed fuse field, programming waveform, VBIOS image, or
 software patch is physically correct.
 
+### Post-identity PCIe Gen1 recovery observation (15 December 2026)
+
+The [CMP Wiki identity-route report](https://cmp.wiki/wiki/Voltage-glitch_unlock:_the_A100_identity_route)
+describes one ID-changed card that disappeared from `lspci` and later
+reappeared as `20b5` after a host PCIe Gen1 setting. The report explicitly
+cannot distinguish the Gen1 setting from a possible slot move, and calls the
+case an open question. A newer user-supplied synthesis describes forcing the
+host slot to Gen1 before the A100 VBIOS flash as a recovery path, but supplies
+no matched same-slot, same-card link-training captures here. Gen1 is therefore
+a **board-specific fallback to preflight**, not a guaranteed post-DEVID fix.
+Before an identity epoch, verify that the intended host exposes per-slot Gen1
+control and that the still-working card enumerates in that slot at Gen1;
+record the endpoint/root-port link state and retain an alternate host and
+board-bound external SPI recovery path.
+
+If the post-ID card is absent from PCI enumeration, this route cannot obtain
+its required post-cold `20b5` capture or proceed through ordinary PCI flash
+and validation. Do not waive that evidence gate or silently advance to the
+VBIOS epoch. Any recovery on an alternate host or through external SPI needs
+its own exact-card provenance and a fresh post-recovery capture before the
+route can be rebased.
+
 ## Required evidence for each transition
 
 An epoch advances only when all of these checks pass:
