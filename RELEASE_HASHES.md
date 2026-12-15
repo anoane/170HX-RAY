@@ -3,7 +3,25 @@
 
 # 170HX-XRAY 4.6.1 public source identity
 
-## 2026-12-13 research-only field-note update (current)
+## 2026-12-15 upstream source refresh (current)
+
+The public source now includes a dated read-only audit of all 45 checkable
+upstream references in the 10 December watch, a machine-readable exact-ref
+result, and review of the new CiMP ECC/media/UI commit plus relevant omitted
+hardware and burn branches. No XRAY runtime, planner, glitch firmware, fuse
+coordinate, burn sequence or execution authority changed. Frontend and
+component versions remain 4.6.1 and their prior pins. The new CiMP
+per-FBPA ECC read is recorded as a candidate diagnostic, not as evidence of
+functional correction or burn eligibility.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 613 | 611 | 1 | `b5b40d2f64eea6461b96f9308a3113c758817c8484d087ff4fbed7184892ff58` |
+
+The R&D archive contains 297 Markdown files; its `SHA256SUMS` SHA-256 is
+`e016e738567d049c4e43a0fa3f6d63851671d2d8b43bbebdfbd295b055d3a29b`.
+
+## 2026-12-13 research-only field-note update (previous)
 
 The public source now retains the owner-supplied 71-card Goldilocks/yield
 aggregate and an ECC/row-remapper warning in dated R&D notes, with cross-links

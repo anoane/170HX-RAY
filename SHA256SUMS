@@ -15,8 +15,8 @@ f37c774ac7840a7258eb942fb43a5f67b7540b366f0580bc95bf97df19d97ce4  R&D/CMP170HX_8
 4ccfeddf1b9598f6fc238becfe39cba88ac763efffd643e3be8499d739582d04  R&D/DISCORD_FUSE_ANSWERS_2026-12-12.md
 2216265d260ccf998949fae0bbe1006683ffbf5f319ec76a17201086b1cd3ca6  R&D/DISCORD_FUSE_OPEN_QUESTIONS_2026-12-11.md
 d81c9b5e238a22ea2c768867aee223290966fb8cb4496a0cb4c2c08be1dc4444  R&D/README.md
-c2f195e9359d7f6fde0e8de4d0f74e85ecf8a728c8d1d7adb921decf7440c27d  R&D/SHA256SUMS
-5d2050a1098db0a9a6b9eed8dcfdf0d4402624978733391e89e1f223d4cf7f07  R&D/SOURCE_MANIFEST.md
+e016e738567d049c4e43a0fa3f6d63851671d2d8b43bbebdfbd295b055d3a29b  R&D/SHA256SUMS
+3c5656efb2a18118888957f449c2eeaaed7adc1ac78cf3292931045c6a16556c  R&D/SOURCE_MANIFEST.md
 3d1a55b1b4e61a0de1553159eb2654990a9eecc2fbfea15f575ccee35afec25f  R&D/core/FF-BURN-MAP-2026-11-17.md
 9ea2f14f43b139a61f79c39f69199028ba66220d167c3838ebc0932dccd5ab10  R&D/core/GA100_BAR1_64MiB_GRUB_HowTo.md
 8b4069d0871d9795f5db456e8d435f088caae0a7d885388dc6e65492ec6feb0f  R&D/core/RUNBOOK_CORRECTION_2026-11-28.md
@@ -304,6 +304,7 @@ fac1edb7b88fe42ca324fef06b9d755c76409e54f17ed944358819d54e82b1ae  R&D/research-e
 b5e75200397141921875e154b1981546a53018f2950728b3d96eb0796f5a0cdd  R&D/research-evidence/repository-refresh-review-2026-12-10.md
 e41e90d1740d41a0fefd903186a47161c155bcf2db26382a97cb53557d84c94c  R&D/research-evidence/route-component-inventory-gate-2026-12-10.md
 a87668c91c1129184016f86552d7115be8d8a6952db0d2e95a8a7b0a962a3276  R&D/research-evidence/upstream-refresh-2026-12-12.md
+752a36435ebbb42429ee271d78b66e4ec44b147d78031728071ce343e2206ee1  R&D/research-evidence/upstream-refresh-2026-12-15.md
 407be1d905cf22bf983839d4682a882095d752435bc5763dfdd55c7ff8ad0625  R&D/research-evidence/upstream-watch-late-2026-12-10.md
 449c7e0834cc3c7c7ff2b0c17328e16db7120dd01f0d3fcfb32a627c3f3142b7  R&D/research-evidence/upstream-watch-repeat-2026-12-10.md
 2901c480149c52045935cd66d049eaf30ce15b0b198af1e3e67f1b04eac89e27  R&D/research-evidence/user-bar1-ecc-field-notes-2026-12-10.md
@@ -370,6 +371,7 @@ c91bb6776994fc0f4d9523c8cee9a887b3c6282f3f5402a03c6ba6271030098a  docs/UPSTREAM_
 21de04918ee9e50fecd5ef99a39baddde775d3142506680d304f616e82e20c61  evidence/public/README.md
 ab96b4f03b2e258e7efe4763d4b377e3e60cfe6d20314e76b3b080df3c3759c2  evidence/public/public-plan-audit.json
 516c23b6b84e3bad28fc3713e3c8ea360ec1b0d4eb5fc191aa90b624b23a5716  evidence/public/public-source-lineage.json
+7115896cb72ca5aaea3b163ad45d780d84ad280ca5751792291fc5b05882ea64  evidence/public/upstream-tip-check-2026-12-15.json
 c09eafe8cf28a4df2467c61b4788a8afc0a729993f4e21b2be111575757a22af  evidence/public/upstream-watch-2026-12-10-2151/broad.json
 3eea083b7e201cb640ea2446e10a19ec1652176328226c50b254aef953f576ec  evidence/public/upstream-watch-2026-12-10-2151/priority.json
 4daeb0ae8c59194d4782fff0086975b58c8754d3419a900367256bf3e80d9a2f  evidence/public/upstream-watch-2026-12-10-2151/wiki.json
