@@ -29,7 +29,8 @@ from xray_format_ir import (
     _u32,
 )
 
-# Pinned CiMP ea2878da973e tools/fuseplan/src/core.js COLUMN_ALLOWLIST.
+# Pinned CiMP ea2878da973e through d7a2332a tools/fuseplan/src/core.js
+# COLUMN_ALLOWLIST. The December 16 column preflight is reported separately.
 # These are producer coordinates, not physical qualification or permission.
 _COLUMNS = {
     "col_fp64": ("OPT_SM_SPEED_SELECT_DP_CONTROL", (6, 7), 27),
@@ -308,6 +309,44 @@ def _expected_columns(
     return tuple(result)
 
 
+def _current_column_policy_refusals(
+    rows: Mapping[int, int], groups: list[str]
+) -> tuple[str, ...]:
+    """Report CiMP d7a2332's column preflight as source policy, not physics.
+
+    Older producer artifacts may have used a different policy. A mismatch does
+    not erase byte identity or physical-row replay; it prevents a claim that
+    the plan would pass the current producer's own preflight.
+    """
+    selected = set(groups)
+    if not selected.intersection(_COLUMNS):
+        return ()
+    r6, r7, r48, r49 = (rows[row] for row in (6, 7, 48, 49))
+    control_set = bool((r6 | r7) & (1 << 29))
+    remap_already_both = bool((r48 & r49) & (1 << 5))
+    refusals = []
+    if "col_ecc" in selected and control_set:
+        refusals.append("col_ecc: ECC control bit 29 is set on row 6 or 7")
+    if "col_row_remap" in selected and not remap_already_both:
+        if control_set:
+            refusals.append(
+                "col_row_remap: ECC control bit 29 is set on row 6 or 7"
+            )
+        elif not ((r6 & r7) & (1 << 28)) and "col_ecc" not in selected:
+            refusals.append(
+                "col_row_remap: ECC enable bit 28 is not set on both rows "
+                "and col_ecc is absent"
+            )
+    if "col_fp64" in selected:
+        if not ((r6 & r7) & (1 << 26)):
+            refusals.append("col_fp64: baseline DP selector bit 26 is incomplete")
+        if (r6 ^ r7) & (1 << 27):
+            refusals.append("col_fp64: DP control bit 27 is asymmetric")
+    if "col_opengl" in selected and (r6 | r7) & (1 << 19):
+        refusals.append("col_opengl: OpenGL control bit 19 is set")
+    return tuple(refusals)
+
+
 def parse_cimp_fuseplan(value: Any, baseline: DumpIR, expected_post: Any = None):
     """Parse and replay CiMP's native plan with no device or execution access.
 
@@ -421,6 +460,7 @@ def parse_cimp_fuseplan(value: Any, baseline: DumpIR, expected_post: Any = None)
         raise FormatIRError(
             "CiMP column_writes differ from selected-group delta-only emission"
         )
+    current_column_refusals = _current_column_policy_refusals(base_rows, groups)
     for index, entry in enumerate(document.get("column_writes", [])):
         unknown_members.extend(
             f"CiMP column_writes[{index}].{key}" for key in set(entry) - _COLUMN_KEYS
@@ -457,6 +497,11 @@ def parse_cimp_fuseplan(value: Any, baseline: DumpIR, expected_post: Any = None)
     ]
     if unknown_members:
         losses.append(f"unrecognized CiMP members: {unknown_members}")
+    if current_column_refusals:
+        losses.append(
+            "CiMP d7a2332 column preflight would refuse: "
+            + "; ".join(current_column_refusals)
+        )
     return _finish_plan(
         "darkmaniac7-cimp",
         "cimp-fuseplan-json-ea2878d",
@@ -470,6 +515,8 @@ def parse_cimp_fuseplan(value: Any, baseline: DumpIR, expected_post: Any = None)
             "complete_baseline_main": True,
             "known_operation_grammar": True,
             "native_producer_policy_verified": False,
+            "cimp_d7a2332_column_policy_compatible": not current_column_refusals,
+            "cimp_d7a2332_column_policy_refusals": list(current_column_refusals),
             "producer_targets_verified": False,
             "producer_identity_authenticated": False,
         },

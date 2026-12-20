@@ -75,7 +75,7 @@ card-specific observations: an eventual live reset-overlap adapter needs a
 qualified rail-sense lead, exact board/VRM/firmware and first-shot binding, and
 same-frame DSOV/CRC/PLM/FUSECTRL/controller classification. A zero sentinel
 alone is not poison proof. The current strategy remains hardware-inert and
-still stops at the first partial state. See the [dated tuning recheck](../research-evidence/goals_glitch_tuning.md).
+still stops at the first partial state. See the [dated tuning recheck](../R&D/research-evidence/goals_glitch_tuning.md).
 
 ### December 10 source recheck
 
@@ -125,7 +125,7 @@ portable success-rate estimate.
 
 ### December 13 user-supplied 71-card aggregate
 
-A [new field-report audit](../research-evidence/goldilocks-71-card-field-report-2026-12-13.md)
+A [new field-report audit](../R&D/research-evidence/goldilocks-71-card-field-report-2026-12-13.md)
 records reported settings for 69 of 71 unlocked cards and checks the yield
 arithmetic. The eight disclosed parameter groups cover 45 settings with the
 short notation `p=1,d=0`; 24 other settings and all failed attempts are
@@ -396,6 +396,22 @@ touches a device file, launches an adapter helper, or issues a reset/voltage
 pulse.
 
 ## Qualification still required
+
+The [20 December source review](../R&D/research-evidence/upstream-refresh-2026-12-20.md)
+confirms that CiMP's first-shot trap tally, shallow conditioning option,
+short-dip candidates, overlap inference and poisoned-cell pruning are now in
+its public code. XRAY's separate offline first-shot auditor can identify
+missing first shots and conditioning/probe partitions in supplied JSONL;
+its strict campaign and adapter transcript do **not** yet carry boot index,
+shot role, or measured-versus-inferred overlap provenance. A conversion from
+CiMP telemetry must preserve those distinctions, not collapse a warm-up shot
+into a normal probe denominator. The 400 mV conditioning shot and overlap
+heuristics are source-tested operations, not portable voltage/timing defaults.
+
+[CMP-Pogo's December 16 guide](https://github.com/Sacha-FALL/CMP-Pogo/blob/130f8ce248258e998649dd8c8a1c7d714f94bf4d/README.md)
+adds contact alignment, ground and optional NVVDD monitor points. Those are
+fixture preflight ideas; its new README gives no rail trace or success-rate
+measurement. Its CC BY-NC-ND assets are not copied into XRAY.
 
 The framework does not close the physical-evidence phase. Each board/VRM and
 adapter revision still needs scope-qualified waveforms, source-low interlocks,

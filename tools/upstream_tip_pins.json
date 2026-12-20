@@ -1,7 +1,7 @@
 {
   "schema": "170hx-xray-upstream-tip-pins-v1",
-  "observed_utc": "2026-12-10T14:06:00Z",
-  "source": "R&D/research-evidence/repository-refresh-ledger-2026-12-10.md",
+  "observed_utc": "2026-12-20T00:06:06Z",
+  "source": "R&D/research-evidence/upstream-refresh-2026-12-20.md",
   "remotes": [
     {
       "name": "cmp170hx-ffcalc",
@@ -37,7 +37,7 @@
       "name": "cmp170hx-8gb-vfi-tools",
       "url": "https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools.git",
       "ref": "HEAD",
-      "commit": "ac5d30e912cceeda93278911acbbc1ca9b7b99c1"
+      "commit": "d7a2332a3aed758a2ead17917e49835702b8bd93"
     },
     {
       "name": "ga100-ff-tools",

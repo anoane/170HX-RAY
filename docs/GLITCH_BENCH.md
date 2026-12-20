@@ -397,6 +397,22 @@ pulse.
 
 ## Qualification still required
 
+The [20 December source review](../R&D/research-evidence/upstream-refresh-2026-12-20.md)
+confirms that CiMP's first-shot trap tally, shallow conditioning option,
+short-dip candidates, overlap inference and poisoned-cell pruning are now in
+its public code. XRAY's separate offline first-shot auditor can identify
+missing first shots and conditioning/probe partitions in supplied JSONL;
+its strict campaign and adapter transcript do **not** yet carry boot index,
+shot role, or measured-versus-inferred overlap provenance. A conversion from
+CiMP telemetry must preserve those distinctions, not collapse a warm-up shot
+into a normal probe denominator. The 400 mV conditioning shot and overlap
+heuristics are source-tested operations, not portable voltage/timing defaults.
+
+[CMP-Pogo's December 16 guide](https://github.com/Sacha-FALL/CMP-Pogo/blob/130f8ce248258e998649dd8c8a1c7d714f94bf4d/README.md)
+adds contact alignment, ground and optional NVVDD monitor points. Those are
+fixture preflight ideas; its new README gives no rail trace or success-rate
+measurement. Its CC BY-NC-ND assets are not copied into XRAY.
+
 The framework does not close the physical-evidence phase. Each board/VRM and
 adapter revision still needs scope-qualified waveforms, source-low interlocks,
 power-loss testing, stop-condition validation, held-2080 capture, and

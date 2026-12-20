@@ -8,7 +8,7 @@ It is documentation and evidence analysis, **not authorization to perform irreve
 fuse operations**. Any irreversible operation can permanently damage a CMP 170HX or
 A100-class device.
 
-The current frontend release is **4.6.2** and the candidate planner is **0.6.2**.
+The current frontend release is **4.6.3** and the candidate planner is **0.6.2**.
 Dated research notes retain the software versions they described at the time;
 their earlier "current" labels are historical.
 
@@ -29,6 +29,9 @@ their earlier "current" labels are historical.
   [71-card Goldilocks aggregate audit](research-evidence/goldilocks-71-card-field-report-2026-12-13.md),
   the [ECC/row-remapper warning](research-evidence/ecc-row-remap-warning-2026-12-13.md),
   and the [December 15 evening upstream and field-report review](research-evidence/upstream-and-field-refresh-2026-12-15.md).
+  The [December 20 exact-ref and CiMP review](research-evidence/upstream-refresh-2026-12-20.md)
+  records 45 current tracked tips, six advanced refs and the remaining
+  source-policy/physical-evidence boundary.
   Current project guides include the [first-shot audit](project-docs/FIRST_SHOT_AUDIT.md),
   [HBM power and RRL source review](project-docs/HBM_POWER_RRL_RESEARCH_2026-12-15.md),
   and [offline HBM SW-IFF review](project-docs/SW_IFF_HBM_REVIEW.md).

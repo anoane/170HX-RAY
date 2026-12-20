@@ -319,6 +319,8 @@ applicable; this table records path lineage only.
 | `research-evidence/phase8-live-hbm-64m-2026-12-12.md` | `public-tree/R&D/research-evidence/phase8-live-hbm-64m-2026-12-12.md` | `no` |
 | `research-evidence/phase9-readonly-hbm-preflight-api-2026-12-12.md` | `public-tree/R&D/research-evidence/phase9-readonly-hbm-preflight-api-2026-12-12.md` | `no` |
 
+| `research-evidence/upstream-refresh-2026-12-20.md` | `public-tree/R&D/research-evidence/upstream-refresh-2026-12-20.md` | `no` |
+
 The three JSON files under `public-tree/evidence/public/upstream-watch-2026-12-10-2151/`
 are direct public-safe outputs of XRAY's read-only upstream watchers. Their
 commands, byte hashes and result limits are recorded in the adjacent Markdown

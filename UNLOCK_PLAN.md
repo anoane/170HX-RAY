@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: 2eecb63a01c995398efa5a869f78c4c98094e1a28053a3eaaf1dd8f45b37de2d -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: 792858ca509bf5c91da9bdd33d8ac2cab182bb60afba5e1764493af1fb2856a9 -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -37,7 +37,7 @@ any of those objects must update this document and digest together.
 
 Current inventory: 11 observation goals, 24 candidate profiles, twelve of them
 zero-operation review-only profiles, and seven compiler/runtime-eligible
-profiles. The frontend is version `4.6.2`; the candidate planner is version
+profiles. The frontend is version `4.6.3`; the candidate planner is version
 `0.6.2`, the compiler is version `0.6.0`, and the backend is version `1.1.0`. Its allowlist
 reduction is a safety policy and changes its source hash even though the backend
 ID remains `ga100-vfi-ff-append-v1`. The current sealed schema is
@@ -712,6 +712,20 @@ The combined public/best-evidence profiles exist to compare those intentions,
 not to bypass the segmented cold-validation sequence. SS0, SS1, DP, ECC,
 per-link NVLink, NVENC and a complete MIG/media solution are not silently
 inserted into either branch.
+
+### December 20 public-plan sequencing comparison
+
+CiMP `d7a2332` can place Green, Yellow, Red, columns and A100 identity into
+one same-plan campaign. Its executable writer orders non-Red FF records,
+factory columns, pure-Red FF records, then DEVIDA last. XRAY can represent a
+synthetic 21-FF/six-column CiMP plan as a physical image but does **not**
+adopt that one-shot sequence as its route. The current XRAY candidate planner,
+seven-profile compiler/runtime allowlist and cold rebase points above are
+unchanged. A current-CiMP column preflight diagnostic in the format importer
+is neither a changed fuse target nor an electrical qualification. In
+particular, row-remapper and ECC columns remain zero-operation reviews, and
+the ffcalc/CiMP disagreement on remapper-only generation remains open.
+See the [dated source audit](R&D/research-evidence/upstream-refresh-2026-12-20.md).
 
 ## Mechanical synchronization
 
@@ -3339,7 +3353,7 @@ release/PR gate.
     "backend_id": "ga100-vfi-ff-append-v1",
     "candidate": "0.6.2",
     "compiler": "0.6.0",
-    "frontend": "4.6.2"
+    "frontend": "4.6.3"
   }
 }
 ```

@@ -45,6 +45,64 @@ def _synthetic_post(plan, baseline):
 
 
 class CiMPFormatTests(unittest.TestCase):
+    def test_december_column_policy_is_reported_without_rewriting_old_bytes(self):
+        _raw, template, original = _native_pair()
+        rows = dict(original.rows)
+        for row in (6, 7, 48, 49):
+            rows[row] = 0
+        baseline = DumpIR("cimp", "synthetic", rows, (), {}, ("B1", "B2"))
+        plan = deepcopy(template)
+        plan["order"] = (
+            "compute (chain 1 block 8 last), memory (chain 1 block 19 last), "
+            "PCIe, NVDEC, NVJPG/OFA, SYS_PIPE, speed_select, reconfig, "
+            "NVLink, a100_devid (+ one-shot column_writes)"
+        )
+        remap = [
+            {
+                "group": "col_row_remap", "name": "OPT_ROW_REMAPPER_EN",
+                "row": row, "bit": 5, "delta_mask": "0x20",
+                "before": "0x0", "after": "0x20",
+            }
+            for row in (48, 49)
+        ]
+        plan["groups"] = [*template["groups"], "col_row_remap"]
+        plan["allow_red_groups"] = ["col_row_remap"]
+        plan["column_writes"] = remap
+        remap_only = parse_cimp_fuseplan(plan, baseline)
+        self.assertIn("B3", remap_only.roundtrip_levels)
+        self.assertFalse(remap_only.validation["cimp_d7a2332_column_policy_compatible"])
+        self.assertIn("col_row_remap", " ".join(
+            remap_only.validation["cimp_d7a2332_column_policy_refusals"]
+        ))
+        self.assertFalse(remap_only.authorization["execution_eligible"])
+
+        ecc = [
+            {
+                "group": "col_ecc", "name": "OPT_ECC_EN",
+                "row": row, "bit": 28, "delta_mask": "0x10000000",
+                "before": "0x0", "after": "0x10000000",
+            }
+            for row in (6, 7)
+        ]
+        combined = deepcopy(plan)
+        combined["groups"] = [*template["groups"], "col_ecc", "col_row_remap"]
+        combined["allow_red_groups"] = ["col_ecc", "col_row_remap"]
+        combined["column_writes"] = ecc + remap
+        both = parse_cimp_fuseplan(combined, baseline)
+        self.assertTrue(both.validation["cimp_d7a2332_column_policy_compatible"])
+        self.assertEqual(both.validation["cimp_d7a2332_column_policy_refusals"], [])
+
+        locked_rows = dict(rows)
+        locked_rows[6] = 1 << 29
+        locked = DumpIR("cimp", "locked", locked_rows, (), {}, ("B1", "B2"))
+        locked_remap = parse_cimp_fuseplan(plan, locked)
+        self.assertFalse(
+            locked_remap.validation["cimp_d7a2332_column_policy_compatible"]
+        )
+        self.assertIn("control bit 29", " ".join(
+            locked_remap.validation["cimp_d7a2332_column_policy_refusals"]
+        ))
+
     def test_upstream_fixture_and_complete_post(self):
         raw, plan, baseline = _native_pair()
         parsed = parse_cimp_fuseplan(raw, baseline)

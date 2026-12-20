@@ -26,12 +26,13 @@ if str(REPO_ROOT) not in sys.path:
 from tools import check_upstream_tips as priority  # noqa: E402
 
 MANIFEST_PATH = Path(__file__).with_name("all_upstream_tip_pins.json")
-MANIFEST_SCHEMA = "170hx-xray-all-upstream-pins-v1"
+MANIFEST_SCHEMA = "170hx-xray-all-upstream-pins-v2"
 RESULT_SCHEMA = "170hx-xray-all-upstream-check-v1"
-SOURCE = "R&D/research-evidence/repository-refresh-ledger-2026-12-10.md"
+SOURCE = "R&D/research-evidence/upstream-refresh-2026-12-20.md"
+BASELINE_SOURCE = "R&D/research-evidence/repository-refresh-ledger-2026-12-10.md"
 PIN_BASIS = (
-    "cached_origin_tracking_after_2026-12-10_refresh; exact hashes read from "
-    "preserved local Git refs; not a new remote observation"
+    "remote_exact_refs_observed_2026-12-20; baseline checkout commits retained "
+    "from 2026-12-10 ledger; source semantics independently reviewed"
 )
 CHECKOUT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*\Z")
 PIN_ID_RE = re.compile(r"git-[0-9]{3}\Z")
@@ -80,12 +81,17 @@ def load_manifest(path=MANIFEST_PATH):
         "schema",
         "constructed_utc",
         "source",
+        "baseline_source",
         "pin_basis",
         "remotes",
         "checkouts",
     }:
         raise InventoryError("inventory root has missing or unknown members")
-    if document["schema"] != MANIFEST_SCHEMA or document["source"] != SOURCE:
+    if (
+        document["schema"] != MANIFEST_SCHEMA
+        or document["source"] != SOURCE
+        or document["baseline_source"] != BASELINE_SOURCE
+    ):
         raise InventoryError("inventory schema or source differs")
     if document["pin_basis"] != PIN_BASIS:
         raise InventoryError("inventory pin basis differs")
@@ -106,15 +112,17 @@ def load_manifest(path=MANIFEST_PATH):
     pins = {}
     seen_refs = set()
     for index, pin in enumerate(remotes):
-        if not isinstance(pin, dict) or set(pin) != {"id", "url", "ref", "commit"}:
+        if not isinstance(pin, dict) or set(pin) != {
+            "id", "url", "ref", "commit", "baseline_commit"
+        }:
             raise InventoryError("pin %d has missing or unknown members" % index)
         pin_id, url, ref, commit = (pin["id"], pin["url"], pin["ref"], pin["commit"])
         if not isinstance(pin_id, str) or PIN_ID_RE.fullmatch(pin_id) is None:
             raise InventoryError("pin %d has an invalid ID" % index)
         if pin_id in pins or not priority._valid_url(url) or not _valid_ref(ref):
             raise InventoryError("pin %s repeats or has an unsafe URL/ref" % pin_id)
-        if not _valid_sha(commit):
-            raise InventoryError("pin %s has no exact commit" % pin_id)
+        if not _valid_sha(commit) or not _valid_sha(pin["baseline_commit"]):
+            raise InventoryError("pin %s has no exact current/baseline commit" % pin_id)
         ref_key = (_canonical_repo(url), ref)
         if ref_key in seen_refs:
             raise InventoryError("duplicate URL/ref under another pin ID")
@@ -171,7 +179,7 @@ def load_manifest(path=MANIFEST_PATH):
             if (_canonical_repo(url), ref, commit) != (
                 _canonical_repo(pin["url"]),
                 pin["ref"],
-                pin["commit"],
+                pin["baseline_commit"],
             ):
                 raise InventoryError("checkout %s disagrees with its pin" % name)
             used_pins.add(pin_id)

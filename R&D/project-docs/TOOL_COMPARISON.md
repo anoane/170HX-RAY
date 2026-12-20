@@ -13,6 +13,36 @@ equivalent or stricter way to represent and verify the useful behavior. It does
 not mean that every proposed fuse semantic is proven, or that an XRAY candidate
 plan is permission to program OTP.
 
+## December 20 source check
+
+The [current 45-ref audit](../R&D/research-evidence/upstream-refresh-2026-12-20.md)
+supersedes the current-tip references in older dated sections. CiMP `d7a2332`
+adds a same-plan Green+Yellow+Red+A100 option, `BurnAll`, and a specific
+ECC-before-remapper preflight. Its executable order is non-Red FF, columns,
+then pure-Red FF, with DEVIDA last. XRAY's multi-epoch cold rebase remains a
+separate safety model; source-tested ordering is not proof of a safe one-shot
+electrical sequence. The new preflight refuses remapper when ECC-control bit
+29 is set or when ECC-enable bit 28 is not set on both rows and not selected
+in the same plan. This is a conservative source policy based on a reported
+one-die failure, not an isolated physical cause or complete ECC recipe.
+
+XRAY successfully imports a synthetic current CiMP combined plan (21 FF
+records and six columns) at `B3`, and reaches physical `B4` with a separate
+complete post image. It also reports whether the source's December 16 column
+preflight would reject an otherwise physically replayable plan. Neither
+status implies burn eligibility. XRAY still does not verify every CiMP
+`fields` label against the changed bits as CiMP's own checker now does;
+`producer_targets_verified=false` and `native_producer_policy_verified=false`
+remain explicit. ffcalc still emits remapper-only columns on a synthetic
+ECC-locked baseline, so the public producer policies have **not converged**.
+
+`a100-unlock-lite` now supports native `20c2/2082` volatile geometry and a
+post-driver PCIe Gen4 ladder. Its explicit 80-GiB request warns but can
+continue on an eight-partition card; it does not calculate a validated HBM
+ceiling or test all addresses. The changed `cmpunlocker` tree concerns HBM
+governor telemetry, not fuse planning. Other fuse, Pico and console heads
+remain at their previously audited pins. No external writer was imported.
+
 ## December 15 evening source check
 
 The [exact-ref and field-report review](../R&D/research-evidence/upstream-and-field-refresh-2026-12-15.md)

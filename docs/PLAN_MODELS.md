@@ -36,6 +36,15 @@ does not change any target: CiMP's 128-GiB host preflight is not a guaranteed
 post-flash allocation, and one twelve-write ECC failure does not isolate a
 remapper fuse. ECC and remapper remain zero-operation review profiles.
 
+The [20 December CiMP refresh](../R&D/research-evidence/upstream-refresh-2026-12-20.md)
+adds a same-plan Green/Yellow/Red/A100 exporter and a source-level
+ECC-before-remapper guard. Neither changes XRAY's 26 candidate profiles or
+seven compiler/runtime allowlists. The CiMP importer now reports whether its
+December 16 column preflight would reject a physically replayable plan;
+it does not infer a proven ECC correction mechanism. CiMP and ffcalc still
+disagree on remapper-only output for a synthetic ECC-locked baseline. XRAY
+keeps both ECC and remapper columns at zero-operation review stage.
+
 ## Model types
 
 | Model | Purpose | May correct the source? | Required output |

@@ -31,10 +31,19 @@ The planner now exposes these two HBM qualifications in its projection
 limitations and adds board-specific BAR1/MMIO and SPI recovery to identity
 blockers. The exact numeric ceiling remains a candidate, not a functional
 memory test.
-The [later BAR1/ECC field-note audit](../research-evidence/user-bar1-ecc-field-notes-2026-12-10.md)
+The [later BAR1/ECC field-note audit](../R&D/research-evidence/user-bar1-ecc-field-notes-2026-12-10.md)
 does not change any target: CiMP's 128-GiB host preflight is not a guaranteed
 post-flash allocation, and one twelve-write ECC failure does not isolate a
 remapper fuse. ECC and remapper remain zero-operation review profiles.
+
+The [20 December CiMP refresh](../R&D/research-evidence/upstream-refresh-2026-12-20.md)
+adds a same-plan Green/Yellow/Red/A100 exporter and a source-level
+ECC-before-remapper guard. Neither changes XRAY's 26 candidate profiles or
+seven compiler/runtime allowlists. The CiMP importer now reports whether its
+December 16 column preflight would reject a physically replayable plan;
+it does not infer a proven ECC correction mechanism. CiMP and ffcalc still
+disagree on remapper-only output for a synthetic ECC-locked baseline. XRAY
+keeps both ECC and remapper columns at zero-operation review stage.
 
 ## Model types
 
@@ -52,7 +61,7 @@ artifact with a different model identifier and source lineage.
 
 ## Current companion output
 
-The read-side [SM parent-closure correction](../research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md)
+The read-side [SM parent-closure correction](../R&D/research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md)
 withholds a numeric report ceiling when PES witnesses are absent or captured
 defect, disable and effective masks contradict. It preserves a valid
 GPC/PES/TPC defect ceiling when only RECONFIG is missing and leaves that
@@ -107,7 +116,7 @@ independently compiled manifests. The 32-manifest count belongs only to the
 historical 4.2 report/release validation performed before global NVLink was
 removed from the eight-class execution policy; it is not current authority.
 
-The December 15 [field-report audit](../research-evidence/upstream-and-field-refresh-2026-12-15.md)
+The December 15 [field-report audit](../R&D/research-evidence/upstream-and-field-refresh-2026-12-15.md)
 adds a claimed one-die post-cold 80-GiB result with an unchanged
 `FBP_DEFECTIVE=0x852` shadow. The current HBM model deliberately retains the
 defect mask as a **conservative planning policy**. A confirmed raw same-die

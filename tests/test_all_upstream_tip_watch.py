@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Offline regressions for the dated 57-checkout read-only source watch."""
+"""Offline regressions for the current 45-ref and dated 57-checkout watch."""
 
 from __future__ import annotations
 
@@ -53,6 +53,12 @@ class AllUpstreamTipWatchTests(unittest.TestCase):
     def test_exact_ledger_coverage_and_no_local_only_probe(self):
         self.assertEqual(len(self.manifest["checkouts"]), 57)
         self.assertEqual(len(self.manifest["remotes"]), 45)
+        self.assertEqual(self.manifest["schema"], broad.MANIFEST_SCHEMA)
+        self.assertEqual(self.manifest["baseline_source"], broad.BASELINE_SOURCE)
+        self.assertTrue(any(
+            pin["commit"] != pin["baseline_commit"]
+            for pin in self.manifest["remotes"]
+        ))
         local = [
             item
             for item in self.manifest["checkouts"]
@@ -137,6 +143,12 @@ class AllUpstreamTipWatchTests(unittest.TestCase):
         wrong_hash = copy.deepcopy(self.manifest)
         wrong_hash["checkouts"][0]["ledger_remote_commit"] = "a" * 40
         scenarios.append(wrong_hash)
+        false_baseline = copy.deepcopy(self.manifest)
+        first_pin = false_baseline["remotes"][0]
+        first_pin["baseline_commit"] = (
+            "a" * 40 if first_pin["baseline_commit"] != "a" * 40 else "b" * 40
+        )
+        scenarios.append(false_baseline)
         for candidate in scenarios:
             with self.subTest(candidate=candidate["checkouts"][0]["checkout"]):
                 with self.assertRaises(broad.InventoryError):

@@ -141,10 +141,16 @@ changed or failed refs. Its first
 also found 45 unchanged refs and no transport errors; the scheduled trigger
 and actual drift/error notification remain to be observed.
 
+The [20 December refresh](R&D/research-evidence/upstream-refresh-2026-12-20.md)
+queried all 45 tracked refs and advanced six reviewed pins; the nine-ref watch
+advanced only CiMP. The new broad manifest retains the December 10 checkout
+hashes separately from current remote tips. CiMP's combined burn and
+ECC/remapper policy remain source observations, not physical qualification.
+
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to
 answer *what this exact card contains* before anyone proposes an irreversible
-change. It is not a turnkey unlock recipe. Version 4.6.2 retains one deliberately
+change. It is not a turnkey unlock recipe. Version 4.6.3 retains one deliberately
 narrow experimental fuse backend: it can append only a reviewed, hash-sealed
 record to a verified blank GA100 FF row. It is not a generic fuse/MMIO writer.
 
@@ -155,7 +161,7 @@ physically qualified permanent writer. The experimental userspace v3 FF
 backend does not close those gates. The intended two-window order and exact
 missing evidence are in the [staged workflow](docs/STAGED_UNLOCK_WORKFLOW.md).
 
-The current tool is version 4.6.2. Its Python entry point is
+The current tool is version 4.6.3. Its Python entry point is
 [`170HX-XRAY.py`](./170HX-XRAY.py), and its integrated Linux observation helper is
 version 4.2.0 with native LP64 ABI 6 in [`kernel/`](./kernel/). Helper 4.2.0
 adds sixteen raw pure-read runtime observations, expands only the fixed READ32
@@ -2703,7 +2709,7 @@ derived artifact or evidence report and preserve the source hash.
 
 The immutable RAY 3.4.0/3.7.0 capture and predecessor-release hashes remain in
 the legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is the
-current XRAY 4.6.2 public identity ledger. Recoverable pre-migration archives
+current XRAY 4.6.3 public identity ledger. Recoverable pre-migration archives
 and their checksums are under
 [`release-backups/pre-xray-3.7.0-2026-11-23`](docs/PROVENANCE.md#workspace-only-evidence).
 The legacy manifest separately identifies
@@ -2788,16 +2794,16 @@ present but has not yet been run on GitHub.
 | [kate-land/ga100vfi](https://github.com/kate-land/ga100vfi) | current `39b7bfe5a148731d90a052b13cad6d69188c59bf`; historical tree preserved locally at `b71e3990cc652a07cdbb5c6d1192e3e8116692d2` | Current upstream withdraws the obsolete PCB/firmware and redirects to community implementations. Technical analysis of Kate's original hardware, firmware and captures uses the separately pinned historical tree; it contains no complete FF writer. |
 | [dalzyu/pico-ga100vfi](https://github.com/dalzyu/pico-ga100vfi) | `f342d996c02b63a09430febb7a725c271ef13591` (2026-12-01) | Current 3-D adaptive Pico search/telemetry implementation. The latest delta is documentation/funding only; its classifier still writes EN_SW, and a favorable result is not fuse-write authorization. |
 | [portz3r0/pico-ga100vfi-console](https://github.com/portz3r0/pico-ga100vfi-console) | `5575e2d93bf345bb3051f6797f1a42cdd97b3e6c` (2026-12-06) | Shot receipts, near-miss sentinel and software timing telemetry are useful observation ideas. Its fixed 222–487 scan, skipped row errors/reserves, host-boot ledger and poison continuation remain unqualified. Push2/push3 is a port plan, not a current hardware-alarm implementation. |
-| [darkmaniac7/cmp170hx-8gb-vfi-tools](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools) | `ac5d30e912cceeda93278911acbbc1ca9b7b99c1` (2026-12-09); [dated audit](docs/UPSTREAM_RECONCILIATION_2026-12-10.md) | Adds six-site HBM inventory, ECC/remapper dependency and bounded trough-hunter/fast-shot heuristics. The prior [burn-path audit](docs/CIMP_RECONCILIATION_2026-12-06.md) remains relevant; simulator-tested search changes and one-die reports do not qualify live OTP. |
+| [darkmaniac7/cmp170hx-8gb-vfi-tools](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools) | `d7a2332a3aed758a2ead17917e49835702b8bd93` (2026-12-16); [latest audit](R&D/research-evidence/upstream-refresh-2026-12-20.md) | Adds first-shot counting, a combined Green/Yellow/Red/A100 plan and an ECC/remapper dependency guard. XRAY records the source-policy intersection; simulated tests and one-die reports do not qualify live OTP. |
 | [repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock](https://github.com/repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock) | `e3826fee39583f1e8f03ef97c1914f3631f1c005` (2026-11-22) | One-card SYS_PIPE/NVDEC/NVJPG/OFA burn-and-function report. It raises coordinate confidence but does not separate the two NVJPG/OFA bits or supply an independently sealed campaign bundle. |
 | [repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper](https://github.com/repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper) | `b6c2b169a58e6f784fd44aeb2b467e1da6e6a70c` (2026-12-14); [audit](docs/HBM_POWER_RRL_RESEARCH_2026-12-15.md) | Candidate HBM VRM, timing and InfoROM RRL observation points. Its control paths have voltage-result, readback, ownership and raw IFR comparison gaps; XRAY imports no voltage, clock, timing or SPI writer. |
 | [sayhellotojungle/cmp170hx-ffcalc](https://github.com/sayhellotojungle/cmp170hx-ffcalc) | `30f46ff663fe6d631a70b42d0399926aab06b943` (2026-12-07) | Adds experimental FP64/ECC/remapper columns, RECONFIG bytes and unknown-block inventory. Column burns are author-labeled untested; the allocator remains fixed to 222–487 despite live IFF evidence. |
 | [scrameta/cmpunlocker_fused](https://github.com/scrameta/cmpunlocker_fused) | `d3dad998c85fe7e253ab15c176bd51a3a86916f4` (2026-12-05) | Volatile software continuation plus new core/HBM/max sensors and HBM governor controls. It adds no permanent fuse coordinate or validated ECC correction. |
-| [sayhellotojungle/cmpunlocker](https://github.com/sayhellotojungle/cmpunlocker) | `cec3596d8a124c084f055b5d675329e46dff78cd` (2026-12-09) | Adds an integrated converted-`20b5` driver path with per-card BAR1 and volatile SS/RECONFIG/ECC/P2P controls; its own docs say that combined path is not yet live-tested. |
-| [sayhellotojungle/a100-unlock-lite](https://github.com/sayhellotojungle/a100-unlock-lite) | `956e249353ba1e2299c5bbfe033c70c7deada2dd` (2026-12-03) | Reports two converted cards, 122 SM and volatile register readback; FP64 throughput, P2P traffic and ECC correction remain unverified. |
+| [sayhellotojungle/cmpunlocker](https://github.com/sayhellotojungle/cmpunlocker) | `65762126633a679d14e98244feda363fc95afe8f` (2026-12-11) | Adds HBM governor refusal/slow-transition counters to its previously reviewed converted-`20b5` driver path; no new fuse or glitch plan. |
+| [sayhellotojungle/a100-unlock-lite](https://github.com/sayhellotojungle/a100-unlock-lite) | `8ba9301b4943b3a30178e84bb289bbd93ef23941` (2026-12-11) | Adds native `20c2/2082` volatile 40/64/80-GiB geometry and post-driver Gen4 controls. Explicit 80 GiB can proceed after a warning on eight partitions, so it is not a memory-health proof; FP64, P2P and ECC remain functionally unverified. |
 | [scrameta/cmp170hx-burn-tool](https://github.com/scrameta/cmp170hx-burn-tool) | `28e49d3cbae878ab4b15075a6d914bf600408dd0` (2026-11-28) | Offline model with live-IFF-boundary tightening. Its mandatory sacrificial FF row conflicts with XRAY policy; its README and a wiki-linked Dec 2 usage claim are unresolved. |
 | [honzapatCZ/ga100-fuse-db](https://github.com/honzapatCZ/ga100-fuse-db) | `8e604e8f1961e61865d1f0ccbd4e4e072988c612` (2026-11-30) | Provenance-tagged field catalog and review-only UI, based on older ffcalc/CiMP pins; contested ECC/control polarity remains explicitly unknown. |
-| [Sacha-FALL/CMP-Pogo](https://github.com/Sacha-FALL/CMP-Pogo) | `1e8338539817a1b0c2e3a6d57f28059d9f07a5c6` (2026-12-07) | Physical contact fixture, with no waveform or success-rate data. Its CC BY-NC-ND assets are not copied into XRAY. |
+| [Sacha-FALL/CMP-Pogo](https://github.com/Sacha-FALL/CMP-Pogo) | `130f8ce248258e998649dd8c8a1c7d714f94bf4d` (2026-12-16) | README adds assembly, contact and optional NVVDD-sense guidance; no waveform or success-rate data. Its CC BY-NC-ND assets are not copied into XRAY. |
 | [sayhellotojungle/esp32-ga100vfi](https://github.com/sayhellotojungle/esp32-ga100vfi) | `b318485cba9e33905cc966814621c565f88f3f53` (2026-12-05) | Adds PCIe link-rate inspection and a Gen1 retrain-time hypothesis, explicitly unmeasured; HTTP selection and `env.sh` generation changed. |
 | [lixiangwuxian/170hx-rir-tool](https://github.com/lixiangwuxian/170hx-rir-tool) | historical `03a612af5f6ebfdd8df50fe9e88cacce7c512a54`; fetched `6e58e40c4c0fd6ef298c6fb709e3b868bc82e400` (2026-11-29) | The remote rewrote history; C source was unchanged while docs changed. Its 10 GB RIR path cannot be transplanted automatically to an 8 GB card. |
 | [JRex286 GA100 fuse gist](https://gist.github.com/JRex286/0480d2b2b35ad594e57b6543952be307) | `0db3baa71954009c4e2269544b6b74a67f1fa08e` (2026-05-31) | Comparative empirical register table; not an authoritative physical descriptor. |

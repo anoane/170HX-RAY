@@ -9089,3 +9089,58 @@ submitted post-FLR and post-cold observations as **claims**. It does not
 extend the permanent IFF allowlist, apply SW-IFF, establish healthy defective
 memory, or authorize a later fuse write. Confirming memory, per-SM health,
 ECC, Xid and long-run stability still needs same-die physical experiments.
+
+## 153. 2026-12-20 public-source refresh and plan-policy intersection
+
+The [dated exact-ref/source audit](research-evidence/upstream-refresh-2026-12-20.md)
+queried all 45 tracked public Git references: 39 remained at the December 10
+baseline, six advanced, and zero queries failed. Among the nine priority
+fuse/glitch refs only CiMP advanced. The revised watch pins current remote
+commits while preserving December 10 checkout hashes as historical baselines;
+the 57 old checkout names are not represented as newly fast-forwarded source
+trees. The public `Sacha-FALL/CMP-Pogo` and repeaterdroid HBM repositories,
+tehroot SM-health gists, and locked ArchBench submodule were checked separately.
+
+CiMP `d7a2332` includes [a combined Green/Yellow/Red/A100 plan and
+BurnAll](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/d7a2332a3aed758a2ead17917e49835702b8bd93/tools/burn/vfi_burn.py#L913-L1026).
+Its executable order is non-Red FF, factory columns, pure-Red FF, with
+DEVIDA last. This is **99% source-code certainty** for that revision's order,
+but **0% authorization** and no independent electrical or same-die cold
+qualification for transplanting it into XRAY. A one-shot plan can satisfy a
+logical Green target prerequisite without proving the target survived a cold
+boot or that the next stage is safe. XRAY retains its separately rebased epochs.
+
+CiMP's [December 16 column preflight](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/d7a2332a3aed758a2ead17917e49835702b8bd93/tools/burn/ffcheck.py#L663-L683)
+rejects an ECC column when either row 6/7 bit 29 is set; it rejects a
+row-remapper column when bit 29 is set or when both ECC bit-28 copies are not
+already set and `col_ecc` is absent from the same plan. This rule has **99%
+certainty as producer policy**, about **50% causal support** from the one
+reported, confounded ECC/GSP failure, and **0% physical execution authority**.
+It does not prove that bit 28 alone enables correction or that a simultaneous
+ECC/remapper burn is safe. ffcalc `30f46ff` still generates remapper-only on a
+synthetic ECC-locked baseline. Their source policies therefore have not
+converged; XRAY keeps both column operations review-only. A new CiMP import
+diagnostic reports whether a replayable plan would pass the current producer's
+column preflight without changing its `B3/B4` physical meaning. The CiMP
+importer still does not verify each FF `fields` label against changed bits;
+its declared target and native policy flags remain false. A synthetic current
+CiMP combined plan with 21 FF records and six columns imported losslessly,
+including `B4` when supplied a separately reconstructed complete post image.
+
+The new [a100-unlock-lite `8ba9301` geometry
+code](https://github.com/sayhellotojungle/a100-unlock-lite/blob/8ba9301b4943b3a30178e84bb289bbd93ef23941/kernel/a100_unlock/cmp170hx.c#L63-L82)
+supports volatile 40/64/80-GiB configuration pairs on native and burned CMP
+identities; its post-RM PCIe ladder is a software continuation. The source
+semantics are **99%** for those encoded pairs, but an explicit 80-GiB request
+on eight observed partitions only warns and is **0% proof** of addressable,
+healthy HBM. Its 512-MiB P2P microtest checks only three destination words,
+and the new source does not establish full-range memory, FP64, P2P throughput
+or ECC correction. The changed cmpunlocker tree adds HBM governor status
+counters, not a fuse sequence. The additional CMP-Pogo documentation describes
+contact and optional rail-sense setup without a measured timing improvement.
+
+No FF/IFF/RIR coordinate, target, defect ceiling, seven-profile sealed
+allowlist, live SW-IFF eligibility, or OTP execution authorization changed in
+this release. The 20 December software update consists of dated source pins,
+the source-policy diagnostic and synchronized comparison/runbook guidance;
+no live GPU, glitch, SPI, VRM or fuse write was performed.

@@ -43,12 +43,12 @@ through the producer's `validate_plan()` and reached the same complete
 changed IFF suffix at rows 488–507; it must not be presented as this plan's
 complete post-cold physical result. Native agreement does not make the plan
 portable, electrically qualified or authorized.
-The [historical FF-TABLE audit](../research-evidence/phase1-wiki-attachment-ff-table-2026-12-12.md)
+The [historical FF-TABLE audit](../R&D/research-evidence/phase1-wiki-attachment-ff-table-2026-12-12.md)
 also scanned all 38 downloaded Wiki uploads and 520 decompressed members. It
 found no original GA100DMP/GA100PLN/public-key artifact in that bounded
 corpus. The dated `ff_calc.py` upload is a duplicate of an earlier Discord
 attachment, and its text table is imported as claims only.
-The [CiMP format review](../research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md)
+The [CiMP format review](../R&D/research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md)
 adds a separate read-only importer for its native JSON. Its source-specific
 row-486 endpoint and redundant, delta-only column emission are kept separate
 from ffcalc's rules. The retained CiMP fixture is synthetic; an exact post
@@ -63,7 +63,7 @@ the inconsistent input. The native CiMP snapshot has its own strict
 `vfi_snap.py --rows` variant; it is not silently parsed as ffcalc's `ff_rows`
 schema. Both CiMP variants and the historical text table are exposed through
 the read-only `inspect-public-format` CLI, with exact commands in
-[USAGE.md](../../USAGE.md).
+[USAGE.md](../USAGE.md).
 That differential uses the retained research-source checkout adjacent to this
 public tree and skips in a standalone public clone without it. XRAY's policy
 is an intentionally stricter subset of the pinned native validator: it also
@@ -94,7 +94,7 @@ can no longer overwrite each other or a known field. The DMP reader now
 refuses impossible PCI slot values above 31.
 It also checks the six duplicated sysfs vendor/device/subsystem/revision/class
 values against the complete retained type-0 PCI config snapshot before a DMP
-can bind to a PLN. The [fully rehashed synthetic regression](../research-evidence/ga100dmp-pci-internal-consistency-2026-12-10.md)
+can bind to a PLN. The [fully rehashed synthetic regression](../R&D/research-evidence/ga100dmp-pci-internal-consistency-2026-12-10.md)
 demonstrates that the old reader accepted contradictory copies. Agreement is
 an internal consistency property, not authentication of the physical card or
 the capture process.
@@ -170,7 +170,7 @@ has no GPU, MMIO, programming, semantic rewrite or execution command.
 | Console API queue | Direct/FF/IFF kinds, exact queue fingerprint, complete-baseline replay, typed known RCHK adjacency and optional `B4` | Rows 484–487 are only the current console macro format. Unknown direct fields remain explicitly untyped; the service's generic `column ^ 1` rule is not imported as authority |
 | Console planner journal | Exact JSONL bytes, typed plan binding, ordered intent/durable-command/verification phases, blank-IFF-operand handling, ambiguity classification and complete-image digest | A journal records an attempted transaction; it does not authorize another one |
 
-A [pinned CMPGlitch native-mode differential](../research-evidence/phase1-cmpglitch-native-mode-boundary-2026-12-12.md)
+A [pinned CMPGlitch native-mode differential](../R&D/research-evidence/phase1-cmpglitch-native-mode-boundary-2026-12-12.md)
 also checks its producer's `noop` and `unlock` branches on a complete
 synthetic 512-row baseline. Invented modes and multi-record or non-C1/B7
 `noop` plans can no longer earn a false `B4` native-format claim. The check
@@ -194,7 +194,7 @@ physical `B4` image match into a feature-effect or hardware-authority claim.
 
 All JSON codecs reject duplicate textual keys, booleans as integers, floats,
 non-finite values, out-of-range words and missing complete plan baselines.
-The [public JSON extension regression](../research-evidence/phase1-public-unknown-plan-members-2026-12-12.md)
+The [public JSON extension regression](../R&D/research-evidence/phase1-public-unknown-plan-members-2026-12-12.md)
 also withholds decoded-state `B3` and physical `B4` from ffcalc, CMPGlitch,
 ga100-ff-tools and CiMP plans with detected unknown top-level, operation-entry,
 selected analysis/word-change or nested-baseline members, or a non-string
@@ -226,8 +226,8 @@ signed-plan analysis. The resulting `typed_adjacent_rchk_complete` flag is a
 **producer-format check**, not proof that the original correction-author
 signed plan used these coordinates or that the physical columns have the
 claimed effect. Synthetic positive and missing-neighbor cases are recorded
-in the [dated RCHK regression](../research-evidence/phase1-rchk-console-adjacency-2026-12-12.md).
-An [extra-column regression](../research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md)
+in the [dated RCHK regression](../R&D/research-evidence/phase1-rchk-console-adjacency-2026-12-12.md).
+An [extra-column regression](../R&D/research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md)
 now withholds `typed_adjacent_rchk_complete` when an `RCHK` includes an
 unknown protected column, even if all known pairs are present. The extra
 coordinate remains visible and the signed plan is parsed for review.
@@ -252,7 +252,7 @@ redundancy pair; the console also requires its typed adjacent RCHK columns.
 This establishes a two-producer **format intersection**, not native-generated
 same-target agreement, actual DP/ECC behavior or electrical safety.
 
-A second [pinned FF-plus-column differential](../research-evidence/ffcalc-console-native-bundle-2026-12-10.md)
+A second [pinned FF-plus-column differential](../R&D/research-evidence/ffcalc-console-native-bundle-2026-12-10.md)
 checks the pinned ffcalc `plan(..., only=['nvlink_disable'], column='all')`
 generator's `burn`, `column`, `targets` and `incomplete` sections: one NVLink
 FF record and six paired DP-control, ECC and
@@ -267,7 +267,7 @@ matches at `B4`. The common NVLink declared value is only a producer-format
 intersection. No NVLink, FP64, ECC or remapper runtime effect, electrical
 safety or write authority follows.
 
-A [second pinned native-to-native differential](../research-evidence/ffcalc-console-two-native-generators-2026-12-10.md)
+A [second pinned native-to-native differential](../R&D/research-evidence/ffcalc-console-two-native-generators-2026-12-10.md)
 now invokes both producers' actual generators on one synthetic post-ECO
 512-row baseline. ffcalc's native `plan()` and `simulate()` emit one FF record
 and six DP/ECC/remapper column entries with no simulation error. The console's
@@ -282,7 +282,7 @@ that the two producers' feature names have identical runtime meaning. Four
 ffcalc PCIe targets remain pending, and this result establishes no physical
 effect, RIR safety on a real card or execution authority.
 
-A separate [pinned PCIe native-generator differential](../research-evidence/phase1-native-pcie-intersection-2026-12-10.md)
+A separate [pinned PCIe native-generator differential](../R&D/research-evidence/phase1-native-pcie-intersection-2026-12-10.md)
 compares ffcalc's selected bit-9/Gen4/boot targets with the console's native
 `pcie` selection. Both independently emit the same three FF records at rows
 241–243 and replay the same complete synthetic `B4` post image. ffcalc still
@@ -292,7 +292,7 @@ value; XRAY refuses to equate that broader plan with the console output. This
 is a narrow physical-format intersection, not a proven Gen4 link outcome,
 real-card RIR clearance or execution permission.
 
-A second [pinned PCIe differential with CiMP's native exporter](../research-evidence/phase1-cimp-ffcalc-native-pcie-intersection-2026-12-12.md)
+A second [pinned PCIe differential with CiMP's native exporter](../R&D/research-evidence/phase1-cimp-ffcalc-native-pcie-intersection-2026-12-12.md)
 uses CiMP's synthetic 512-row snapshot and an explicit four-field bridge to
 ffcalc. Both independent generators emit exactly rows 251–253 with the same
 three FF words and replay the same complete `B4` physical image. ffcalc also
@@ -303,7 +303,7 @@ declared target sets are not equivalent. The 21-test exact-source gate
 includes this new no-skip comparison. Neither synthetic comparison proves
 the PCIe link's physical behavior.
 
-A [pinned HBM native-generator differential](../research-evidence/phase1-native-hbm-intersection-2026-12-10.md)
+A [pinned HBM native-generator differential](../R&D/research-evidence/phase1-native-hbm-intersection-2026-12-10.md)
 matches four FF records and all 512 post words from independently run ffcalc
 and console generators. ffcalc's selected FBIO, FBPA, FBP and ROP/L2 targets
 match replay; four unrelated PCIe declarations remain pending. The older
@@ -313,7 +313,7 @@ produce the same HBM plan. The zero-defect synthetic input's calculated
 96-GiB ceiling is not evidence that a physical card has the required
 populated, healthy HBM geometry or that an irreversible operation is safe.
 
-A [pinned SM native-generator differential](../research-evidence/phase1-native-sm-intersection-2026-12-10.md)
+A [pinned SM native-generator differential](../R&D/research-evidence/phase1-native-sm-intersection-2026-12-10.md)
 matches a one-TPC FF change and all 512 synthetic post words. ffcalc prints
 128 SMs for the zero-defect fixture but also says `reconfig.read=false` and
 has no observed `sm_now`; no physical core ceiling or per-SM health result
@@ -321,14 +321,14 @@ follows. Four unrelated PCIe declarations remain pending. The optional
 source-native HBM and SM tests require the exact pinned upstream checkouts
 outside this public tree and skip in a fresh clone until supplied.
 
-A [global NVLink three-generator differential](../research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md)
+A [global NVLink three-generator differential](../R&D/research-evidence/phase1-native-three-way-global-nvlink-2026-12-10.md)
 matches one FF record and all 512 post words from pinned ffcalc, console and
 ga100-ff-tools native generators. A retained 44,994-byte synthetic fixture
 allows public-clone importer replay without those checkouts; an optional
 exact-pin test regenerates and compares every normalized producer output.
 It covers the global disable field only, not per-link mapping or link traffic.
 
-A [media/MIG differential](../research-evidence/phase1-native-media-mig-intersections-2026-12-10.md)
+A [media/MIG differential](../R&D/research-evidence/phase1-native-media-mig-intersections-2026-12-10.md)
 does the same for SYS_PIPE, NVDEC and the unordered NVJPG/OFA pair from pinned
 ffcalc and console generators. Its retained fixture supports public-clone
 replay. ffcalc's status-key gate checks **presence**, not equality or
@@ -336,7 +336,7 @@ zero-defect provenance; all-ones disable masks can hide any physical defect
 mask in a STATUS=OPT observation. No individual NVJPG/OFA bit attribution,
 working engine or MIG lifecycle follows from the equal row images.
 
-An [identity-route differential](../research-evidence/phase1-native-identity-route-divergence-2026-12-10.md)
+An [identity-route differential](../R&D/research-evidence/phase1-native-identity-route-divergence-2026-12-10.md)
 matches ffcalc and console on the explicitly selected legacy
 `DEVIDA/DEVIDB=20b5/20b5` pair. ffcalc's default A100 table instead emits
 `20b5/20f5`, while an A-only selection leaves B at `20c2`. The three full
@@ -349,35 +349,35 @@ fresh clone or Python 3.9. A source-provenance claim therefore requires a
 separate zero-skip run against the exact upstream pins; the fixture hash is
 only an integrity check for bytes already retained in this tree.
 
-A [native rate-select/DP differential](../research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md)
+A [native rate-select/DP differential](../R&D/research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md)
 adds two conventional FF selector records and rows 6/7 bit-27 adjacent
 DP-control columns. Both pinned generators produce the same complete
 synthetic 512-word post image, but this does not verify per-operation rates
-or FP64 function. An [ECC/remapper policy matrix](../research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md)
+or FP64 function. An [ECC/remapper policy matrix](../R&D/research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md)
 adds the four-column `(0,0)` intersection and refusal cases for `(1,1)`
 and mixed ECC grades. ffcalc separately accepts remapper-only on `(1,1)`;
 the console ECC bundle refuses it and CiMP reports a failure there. XRAY
 does not convert this divergent policy into an executable plan. The
-[twenty-test source-native provenance gate](../../tools/170hx_native_provenance.py)
+[twenty-test source-native provenance gate](../tools/170hx_native_provenance.py)
 requires every selected exact-pin test to run with zero skips and the exact
 expected test IDs; an independent marker scan detects newly marked producer
 tests omitted from the fixed list. Portable fixture replay is a separate
 claim.
 
-The [shadow-only FF-dump boundary](../research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
+The [shadow-only FF-dump boundary](../R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
 was corrected after running two byte-identical pinned producers. Both omit
 physical row members in shadow-only mode. XRAY now keeps a genuine rowless
 shadow artifact at `B1`, refuses raw/decoded row members mislabeled as
 shadow-only, and never turns failed physical row reads into known blank
 targets. A shifted IFF boundary still prevents a physical append into an
 occupied operand.
-A [normalized-key adversarial regression](../research-evidence/phase1-logical-chain-alias-2026-12-10.md)
+A [normalized-key adversarial regression](../R&D/research-evidence/phase1-logical-chain-alias-2026-12-10.md)
 also closes a decoded-claim ambiguity in CMPGlitch/ga100-ff-tools dumps:
 `"0x1"` and `"1"` are distinct JSON keys but the same logical chain, and
 likewise for block keys. XRAY now refuses either alias pair before awarding
 `B3`, including when the values happen to agree. A canonical single-key
 dump still receives the same replay level.
-The [inferred-option claim regression](../research-evidence/phase1-inferred-option-claim-boundary-2026-12-10.md)
+The [inferred-option claim regression](../R&D/research-evidence/phase1-inferred-option-claim-boundary-2026-12-10.md)
 checks recognized values against the pinned producers' 18-field extraction
 map. Contradictions now refuse `B3`, while an unknown name preserves `B2`
 without decoded credit. A separate shape flag and loss report distinguish
@@ -386,19 +386,19 @@ independent replay of the claims present (`B3`) from a complete native
 meaning of those source-defined bit ranges.
 
 The current console also proposes chain-1 bits 380–391 as a **read-only
-per-link NVLink mapping guard**. The [source audit](../research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
+per-link NVLink mapping guard**. The [source audit](../R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
 finds only nondiscriminating zero-valued retained cards, while ffcalc has no
 per-link target and scrameta refuses bit 380 as unmapped. This is a
 review-only coordinate candidate, not an accepted common producer target.
-A [native console guard differential](../research-evidence/phase1-native-perlink-guard-2026-12-10.md)
+A [native console guard differential](../R&D/research-evidence/phase1-native-perlink-guard-2026-12-10.md)
 confirms a synthetic nonzero `0x12a` when C1/B23 and B24 exist. The console
 defaults an absent B24 to zero, whereas XRAY reports its nested candidate
 incomplete and keeps the top-level field unlocated/null. This is a deliberate
 missing-data boundary, not a physical field-map disagreement proved on silicon.
-The [original-binary source search](../research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
+The [original-binary source search](../R&D/research-evidence/phase1-ga100dmp-original-source-gap-2026-12-10.md)
 found no correction-author GA100DMP/GA100PLN/key pair or public collector;
 v1 `IDV1` remains structurally parsed but algorithmically unverified.
-A [larger archive and history search](../research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md)
+A [larger archive and history search](../R&D/research-evidence/phase1-binary-corpus-rchk-extra-2026-12-12.md)
 also found no original pair. One local Git history could not be enumerated,
 so this is a bounded negative result rather than proof of global absence.
 
@@ -474,7 +474,7 @@ and the aggregate is `NO_CONDITIONS`, `INCOMPLETE`, `MISMATCH`,
 An absent address is never inferred to read zero. Both snapshots are
 historical, potentially from a different runtime state than the planned
 held window, so even `MATCH` leaves `execution_preconditions_verified=false`.
-The synthetic [masked-snapshot regression](../research-evidence/ga100pln-cond-snapshot-2026-12-10.md)
+The synthetic [masked-snapshot regression](../R&D/research-evidence/ga100pln-cond-snapshot-2026-12-10.md)
 documents the exact test boundary.
 
 ## XRAYCIB1 Python/C map-key boundary
@@ -484,11 +484,11 @@ both Python encode and decode. The C structural scanner already refused
 them. Before this correction, a nested `target.card.availability` key
 containing NUL was accepted by Python and rejected by C even when the source,
 fixed-core and envelope hashes were rebuilt correctly. A [five-kind synthetic
-regression](../research-evidence/phase2-cib1-nul-key-parity-2026-12-12.md)
+regression](../R&D/research-evidence/phase2-cib1-nul-key-parity-2026-12-12.md)
 now checks matching refusal for FF, FPF, IFF prefix, IFF retarget and IFF
 empty initialization. This is a bounded wire verdict, not full v3 semantic
 parity, trusted plan admission or execution authority.
-A [seeded nested string/key differential](../research-evidence/phase2-cib1-nested-string-key-differential-2026-12-12.md)
+A [seeded nested string/key differential](../R&D/research-evidence/phase2-cib1-nested-string-key-differential-2026-12-12.md)
 then checked 835 fully rehashed artifacts over the same five kinds. It
 covered ASCII control and boundary keys, Unicode and 4,096-byte values,
 64-key maps, wire depth 20 and paired expected-identity maps. Both parsers
@@ -517,7 +517,7 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
   dispatcher; this is not a claim that all Phase-1 producer formats or
   physical semantics are complete.
 - No correction-author native GA100DMP/GA100PLN file/public-key pair was
-  supplied. A [bounded local corpus audit](../research-evidence/ga100-native-corpus-audit-2026-12-10.md)
+  supplied. A [bounded local corpus audit](../R&D/research-evidence/ga100-native-corpus-audit-2026-12-10.md)
   found none in its searched standalone files and archive members. Original
   byte/signature parity and those historical execution claims remain untested.
 - Cross-producer `B4` is proven only for the four-producer conventional FF
@@ -540,7 +540,7 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
   a synthetic IFF command and an all-ones word both make native replay fail.
   XRAY's shared replay has different boundary handling for other producers,
   so the ffcalc plan importer now enforces this producer-specific gate before
-  any `B3` or `B4` claim. The [dated differential evidence](../research-evidence/ffcalc-native-iff-boundary-2026-12-10.md)
+  any `B3` or `B4` claim. The [dated differential evidence](../R&D/research-evidence/ffcalc-native-iff-boundary-2026-12-10.md)
   records the exact source revision and regression.
 - The pinned `ga100-ff-tools` producer emits four fixed mode/order pairs and
   assigns each nonempty mode plan consecutive rows. The prior codec could
@@ -574,10 +574,10 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
   `derive()` differential emits the same two
   synthetic SM/HBM and NVLink plans, including all 14 SM/HBM field labels,
   three unchanged labels and bit-set notices. The
-  [dated declared-field comparison](../research-evidence/ga100-ff-tools-declared-fields-2026-12-10.md)
+  [dated declared-field comparison](../R&D/research-evidence/ga100-ff-tools-declared-fields-2026-12-10.md)
   records the exact source pin and test scope.
   The [dated native-code
-  comparison](../research-evidence/ga100-ff-tools-mode-raw-2026-12-10.md)
+  comparison](../R&D/research-evidence/ga100-ff-tools-mode-raw-2026-12-10.md)
   records exact source references and tests.
 - A separate fixture feeds a synthetic Chain-1 block-24 RECONFIG record to
   pinned ffcalc `30f46ff` and XRAY. Native `simulate` refuses it because the
@@ -592,3 +592,25 @@ python3 170HX-XRAY.py reemit-dstoro-bundle backup-dir preserved-backup \
 
 Until a codec's producer validator and complete-baseline replay pass, its
 corresponding output remains `P`, regardless of filename or JSON shape.
+
+## December 20 CiMP producer-policy boundary
+
+A synthetic plan generated by CiMP `d7a2332` with 21 FF records and six
+factory-column entries round-trips through XRAY's CiMP importer at `B3`, and
+at `B4` when given an independently reconstructed complete post image. The
+physical rows and group/order grammar did not change from the prior pinned
+CiMP format. The importer now adds
+`cimp_d7a2332_column_policy_compatible` and an exact list of column-policy
+refusals. They compare the baseline rows and selected groups with CiMP's
+December 16 ECC, remapper, FP64 and OpenGL column preflight. They are
+**source-policy diagnostics**: older byte-identical artifacts still import
+for review even if current CiMP would refuse to produce them, and `B4`
+continues to mean only complete physical post-image equality.
+
+CiMP's own checker also validates every FF `fields` label against the changed
+bits. XRAY still preserves those strings without proving them;
+`producer_targets_verified=false` and `native_producer_policy_verified=false`
+remain. A synthetic label mutation is accepted as physical `B3` by XRAY but
+rejected by CiMP. That is a documented producer-policy parity gap, not an
+authorization gap: imported plans cannot execute. See the [dated source
+review](../R&D/research-evidence/upstream-refresh-2026-12-20.md).

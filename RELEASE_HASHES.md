@@ -1,9 +1,42 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.6.2 public source identity
+# 170HX-XRAY 4.6.3 public source identity
 
-## 2026-12-15 HBM/InfoROM diagnostic update (current)
+## 2026-12-20 upstream refresh and CiMP policy diagnostic (current)
+
+The December 20 exact-ref check found six advanced refs among 45 tracked
+sources and one advanced priority ref among nine, with no remote errors. The
+updated source watches then returned `NO_CHANGE` on all 45 and nine current
+pins. Their broad manifest keeps each December 10 checkout hash as a separate
+baseline. The dated public R&D note audits CiMP's combined plan and
+ECC/remapper guard, the changed software-unlock and driver trees, and the
+unchanged fuse/Pico/console references.
+
+Frontend 4.6.3 adds a read-only CiMP `d7a2332` column-policy diagnostic to
+its format importer. A current synthetic 21-FF/six-column plan replayed to
+the same complete post image. A shape-valid remapper-only plan can still be
+imported as physical bytes, but the report now says current CiMP would
+refuse it when ECC prerequisites fail. `B3/B4` never imply feature effect or
+write authority. CiMP FF `fields` labels remain a documented producer-policy
+parity gap. XRAY's candidate targets and seven sealed execution classes did
+not change. No live GPU, glitch, voltage, SPI or fuse operation occurred.
+
+The local Python suite passed 1,253 tests with six skips. Ruff E9/F, Mypy
+over 189 files, Pylint errors-only, and Bandit high-severity gates passed.
+Semgrep reported 14 findings in unchanged code paths; none is in a changed
+line, and the scan's zero exit status is not recorded as a clean
+finding set. A fresh public clone and release-admission check are required
+before promotion.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 633 | 631 | 1 | `4c9cf12a5c5fee60239c505ca49bacecd55d0ae9845ec5e4fe70c5c552293cc0` |
+
+The R&D archive contains 302 Markdown files; its `SHA256SUMS` SHA-256 is
+`032074406224bee3d583e730bb0a6207c85236b6aa6af83bd47bde37ffa86d75`.
+
+## 2026-12-15 HBM/InfoROM diagnostic update (previous)
 
 Frontend 4.6.2 adds three offline review paths: per-boot first-shot glitch-log
 audit, fixed-field HBM SW-IFF capture review, and whole-byte InfoROM comparison.
