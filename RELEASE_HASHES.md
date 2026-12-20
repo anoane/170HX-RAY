@@ -26,12 +26,19 @@ The local Python suite passed 1,253 tests with six skips. Ruff E9/F, Mypy
 over 189 files, Pylint errors-only, and Bandit high-severity gates passed.
 Semgrep reported 14 findings in unchanged code paths; none is in a changed
 line, and the scan's zero exit status is not recorded as a clean
-finding set. A fresh public clone and release-admission check are required
+finding set. The public review clone passed release admission, but a Python
+test then scanned ignored kernel build artifacts created by the Linux build.
+The provenance test now scans the exact Git-indexed parent and ArchBench
+source files, so build order cannot change its result. Standard kernel
+modules and OTP object targets compiled on Debian ARM64; the optional OTP
+contract module failed at modpost because that kernel does not export
+`shmem_file`. This is a build limitation, not evidence of an executable OTP
+path. A fresh public-clone validation of the corrected test is required
 before promotion.
 
 | Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 633 | 631 | 1 | `4c9cf12a5c5fee60239c505ca49bacecd55d0ae9845ec5e4fe70c5c552293cc0` |
+| 633 | 631 | 1 | `7ef77159bffc7fcb2ad295cc960e500d0a0df5360f64058fe59ab15a4a72a29f` |
 
 The R&D archive contains 302 Markdown files; its `SHA256SUMS` SHA-256 is
 `032074406224bee3d583e730bb0a6207c85236b6aa6af83bd47bde37ffa86d75`.

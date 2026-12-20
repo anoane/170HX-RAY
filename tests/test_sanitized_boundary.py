@@ -3,7 +3,9 @@
 """Mechanical checks for the shareable tree's provenance boundary."""
 
 import importlib.util
+import os
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -63,10 +65,21 @@ class SanitizedBoundaryTests(unittest.TestCase):
         forbidden_bytes = tuple(token.casefold().encode("ascii")
                                 for token in literal_tokens)
         findings = []
-        for path in sorted(ROOT.rglob("*")):
-            relative = path.relative_to(ROOT)
-            if ".git" in relative.parts:
+        # Inspect the exact files Git would publish, including the ArchBench
+        # submodule.  Kernel builds create ignored .cmd/.o artifacts containing
+        # absolute local paths; those are outside the released source tree.
+        tracked = subprocess.run(
+            ["git", "ls-files", "--recurse-submodules", "-z"],
+            cwd=ROOT,
+            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+            check=True,
+            capture_output=True,
+        ).stdout.split(b"\0")
+        for encoded in tracked:
+            if not encoded:
                 continue
+            path = ROOT / os.fsdecode(encoded)
+            relative = path.relative_to(ROOT)
             if not path.is_file():
                 continue
             raw = path.read_bytes()
