@@ -9144,3 +9144,45 @@ allowlist, live SW-IFF eligibility, or OTP execution authorization changed in
 this release. The 20 December software update consists of dated source pins,
 the source-policy diagnostic and synchronized comparison/runbook guidance;
 no live GPU, glitch, SPI, VRM or fuse write was performed.
+
+## 154. December 26 deep refresh: new tooling, unchanged 8 GB fuse map
+
+The [45-ref refresh](research-evidence/upstream-refresh-2026-12-26.md) found
+four advances and no errors. CiMP advanced 11 commits to `5ae5a44`; its frozen
+8 GB planner/burner, FUSES, ALLSPARK and firmware are byte-unchanged. No new
+physical 8 GB fuse coordinate or MP2888B vendor-bitfield decoding was established.
+The two numerical hunter modules are now pinned under MIT in XRAY; 5,120
+proposals/states matched native source. First-shot exclusion, distinct cliff
+timings, lost/hot separation, overlap budgets and fallback bands are retained.
+Stalled holds remain partial. Native fast3d can propose delay420 against
+bound400, which XRAY refuses. Command voltages are not electrical measurements.
+
+Source-derived new PCIe observations are BAR0 `0x88724` CYA size/write-enable,
+`0x88DCC` BAR1 config, and source-specific REBAR `0x88BBC/0x88BC0` capability/
+control. The 128-GiB source tuple is CYA=`0x31`, CFG=`0x8000000B`, size code17,
+capability bit21. Confidence90% in exact source interpretation; no new local
+readback. These are configuration observations, not fuses. Author-reported P2P
+MATCH results lack raw immutable evidence; capability forcing alone previously
+produced mismatching data. New offline review detects incoherent/undersized
+apertures and keeps capability distinct from byte validation.
+
+Version-bounded flat IFR EEN (112 bytes) odd parity of the first nonzero u32le
+at object+8 requests ECC (confidence85% source interpretation), and IMG v1.0
+device/vendor IDs are at object+24/+26 (confidence90%). Unknown versions and
+exhausted EEN journals stay unknown. Neither EEN nor an ECC object proves
+working hardware correction. Physical row6/7 b28/b29, VBIOS ECC expectations,
+IMG metadata and post-cold functional validation remain separate prerequisites.
+Per-card saved IFRs receive this review in backups/full reports.
+
+New 10 GB native intake/FF/column/combined codecs independently replay supplied
+plans. Source-derived keep-CMP/A100-40GB target reviews preserve GPC/PES/TPC and
+FBP/child/raw-row defects plus exclusions and explicit unknowns. Capacity uses
+4 GiB/FBP for that SKU, not the 8 GB model. Current source burn policy requires
+**all columns** after A100 Pass1/cold/VBIOS, despite a stale standard-CMP FP64
+docstring. Its direct RIR row0 `0x00950015` is a restricted `2082` source recipe,
+not an 8 GB persistent-DSOV discovery and not a ported XRAY RIR executor.
+
+The [three detailed audits](research-evidence/upstream-refresh-2026-12-26.md)
+record coordinates, dates, source contradictions, confidence rationale and
+test limitations. No live glitch/SW-IFF/VBIOS/InfoROM/RIR/OTP operation was run.
+Offline 10 GB support does not extend the qualified live helper device IDs.

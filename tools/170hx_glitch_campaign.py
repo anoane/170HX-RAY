@@ -28,6 +28,7 @@ def load_module(name, filename):
 
 BENCH = load_module("xray_glitch_bench", "xray_glitch_bench.py")
 ADAPTERS = load_module("xray_glitch_adapters", "xray_glitch_adapters.py")
+CIMP = load_module("xray_cimp_trough", "xray_cimp_trough.py")
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 
 
@@ -136,6 +137,18 @@ def campaign_summary(campaign):
 
 def command_schema(args):
     emit_json(BENCH.schema_document(), args.output)
+    return 0
+
+
+def command_cimp_catalog(args):
+    emit_json({"strategies": CIMP.strategy_catalog(),
+               "vrm_mapping": CIMP.vrm_mapping_catalog()}, args.output)
+    return 0
+
+
+def command_cimp_replay(args):
+    value = BENCH.strict_json_loads(read_input(args.input))
+    emit_json(CIMP.replay(value), args.output)
     return 0
 
 
@@ -259,6 +272,17 @@ def build_parser():
     schema = subparsers.add_parser("schema")
     schema.add_argument("--output", default="-")
     schema.set_defaults(handler=command_schema)
+    cimp_catalog = subparsers.add_parser(
+        "cimp-catalog", help="show pinned CiMP strategies and documented VRM roles"
+    )
+    cimp_catalog.add_argument("--output", default="-")
+    cimp_catalog.set_defaults(handler=command_cimp_catalog)
+    cimp_replay = subparsers.add_parser(
+        "cimp-trough-replay", help="bounded offline replay of pinned trough/turbo planners"
+    )
+    cimp_replay.add_argument("input")
+    cimp_replay.add_argument("--output", default="-")
+    cimp_replay.set_defaults(handler=command_cimp_replay)
     inspect = subparsers.add_parser("inspect")
     inspect.add_argument("campaign")
     inspect.add_argument("--output", default="-")

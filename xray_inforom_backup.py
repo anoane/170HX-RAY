@@ -317,6 +317,8 @@ def capture_nvflash_card(
             if name.endswith(".ifr"):
                 try:
                     record["inventory"] = inspect_flat_ifr(data)
+                    from xray_inforom_semantics import inspect_semantics
+                    record["semantic_review"] = inspect_semantics(data)
                     record["format_status"] = "recognized"
                 except (TypeError, ValueError) as exc:
                     record["format_status"] = "unrecognized"

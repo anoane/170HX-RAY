@@ -8,9 +8,14 @@ It is documentation and evidence analysis, **not authorization to perform irreve
 fuse operations**. Any irreversible operation can permanently damage a CMP 170HX or
 A100-class device.
 
-The current frontend release is **4.6.3** and the candidate planner is **0.6.2**.
+The current frontend release is **4.6.4** and the candidate planner is **0.6.2**.
 Dated research notes retain the software versions they described at the time;
 their earlier "current" labels are historical.
+
+The [26 December deep refresh](research-evidence/upstream-refresh-2026-12-26.md)
+includes all 45 tracked refs, 11 CiMP commits, exact numerical strategy ports,
+10 GB format/route review, InfoROM metadata and BAR1/P2P findings. Its three
+detailed audits retain source contradictions and unqualified live capabilities.
 
 ## Contents
 

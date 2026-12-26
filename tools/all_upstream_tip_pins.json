@@ -1,8 +1,8 @@
 {
   "schema": "170hx-xray-all-upstream-pins-v2",
-  "constructed_utc": "2026-12-20T00:06:06Z",
-  "source": "R&D/research-evidence/upstream-refresh-2026-12-20.md",
-  "pin_basis": "remote_exact_refs_observed_2026-12-20; baseline checkout commits retained from 2026-12-10 ledger; source semantics independently reviewed",
+  "constructed_utc": "2026-12-26T22:45:42Z",
+  "source": "R&D/research-evidence/upstream-refresh-2026-12-26.md",
+  "pin_basis": "remote_exact_refs_observed_2026-12-26; baseline checkout commits retained from 2026-12-10 ledger; source semantics independently reviewed",
   "remotes": [
     {
       "id": "git-001",
@@ -50,7 +50,7 @@
       "id": "git-007",
       "url": "https://github.com/anoane/anemone.git",
       "ref": "refs/heads/main",
-      "commit": "56d8166da31a260435632e25e61cf420bd99e060",
+      "commit": "3790476a340b559de921315be6abbaa222224166",
       "baseline_commit": "442b08db3421298a011a03dfa1badd5188829285"
     },
     {
@@ -120,7 +120,7 @@
       "id": "git-017",
       "url": "https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools.git",
       "ref": "refs/heads/main",
-      "commit": "d7a2332a3aed758a2ead17917e49835702b8bd93",
+      "commit": "5ae5a44484dd4b721f9660a2c71a3113aabe2a2a",
       "baseline_commit": "ac5d30e912cceeda93278911acbbc1ca9b7b99c1"
     },
     {
@@ -155,7 +155,7 @@
       "id": "git-022",
       "url": "https://github.com/givisok/cmp-170hx-driver-fuse.git",
       "ref": "refs/heads/main",
-      "commit": "e907011fb4d5197ae69ead759f8c5a20ad0b953d",
+      "commit": "b9e6cab94356f7f52717a43ae21f82fe5ed3031c",
       "baseline_commit": "5a0899fd2fc8f8622f98925f9aa55452db58618b"
     },
     {
@@ -169,7 +169,7 @@
       "id": "git-024",
       "url": "https://github.com/IDmedia/cmp170hx-unlock-driver.git",
       "ref": "refs/heads/main",
-      "commit": "870d9619831ec0260a9b18d97ef70a29a27f5e67",
+      "commit": "459063e3416b2bbf32387e0b882228bdb8570e38",
       "baseline_commit": "870d7391806e5735dc8fcc24a83cb32c1b107915"
     },
     {

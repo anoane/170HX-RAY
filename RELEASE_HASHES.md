@@ -1,9 +1,48 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.6.3 public source identity
+# 170HX-XRAY 4.6.4 public source identity
 
-## 2026-12-20 upstream refresh and CiMP policy diagnostic (current)
+## 2026-12-26 source audit, finalized 2026-12-27 (current)
+
+45 tracked refs were checked, four advanced, and refreshed broad/priority
+watches returned NO_CHANGE with no remote errors. The 11-commit CiMP delta
+adds a 10 GB engine and hunter/InfoROM/UX work; its 8 GB map, frozen planner,
+burner and firmware are unchanged. Extra cmpctl and CMP-Pogo sources were
+reviewed with exact hashes and contradictions retained in the dated audits.
+
+Frontend 4.6.4 adds native 10 GB plan replay/route targets, pinned MIT pure
+numerical hunter replay, version-bounded EEN/IMG inspection and BAR1/P2P review.
+Report producer 0.8.2 reviews saved IFR bytes and explicitly records partial
+decoding. Operational admission retains reviewed 0.8.1 compatibility. The
+observation helper ABI and seven sealed execution classes are unchanged.
+No live GPU, voltage, PMBus, VBIOS, InfoROM or OTP write was performed.
+
+Focused validation passed 29 native 10 GB codec tests, 14 strategy tests,
+six IFR semantic tests, ten PCIe/P2P tests, three adverse I/O tests, 50 full
+report tests and 46 operational UX tests. All 62 new codec/strategy/IFR/P2P/I/O
+tests also passed on Python 3.9. Numerical source differential matched 5,120
+proposals/states; actual native pure plan differentials reproduced complete
+synthetic POST images for both a 3-FF/six-column plan and a 29-FF/38-field plan.
+Independent review fixes cover phase inversion, forbidden Gen2 mutation,
+asymmetric FP64, missing IFF boundary, special-file reads and zero active HBM.
+The first development-wide run exposed an obsolete fast3d expectation and an
+unsynchronized report-version marker; the focused corrected paths passed.
+
+Promotion requires the final exact commit to pass release admission and the
+complete Python suite from a fresh public GitHub clone with locked ArchBench.
+Ruff E9/F, Mypy, Pylint and Bandit gates apply to the final source. Historical
+Semgrep findings are not a clean finding set. No C source changed; the prior
+Debian 6.12.122 optional OTP-contract export limitation remains unresolved.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 658 | 656 | 1 | `b0bb285230cc14191a3a55e8cd6d9bb503dc86bb1ffc86b0b16613468864894a` |
+
+The R&D archive contains 306 Markdown files; its manifest SHA-256 is `4e8aa146af5b142ace9c9069c3f1adc2ec1cebb65bba29f7256ee63fbebba923`.
+
+
+## 2026-12-20 upstream refresh and CiMP policy diagnostic (previous)
 
 The December 20 exact-ref check found six advanced refs among 45 tracked
 sources and one advanced priority ref among nine, with no remote errors. The

@@ -138,7 +138,7 @@ FORMAT_IR = _load_format_ir_module()
 
 
 TOOL_NAME = "170HX-XRAY"
-TOOL_VERSION = "4.6.3"
+TOOL_VERSION = "4.6.4"
 SCHEMA_VERSION = "170hx-xray-v1"
 # Read-only compatibility with immutable evidence produced by the final RAY
 # release. New documents are always emitted with the XRAY identity above.
@@ -7979,8 +7979,61 @@ def _inspect_historical_ff_table(args, source):
     return result, summary
 
 
+def _read_review_file(path, limit=128 * 1024 * 1024):
+    """Read a bounded stable regular file without following its final symlink."""
+    flags = os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC | os.O_NOFOLLOW
+    fd = os.open(path, flags)
+    with os.fdopen(fd, "rb") as handle:
+        before = os.fstat(handle.fileno())
+        if not stat.S_ISREG(before.st_mode) or before.st_size > limit:
+            raise AuditError("review input must be a regular file within the size bound")
+        raw = handle.read(limit + 1)
+        after = os.fstat(handle.fileno())
+        if (len(raw) > limit or
+            (before.st_size, before.st_mtime_ns, before.st_ctime_ns) !=
+            (after.st_size, after.st_mtime_ns, after.st_ctime_ns)):
+            raise AuditError("review input exceeded its bound or changed during read")
+    return raw
+
+
+def _inspect_cimp_tengb(args, source):
+    import xray_cimp_tengb_format as tengb
+    import xray_format_ir as ir
+
+    try:
+        if args.variant == "cimp-10g-intake-json-5ae5a44":
+            if args.kind != "dump":
+                raise AuditError("CiMP 10 GB intake requires --kind dump")
+            result = tengb.parse_cimp_10g_intake(source)
+            summary = _format_ir_dump_summary(result)
+            summary["capability_reviews"] = {
+                route: tengb.review_cimp_10g_capabilities(result, route=route)
+                for route in ("keep-cmp", "a100-40g")
+            }
+        else:
+            if args.kind != "plan" or args.baseline is None or args.baseline_variant is None:
+                raise AuditError("CiMP 10 GB plans require --kind plan and a complete --baseline")
+            raw_base = _read_review_file(args.baseline)
+            baseline = (tengb.parse_cimp_10g_intake(raw_base)
+                        if args.baseline_variant == "cimp-10g-intake-json-5ae5a44"
+                        else ir.parse_dump(raw_base, args.baseline_variant))
+            expected_post = None
+            if args.expected_post is not None:
+                if args.expected_post_variant is None:
+                    raise AuditError("--expected-post requires --expected-post-variant")
+                raw_post = _read_review_file(args.expected_post)
+                expected_post = (tengb.parse_cimp_10g_intake(raw_post)
+                                 if args.expected_post_variant == "cimp-10g-intake-json-5ae5a44"
+                                 else ir.parse_dump(raw_post, args.expected_post_variant))
+            result = tengb.parse_cimp_10g_plan(source, baseline, expected_post)
+            summary = _format_ir_plan_summary(result)
+    except ir.FormatIRError as exc:
+        raise AuditError(f"CiMP 10 GB format check failed: {exc}") from exc
+    return result, summary
+
+
 def command_inspect_public_format(args):
-    source = Path(args.input).read_bytes()
+    source = _read_review_file(args.input)
     if len(source) > 128 * 1024 * 1024:
         raise AuditError("public-format artifact exceeds the 128 MiB limit")
     if args.reemit is not None and args.output != "-" and (
@@ -7996,7 +8049,9 @@ def command_inspect_public_format(args):
     if args.kind == "table" and args.variant != "historical-ff-table-text-v1":
         raise AuditError("--kind table requires the historical FF table variant")
     try:
-        if args.variant == "cimp-fuseplan-json-ea2878d":
+        if args.variant in ("cimp-10g-intake-json-5ae5a44", "cimp-10g-plan-json-5ae5a44"):
+            result, summary = _inspect_cimp_tengb(args, source)
+        elif args.variant == "cimp-fuseplan-json-ea2878d":
             result, summary = _inspect_cimp_public_plan(args, source)
         elif args.variant == "cimp-vfi-snap-json-ea2878d":
             import xray_cimp_format as cimp_format
@@ -16499,6 +16554,70 @@ def command_inforom_compare(args):
     return 0
 
 
+def command_inforom_inspect(args):
+    """Decode supported saved IFR fields and optional ECC route prerequisites."""
+    from xray_inforom_compare import read_flat_ifr
+    from xray_inforom_semantics import inspect_semantics, review_conversion
+
+    try:
+        raw = read_flat_ifr(args.input)
+        if args.target_device is None:
+            if args.row6 is not None or args.row7 is not None:
+                raise ValueError("physical rows require --target-device")
+            result = inspect_semantics(raw)
+        else:
+            if args.row6 is None or args.row7 is None:
+                raise ValueError("route review requires both physical --row6 and --row7")
+            result = review_conversion(raw, args.row6, args.row7, args.target_device)
+    except ValueError as exc:
+        raise AuditError(str(exc)) from exc
+    if args.output != "-" and Path(args.output).resolve() == Path(args.input).resolve():
+        raise AuditError("output must not replace the IFR input")
+    emit_json(result, args.output)
+    return 0
+
+
+def command_cimp_tengb_review(args):
+    """Produce source-derived 10 GB feature targets with retained defects."""
+    from xray_cimp_tengb_format import review_cimp_10g_capabilities
+    try:
+        excluded = []
+        for pair in args.exclude_tpc or ():
+            pieces = pair.split(":")
+            if len(pieces) != 2:
+                raise ValueError("TPC exclusions must have GPC:TPC form")
+            excluded.append([int(item, 10) for item in pieces])
+        result = review_cimp_10g_capabilities(
+            _read_review_file(args.input), route=args.route,
+            exclude_gpcs=args.exclude_gpc, exclude_tpcs=excluded,
+            fbp_mask=args.fbp_mask, full_magic_d=args.full_magic_d,
+        )
+    except ValueError as exc:
+        raise AuditError(str(exc)) from exc
+    if args.output != "-" and Path(args.output).resolve() == Path(args.input).resolve():
+        raise AuditError("output must not replace the intake input")
+    emit_json(result, args.output)
+    return 0
+
+
+def command_pcie_p2p_review(args):
+    """Review retained aperture and P2P observations without accessing a GPU."""
+    from xray_pcie_p2p_review import review_pcie_p2p_observation
+
+    try:
+        path = Path(args.input)
+        raw = _read_review_file(path, 1024 * 1024)
+        result = review_pcie_p2p_observation(_strict_json_loads(
+            raw, object_pairs_hook=_json_object_without_duplicates,
+        ))
+    except (ValueError, TypeError) as exc:
+        raise AuditError(str(exc)) from exc
+    if args.output != "-" and Path(args.output).resolve() == path.resolve():
+        raise AuditError("output must not replace the observation input")
+    emit_json(result, args.output)
+    return 0
+
+
 def command_first_shot_audit(args):
     """Audit retained per-boot attempts without a glitch transport."""
     import xray_first_shot_audit
@@ -16784,6 +16903,8 @@ def build_parser():
             + [
                 "cimp-vfi-snap-json-ea2878d",
                 "cimp-fuseplan-json-ea2878d",
+                "cimp-10g-intake-json-5ae5a44",
+                "cimp-10g-plan-json-5ae5a44",
                 "historical-ff-table-text-v1",
             ]
         ),
@@ -16797,7 +16918,7 @@ def build_parser():
         "--baseline-variant",
         choices=tuple(
             FORMAT_IR.compatibility_schema()["dump_variants"]
-            + ["dstoro-backup-v1", "cimp-vfi-snap-json-ea2878d"]
+            + ["dstoro-backup-v1", "cimp-vfi-snap-json-ea2878d", "cimp-10g-intake-json-5ae5a44"]
         ),
     )
     public_format.add_argument(
@@ -16808,7 +16929,7 @@ def build_parser():
         "--expected-post-variant",
         choices=tuple(
             FORMAT_IR.compatibility_schema()["dump_variants"]
-            + ["cimp-vfi-snap-json-ea2878d"]
+            + ["cimp-vfi-snap-json-ea2878d", "cimp-10g-intake-json-5ae5a44"]
         ),
     )
     public_format.add_argument(
@@ -17294,6 +17415,37 @@ def build_parser():
     inforom_compare.add_argument("--after", required=True, help="later flat .ifr")
     inforom_compare.add_argument("--output", default="-", help="new JSON report path or - for stdout")
     inforom_compare.set_defaults(handler=command_inforom_compare)
+
+    inforom_inspect = subparsers.add_parser(
+        "inforom-inspect", help="offline EEN/IMG mapping and optional A100 ECC route review",
+    )
+    inforom_inspect.add_argument("--input", required=True, help="saved native flat IFR")
+    inforom_inspect.add_argument("--row6", type=lambda text: int(text, 0))
+    inforom_inspect.add_argument("--row7", type=lambda text: int(text, 0))
+    inforom_inspect.add_argument("--target-device", type=lambda text: int(text, 0),
+                                 choices=(0x20B5, 0x20F1))
+    inforom_inspect.add_argument("--output", default="-")
+    inforom_inspect.set_defaults(handler=command_inforom_inspect)
+
+    pcie_p2p_review = subparsers.add_parser(
+        "pcie-p2p-review", help="offline static BAR1 and P2P observation review",
+    )
+    pcie_p2p_review.add_argument("--input", required=True, help="retained observation JSON")
+    pcie_p2p_review.add_argument("--output", default="-")
+    pcie_p2p_review.set_defaults(handler=command_pcie_p2p_review)
+
+    tengb_review = subparsers.add_parser(
+        "cimp-10g-review", help="offline defect-preserving 10 GB route and feature-target review",
+    )
+    tengb_review.add_argument("--input", required=True, help="CiMP cmpctl-intake-v2 JSON")
+    tengb_review.add_argument("--route", choices=("keep-cmp", "a100-40g"), default="keep-cmp")
+    tengb_review.add_argument("--exclude-gpc", action="append", type=int, choices=range(8))
+    tengb_review.add_argument("--exclude-tpc", action="append", help="manual GPC:TPC exclusion")
+    tengb_review.add_argument("--fbp-mask", type=lambda text: int(text, 0))
+    tengb_review.add_argument("--full-magic-d", action="store_true",
+                              help="review the five-bit source target; never execute it")
+    tengb_review.add_argument("--output", default="-")
+    tengb_review.set_defaults(handler=command_cimp_tengb_review)
 
     first_shot_audit = subparsers.add_parser(
         "first-shot-audit",

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: 792858ca509bf5c91da9bdd33d8ac2cab182bb60afba5e1764493af1fb2856a9 -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: e37fa45dfac67726c9a9712e0a5eee3be41e8861ebd22d9f9e088a13fcb17c46 -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -16,6 +16,17 @@ allowlists, and the backend's independent runtime allowlists. A code change to
 any of those objects must update this document and digest together.
 
 ## Status vocabulary and exact counts
+
+The December 26 auxiliary `cimp-10g-review` model is implemented in
+`xray_cimp_tengb_format.py`, with source-derived target coordinates and
+keep-CMP/A100-40GB routes. It preserves defects and manual exclusions, represents
+missing registers explicitly, and emits no allocated burn operations. This is
+distinct from the seven existing 8 GB sealed classes in the contract below.
+`inspect-public-format` independently replays the native 10 GB FF/column plans;
+byte/POST parity does not qualify the source's physical semantics or authorize
+execution. Its newer all-column post-A100 Pass-2 gate supersedes its stale
+standard-CMP/FP64 docstring. The new InfoROM review checks version-bounded EEN/IMG
+metadata and physical ECC enable/control prerequisites; it has no flash path.
 
 - **Observation goal**: a `170HX-XRAY.py plan` checklist. It emits no physical
   operations.
@@ -3353,7 +3364,7 @@ release/PR gate.
     "backend_id": "ga100-vfi-ff-append-v1",
     "candidate": "0.6.2",
     "compiler": "0.6.0",
-    "frontend": "4.6.3"
+    "frontend": "4.6.4"
   }
 }
 ```

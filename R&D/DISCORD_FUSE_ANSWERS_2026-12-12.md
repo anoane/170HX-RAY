@@ -3,6 +3,20 @@
 
 # CMP 170HX open questions, evidence review as of 12 December 2026
 
+**26 December source update.** [The new audits](research-evidence/upstream-refresh-2026-12-26.md)
+cover CiMP `5ae5a44` and all 45 tracked refs. Its 8 GB FUSES/ALLSPARK/planner/
+burner/firmware are unchanged, so their unresolved physical questions stay open.
+New 10 GB code requires all columns after the A100 Pass-1/cold/VBIOS stage,
+including FP64, contrary to its stale standard-CMP FP64 docstring. This is a
+source-policy answer, not universal hardware proof. New InfoROM EEN/IMG checks
+clarify request metadata and order without proving ECC correction. The 10 GB
+RIR direct-row0 route differs from the original cmpctl high-alias approach;
+neither supplies a portable 8 GB DSOV solution. No new MP2888B vendor-bitfield
+map was found. New BAR1/P2P results are author-reported without raw capture
+artifacts; forced capability alone previously mismatched peer data. Two new
+tool questions are stalled-hold telemetry versus controller classification,
+and fast3d delay420 versus bound400.
+
 **13 December field-note addendum.** A new [ECC/row-remapper warning](research-evidence/ecc-row-remap-warning-2026-12-13.md)
 reinforces the conservative refusal on an ECC-control `(1,1)` die, but it does
 not isolate the remapper from the other eleven reported burns or prove a safe

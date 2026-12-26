@@ -1,0 +1,21 @@
+{
+  "upstream": "https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools",
+  "commit": "5ae5a44484dd4b721f9660a2c71a3113aabe2a2a",
+  "edits": [
+    "package-relative imports",
+    "freeze source fallback BOUNDS; remove host path search and vfi_common import",
+    "license and type-checker header"
+  ],
+  "files": {
+    "adaptive_sampler.py": {
+      "upstream_path": "tools/hunter/adaptive_sampler.py",
+      "upstream_sha256": "0a5c073e887c2bd4c6e605cc4a7fab474b9c6a5b0cd5972280c7f110bb5e93eb",
+      "bundled_sha256": "524e5fd4fb02931493a7b10637f6ebd9af525506e3f93d48690a1ca361f3e9ad"
+    },
+    "trough_hunter.py": {
+      "upstream_path": "tools/hunter/trough_hunter.py",
+      "upstream_sha256": "e528fe33b6227520269f7d5162b02ef248f388dcdf30d4be22a28f139b5768d5",
+      "bundled_sha256": "a7b8ba559f0f9b2227dbbbc1b059347c3ad977a07e7edec1f15c630888b80030"
+    }
+  }
+}

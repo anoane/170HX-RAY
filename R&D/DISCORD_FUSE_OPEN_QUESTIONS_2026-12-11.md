@@ -3,6 +3,20 @@
 
 # CMP 170HX: open fuse, firmware and tool questions
 
+**26 December follow-up.** CiMP is now at `5ae5a44`; the [new audit](research-evidence/upstream-refresh-2026-12-26.md)
+finds its 8 GB map, burner and firmware unchanged. Additional precise questions:
+which same-card raw pre/post/cold evidence supports choosing 10 GB direct
+RIR row0 `0x00950015` over cmpctl's high-half/high-address alias method, and
+how is a dropped RWL selector made safe in each approach? For the new 10 GB
+column route, should the executable all-column post-A100 Pass-2 guard supersede
+the stale standard-CMP FP64 docstring? Can CiMP align its telemetry Goldilocks
+count with the hunter's partial classification for stalled holds, and its
+fast3d delay420 proposals with the declared maximum400? Can the 128-GiB BAR1
+P2P author supply complete immutable register/driver/host/data-check evidence,
+including the failed caps-only trial and failed-capability rollback behavior?
+These additions do not close the existing Magic_D, chain2/block81, native
+DEVIDB, ECC/remapper or board-routing questions below.
+
 I compared [ffcalc@30f46ff](https://github.com/sayhellotojungle/cmp170hx-ffcalc), [Pico console@5575e2d](https://github.com/portz3r0/pico-ga100vfi-console), [CiMP@ac5d30e](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools), [ga100-ff-tools@594e83d](https://github.com/kprinssu/ga100-ff-tools) and [dalzyu Pico@f342d99](https://github.com/dalzyu/pico-ga100vfi) as of 11 December 2026. Could the authors clarify the points below? **Matching synthetic plan bytes is not independent proof of a physical feature or a safe burn.** Please distinguish tested card behavior from an inferred map or a proposed procedure.
 
 **12 December correction.** At the cited Console commit, a burnt-result `ABORT` stops the queue and campaign. The pinned ffcalc revision records a bench SW-IFF attempt with no observed effect. That attempt did not perform a subsequent SENSE, so whether a reversible operation can become effective remains unresolved. The questions below incorporate both corrections.

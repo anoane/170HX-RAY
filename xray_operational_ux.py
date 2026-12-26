@@ -71,10 +71,11 @@ ADMISSION_KINDS = ("candidate-plan", "full-report")
 COMPONENT_STATUSES = frozenset(
     ("completed", "failed", "skipped", "not-requested", "not-yet-supported")
 )
-# This is the component floor emitted by tools/170hx_full_report.py v0.8.1
+# This is the component floor emitted by tools/170hx_full_report.py v0.8.2
 # in both report modes, including when a requested collector fails.  It is a
 # structural check of a source claim, not authenticated producer provenance.
-FULL_REPORT_PRODUCER_VERSION = "0.8.1"
+FULL_REPORT_PRODUCER_VERSION = "0.8.2"
+FULL_REPORT_REVIEWED_VERSIONS = frozenset(("0.8.1", FULL_REPORT_PRODUCER_VERSION))
 FULL_REPORT_REQUIRED_COMPONENTS = frozenset((
     "host-inventory",
     "nvidia-driver-patch-assessment",
@@ -751,7 +752,7 @@ def _full_report_admission(source):
     tool = index.get("tool")
     if not isinstance(tool, dict) or (
         tool.get("name") != "170hx_full_report"
-        or tool.get("version") != FULL_REPORT_PRODUCER_VERSION
+        or tool.get("version") not in FULL_REPORT_REVIEWED_VERSIONS
     ):
         raise OperationalUXError(
             "full report producer marker/version is outside reviewed coverage"

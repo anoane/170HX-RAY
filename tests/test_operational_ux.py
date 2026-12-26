@@ -441,6 +441,17 @@ class StoreTests(unittest.TestCase):
         ):
             UX.validate_artifact_admission(record)
 
+    def test_preceding_reviewed_report_version_remains_importable(self):
+        source = Path(self.temporary.name) / "reviewed-previous-report"
+        index = write_full_report(source)
+        index["tool"]["version"] = "0.8.1"
+        (source / "report-index.json").write_bytes(UX.canonical_json(index))
+        refresh_full_report_manifest(source)
+        with UX.OperationalStore(self.root) as store:
+            record = store.admit_artifact("reviewed-previous", "full-report", source)
+        self.assertTrue(record["artifact"]["content_closure_verified"])
+        self.assertFalse(record["artifact"]["physical_truth_verified"])
+
     def test_unreviewed_report_producer_version_is_not_promoted(self):
         source = Path(self.temporary.name) / "older-report"
         index = write_full_report(source)

@@ -3,6 +3,23 @@
 
 # Format and plan compatibility contract
 
+## CiMP 10 GB native formats at 5ae5a44
+
+CLI variants `cimp-10g-intake-json-5ae5a44` and
+`cimp-10g-plan-json-5ae5a44` dispatch to `xray_cimp_tengb_format.py`.
+Supported native containers are `cmpctl-intake-v2`, `cmpctl-ff-plan-v2`,
+`cimp-10g-column-plan-v3`, and the source's combined v2/v3 plans. The parser
+retains original bytes, all MAIN/RIR data and unknown members, independently
+replays FF/single-bit column deltas, checks field labels, and respects the
+intake's IFF boundary. Supplying complete expected POST is required for B4.
+No input plan, source policy or full POST grants execution eligibility.
+
+The associated 10 GB route review has named unknowns for absent readouts,
+conservative 4 GiB-per-FBP and 2 SM-per-TPC bounds, and manual exclusions.
+It is not a native plan exporter or a new row allocator. These are additions
+to the existing frozen 8 GB CiMP codec; they do not prove all CiMP live features
+or hardware SKUs are supported by XRAY's observation helper.
+
 This document defines what “round trip” means in 170HX-XRAY. A row-preserving
 conversion is not automatically a producer-compatible container, and a
 producer-shaped JSON object is not a verified plan.

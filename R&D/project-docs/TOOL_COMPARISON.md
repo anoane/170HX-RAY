@@ -2,6 +2,25 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Why 170HX-XRAY exists
 
+## December 26 comparison update
+
+The [new audit](../R&D/research-evidence/upstream-refresh-2026-12-26.md) checks
+45 exact refs and all 11 new CiMP commits. Its 8 GB map/burn core is unchanged;
+its 10 GB workflows and live UI/doctor/setup/recovery facilities are substantial
+capabilities XRAY must not claim merely because a file codec imports them.
+XRAY now bundles the complete MIT pure numerical hunters, verifies 5,120 native
+proposals/states, imports native 10 GB plans with independent full-image replay,
+and offers defect-preserving route targets, InfoROM semantics and BAR1/P2P review.
+XRAY has no live counterpart for the newly added CiMP operational workflows.
+
+Concrete checks added beyond direct upstream copying: stalled holds stay
+partial despite the telemetry label; native fast3d delay 420 exceeds source
+bound 400 and is refused; source-native plan meaning is separate from target
+and write authority; unknown InfoROM versions stay unknown; P2P capability
+does not pass a data-integrity test. The changed PCIe driver trees have incomplete
+rollback/readback gates. Their reported 128-GiB BAR1 results are reviewed as
+author observations; XRAY imports the decoder, not those enable writes.
+
 170HX-XRAY is not a renamed copy of one public unlock utility. It combines
 card-bound acquisition, complete physical images, multiple logical planes,
 offline planning, transport conversion, independent replay, diagnostics and

@@ -326,3 +326,7 @@ are direct public-safe outputs of XRAY's read-only upstream watchers. Their
 commands, byte hashes and result limits are recorded in the adjacent Markdown
 note. They were generated from the public tree and not copied from a private
 source corpus.
+| `research-evidence/upstream-refresh-2026-12-26.md` | `research-evidence/upstream-refresh-2026-12-26.md` | `yes` |
+| `research-evidence/all-upstream-delta-2026-12-26.md` | `research-evidence/all-upstream-delta-2026-12-26.md` | `yes` |
+| `research-evidence/glitch-vrm-delta-2026-12-26.md` | `research-evidence/glitch-vrm-delta-2026-12-26.md` | `yes` |
+| `research-evidence/cimp-fuse-delta-2026-12-26.md` | `research-evidence/cimp-fuse-delta-2026-12-26.md` | `yes` |

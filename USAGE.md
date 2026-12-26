@@ -16,6 +16,71 @@ local release CLI. That is parser/documentation validation only. A live example
 is not claimed to have passed on the current checkout unless a cited report
 contains its exact command, source hash and result.
 
+## 26 December offline ports
+
+These commands issue no GPU/PMBus/OTP operation. Input files are retained
+captures or synthetic fixtures; the tests cover command parsing and offline
+behavior. They do not establish that a live hardware experiment has passed.
+
+```sh
+# Source profiles, undecoded VRM words, exact strategy provenance and limits.
+python3 -B tools/170hx_glitch_campaign.py cimp-catalog --output cimp-catalog.json
+
+# Replay retained observations with exact board/VRM/firmware digest bindings.
+python3 -B tools/170hx_glitch_campaign.py cimp-trough-replay replay.json --output replay-review.json
+
+# Complete 10 GB native intake: both keep-CMP and A100-40GB target reviews.
+python3 -B 170HX-XRAY.py inspect-public-format intake.json --kind dump --variant cimp-10g-intake-json-5ae5a44 --output intake-review.json
+
+# Import FF, column or combined native 10 GB plan, retaining original bytes.
+python3 -B 170HX-XRAY.py inspect-public-format plan.json --kind plan --variant cimp-10g-plan-json-5ae5a44 --baseline intake.json --baseline-variant cimp-10g-intake-json-5ae5a44 --reemit plan-original.json --output plan-review.json
+
+# Add an independently supplied complete POST to check physical replay (B4).
+python3 -B 170HX-XRAY.py inspect-public-format plan.json --kind plan --variant cimp-10g-plan-json-5ae5a44 --baseline intake.json --baseline-variant cimp-10g-intake-json-5ae5a44 --expected-post cold-post.json --expected-post-variant cimp-10g-intake-json-5ae5a44 --output plan-post-review.json
+
+# Defect-preserving route targets, plus explicit manual exclusions.
+python3 -B 170HX-XRAY.py cimp-10g-review --input intake.json --route keep-cmp --output keep-cmp-review.json
+python3 -B 170HX-XRAY.py cimp-10g-review --input intake.json --route a100-40g --exclude-tpc 3:2 --output a100-review.json
+
+# Version-bounded object offsets and EEN parity, preserving unknown objects.
+python3 -B 170HX-XRAY.py inforom-inspect --input original.ifr --output inforom-review.json
+
+# Example physical row values ONLY: replace them with this card's raw MAIN.
+python3 -B 170HX-XRAY.py inforom-inspect --input original.ifr --row6 0x10000000 --row7 0x10000000 --target-device 0x20b5 --output inforom-route-review.json
+
+# Supplied PCIe register/aperture/data-check observations, with missing=unknown.
+python3 -B 170HX-XRAY.py pcie-p2p-review --input pcie-observation.json --output pcie-review.json
+```
+
+Replay schema `170hx-xray-cimp-strategy-replay-v1` requires `mode`
+(`trough`, `turbo`, `fast3d`, `slow`, `overlap`), integer `min_v_mv`,
+`max_v_mv`, `seed`, booleans `allow_overlap`/`has_trace`, a `bindings` object
+with `board_profile_sha256`, `vrm_profile_sha256`, `firmware_sha256`, and
+`observations` (at most 512). Each observation has `outcome`, `crc`, `gfw`,
+`is_first`, `sent0`, `latched`, and `trace_summary`. The exact shape is
+exercised in `tests/test_cimp_trough.py`. Proposals are offline source values;
+no electrical safety envelope is inferred. A terminal observation ends replay.
+The known native fast3d 420-us delay exceeds the 400-us source bound and is refused.
+
+PCIe observation schema `170hx-xray-pcie-p2p-observation-v1` permits an optional full
+`bdf` and unsigned integer `pci_device_id`; omitted identity stays unverified. Optional `registers` keys are
+`cya_resize_bar1`, `bar1_config`, `rebar_cap_bar1`, `rebar_ctrl_bar1` (u32).
+Optional fields include `bar1_bytes`, `vram_bytes`, `wpr_end_bytes`,
+`static_bar1`, `caps_forced`, `can_access_peer`, `pci_power_state`,
+`active_mapped_windows`, and `peer_test`. The latter records `kind`
+(`capability-only` or `data-copy`), `bytes_checked`, `iterations`,
+`all_bytes_verified`, and `match`. Omitted data stays unknown; a supplied
+MATCH claim is not an independently witnessed transfer.
+
+The 10 GB review outputs conservative topology bounds and feature targets;
+it does not allocate executable rows. Native plan imports replay the supplied
+physical operations independently, retain unknown members, and distinguish
+compatibility from source-policy checks and execution eligibility. Live
+`2082`/`20f1` capture, RIR burning, InfoROM flashing and live hunter control
+are not enabled by these commands. Full reports automatically inspect saved
+native IFR bytes when this run actually captured them; otherwise the component
+is explicitly skipped.
+
 ## Conventions
 
 Run from the repository root:

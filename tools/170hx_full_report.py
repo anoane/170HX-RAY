@@ -29,7 +29,7 @@ import sys
 from typing import Any, Optional, TypedDict
 
 
-VERSION = "0.8.1"
+VERSION = "0.8.2"
 SCHEMA = "170hx-xray-full-report-v1"
 REPORT_MODES = ("report", "report+bench")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -5175,6 +5175,7 @@ def render(document, output, commands):
         "- NVJPG/OFA: bits 146 and 371 only as an inseparable, zero-defect pair; individual attribution is unknown.",
         "- NVENC: direct read/dump coverage exists; no defensible GA100 physical fuse coordinate is known.",
         "- ECC: state/read coverage exists; destructive injection and conventional-fuse execution are unsupported.",
+        "- InfoROM: captured native IFR files receive version-bounded EEN journal/IMG PCI metadata review; EEN is an enable request and does not prove ECC correction.",
         "", "## ArchBench option A", "",
         "`configs/acceptance.json` has 192 historical requests and expands to 235 distinct selected cases with software counterparts. Selected and recorded are coverage facts, not claims that all 235 produced validated numerical measurements. Outcomes such as `unsupported`, `memory_budget`, and `measurement_only` remain separate. This is a strong initial gate across 20 arithmetic families and principal floating, integer, low-precision, quantized, real and complex operations. It is not the 404,129-case catalogue, exhaustive bit-pattern coverage, sustained peak proof, or a replacement for repeated stability tests.",
         "", "| BDF | Validation | Selected | Recorded | Missing | Numerically validated measured | Records with samples | Outcome counts | Family counts |",
@@ -5237,6 +5238,41 @@ def render(document, output, commands):
         "Structured evidence: [`report-index.json`](report-index.json). File hashes: [`SHA256SUMS`](SHA256SUMS).", "",
     ])
     return "\n".join(lines)
+
+
+def review_saved_inforom(output, ledger):
+    """Interpret saved IFRs from this run; issue no new hardware operation."""
+    from xray_inforom_compare import read_flat_ifr
+    from xray_inforom_semantics import inspect_semantics
+
+    images = sorted(output.rglob("*.ifr"))
+    if not images:
+        ledger.append(item("inforom-semantic-review", "skipped",
+                           "no native flat IFR was captured in this report"))
+        return
+    results = []
+    failed = False
+    for path in images:
+        try:
+            review = inspect_semantics(read_flat_ifr(path))
+            decoded = sum(field.get("status") == "decoded" for field in review["fields"])
+            results.append({"path": path.relative_to(output).as_posix(),
+                            "status": "partial-decoding" if decoded else "inventory-only",
+                            "decoded_fields": decoded,
+                            "semantic_coverage_complete": False, "review": review})
+        except (OSError, ValueError, TypeError) as exc:
+            failed = True
+            results.append({"path": path.relative_to(output).as_posix(),
+                            "status": "unrecognized", "reason": str(exc)})
+    destination = write_new(
+        output / "inforom-semantic-review.json",
+        json.dumps({"schema": "170hx-xray-inforom-review-set-v1",
+                    "images": results, "hardware_access": False,
+                    "write_authorized": False}, indent=2, sort_keys=True) + "\n",
+    )
+    ledger.append(item("inforom-semantic-review", "failed" if failed else "completed",
+                       "saved IFR EEN/IMG metadata; ECC correction remains unproven",
+                       evidence=artifact(destination, output), images=len(images)))
 
 
 def sums(root):
@@ -5322,6 +5358,7 @@ def build_report(args, project=None, runner=None):
                 "observed only; --set-power-limit not selected",
             ))
         run_full_dump(args, project, output, runner, bdfs, ledger)
+        review_saved_inforom(output, ledger)
         run_candidates(args, project, output, runner, bdfs, ledger)
         record_planning_layer_coverage(ledger)
         record_authenticated_plan_surfaces(ledger)

@@ -1,0 +1,667 @@
+{
+  "schema": "cimp-10g-combined-plan-v3",
+  "ecid": "synthetic-not-a-card",
+  "ecid_hex24": "000000000000000000000000",
+  "bdf": "0000:01:00.0",
+  "sku_id": 8322,
+  "ff": {
+    "schema": "cmpctl-ff-plan-v2",
+    "ecid": "synthetic-not-a-card",
+    "ecid_hex24": "000000000000000000000000",
+    "bdf": "0000:01:00.0",
+    "sku_id": 8322,
+    "iff_lo": 488,
+    "options": {
+      "exclude_gpcs": [],
+      "exclude_tpcs": [],
+      "include_shaders": true,
+      "include_pcie": true,
+      "full_gen4_magic_d": true,
+      "include_smspeed": true,
+      "include_nvlink": true,
+      "include_mig_sys_pipe": true,
+      "keep_off_sys_pipe": 0,
+      "allow_unmask_defective_fbp": false,
+      "include_nvdec": true,
+      "keep_off_nvdec": 0,
+      "include_nvjpg_ofa": true,
+      "keep_off_nvjpg_ofa": 0,
+      "fbp_target_mask": 0,
+      "rebrand": "a100-40g",
+      "also_burn_devidb": false,
+      "tpc_exclude_only": false,
+      "disable_only": false
+    },
+    "summary": {
+      "sm_before": 0,
+      "sm_after": 128,
+      "tpc_before": 0,
+      "tpc_after": 64,
+      "fbp_before": "0xFFF",
+      "fbp_after": "0x000",
+      "devida_before": "0xFFFF",
+      "devida_after": "0x20F1",
+      "record_count": 29
+    },
+    "targets": {
+      "gpc_disable": "0x0",
+      "tpc_gpc0_disable": "0x0",
+      "tpc_gpc0_reconfig": "0x0",
+      "tpc_gpc1_disable": "0x0",
+      "tpc_gpc1_reconfig": "0x0",
+      "tpc_gpc2_disable": "0x0",
+      "tpc_gpc2_reconfig": "0x0",
+      "tpc_gpc3_disable": "0x0",
+      "tpc_gpc3_reconfig": "0x0",
+      "tpc_gpc4_disable": "0x0",
+      "tpc_gpc4_reconfig": "0x0",
+      "tpc_gpc5_disable": "0x0",
+      "tpc_gpc5_reconfig": "0x0",
+      "tpc_gpc6_disable": "0x0",
+      "tpc_gpc6_reconfig": "0x0",
+      "tpc_gpc7_disable": "0x0",
+      "tpc_gpc7_reconfig": "0x0",
+      "pes_disable": "0x0",
+      "disable_gen3_speed": "0x0",
+      "pcie_magic_gen4_b19": "0x0",
+      "pcie_magic_gen4_b22": "0x0",
+      "pcie_magic_gen4_dis": "0x0",
+      "pcie_magic_gen4_b26": "0x0",
+      "pcie_magic_gen4_b28": "0x0",
+      "pcie_boot_gen23_dis": "0x0",
+      "pcie_boot_gen3_dis": "0x0",
+      "sm_speed": "0x0",
+      "nvlink_disable": "0x0",
+      "sys_pipe_disable": "0x0",
+      "nvdec_disable": "0x0",
+      "nvjpg_ofa_bit146": "0x0",
+      "nvjpg_ofa_bit371": "0x0",
+      "fbp_disable": "0x0",
+      "fbio_disable": "0x0",
+      "fbpa_disable": "0x0",
+      "rop_l2_disable": "0x0",
+      "devida": "0x20F1",
+      "devidb": "0x20F1"
+    },
+    "records": [
+      {
+        "chain": 1,
+        "offset": 11,
+        "old": 65535,
+        "new": 2047,
+        "record": 134152897,
+        "supersedes": 227,
+        "fields": [
+          "tpc_gpc0_disable"
+        ],
+        "all_touched_fields": [
+          "tpc_gpc0_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 2047,
+        "foreign_mask": 2047,
+        "row": 251
+      },
+      {
+        "chain": 1,
+        "offset": 12,
+        "old": 65535,
+        "new": 0,
+        "record": 769,
+        "supersedes": 228,
+        "fields": [
+          "tpc_gpc0_disable",
+          "tpc_gpc1_disable",
+          "tpc_gpc2_disable"
+        ],
+        "all_touched_fields": [
+          "tpc_gpc0_disable",
+          "tpc_gpc1_disable",
+          "tpc_gpc2_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 252
+      },
+      {
+        "chain": 1,
+        "offset": 13,
+        "old": 65535,
+        "new": 0,
+        "record": 833,
+        "supersedes": 229,
+        "fields": [
+          "tpc_gpc2_disable",
+          "tpc_gpc3_disable",
+          "tpc_gpc4_disable"
+        ],
+        "all_touched_fields": [
+          "tpc_gpc2_disable",
+          "tpc_gpc3_disable",
+          "tpc_gpc4_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 253
+      },
+      {
+        "chain": 1,
+        "offset": 14,
+        "old": 65535,
+        "new": 0,
+        "record": 897,
+        "supersedes": 230,
+        "fields": [
+          "tpc_gpc4_disable",
+          "tpc_gpc5_disable",
+          "tpc_gpc6_disable"
+        ],
+        "all_touched_fields": [
+          "tpc_gpc4_disable",
+          "tpc_gpc5_disable",
+          "tpc_gpc6_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 254
+      },
+      {
+        "chain": 1,
+        "offset": 15,
+        "old": 65535,
+        "new": 0,
+        "record": 961,
+        "supersedes": 231,
+        "fields": [
+          "pes_disable",
+          "tpc_gpc6_disable",
+          "tpc_gpc7_disable"
+        ],
+        "all_touched_fields": [
+          "pes_disable",
+          "tpc_gpc6_disable",
+          "tpc_gpc7_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 255
+      },
+      {
+        "chain": 1,
+        "offset": 16,
+        "old": 65535,
+        "new": 0,
+        "record": 1025,
+        "supersedes": 232,
+        "fields": [
+          "pes_disable"
+        ],
+        "all_touched_fields": [
+          "pes_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 256
+      },
+      {
+        "chain": 1,
+        "offset": 17,
+        "old": 65535,
+        "new": 65528,
+        "record": 4294444097,
+        "supersedes": 233,
+        "fields": [
+          "pes_disable"
+        ],
+        "all_touched_fields": [
+          "pes_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 65528,
+        "foreign_mask": 65528,
+        "row": 257
+      },
+      {
+        "chain": 1,
+        "offset": 24,
+        "old": 65535,
+        "new": 255,
+        "record": 16713217,
+        "supersedes": 238,
+        "fields": [
+          "tpc_gpc0_reconfig"
+        ],
+        "all_touched_fields": [
+          "tpc_gpc0_reconfig"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 255,
+        "foreign_mask": 255,
+        "row": 258
+      },
+      {
+        "chain": 1,
+        "offset": 25,
+        "old": 65535,
+        "new": 0,
+        "record": 1601,
+        "supersedes": 239,
+        "fields": [
+          "tpc_gpc1_reconfig",
+          "tpc_gpc2_reconfig"
+        ],
+        "all_touched_fields": [
+          "tpc_gpc1_reconfig",
+          "tpc_gpc2_reconfig"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 259
+      },
+      {
+        "chain": 1,
+        "offset": 26,
+        "old": 65535,
+        "new": 0,
+        "record": 1665,
+        "supersedes": 240,
+        "fields": [
+          "tpc_gpc3_reconfig",
+          "tpc_gpc4_reconfig"
+        ],
+        "all_touched_fields": [
+          "tpc_gpc3_reconfig",
+          "tpc_gpc4_reconfig"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 260
+      },
+      {
+        "chain": 1,
+        "offset": 27,
+        "old": 65535,
+        "new": 0,
+        "record": 1729,
+        "supersedes": 241,
+        "fields": [
+          "tpc_gpc5_reconfig",
+          "tpc_gpc6_reconfig"
+        ],
+        "all_touched_fields": [
+          "tpc_gpc5_reconfig",
+          "tpc_gpc6_reconfig"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 261
+      },
+      {
+        "chain": 1,
+        "offset": 28,
+        "old": 65535,
+        "new": 65280,
+        "record": 4278191873,
+        "supersedes": 242,
+        "fields": [
+          "tpc_gpc7_reconfig"
+        ],
+        "all_touched_fields": [
+          "tpc_gpc7_reconfig"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 65280,
+        "foreign_mask": 65280,
+        "row": 262
+      },
+      {
+        "chain": 1,
+        "offset": 8,
+        "old": 65535,
+        "new": 0,
+        "record": 513,
+        "supersedes": 225,
+        "fields": [
+          "fbpa_disable",
+          "gpc_disable",
+          "nvdec_disable"
+        ],
+        "all_touched_fields": [
+          "fbpa_disable",
+          "gpc_disable",
+          "nvdec_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 263
+      },
+      {
+        "chain": 1,
+        "offset": 5,
+        "old": 65535,
+        "new": 7,
+        "record": 459073,
+        "supersedes": 222,
+        "fields": [
+          "fbio_disable"
+        ],
+        "all_touched_fields": [
+          "fbio_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 7,
+        "foreign_mask": 7,
+        "row": 264
+      },
+      {
+        "chain": 1,
+        "offset": 6,
+        "old": 65535,
+        "new": 0,
+        "record": 385,
+        "supersedes": 223,
+        "fields": [
+          "fbio_disable",
+          "fbpa_disable"
+        ],
+        "all_touched_fields": [
+          "fbio_disable",
+          "fbpa_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 265
+      },
+      {
+        "chain": 1,
+        "offset": 7,
+        "old": 65535,
+        "new": 0,
+        "record": 449,
+        "supersedes": 224,
+        "fields": [
+          "fbpa_disable"
+        ],
+        "all_touched_fields": [
+          "fbpa_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 266
+      },
+      {
+        "chain": 1,
+        "offset": 20,
+        "old": 65535,
+        "new": 0,
+        "record": 1281,
+        "supersedes": 235,
+        "fields": [
+          "rop_l2_disable"
+        ],
+        "all_touched_fields": [
+          "rop_l2_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 267
+      },
+      {
+        "chain": 1,
+        "offset": 21,
+        "old": 65535,
+        "new": 65408,
+        "record": 4286580033,
+        "supersedes": 236,
+        "fields": [
+          "rop_l2_disable"
+        ],
+        "all_touched_fields": [
+          "rop_l2_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 65408,
+        "foreign_mask": 65408,
+        "row": 268
+      },
+      {
+        "chain": 1,
+        "offset": 19,
+        "old": 65535,
+        "new": 7,
+        "record": 459969,
+        "supersedes": 234,
+        "fields": [
+          "fbp_disable",
+          "rop_l2_disable"
+        ],
+        "all_touched_fields": [
+          "fbp_disable",
+          "rop_l2_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 7,
+        "foreign_mask": 7,
+        "row": 269
+      },
+      {
+        "chain": 1,
+        "offset": 9,
+        "old": 65535,
+        "new": 65531,
+        "record": 4294640193,
+        "supersedes": 226,
+        "fields": [
+          "nvjpg_ofa_bit146"
+        ],
+        "all_touched_fields": [
+          "nvjpg_ofa_bit146"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 65531,
+        "foreign_mask": 65531,
+        "row": 270
+      },
+      {
+        "chain": 1,
+        "offset": 23,
+        "old": 65535,
+        "new": 61440,
+        "record": 4026533313,
+        "supersedes": 237,
+        "fields": [
+          "nvjpg_ofa_bit371",
+          "nvlink_disable",
+          "sys_pipe_disable"
+        ],
+        "all_touched_fields": [
+          "nvjpg_ofa_bit371",
+          "nvlink_disable",
+          "sys_pipe_disable"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 61440,
+        "foreign_mask": 61440,
+        "row": 271
+      },
+      {
+        "chain": 2,
+        "offset": 46,
+        "old": 65535,
+        "new": 57343,
+        "record": 3758033794,
+        "supersedes": 246,
+        "fields": [
+          "pcie_magic_gen4_b19"
+        ],
+        "all_touched_fields": [
+          "pcie_magic_gen4_b19"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 57343,
+        "foreign_mask": 57343,
+        "row": 272
+      },
+      {
+        "chain": 2,
+        "offset": 47,
+        "old": 65535,
+        "new": 65446,
+        "record": 4289072066,
+        "supersedes": 247,
+        "fields": [
+          "pcie_magic_gen4_b22",
+          "pcie_magic_gen4_b26",
+          "pcie_magic_gen4_b28",
+          "pcie_magic_gen4_dis"
+        ],
+        "all_touched_fields": [
+          "pcie_magic_gen4_b22",
+          "pcie_magic_gen4_b26",
+          "pcie_magic_gen4_b28",
+          "pcie_magic_gen4_dis"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 65446,
+        "foreign_mask": 65446,
+        "row": 273
+      },
+      {
+        "chain": 2,
+        "offset": 49,
+        "old": 65535,
+        "new": 65343,
+        "record": 4282321986,
+        "supersedes": 248,
+        "fields": [
+          "pcie_boot_gen23_dis",
+          "pcie_boot_gen3_dis"
+        ],
+        "all_touched_fields": [
+          "pcie_boot_gen23_dis",
+          "pcie_boot_gen3_dis"
+        ],
+        "burn_phase": "pre_column",
+        "preserved": 65343,
+        "foreign_mask": 65343,
+        "row": 274
+      },
+      {
+        "chain": 2,
+        "offset": 78,
+        "old": 65535,
+        "new": 0,
+        "record": 4994,
+        "supersedes": 249,
+        "fields": [
+          "sm_speed"
+        ],
+        "all_touched_fields": [
+          "sm_speed"
+        ],
+        "burn_phase": "post_column_red",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 275
+      },
+      {
+        "chain": 2,
+        "offset": 79,
+        "old": 65535,
+        "new": 65280,
+        "record": 4278195138,
+        "supersedes": 250,
+        "fields": [
+          "sm_speed"
+        ],
+        "all_touched_fields": [
+          "sm_speed"
+        ],
+        "burn_phase": "post_column_red",
+        "preserved": 65280,
+        "foreign_mask": 65280,
+        "row": 276
+      },
+      {
+        "chain": 2,
+        "offset": 37,
+        "old": 65535,
+        "new": 16867,
+        "record": 1105398082,
+        "supersedes": 243,
+        "fields": [
+          "devida"
+        ],
+        "all_touched_fields": [
+          "devida"
+        ],
+        "burn_phase": "identity_last",
+        "preserved": 1,
+        "foreign_mask": 1,
+        "row": 277
+      },
+      {
+        "chain": 2,
+        "offset": 38,
+        "old": 65535,
+        "new": 16866,
+        "record": 1105332610,
+        "supersedes": 244,
+        "fields": [
+          "devida",
+          "devidb"
+        ],
+        "all_touched_fields": [
+          "devida",
+          "devidb"
+        ],
+        "burn_phase": "identity_last",
+        "preserved": 0,
+        "foreign_mask": 0,
+        "row": 278
+      },
+      {
+        "chain": 2,
+        "offset": 39,
+        "old": 65535,
+        "new": 65022,
+        "record": 4261284290,
+        "supersedes": 245,
+        "fields": [
+          "devidb",
+          "disable_gen3_speed"
+        ],
+        "all_touched_fields": [
+          "devidb",
+          "disable_gen3_speed"
+        ],
+        "burn_phase": "identity_last",
+        "preserved": 65022,
+        "foreign_mask": 65022,
+        "row": 279
+      }
+    ]
+  },
+  "column": {
+    "schema": "cimp-10g-column-plan-v3",
+    "ecc_locked_11": false,
+    "selected_targets": [],
+    "skipped": [],
+    "problems": [],
+    "ops": [],
+    "pending_count": 0
+  },
+  "pass_kind": "pass1_a100_40g_ff"
+}

@@ -2,6 +2,25 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Fuse-plan models
 
+## December 26 source-derived 10 GB review
+
+`xray_cimp_tengb_format.py` adds native `cmpctl-intake-v2`, FF/column/combined
+plan replay and `review_cimp_10g_capabilities`. Its keep-CMP and A100-40GB
+routes retain factory GPC/PES/TPC and FBP/child defects plus manual exclusions.
+HBM bounds use 4 GiB per active FBP for this source's 10 GB SKU; they do not
+replace the 8 GB SKU's geometry or establish healthy memory. Missing registers
+remain named unknowns. PCIe, compute, media/MIG/NVLink, identity, speed and
+ECC/FP64 targets carry source stages. Target review does not allocate new OTP
+rows or make an imported source plan executable. Native plans receive B4 only
+after complete independently supplied POST replay; their source-policy and
+physical-effect checks stay distinct. See the [dated audit](../R&D/research-evidence/upstream-refresh-2026-12-26.md).
+
+The newer 10 GB source's actual burn-policy gate requires post-A100 Pass 2
+for **all** columns, including FP64, despite a stale standard-CMP/FP64 module
+description. The frozen 8 GB one-shot order is not promoted into a universal
+10 GB sequence. EEN/IMG and the board-compatible VBIOS ECC expectations are
+separate migration prerequisites.
+
 170HX-XRAY separates source reproduction, correction, specimen derivation and execution
 readiness. A plan model is an argument about a physical image; it is not permission to
 program that image.

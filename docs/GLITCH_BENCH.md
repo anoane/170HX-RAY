@@ -2,6 +2,23 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Glitch-bench campaign framework
 
+## December 26 pinned CiMP numerical planners
+
+`cimp-catalog` and `cimp-trough-replay` in `tools/170hx_glitch_campaign.py`
+expose the MIT pure numerical planners from CiMP `5ae5a44`. The source and
+bundled hashes/license are retained in `third_party/cimp_hunter_5ae5a44`.
+5,120 source proposals and resulting states matched native code. All five
+source modes are represented, with 512-observation bounds, exact profile
+digests and terminal-state refusal. Source fast3d can propose a 420-us delay
+against a 400-us bench bound; XRAY refuses it. A stalled hold stays partial
+despite CiMP telemetry's more permissive label. These numerical ports issue
+no pulse and provide no live campaign controller or burn eligibility.
+
+No new MP2888B vendor-bitfield map was found. The six profile words remain
+undecoded; their capture/restore roles and existing E1 handback modes are
+catalogued separately from electrical qualification. See the [complete
+strategy and VRM audit](../R&D/research-evidence/glitch-vrm-delta-2026-12-26.md).
+
 The Phase-4 framework is deliberately hardware-inert. It compiles and audits
 campaigns, creates deterministic candidate points, classifies supplied
 observations, and verifies hash-chained telemetry. It has no serial, USB, GPIO,
