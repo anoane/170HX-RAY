@@ -44,6 +44,9 @@ def planning_contract():
     backend = load_module(
         "xray_unlock_doc_backend", ROOT / "otp_vfi_append.py"
     )
+    tengb = load_module(
+        "xray_unlock_doc_tengb", ROOT / "xray_cimp_tengb_format.py"
+    )
     catalog = []
     for item in frontend.LOGICAL_FIELD_CATALOG:
         if item.get("plane") in ("IFF-candidate", "conventional") or item.get(
@@ -57,6 +60,15 @@ def planning_contract():
             })
     return normalized({
         "schema": "170hx-xray-unlock-plan-doc-contract-v1",
+        "auxiliary_cimp_tengb": {
+            "source_revision": tengb.CIMP_REVISION,
+            "field_coordinates": tengb._FIELDS,
+            "column_coordinates": tengb._COLUMNS,
+            "implementation_sha256": hashlib.sha256(
+                (ROOT / "xray_cimp_tengb_format.py").read_bytes()
+            ).hexdigest(),
+            "execution_eligible": False,
+        },
         "versions": {
             "frontend": frontend.TOOL_VERSION,
             "candidate": candidate.SCRIPT_VERSION,

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: e37fa45dfac67726c9a9712e0a5eee3be41e8861ebd22d9f9e088a13fcb17c46 -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: e11d211c3253162a133d2e2cb9f3cc6357712d36f314bdb376796ad43d062672 -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -14,6 +14,9 @@ The digest above is recomputed by `tests/test_unlock_plan_doc.py` from the
 frontend goal/catalog tables, candidate profiles and formats, compiler
 allowlists, and the backend's independent runtime allowlists. A code change to
 any of those objects must update this document and digest together.
+The appendix also binds every auxiliary 10 GB coordinate and the complete
+`xray_cimp_tengb_format.py` implementation hash, so its parser, target and
+sequence logic cannot drift without changing this document.
 
 ## Status vocabulary and exact counts
 
@@ -856,6 +859,234 @@ release/PR gate.
     "target_hbm_gib": 80,
     "target_subsystem_id": "10de:1533",
     "vbios_version": "92.00.A0.00.03"
+  },
+  "auxiliary_cimp_tengb": {
+    "column_coordinates": {
+      "ecc": [
+        [
+          6,
+          7
+        ],
+        28,
+        "OPT_ECC_EN"
+      ],
+      "fp64": [
+        [
+          6,
+          7
+        ],
+        27,
+        "OPT_SM_SPEED_SELECT_DP_CONTROL"
+      ],
+      "row_remap": [
+        [
+          48,
+          49
+        ],
+        5,
+        "OPT_ROW_REMAPPER_EN"
+      ]
+    },
+    "execution_eligible": false,
+    "field_coordinates": {
+      "devida": [
+        2,
+        593,
+        16
+      ],
+      "devidb": [
+        2,
+        609,
+        16
+      ],
+      "disable_gen2_speed": [
+        2,
+        625,
+        1
+      ],
+      "disable_gen3_speed": [
+        2,
+        633,
+        1
+      ],
+      "fbio_disable": [
+        1,
+        83,
+        24
+      ],
+      "fbp_disable": [
+        1,
+        307,
+        12
+      ],
+      "fbpa_disable": [
+        1,
+        107,
+        24
+      ],
+      "gpc_disable": [
+        1,
+        131,
+        8
+      ],
+      "nvdec_disable": [
+        1,
+        139,
+        5
+      ],
+      "nvjpg_ofa_bit146": [
+        1,
+        146,
+        1
+      ],
+      "nvjpg_ofa_bit371": [
+        1,
+        371,
+        1
+      ],
+      "nvlink_disable": [
+        1,
+        368,
+        3
+      ],
+      "pcie_boot_gen23_dis": [
+        2,
+        790,
+        1
+      ],
+      "pcie_boot_gen3_dis": [
+        2,
+        791,
+        1
+      ],
+      "pcie_magic_gen4_b19": [
+        2,
+        749,
+        1
+      ],
+      "pcie_magic_gen4_b22": [
+        2,
+        752,
+        1
+      ],
+      "pcie_magic_gen4_b26": [
+        2,
+        756,
+        1
+      ],
+      "pcie_magic_gen4_b28": [
+        2,
+        758,
+        1
+      ],
+      "pcie_magic_gen4_dis": [
+        2,
+        755,
+        1
+      ],
+      "pes_disable": [
+        1,
+        251,
+        24
+      ],
+      "rop_l2_disable": [
+        1,
+        319,
+        24
+      ],
+      "sm_speed": [
+        2,
+        1248,
+        24
+      ],
+      "sys_pipe_disable": [
+        1,
+        372,
+        8
+      ],
+      "tpc_gpc0_disable": [
+        1,
+        187,
+        8
+      ],
+      "tpc_gpc0_reconfig": [
+        1,
+        392,
+        8
+      ],
+      "tpc_gpc1_disable": [
+        1,
+        195,
+        8
+      ],
+      "tpc_gpc1_reconfig": [
+        1,
+        400,
+        8
+      ],
+      "tpc_gpc2_disable": [
+        1,
+        203,
+        8
+      ],
+      "tpc_gpc2_reconfig": [
+        1,
+        408,
+        8
+      ],
+      "tpc_gpc3_disable": [
+        1,
+        211,
+        8
+      ],
+      "tpc_gpc3_reconfig": [
+        1,
+        416,
+        8
+      ],
+      "tpc_gpc4_disable": [
+        1,
+        219,
+        8
+      ],
+      "tpc_gpc4_reconfig": [
+        1,
+        424,
+        8
+      ],
+      "tpc_gpc5_disable": [
+        1,
+        227,
+        8
+      ],
+      "tpc_gpc5_reconfig": [
+        1,
+        432,
+        8
+      ],
+      "tpc_gpc6_disable": [
+        1,
+        235,
+        8
+      ],
+      "tpc_gpc6_reconfig": [
+        1,
+        440,
+        8
+      ],
+      "tpc_gpc7_disable": [
+        1,
+        243,
+        8
+      ],
+      "tpc_gpc7_reconfig": [
+        1,
+        448,
+        8
+      ]
+    },
+    "implementation_sha256": "80427bcff88e4490fddde4dcac849dd51532e4a42232527aaf198974322cf9f6",
+    "source_revision": "5ae5a44484dd4b721f9660a2c71a3113aabe2a2a"
   },
   "candidate_field_specs": {
     "NVJPG_OFA_DISABLE_CANDIDATE_BIT146": {

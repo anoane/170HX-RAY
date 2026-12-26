@@ -12,6 +12,8 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 DOC = ROOT / "UNLOCK_PLAN.md"
 TEST_MODULE = ROOT / "tests" / "test_unlock_plan_doc.py"
 BEGIN = "<!-- XRAY-PLAN-CONTRACT-JSON:BEGIN -->"

@@ -37,9 +37,9 @@ Debian 6.12.122 optional OTP-contract export limitation remains unresolved.
 
 | Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
 |---:|---:|---:|---|
-| 658 | 656 | 1 | `b0bb285230cc14191a3a55e8cd6d9bb503dc86bb1ffc86b0b16613468864894a` |
+| 658 | 656 | 1 | `abbeae305544b07b07af6ab9c80e8fe776c2880589f99c6a57d1068a9f56f149` |
 
-The R&D archive contains 306 Markdown files; its manifest SHA-256 is `4e8aa146af5b142ace9c9069c3f1adc2ec1cebb65bba29f7256ee63fbebba923`.
+The R&D archive contains 306 Markdown files; its manifest SHA-256 is `86b5cb5c3edfe48a4c2c568d5d3f2df257adc7a9c6bc2147b377944d64baefc3`.
 
 
 ## 2026-12-20 upstream refresh and CiMP policy diagnostic (previous)
