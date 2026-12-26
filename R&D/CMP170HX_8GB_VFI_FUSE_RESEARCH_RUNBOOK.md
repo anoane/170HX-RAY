@@ -9186,3 +9186,37 @@ The [three detailed audits](research-evidence/upstream-refresh-2026-12-26.md)
 record coordinates, dates, source contradictions, confidence rationale and
 test limitations. No live glitch/SW-IFF/VBIOS/InfoROM/RIR/OTP operation was run.
 Offline 10 GB support does not extend the qualified live helper device IDs.
+
+## 155. December 27 HBM auto-idle source: runtime evidence, no fuse discovery
+
+`luannanxian/a100-hbm-auto` at `efffb69bfaeb7e9638652840a686ae8c8c881cf3`
+(December 14) is an additional newly audited source outside the existing
+45-ref baseline. The [full review](project-docs/A100_HBM_AUTO_REVIEW_2026-12-27.md)
+and two source audits cover every file, with exact lineage and confidence.
+It targets converted `20b5`, not stock `20c2` or `2082`/`20f1`; it changes
+runtime PLL/refresh/privilege state, not fuses, VRM voltage or InfoROM.
+
+Existing unicast FBPA addresses, PLL coefficient `+0x3c98`, permission `+0x3c7c`,
+refresh `+0x2a0`, PLM `+0x168`, broadcast coefficient `0x0098bc98`, PRI fence
+`0x001211fc` and TRAP31 PLM `0x0012277c` remain source-described runtime
+recipes. They are not new safe-read authority. TRAP31 must already be open
+for the loader's trap path; all-ones is a legitimate open PLM word and also
+requires independent device/access validation. P2P shadow nonzero is not an
+authenticated conversion identity. Confidence95% in shared runtime source
+roles, no new electrical qualification or vendor VRM bitfield decoding.
+
+The useful ideas are model-loading busy policy, per-session quiet thresholds,
+and caching a sensor selector while reading fresh temperatures. Current related
+cmpunlocker source instead requires a fresh per-card utilization/peer veto
+because quiet PMU counters can occur under load. This source lacks that lease.
+Other findings are preload ownership gaps, incomplete controller coverage,
+unchecked/deferred restore, stale marker state and UNKNOWN-to-OFF script logic.
+An actual-source C/MMIO simulation reproduced nominal378MHz on a permitted
+MDIV2/busy_mhz0 profile rather than the advertised756MHz; no physical clock was
+changed or qualified. The author's reported four-card averages at150W are
+retained as observations, without raw sampled envelopes or ECC correction proof.
+
+No live power backend, new MMIO allowlist, installer or upstream source was
+imported into XRAY. Passive policy/fault inventory, profile/divider validation,
+bound activity leases and full power/accuracy/recovery experiments are the
+recorded follow-up work. Software remains4.6.4; this update adds research only.

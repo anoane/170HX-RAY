@@ -3,7 +3,32 @@
 
 # 170HX-XRAY 4.6.4 public source identity
 
-## 2026-12-26 source audit, finalized 2026-12-27 (current)
+## 2026-12-27 a100-hbm-auto research update (current)
+
+Documentation-only audit of `luannanxian/a100-hbm-auto` at `efffb69` (December
+14), including every source/script/service file, exact lineage, two detailed
+audits and a consolidated review. It adds no executable code, driver module,
+hardware read allowlist or operating target. Software remains 4.6.4 and report
+producer 0.8.2. The complete functional validation of commit `7b8ce9b` remains
+the code baseline: 1,316 tests (118 expected skips), 134 ArchBench tests,
+Mypy across 201 files and release admission. This documentation update requires
+fresh public-tree boundary/hash verification, with no repeat hardware test.
+
+The audit compiled actual upstream `hbm.c` with strict userspace MMIO stubs
+and reproduced a divider-dependent lower nominal clock. Three Python helper
+experiments used fake files and a fake thermal callback. No GPU, NVAPI,
+module/service installation, runtime clock/voltage change or fuse operation ran.
+Reported power figures remain author observations without raw sampled envelopes
+or independently reproduced ECC correction and stability.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 662 | 660 | 1 | `630d78b9434898b39fcbe873d8bebc235cdc048f9bfd3096b49ae49fad7ba1a3` |
+
+The R&D archive contains 309 Markdown files; its manifest SHA-256 is `5b1d5ccc729e915c0398aee1f5ebc1c6ea0cc497f3041c09fb735b83a7c3ab58`.
+
+
+## 2026-12-26 source audit, finalized 2026-12-27 (previous)
 
 45 tracked refs were checked, four advanced, and refreshed broad/priority
 watches returned NO_CHANGE with no remote errors. The 11-commit CiMP delta

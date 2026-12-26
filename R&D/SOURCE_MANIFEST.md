@@ -330,3 +330,6 @@ source corpus.
 | `research-evidence/all-upstream-delta-2026-12-26.md` | `research-evidence/all-upstream-delta-2026-12-26.md` | `yes` |
 | `research-evidence/glitch-vrm-delta-2026-12-26.md` | `research-evidence/glitch-vrm-delta-2026-12-26.md` | `yes` |
 | `research-evidence/cimp-fuse-delta-2026-12-26.md` | `research-evidence/cimp-fuse-delta-2026-12-26.md` | `yes` |
+| `research-evidence/a100-hbm-auto-kernel-audit-2026-12-27.md` | `research-evidence/a100-hbm-auto-kernel-audit-2026-12-27.md` | `yes` |
+| `research-evidence/a100-hbm-auto-policy-audit-2026-12-27.md` | `research-evidence/a100-hbm-auto-policy-audit-2026-12-27.md` | `yes` |
+| `project-docs/A100_HBM_AUTO_REVIEW_2026-12-27.md` | `public-tree/docs/A100_HBM_AUTO_REVIEW_2026-12-27.md` | `no` |

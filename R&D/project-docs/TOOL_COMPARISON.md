@@ -2,6 +2,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Why 170HX-XRAY exists
 
+## December 27 HBM governor review
+
+[a100-hbm-auto](A100_HBM_AUTO_REVIEW_2026-12-27.md), pinned `efffb69`
+(December 14), adds a converted-`20b5` load-time boost and idle/model policy.
+It supplies no new fuse or VRM map. Its 100-ms quiet window, cached selector
+and reported savings are useful experimental ideas, but missing load-time
+ownership, unchecked/deferred restore, PMU-quiet ambiguity, script UNKNOWN-to-OFF
+behavior and incomplete deployment prevent treating it as a qualified XRAY
+power-control backend. The audit imports no live governor code or whitelist.
+
 ## December 26 comparison update
 
 The [new audit](../R&D/research-evidence/upstream-refresh-2026-12-26.md) checks

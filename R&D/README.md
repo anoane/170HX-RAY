@@ -17,6 +17,11 @@ includes all 45 tracked refs, 11 CiMP commits, exact numerical strategy ports,
 10 GB format/route review, InfoROM metadata and BAR1/P2P findings. Its three
 detailed audits retain source contradictions and unqualified live capabilities.
 
+The [27 December HBM governor review](project-docs/A100_HBM_AUTO_REVIEW_2026-12-27.md)
+adds `luannanxian/a100-hbm-auto` at its December 14 source revision. It covers
+every C/script/service file, source lineage, simulated failure cases and
+reported power limits, with no live governor installation or code port.
+
 ## Contents
 
 - [`CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md`](CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md) — current consolidated runbook.
