@@ -1,0 +1,37 @@
+{
+  "source_commit": "41f21d4857c1331923cb58070db970510c865ca0",
+  "method": "actual source AST with final main invocation removed; Fake Fuse overrides hardware access; source row/swwr/main logic retained",
+  "hardware_access": false,
+  "results": [
+    {
+      "case": "normal",
+      "reported_ok": true,
+      "reported_failed": false,
+      "normal_return": true,
+      "read_commands": 58,
+      "armed_pointer": "0x1fb01d6",
+      "sram_first_overwrote_nonzero": true,
+      "first_arm_before_buffer": true
+    },
+    {
+      "case": "drop-slot",
+      "reported_ok": false,
+      "reported_failed": true,
+      "normal_return": true,
+      "read_commands": 59,
+      "armed_pointer": "0x1fb01d6",
+      "sram_first_overwrote_nonzero": true,
+      "first_arm_before_buffer": true
+    },
+    {
+      "case": "sidle-false",
+      "reported_ok": true,
+      "reported_failed": false,
+      "normal_return": true,
+      "read_commands": 58,
+      "armed_pointer": "0x1fb01d6",
+      "sram_first_overwrote_nonzero": true,
+      "first_arm_before_buffer": true
+    }
+  ]
+}

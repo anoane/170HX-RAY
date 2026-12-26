@@ -1,0 +1,48 @@
+{
+  "source_commit": "8aa06c08763ea47f3a7d5ab26810bbcaaaafb4e9",
+  "rows_actually_published": 72,
+  "complete_MAIN512_present": false,
+  "RIR_present": false,
+  "post_dump_present": false,
+  "before_fields": {
+    "fbio_disable": "0xc03cf3",
+    "fbpa_disable": "0xc03cf3",
+    "gpc_disable": "0xf",
+    "fbp_disable": "0x86d",
+    "rop_l2_disable": "0xc03cf3"
+  },
+  "after_fields": {
+    "fbio_disable": "0xf000f0",
+    "fbpa_disable": "0xf000f0",
+    "gpc_disable": "0xf",
+    "fbp_disable": "0xc0c",
+    "rop_l2_disable": "0xf000f0"
+  },
+  "digest_of_reported_ff_and_declared_blank_tail": "b4c272620a0a54ae985d529f241a50821e4769f94b7f7417370d94e042be8015",
+  "digest_matches": false,
+  "baseline_atomic_pair_splits": [],
+  "target_atomic_pair_splits": [
+    [
+      0,
+      3
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      9,
+      10
+    ],
+    [
+      6,
+      11
+    ]
+  ],
+  "fbp_enabled_mask": "0x61",
+  "fbp_disabled_mask": "0x400",
+  "hardware_access": false,
+  "devida_from_known_FF_blocks": "0x20b7",
+  "devidb_from_known_FF_blocks": "0x20f7",
+  "chain2_block81": "0x0040"
+}

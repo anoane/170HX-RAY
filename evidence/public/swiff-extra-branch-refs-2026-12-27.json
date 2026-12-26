@@ -1,0 +1,258 @@
+{
+  "observed_utc": "2026-12-26T23:22:10.053428+00:00",
+  "results": [
+    {
+      "name": "ffcalc",
+      "url": "https://github.com/sayhellotojungle/cmp170hx-ffcalc.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/master",
+          "commit": "30f46ff663fe6d631a70b42d0399926aab06b943"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "ga100-ff-tools",
+      "url": "https://github.com/kprinssu/ga100-ff-tools.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/allspark",
+          "commit": "0ef0cc98ce7169beebfa2b5d6011b3a638f13c54"
+        },
+        {
+          "ref": "refs/heads/feature/enable-efp",
+          "commit": "4365df03dfc39c1202a6f5a89db30629088d64f0"
+        },
+        {
+          "ref": "refs/heads/main",
+          "commit": "594e83ddd336469aea303d466d0c1d2a1edb2d05"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "scrameta-fused",
+      "url": "https://github.com/scrameta/cmpunlocker_fused.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/bugfix/pcie4_showing_as_pcie3",
+          "commit": "58bb7fe0fa221b054a649d85e433aaeeae2859ac"
+        },
+        {
+          "ref": "refs/heads/feat/experimental-10gb-80gb-pramin-test",
+          "commit": "7a7b1c6f6e419bebfc8827f4925b77319dcf05fe"
+        },
+        {
+          "ref": "refs/heads/feat/fused-rir-glitched-unlocks",
+          "commit": "f50179942b16b92ba7ae215b606e5a25076429ff"
+        },
+        {
+          "ref": "refs/heads/feat/harden-ecc",
+          "commit": "5217d293d8c3e81c06bb6c3ba1f0de9043df90b5"
+        },
+        {
+          "ref": "refs/heads/feat/hbm-governor-tuning",
+          "commit": "489f984807a6bebb943476aaf9282d6b1641acf7"
+        },
+        {
+          "ref": "refs/heads/fix/kernel-7-cxl-structs",
+          "commit": "8600881946a2dcaf1afc342f7b02434d9156de41"
+        },
+        {
+          "ref": "refs/heads/master",
+          "commit": "d3dad998c85fe7e253ab15c176bd51a3a86916f4"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "scrameta-burn",
+      "url": "https://github.com/scrameta/cmp170hx-burn-tool.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/docs/split-readme",
+          "commit": "956b64aa92cf99282f40dca978826026aa2d2c82"
+        },
+        {
+          "ref": "refs/heads/feat/web-tui-workflow",
+          "commit": "d1656012f21d3349e99beaf9e971d5fed12b8dc0"
+        },
+        {
+          "ref": "refs/heads/main",
+          "commit": "28e49d3cbae878ab4b15075a6d914bf600408dd0"
+        },
+        {
+          "ref": "refs/heads/ux/unified-menu-burn-plan",
+          "commit": "cc8b8b5b8286c67ef891caaf8e14c542f6f1869d"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "gpcprobe",
+      "url": "https://github.com/matstatman/gpcprobe.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/master",
+          "commit": "c68e7fc05df6fba27e2ee8c5caad82bc70adf03b"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "Zagitta",
+      "url": "https://github.com/Zagitta/gpu-unlock.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/3.0.0-beta",
+          "commit": "9c121fc27ff3f1df7f624fba2abf4d2bb7048e49"
+        },
+        {
+          "ref": "refs/heads/ada-beta",
+          "commit": "297835705977911065d69da3c504d5bd2be0faaf"
+        },
+        {
+          "ref": "refs/heads/fix-mkinitcpio-systemd-hook",
+          "commit": "b612207befc59e68176ee1e389f521a5963ddd7d"
+        },
+        {
+          "ref": "refs/heads/fix-ubuntu-load-order",
+          "commit": "dbe10a5b43cc030df0f3cda7f492a05f6f43f61c"
+        },
+        {
+          "ref": "refs/heads/fix/turing-loader-halt",
+          "commit": "5247c22299d460546a9801e34401a204c5655878"
+        },
+        {
+          "ref": "refs/heads/main",
+          "commit": "7eb51bccae0a0b7e599e084d971170e9a1e82d0c"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "ga100-fuse-db",
+      "url": "https://github.com/honzapatCZ/ga100-fuse-db.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/dependabot/github_actions/actions/checkout-7.0.1",
+          "commit": "8dfc14d5e908844ccc2cb8a85123f7a636b21605"
+        },
+        {
+          "ref": "refs/heads/dependabot/github_actions/actions/configure-pages-6.0.0",
+          "commit": "6004cbead9ca49719910448424458be1a619d97d"
+        },
+        {
+          "ref": "refs/heads/dependabot/github_actions/actions/deploy-pages-5.0.1",
+          "commit": "5ad4a863c2ef2f60bfeff432b6133847613241d7"
+        },
+        {
+          "ref": "refs/heads/dependabot/github_actions/actions/setup-node-7.1.0",
+          "commit": "9dbeb608f70dd54aaa1c09600096836980333520"
+        },
+        {
+          "ref": "refs/heads/dependabot/github_actions/actions/upload-artifact-7.0.2",
+          "commit": "9fb2c3a5c26646be81ddbbaf24942062d49a6dc7"
+        },
+        {
+          "ref": "refs/heads/dependabot/github_actions/actions/upload-pages-artifact-5.0.0",
+          "commit": "9653b9ccb51771a8336b090c8f937da88d9fc3f0"
+        },
+        {
+          "ref": "refs/heads/dependabot/npm_and_yarn/development-tools-1fc446606b",
+          "commit": "3930a070fa49d2c2fa798e3dad7bab39152662c5"
+        },
+        {
+          "ref": "refs/heads/dependabot/npm_and_yarn/lucide-react-1.87.0",
+          "commit": "ec003124967a48075a9fdbf861fbca59b8681694"
+        },
+        {
+          "ref": "refs/heads/dependabot/npm_and_yarn/types/node-26.6.11",
+          "commit": "d014ffcaa071b4c143a901615750f967a1d32e93"
+        },
+        {
+          "ref": "refs/heads/dependabot/npm_and_yarn/typescript-7.0.2",
+          "commit": "4d26f0c23cc889e0fe939df9727a1b57a3072850"
+        },
+        {
+          "ref": "refs/heads/dependabot/npm_and_yarn/vite-8.4.1",
+          "commit": "9f08f0832647ec07ec415e84200be7cf1aa6758a"
+        },
+        {
+          "ref": "refs/heads/master",
+          "commit": "8e604e8f1961e61865d1f0ccbd4e4e072988c612"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "cmpctl",
+      "url": "https://github.com/mattbelli/cmpctl.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "1991c3b7c1f23ac04840da69c3de640150a34a29"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "repeater-hbm",
+      "url": "https://github.com/repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "b6c2b169a58e6f784fd44aeb2b467e1da6e6a70c"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "a100-hbm-auto",
+      "url": "https://github.com/luannanxian/a100-hbm-auto.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "efffb69bfaeb7e9638652840a686ae8c8c881cf3"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "JRex",
+      "url": "https://gist.github.com/0480d2b2b35ad594e57b6543952be307.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "0db3baa71954009c4e2269544b6b74a67f1fa08e"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "name": "repeater-media",
+      "url": "https://github.com/repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock.git",
+      "returncode": 0,
+      "refs": [
+        {
+          "ref": "refs/heads/main",
+          "commit": "e3826fee39583f1e8f03ef97c1914f3631f1c005"
+        }
+      ],
+      "stderr": ""
+    }
+  ],
+  "hardware_access": false
+}

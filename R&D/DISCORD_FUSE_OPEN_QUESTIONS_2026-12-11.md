@@ -3,6 +3,47 @@
 
 # CMP 170HX: open fuse, firmware and tool questions
 
+**27 December recheck.** The 45 tracked refs and nine priority refs are
+unchanged. [The refreshed answers](DISCORD_FUSE_ANSWERS_2026-12-12.md) distinguish
+the old one-word ffcalc trial, the stock-first encoded IFF/reset stream, and
+CiMP's separate direct-shadow probe. Current Allspark is the December 14
+edition, not a November-only text. Its D19/SR-IOV and full-block47/MSI-X claims
+are now acknowledged as proposed answers needing raw isolation evidence.
+
+The newer questions are:
+
+- **Which exact reversible protocol was tested?** Some reports change eight
+  DISABLE/DEFECTIVE shadows through a stock-first encoded stream and reset;
+  CiMP's different probe changes eleven fields including CP mirrors. Which
+  primary, CP, defect and status values were captured before/after, and what
+  same-card data-range and cold-restoration evidence validates each mechanism?
+  The older ffcalc one-word negative result does not test the whole stream.
+  A no-SENSE branch should not be changed by adding a missing-step guess.
+- **What did “idle throughout” measure?** Public `iff_apply@41f21d4` performs
+  controller READ commands. Was the reported experiment using that exact
+  source or a private fork, and are its bytes and transaction trace available?
+  Idle snapshots before/after do not establish that no controller command ran.
+  Does every failed install/idle wait/readback return an actual failure and
+  preserve a well-defined state?
+- **What does a sixth-stack result establish?** A 12-FBP/24-controller boot
+  still needs full-address/data tests; early GFW=1 cannot identify an absent
+  package by itself. Which tests separate replay/geometry failures from real
+  defects, and distinguish logical crossbar pairs from physical HBM packages?
+  The described all12 failure is not a successful 96-GiB memory test.
+- **Where are the isolated capability experiments?** Allspark now attributes
+  D19 to SR-IOV/ARI and whole-block47 to MSI-X, with fundamental-reset latches.
+  Can the exact same-die one-bit/whole-block PCI-capability captures and reset
+  traces be shared? Which individual D22/D26/D28 effects are established beyond
+  being inert in one reported SR-IOV test, and which claims cannot be tested
+  by the particular SW-IFF/reset mechanism?
+- **Which evidence generalizes across SKUs and protocols?** A reported native
+  A30 fragment also has chain2/block81=`0x0040`, plus A/B=`20b7/20f7`, so the
+  simple A100-vs-CMP differential cannot identify P2P. A reported successful
+  OTP case used E0=`0xffffff8f`; that does not relax a different SW-IFF
+  preflight, but it does challenge a universal all-ones OTP prerequisite.
+  Which descriptor-backed field and same-card electrical/reset evidence
+  supports each interpretation?
+
 **26 December follow-up.** CiMP is now at `5ae5a44`; the [new audit](research-evidence/upstream-refresh-2026-12-26.md)
 finds its 8 GB map, burner and firmware unchanged. Additional precise questions:
 which same-card raw pre/post/cold evidence supports choosing 10 GB direct

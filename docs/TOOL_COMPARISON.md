@@ -2,6 +2,27 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Why 170HX-XRAY exists
 
+## December 27 SW-IFF and open-question recheck
+
+The [source and six-stack audit](SW_IFF_SIXSTACK_REVIEW_2026-12-27.md) found
+45/45 tracked refs and 9/9 priority refs unchanged. Additional topic branches
+are older experiments, not new hardware results. Public `iff_apply@41f21d4`
+differs from ffcalc's failed one-word trial; it also has ignored install/idle
+failures, premature pointer publication and controller READ transactions
+despite idle-only interpretations of the newer supplied note. No broad MMIO
+writer was imported.
+
+CiMP's distinct eleven-shadow PRAMIN classifier can produce eligible/full-ECC
+labels from one word or insufficient state and does not propagate every helper
+failure into that classification. Its diagnostic-only flags do not make those
+health labels established facts. Current XRAY review stays claim-scoped and
+withholds physical validation. Older A30 failure material is incomplete and
+does not prove a safe capacity plan merely because FF replay agrees.
+
+The answer sheet now acknowledges December 14 Allspark's proposed D19/SR-IOV
+and MSI-X attribution, while retaining missing raw isolation evidence,
+DEVIDB ordering disagreements, and unknown chain2/block81 semantics.
+
 ## December 27 HBM governor review
 
 [a100-hbm-auto](A100_HBM_AUTO_REVIEW_2026-12-27.md), pinned `efffb69`

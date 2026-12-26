@@ -9220,3 +9220,36 @@ No live power backend, new MMIO allowlist, installer or upstream source was
 imported into XRAY. Passive policy/fault inventory, profile/divider validation,
 bound activity leases and full power/accuracy/recovery experiments are the
 recorded follow-up work. Software remains4.6.4; this update adds research only.
+
+## 156. December 27 SW-IFF/six-stack and remaining-question recheck
+
+All45 tracked refs and nine priority refs remain unchanged; relevant extra
+topic branches and issues are older material, not post-refresh progress.
+The [new review](project-docs/SW_IFF_SIXSTACK_REVIEW_2026-12-27.md) reads all134
+lines of the supplied `SW_IFF_6STACK_CHECK.md`, records its hash and confirms
+the eight addresses, two-bit mask arithmetic and conditional38-word/start470
+example. It does not establish universal placement or a healthy96GiB result.
+The note describes a failed all12 case and claimed recovery; its successful
+24-window example is hypothetical and referenced raw program/capture artifacts
+were not located. Logical crossbar pair visibility is not physical HBM health.
+
+The failed ffcalc one-word trial, public iff_apply's complete address/data
+stock stream with reset, and CiMP's direct eleven-shadow probe are different
+experiments. No later SENSE is inferred as a fix for the no-SENSE protocol.
+Public iff_apply performs controller READs, so idle snapshots are not an
+idle-only transaction trace. Offline exact-source mocks also expose ignored
+wait/install failures and premature pointer activation; no writer was ported.
+An all-ones E0 prerequisite is not universal across separately reported OTP
+cases, and neither an FSM duration nor GFW1 establishes an electrical diagnosis.
+
+Current Allspark is the December14 edition committedDecember16. Its proposed
+D19/SR-IOV and full-block47/MSI-X effects are now acknowledged, with raw isolated
+evidence still missing. DEVIDB ordering still conflicts. An older reported A30
+fragment adds A/B20b7/20f7 and block81data0040; it is only72 FF rows, not full
+MAIN/RIR, and does not identify P2P. Its failed capacity target has additional
+topology/direction questions under the CMP source model, not a proven single
+hardware failure cause. Native PCIe80 complete captures, ECC correction,
+physical NVLink routing and electrical sequence qualification remain open.
+
+The open-question and answer sheets are updated together. No new functional
+code, MMIO allowlist, live SW-IFF, memory unlock or permanent target was added.

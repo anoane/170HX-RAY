@@ -333,3 +333,6 @@ source corpus.
 | `research-evidence/a100-hbm-auto-kernel-audit-2026-12-27.md` | `research-evidence/a100-hbm-auto-kernel-audit-2026-12-27.md` | `yes` |
 | `research-evidence/a100-hbm-auto-policy-audit-2026-12-27.md` | `research-evidence/a100-hbm-auto-policy-audit-2026-12-27.md` | `yes` |
 | `project-docs/A100_HBM_AUTO_REVIEW_2026-12-27.md` | `public-tree/docs/A100_HBM_AUTO_REVIEW_2026-12-27.md` | `no` |
+| `research-evidence/swiff-upstream-refresh-2026-12-27.md` | `research-evidence/swiff-upstream-refresh-2026-12-27.md` | `yes` |
+| `research-evidence/open-questions-source-recheck-2026-12-27.md` | `research-evidence/open-questions-source-recheck-2026-12-27.md` | `yes` |
+| `project-docs/SW_IFF_SIXSTACK_REVIEW_2026-12-27.md` | `public-tree/docs/SW_IFF_SIXSTACK_REVIEW_2026-12-27.md` | `no` |

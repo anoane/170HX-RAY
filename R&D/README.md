@@ -22,6 +22,12 @@ adds `luannanxian/a100-hbm-auto` at its December 14 source revision. It covers
 every C/script/service file, source lineage, simulated failure cases and
 reported power limits, with no live governor installation or code port.
 
+The [SW-IFF and six-stack recheck](project-docs/SW_IFF_SIXSTACK_REVIEW_2026-12-27.md)
+records unchanged tracked refs, older topic branches/issues, protocol-specific
+evidence, the supplied six-stack note's limits, proposed Allspark capability
+answers, and a selected native-reported A30 FF fragment. It updates the open
+questions without turning narratives or successful row replay into burn authority.
+
 ## Contents
 
 - [`CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md`](CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md) — current consolidated runbook.

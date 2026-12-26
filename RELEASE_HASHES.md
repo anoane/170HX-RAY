@@ -3,7 +3,37 @@
 
 # 170HX-XRAY 4.6.4 public source identity
 
-## 2026-12-27 a100-hbm-auto research update (current)
+## 2026-12-27 SW-IFF, six-stack and open-question documentation recheck (current)
+
+The renewed exact-ref checks found45/45 tracked refs and9/9 priority refs
+unchanged with no errors. Extra source branches/issues and the supplied
+134-line six-stack note refine protocol/evidence classification but provide
+no newly qualified hardware route. Two detailed source audits, the consolidated
+review, public mock/ref evidence, open questions, answers, comparison, credits
+and runbook were synchronized. No functional source, helper ABI, read allowlist,
+plan target or execution eligibility changed; software remains4.6.4.
+
+Actual-source offline mocks distinguish ffcalc's one-word negative attempt
+from iff_apply's full instruction/reset stream, reproduce38-slot arithmetic
+and identify ignored failures/58READ transactions. A selected A30 fragment
+adds a reported A/B pair and block81 value, not a complete nativeA100 image.
+December14 Allspark's proposed capability attributions are acknowledged without
+promoting their physical confidence. This audit remains at the read-only
+source/evidence level; no hardware procedure, reset, controller, voltage
+or fuse operation was executed.
+
+The independently tested code baseline remains `7b8ce9b` (1,316 tests,
+118 expected skips;134 ArchBench tests;201-file Mypy). This documentation-only
+change requires public-source boundary/hash verification, not new hardware tests.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 672 | 670 | 1 | `14e803d6ac1655dd6afdb52c4511846d58dcb3ab713228e868d13a340fee1c17` |
+
+The R&D archive contains 312 Markdown files; its manifest SHA-256 is `2d94f7cf961a79a7f3d715f060bf981fad1c3537320ab4183a58ffd116e85f3b`.
+
+
+## 2026-12-27 a100-hbm-auto research update (previous)
 
 Documentation-only audit of `luannanxian/a100-hbm-auto` at `efffb69` (December
 14), including every source/script/service file, exact lineage, two detailed

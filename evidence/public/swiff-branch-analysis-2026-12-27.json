@@ -1,0 +1,201 @@
+[
+  {
+    "repo": "kprinssu-ff-tools",
+    "ref": "origin",
+    "base": "main",
+    "behind_ahead": "0\t0",
+    "tip": "594e83ddd336469aea303d466d0c1d2a1edb2d05 2026-11-20T12:49:37-07:00 Add the post-unlock benchmark suite and docs",
+    "branch_only_commits": [],
+    "changed_paths": []
+  },
+  {
+    "repo": "kprinssu-ff-tools",
+    "ref": "origin/allspark",
+    "base": "main",
+    "behind_ahead": "0\t2",
+    "tip": "0ef0cc98ce7169beebfa2b5d6011b3a638f13c54 2026-12-02T15:34:09-07:00 ff_burn.py: refuse to burn unless DIS_PROGRAM reads 0",
+    "branch_only_commits": [
+      "0ef0cc9 2026-12-02T15:34:09-07:00 ff_burn.py: refuse to burn unless DIS_PROGRAM reads 0",
+      "9183689 2026-12-02T15:31:16-07:00 Incorporate the Allspark guide findings into the planner"
+    ],
+    "changed_paths": [
+      "README.md",
+      "SOURCES.md",
+      "burn/ff_burn.py",
+      "planner/ff_dump.py",
+      "planner/ffcard.py",
+      "planner/pcie_state.py",
+      "tests/test_tools.py"
+    ]
+  },
+  {
+    "repo": "kprinssu-ff-tools",
+    "ref": "origin/feature/enable-efp",
+    "base": "main",
+    "behind_ahead": "2\t0",
+    "tip": "4365df03dfc39c1202a6f5a89db30629088d64f0 2026-11-20T12:32:59-07:00 Add cmp170 per-card unlock scripts and workflow docs",
+    "branch_only_commits": [],
+    "changed_paths": []
+  },
+  {
+    "repo": "scrameta-fused",
+    "ref": "origin",
+    "base": "master",
+    "behind_ahead": "0\t0",
+    "tip": "d3dad998c85fe7e253ab15c176bd51a3a86916f4 2026-12-05T00:04:46+01:00 Merge pull request #12 from scrameta/feat/hbm-governor-tuning",
+    "branch_only_commits": [],
+    "changed_paths": []
+  },
+  {
+    "repo": "scrameta-fused",
+    "ref": "origin/bugfix/pcie4_showing_as_pcie3",
+    "base": "master",
+    "behind_ahead": "11\t1",
+    "tip": "58bb7fe0fa221b054a649d85e433aaeeae2859ac 2026-11-28T12:31:25+01:00 Fixed incorrect pcie showing in nvidia-smi",
+    "branch_only_commits": [
+      "58bb7fe 2026-11-28T12:31:25+01:00 Fixed incorrect pcie showing in nvidia-smi"
+    ],
+    "changed_paths": [
+      "driver/patches/cmp-fused-probe.patch",
+      "driver/patches/pcie-gen2.patch"
+    ]
+  },
+  {
+    "repo": "scrameta-fused",
+    "ref": "origin/feat/experimental-10gb-80gb-pramin-test",
+    "base": "master",
+    "behind_ahead": "8\t6",
+    "tip": "7a7b1c6f6e419bebfc8827f4925b77319dcf05fe 2026-12-01T23:01:18Z pramin-test: pin PCI runtime PM to D0 (power/control=on, d3cold_allowed=0)",
+    "branch_only_commits": [
+      "7a7b1c6 2026-12-01T23:01:18Z pramin-test: pin PCI runtime PM to D0 (power/control=on, d3cold_allowed=0)",
+      "8494abc 2026-12-01T22:54:35Z tools/pramin-test: flush PRAMIN window before moving BAR0_WINDOW + add first-mismatch diagnostic snapshot",
+      "6830b40 2026-12-01T21:28:26Z tools/pramin-test: fix 0xffffffff PLM check, enable PCI sysfs, preserve BAR0_WINDOW upper bits, add probe diagnostics",
+      "202a53a 2026-12-01T20:56:11Z Add insmod/rmmod fallback in pramin-test.sh when nvidia is blacklisted",
+      "845cded 2026-12-01T16:17:42Z Isolate modprobe options in pramin-test.sh stage against /etc/modprobe.d overrides",
+      "b9d044a 2026-12-01T16:12:57Z Add experimental volatile 10GB 80GiB staging mode and driverless PRAMIN tester"
+    ],
+    "changed_paths": [
+      "common/constants.yaml",
+      "docs/EXPERIMENTAL_80GB_PRAMIN.md",
+      "driver/build.sh",
+      "driver/patches/experimental-10gb-80gb-test.patch",
+      "tests/test_experimental_80gb.py",
+      "tools/pramin-test.c",
+      "tools/pramin-test.sh"
+    ]
+  },
+  {
+    "repo": "scrameta-fused",
+    "ref": "origin/feat/fused-rir-glitched-unlocks",
+    "base": "master",
+    "behind_ahead": "23\t0",
+    "tip": "f50179942b16b92ba7ae215b606e5a25076429ff 2026-11-24T20:48:36Z Add generic fused/RIR/glitched VRAM, SM (SW-IFF), BAR1, and PCIe Gen3/4 support",
+    "branch_only_commits": [],
+    "changed_paths": []
+  },
+  {
+    "repo": "scrameta-fused",
+    "ref": "origin/feat/harden-ecc",
+    "base": "master",
+    "behind_ahead": "15\t1",
+    "tip": "5217d293d8c3e81c06bb6c3ba1f0de9043df90b5 2026-11-28T20:47:30Z Harden ECC enabling, verification logging, and non-clobbering reporting",
+    "branch_only_commits": [
+      "5217d29 2026-11-28T20:47:30Z Harden ECC enabling, verification logging, and non-clobbering reporting"
+    ],
+    "changed_paths": [
+      "README.md",
+      "common/constants.yaml",
+      "driver/patches/ecc-enable.patch",
+      "driver/patches/ecc-reporting.patch",
+      "tests/test_fused_unlock.py",
+      "tools/check-ecc.sh",
+      "verify.sh"
+    ]
+  },
+  {
+    "repo": "scrameta-fused",
+    "ref": "origin/feat/hbm-governor-tuning",
+    "base": "master",
+    "behind_ahead": "1\t0",
+    "tip": "489f984807a6bebb943476aaf9282d6b1641acf7 2026-12-04T20:35:36Z Fix boot/nvidia-smi deadlock from upstream OGKM os_cond_acquire_rwlock_write bug",
+    "branch_only_commits": [],
+    "changed_paths": []
+  },
+  {
+    "repo": "scrameta-fused",
+    "ref": "origin/fix/kernel-7-cxl-structs",
+    "base": "master",
+    "behind_ahead": "22\t1",
+    "tip": "8600881946a2dcaf1afc342f7b02434d9156de41 2026-11-24T21:15:49Z Auto-apply kernel 7.0+ CXL structs conftest patch when needed",
+    "branch_only_commits": [
+      "8600881 2026-11-24T21:15:49Z Auto-apply kernel 7.0+ CXL structs conftest patch when needed"
+    ],
+    "changed_paths": [
+      "driver/build.sh",
+      "driver/patches/cxl-structs.patch",
+      "tests/repo.py",
+      "tests/test_patches.py"
+    ]
+  },
+  {
+    "repo": "scrameta-burn",
+    "ref": "origin",
+    "base": "main",
+    "behind_ahead": "0\t0",
+    "tip": "28e49d3cbae878ab4b15075a6d914bf600408dd0 2026-11-28T21:38:44+01:00 Merge pull request #25 from scrameta/bugfix/post-sense-tpc-shadows-and-gate-summary",
+    "branch_only_commits": [],
+    "changed_paths": []
+  },
+  {
+    "repo": "scrameta-burn",
+    "ref": "origin/docs/split-readme",
+    "base": "main",
+    "behind_ahead": "59\t1",
+    "tip": "956b64aa92cf99282f40dca978826026aa2d2c82 2026-11-22T14:02:53Z docs: move --override-* CLI flag table into docs/cmd_line.md",
+    "branch_only_commits": [
+      "956b64a 2026-11-22T14:02:53Z docs: move --override-* CLI flag table into docs/cmd_line.md"
+    ],
+    "changed_paths": [
+      "README.md",
+      "docs/cmd_line.md",
+      "docs/menu_driven.md"
+    ]
+  },
+  {
+    "repo": "scrameta-burn",
+    "ref": "origin/feat/web-tui-workflow",
+    "base": "main",
+    "behind_ahead": "2\t1",
+    "tip": "d1656012f21d3349e99beaf9e971d5fed12b8dc0 2026-11-28T20:41:55Z feat: add local Web UI, curses TUI, group burn mode, split compute/memory + VRAM summary, and one-step cold verify",
+    "branch_only_commits": [
+      "d165601 2026-11-28T20:41:55Z feat: add local Web UI, curses TUI, group burn mode, split compute/memory + VRAM summary, and one-step cold verify"
+    ],
+    "changed_paths": [
+      "pyproject.toml",
+      "tests/test_planner_menuconfig.py",
+      "tests/test_workflow_web_tui.py",
+      "vfi_burn/cli.py",
+      "vfi_burn/commands.py",
+      "vfi_burn/console.py",
+      "vfi_burn/engine.py",
+      "vfi_burn/fuses.py",
+      "vfi_burn/menuconfig.py",
+      "vfi_burn/planner.py",
+      "vfi_burn/tui.py",
+      "vfi_burn/web.py",
+      "vfi_burn/web_assets/app.js",
+      "vfi_burn/web_assets/index.html",
+      "vfi_burn/web_assets/styles.css",
+      "vfi_burn/workflow.py"
+    ]
+  },
+  {
+    "repo": "scrameta-burn",
+    "ref": "origin/ux/unified-menu-burn-plan",
+    "base": "main",
+    "behind_ahead": "36\t0",
+    "tip": "cc8b8b5b8286c67ef891caaf8e14c542f6f1869d 2026-11-22T20:06:40Z Regenerate walkthrough screenshots for unified [6] Burn Plan menu",
+    "branch_only_commits": [],
+    "changed_paths": []
+  }
+]
