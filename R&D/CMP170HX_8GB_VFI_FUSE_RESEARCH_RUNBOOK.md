@@ -9253,3 +9253,27 @@ physical NVLink routing and electrical sequence qualification remain open.
 
 The open-question and answer sheets are updated together. No new functional
 code, MMIO allowlist, live SW-IFF, memory unlock or permanent target was added.
+
+## 157. December 27 four-account source discovery
+
+An [account-wide recheck](project-docs/ACCOUNT_WIDE_SOURCE_RECHECK_2026-12-27.md)
+screened other public repositories, gists and relevant branches from `dalzyu`,
+`darkmaniac7`, `kprinssu` and `Zagitta`, beyond the already tracked main
+projects. Exact commit dates prevent an old hardware recipe from becoming
+"new" merely because repository metadata changed. No newly evidenced GA100
+fuse coordinate, SW-IFF activation rule, InfoROM field meaning or electrically
+qualified OTP sequence was found. Consequently the target map, candidate plans
+and execution eligibility remain unchanged.
+
+`dalzyu/ga100-stress` provides independent workload ideas but does not prove
+all expected SM IDs, every allocatable HBM address, a selected physical NVJPG
+engine or ECC correction. `kprinssu/170tune` corroborates held-resident HBM
+anti-alias testing already present in XRAY; its runtime clock setter and
+restore logic are not qualified for import. `darkmaniac7/cmp-wiki-data` is a
+dated, attributed cross-check index, while its `dsv41-flash-a100-recipe` is a
+DeepSeek inference recipe rather than GPU flashing. Zagitta's selected BAR1,
+reset and unmerged clock-switch reports improve failure classification, not
+fuse attribution. A scoped public InfoROM wrapper names a PROM aperture and
+ROM address-offset register, but supplies no new proven payload field and
+must not turn missing object data into zero defects. These are source
+observations, not live-card validation.

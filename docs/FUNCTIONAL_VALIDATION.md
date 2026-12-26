@@ -131,3 +131,12 @@ bound, but their correctness still needs source review, calibration and
 independent reproduction. A power-cycle attestation is content-addressed; the
 validator cannot observe the rails itself. Electrical and independent-team
 requirements remain in `PHYSICAL_EVIDENCE_PROGRAM.md`.
+
+The December 27 [account-wide source recheck](ACCOUNT_WIDE_SOURCE_RECHECK_2026-12-27.md)
+identifies `dalzyu/ga100-stress` as a candidate external workload source and
+`kprinssu/170tune` as corroboration for held-resident HBM anti-alias testing
+already implemented in XRAY. Neither suite's own `PASS` is a complete epoch
+manifest: expected/observed SM IDs, all-address HBM patterns, exact card and
+media-engine identity, ECC correction and complete sampled power envelopes
+still need independent evidence. No live runner or qualification threshold was
+changed by that review.

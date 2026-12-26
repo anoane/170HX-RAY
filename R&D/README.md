@@ -28,6 +28,11 @@ evidence, the supplied six-stack note's limits, proposed Allspark capability
 answers, and a selected native-reported A30 FF fragment. It updates the open
 questions without turning narratives or successful row replay into burn authority.
 
+The [four-account repository recheck](project-docs/ACCOUNT_WIDE_SOURCE_RECHECK_2026-12-27.md)
+screens other public projects and branches from dalzyu, darkmaniac7, kprinssu
+and Zagitta. It finds useful validation and failure-diagnosis material, but no
+new qualified fuse field, SW-IFF rule or permanent write sequence.
+
 ## Contents
 
 - [`CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md`](CMP170HX_8GB_VFI_FUSE_RESEARCH_RUNBOOK.md) — current consolidated runbook.

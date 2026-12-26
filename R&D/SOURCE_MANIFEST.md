@@ -17,6 +17,7 @@ private provenance labels or an absolute local path were replaced.
 | `core/GA100_BAR1_64MiB_GRUB_HowTo.md` | `GA100_BAR1_64MiB_GRUB_HowTo.md` | `no` |
 | `core/RUNBOOK_CORRECTION_2026-11-28.md` | `RUNBOOK_CORRECTION_2026-11-28.md` | `no` |
 | `core/allspark.md` | `allspark.md` | `no` |
+| `project-docs/ACCOUNT_WIDE_SOURCE_RECHECK_2026-12-27.md` | `public-tree/docs/ACCOUNT_WIDE_SOURCE_RECHECK_2026-12-27.md` | `no` |
 | `project-docs/AUTHENTICATED_NATIVE_PLANS.md` | `public-tree/docs/AUTHENTICATED_NATIVE_PLANS.md` | `no` |
 | `project-docs/AUTHENTICATED_NATIVE_PLANS_V2.md` | `public-tree/docs/AUTHENTICATED_NATIVE_PLANS_V2.md` | `no` |
 | `project-docs/CIMP_RECONCILIATION_2026-12-06.md` | `public-tree/docs/CIMP_RECONCILIATION_2026-12-06.md` | `no` |

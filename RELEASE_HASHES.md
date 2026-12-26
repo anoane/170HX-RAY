@@ -3,7 +3,30 @@
 
 # 170HX-XRAY 4.6.4 public source identity
 
-## 2026-12-27 SW-IFF, six-stack and open-question documentation recheck (current)
+## 2026-12-27 four-account source discovery (current)
+
+Public repository and gist inventories for dalzyu, darkmaniac7, kprinssu and
+Zagitta were checked beyond the tracked projects. Exact branches, dates and
+selected source paths add workload, InfoROM-backup and failure-diagnosis
+observations, but no new qualified GA100 fuse coordinate, SW-IFF activation,
+OTP sequence or execution authority. The new source recheck is synchronized
+between `docs/` and `R&D/project-docs/`, with the functional-validation guide,
+runbook, R&D index and source manifest updated. This is documentation only;
+software remains 4.6.4, and no GPU or irreversible action ran.
+
+The functional code baseline remains `7b8ce9b` with its earlier 1,316 tests,
+118 expected skips, 134 ArchBench tests and 201-file Mypy pass. This update
+requires public-source boundary/hash verification; those historical test
+figures are not presented as a fresh hardware or full-suite run.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 674 | 672 | 1 | `151bbc3a8f6bc5722b45986db8ed8f64a13a235a176583b0cfd3f53f01143e8e` |
+
+The R&D archive contains 313 Markdown files; its manifest SHA-256 is
+`198e72b552243bc3f8fa1b1a06d7c8c16746a49f61a6cd93c1fae5cf16260007`.
+
+## 2026-12-27 SW-IFF, six-stack and open-question documentation recheck (previous)
 
 The renewed exact-ref checks found45/45 tracked refs and9/9 priority refs
 unchanged with no errors. Extra source branches/issues and the supplied
