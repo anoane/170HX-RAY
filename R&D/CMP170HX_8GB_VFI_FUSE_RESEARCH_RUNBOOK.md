@@ -9277,3 +9277,24 @@ fuse attribution. A scoped public InfoROM wrapper names a PROM aperture and
 ROM address-offset register, but supplies no new proven payload field and
 must not turn missing object data into zero defects. These are source
 observations, not live-card validation.
+
+## 158. Per-card free-row arithmetic and the reserve boundary
+
+The [twelve-card row audit](research-evidence/row-budget-audit-2026-12-27.md)
+shows `B=488` in the retained captures but different FF frontiers `F=294..329`.
+Nominal `B-F` therefore ranges from 159 to 194; after quarantining row 487,
+the current zero append span `F..486` ranges from 158 to 193 rows **before**
+the planned writes, recovery records and sixteen-row hard reserve. Earlier
+zero holes do not replenish the append frontier. The eight later ffprobe
+captures include MAIN and an IFF register but no RIR, so they cannot qualify
+an irreversible route. The four earlier native MAIN+RIR views are historical
+and still require a fresh exact-current capture.
+
+Source review found that candidate plans check per-card `F`, `B`, target zero
+words and recovery margin; the sealed compiler/backend previously accepted a
+sixteen-element blank list without independently proving a contiguous usable
+tail. Compiler, spec and runtime checks now require a contiguous stable tail.
+Public-format round trips
+and signed-plan validation remain review-only and do not imply this reserve.
+No current per-stage check guarantees enough rows for all future epochs; a
+cold rebase and new row budget are required before each later stage.

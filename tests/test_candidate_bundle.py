@@ -42,6 +42,33 @@ TOOL = load_module()
 
 
 class CandidateBundleTests(unittest.TestCase):
+    def test_recovery_margin_uses_only_contiguous_stable_append_tail(self):
+        baseline = {(1, 5): 0}
+        final = {(1, 5): 1}
+        operations = [{"chain": 1, "block": 5}]
+        for boundary in (488, 504):
+            with self.subTest(boundary=boundary):
+                result = TOOL.build_recovery(
+                    baseline, final, operations, first_free=470,
+                    boundary=boundary,
+                )
+                self.assertEqual(result["records"][0]["row"], 470)
+                self.assertEqual(result["remaining_unquarantined_rows"], 16)
+                self.assertTrue(result["margin_satisfied"])
+
+        scarce = TOOL.build_recovery(
+            baseline, final, operations, first_free=472, boundary=504,
+        )
+        self.assertEqual(scarce["remaining_unquarantined_rows"], 14)
+        self.assertFalse(scarce["margin_satisfied"])
+
+        with self.assertRaisesRegex(
+            TOOL.PlanFailure, "execution-stable append tail"
+        ):
+            TOOL.build_recovery(
+                baseline, final, operations, first_free=487, boundary=504,
+            )
+
     @unittest.skipUnless(
         EXTERNAL_EVIDENCE_AVAILABLE,
         "retained hardware evidence is intentionally outside the source release",

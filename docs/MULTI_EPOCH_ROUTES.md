@@ -58,6 +58,15 @@ The state machine represents sequencing and evidence continuity only. It does
 not assert that any proposed fuse field, programming waveform, VBIOS image, or
 software patch is physically correct.
 
+Each OTP stage also consumes a **finite, card-specific FF append budget**.
+The route graph does not reserve rows for all future stages in advance:
+candidate profiles shown from one baseline are independent comparisons, not
+an additive write schedule. After each cold capture, the next stage must be
+replanned against its new complete MAIN/RIR image, measured FF frontier and
+IFF boundary, with fresh blank-row, recovery-row and remaining-margin checks.
+A route whose next stage lacks that space stops there; an earlier successful
+stage does not authorize consuming its reserved rows later.
+
 ### Post-identity PCIe Gen1 recovery observation (15 December 2026)
 
 The [CMP Wiki identity-route report](https://cmp.wiki/wiki/Voltage-glitch_unlock:_the_A100_identity_route)

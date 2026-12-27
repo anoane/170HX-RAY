@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: e11d211c3253162a133d2e2cb9f3cc6357712d36f314bdb376796ad43d062672 -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: 1887910e747a823e6c70ff20fe7d7688fb6e448906966cdcd988061d533a469f -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -49,10 +49,10 @@ metadata and physical ECC enable/control prerequisites; it has no flash path.
 - **Unsupported**: no defensible physical target exists. No output format or
   confirmation prompt upgrades an unsupported target.
 
-Current inventory: 11 observation goals, 24 candidate profiles, twelve of them
+Current inventory: 11 observation goals, 26 candidate profiles, fourteen of them
 zero-operation review-only profiles, and seven compiler/runtime-eligible
-profiles. The frontend is version `4.6.3`; the candidate planner is version
-`0.6.2`, the compiler is version `0.6.0`, and the backend is version `1.1.0`. Its allowlist
+profiles. The frontend is version `4.6.4`; the candidate planner is version
+`0.6.3`, the compiler is version `0.6.1`, and the backend is version `1.1.1`. Its allowlist
 reduction is a safety policy and changes its source hash even though the backend
 ID remains `ga100-vfi-ff-append-v1`. The current sealed schema is
 `170hx-xray-otp-sealed-manifest-v3`; v2 is retired rather than silently
@@ -313,6 +313,32 @@ undeclared bits, and keep the separate eight-u32 RIR vector byte-identical.
 Recovery means appending a later record that restores the old logical block.
 It does not erase OTP and is not guaranteed reachable after an unbootable
 prefix.
+
+### Finite per-card row budget
+
+The candidate does **not** substitute a fixed public row range for a card's
+available space. It derives `F` and `B` from two equal complete MAIN passes,
+keeps the active IFF suffix and RIR separate, and never reuses a zero hole
+before the last occupied FF row. Under the current sealed append policy,
+row 487 is quarantined and live operations compare only rows 0–487; thus the
+highest usable append row is `min(B-1, 486)`. Every selected row and the
+append-only recovery rows must be physically zero. A candidate with too few
+rows fails closed or records a reserve blocker; the compiler/runtime must
+independently reject an insufficient contiguous stable reserve.
+
+The current minimum is the complete operation sequence, one reserved logical
+recovery record for each changed `(chain, block)`, and **sixteen additional
+contiguous appendable rows**. This is a conservative software policy, not an
+official GA100 capacity specification. A successful single-epoch budget says
+nothing about later epochs: topology, PCIe and identity profiles are siblings
+computed from one baseline, not a cumulative promise. Each later epoch needs
+a fresh cold MAIN/RIR capture, a new `F`/`B`, a recomputed plan and a new
+reserve proof before its own review. Imported public plans and signed
+`GA100PLN` comparisons may reproduce a POST image without satisfying this
+reserve and never become write-eligible from format parity alone.
+The [twelve-card historical row-budget audit](R&D/research-evidence/row-budget-audit-2026-12-27.md)
+shows why the budget must be per card and distinguishes MAIN-only observations
+from native MAIN+RIR evidence.
 
 ## Complete catalog-to-plan audit
 
@@ -3591,10 +3617,10 @@ release/PR gate.
   },
   "schema": "170hx-xray-unlock-plan-doc-contract-v1",
   "versions": {
-    "backend": "1.1.0",
+    "backend": "1.1.1",
     "backend_id": "ga100-vfi-ff-append-v1",
-    "candidate": "0.6.2",
-    "compiler": "0.6.0",
+    "candidate": "0.6.3",
+    "compiler": "0.6.1",
     "frontend": "4.6.4"
   }
 }

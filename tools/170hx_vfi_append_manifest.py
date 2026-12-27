@@ -45,7 +45,7 @@ def _load_module(name, path):
 OLD_SPEC = _load_module("xray_otp_inert_spec_for_v3", SPEC_PATH)
 BACKEND = _load_module("xray_vfi_append_for_compiler", BACKEND_PATH)
 
-TOOL_VERSION = "0.6.0"
+TOOL_VERSION = "0.6.1"
 MANIFEST_SCHEMA = BACKEND.MANIFEST_SCHEMA
 RECEIPT_SCHEMA = BACKEND.RECEIPT_SCHEMA
 BACKEND_ID = BACKEND.BACKEND_ID
@@ -1291,18 +1291,20 @@ def _blank_reserve(validated):
     baseline = validated["baseline"]
     proposed = validated["proposed"]
     boundary = validated["iff_boundary"]
+    require(BACKEND.COMPARE_LAST in validated["quarantined_rows"],
+            "current compiler policy must quarantine disputed row 487")
     unavailable = set(validated["operation_rows"])
     unavailable.update(validated["quarantined_rows"])
     unavailable.update(validated["recovery_rows"])
-    candidates = [
-        row for row in range(BACKEND.FF_FIRST, boundary)
-        if row not in unavailable and baseline[row] == 0 and proposed[row] == 0
-    ]
-    # Keep the reserve at the tail so ordinary append allocation cannot consume
-    # it accidentally without changing the sealed list.
-    reserve = candidates[-MIN_BLANK_RESERVE:]
-    require(len(reserve) == MIN_BLANK_RESERVE,
-            "fewer than 16 blank unquarantined FF rows remain")
+    recovery = validated["recovery_rows"]
+    require(bool(recovery), "append-only recovery reserve is missing")
+    start = recovery[-1] + 1
+    reserve = list(range(start, start + MIN_BLANK_RESERVE))
+    require(reserve[-1] <= BACKEND.COMPARE_LAST and reserve[-1] < boundary,
+            "fewer than 16 stable contiguous FF append rows remain after recovery")
+    require(all(row not in unavailable and baseline[row] == 0 and
+                proposed[row] == 0 for row in reserve),
+            "contiguous FF append reserve contains a spent or unavailable row")
     return reserve
 
 

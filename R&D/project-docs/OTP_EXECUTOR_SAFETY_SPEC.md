@@ -50,6 +50,18 @@ mismatches, row gaps or duplicates, rows outside the measured FF/IFF boundary,
 quarantine/recovery overlap, changed RIR, stale prefix hashes, incomplete capacity
 proofs, or changes outside the exact allowlist.
 
+The row-space gate independently replays the complete baseline to find the
+actual FF frontier and IFF boundary. It requires the operation list to begin
+at that frontier, fixed quarantine of disputed row 487, physically zero
+recovery rows immediately after operations, and **sixteen contiguous zero
+append rows immediately after recovery**. Recovery and the sixteen-row tail
+must fit in the stable controller prefix through row 487 and below the IFF
+boundary; row 487 itself is quarantined. Earlier zero holes and rows in the
+state-variant suffix cannot be counted as reserve. The spec recomputes the
+declared remaining count from the full image; the compiler and runtime
+repeat the stable-tail check independently. This is a finite-space admission
+check, not electrical or cold-boot qualification.
+
 `kernel/170hx_xray_otp_spec.h` is a pure C state-machine specification. It has no
 kernel or device dependency. `XRAY_OTP_ENABLE_REAL_HW` is a compile error. Its
 fault-injection hook is compile-time-disabled by default and is also a compile

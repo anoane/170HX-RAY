@@ -272,6 +272,138 @@ class MemoryJournal(object):
 
 
 class CompilerPolicyUnitTests(unittest.TestCase):
+    def test_runtime_row_space_rejects_old_holes_and_unstable_tail(self):
+        baseline = [0] * 512
+        baseline[468] = 0x12340201
+        baseline[500] = 0x20
+        proposed = list(baseline)
+        proposed[469] = 0x56780201
+        args = (baseline, proposed, [469], 500, {487}, [470],
+                list(range(471, 487)), 16)
+        BACKEND._validate_append_row_space(*args)
+
+        old_hole = list(args)
+        old_hole[2] = [300]
+        old_hole[5] = [301]
+        old_hole[6] = list(range(302, 318))
+        with self.assertRaisesRegex(
+            BACKEND.VfiAppendError, "actual FF frontier"
+        ):
+            BACKEND._validate_append_row_space(*old_hole)
+
+        unstable = list(args)
+        unstable[0] = list(baseline)
+        unstable[0][478] = 0x12340201
+        unstable[1] = list(unstable[0])
+        unstable[1][479] = 0x56780201
+        unstable[2] = [479]
+        unstable[5] = [480]
+        unstable[6] = list(range(481, 497))
+        with self.assertRaisesRegex(
+            BACKEND.VfiAppendError, "stable controller prefix"
+        ):
+            BACKEND._validate_append_row_space(*unstable)
+
+        unquarantined = list(args)
+        unquarantined[4] = set()
+        with self.assertRaisesRegex(
+            BACKEND.VfiAppendError, "quarantine disputed row 487"
+        ):
+            BACKEND._validate_append_row_space(*unquarantined)
+
+        spent = list(args)
+        spent[1] = list(proposed)
+        spent[1][475] = 1
+        with self.assertRaisesRegex(
+            BACKEND.VfiAppendError, "blank reserve is not blank"
+        ):
+            BACKEND._validate_append_row_space(*spent)
+
+    def test_compiler_reserves_only_contiguous_stable_append_tail(self):
+        baseline = [0] * 512
+        proposed = list(baseline)
+        eligible = {
+            "baseline": baseline,
+            "proposed": proposed,
+            "iff_boundary": 500,
+            "operation_rows": [469],
+            "recovery_rows": [470],
+            "quarantined_rows": [487],
+        }
+        self.assertEqual(COMPILER._blank_reserve(eligible), list(range(471, 487)))
+        scarce = dict(eligible, operation_rows=[479], recovery_rows=[480])
+        with self.assertRaisesRegex(
+            COMPILER.CompileError, "stable contiguous FF append rows"
+        ):
+            COMPILER._blank_reserve(scarce)
+        spent = copy.deepcopy(eligible)
+        spent["baseline"][480] = 0xFFFFFFFF
+        with self.assertRaisesRegex(
+            COMPILER.CompileError, "spent or unavailable row"
+        ):
+            COMPILER._blank_reserve(spent)
+        unquarantined = dict(eligible, quarantined_rows=[])
+        with self.assertRaisesRegex(
+            COMPILER.CompileError, "quarantine disputed row 487"
+        ):
+            COMPILER._blank_reserve(unquarantined)
+
+    def test_spec_recomputes_recovery_margin_from_complete_images(self):
+        baseline = [0] * 512
+        proposed = list(baseline)
+        record = {
+            "row": 470,
+            "proposed_physical_word": "0x12340201",
+            "expected_physical_old_word": "0x00000000",
+            "chain": 1,
+            "block": 8,
+            "logical_block_restored": "0x1234",
+            "executable": False,
+        }
+        recovery = {
+            "records": [record],
+            "record_count": 1,
+            "remaining_unquarantined_rows": 16,
+            "required_additional_margin_rows": 16,
+            "margin_satisfied": True,
+        }
+        profile = {"recovery": recovery}
+        rows, _ = COMPILER.OLD_SPEC.validate_recovery(
+            profile, baseline, proposed, 488, {487}, {469}
+        )
+        self.assertEqual(rows, [470])
+        forged = copy.deepcopy(profile)
+        forged["recovery"]["remaining_unquarantined_rows"] = 17
+        with self.assertRaisesRegex(
+            COMPILER.OLD_SPEC.SpecFailure,
+            "declared recovery remainder differs from complete image",
+        ):
+            COMPILER.OLD_SPEC.validate_recovery(
+                forged, baseline, proposed, 488, {487}, {469}
+            )
+        moved = copy.deepcopy(profile)
+        moved["recovery"]["records"][0]["row"] = 480
+        with self.assertRaisesRegex(
+            COMPILER.OLD_SPEC.SpecFailure,
+            "recovery reserve must immediately follow",
+        ):
+            COMPILER.OLD_SPEC.validate_recovery(
+                moved, baseline, proposed, 500, {487}, {469}
+            )
+        with self.assertRaisesRegex(
+            COMPILER.OLD_SPEC.SpecFailure,
+            "fewer than 16 contiguous stable blank append rows",
+        ):
+            COMPILER.OLD_SPEC.validate_recovery(
+                moved, baseline, proposed, 500, {487}, {479}
+            )
+        with self.assertRaisesRegex(
+            COMPILER.OLD_SPEC.SpecFailure, "quarantine disputed row 487"
+        ):
+            COMPILER.OLD_SPEC.validate_recovery(
+                profile, baseline, proposed, 488, set(), {469}
+            )
+
     def test_synthetic_trace_separates_legacy_admission_from_phase12_readiness(self):
         validated = session_validated_fixture()
         for strategy in BACKEND.TRANSACTION_TRACE_STRATEGIES:
@@ -439,6 +571,34 @@ class CompilerPolicyUnitTests(unittest.TestCase):
     "retained hardware/candidate evidence is outside the source release",
 )
 class ManifestValidationTests(unittest.TestCase):
+    def test_runtime_requires_actual_frontier_and_contiguous_reserves(self):
+        manifest = compile_manifest()
+        allocation = manifest["allocation"]
+        shifted = copy.deepcopy(manifest)
+        shifted["allocation"]["exact_row_allowlist"] = [
+            row + 1 for row in allocation["exact_row_allowlist"]
+        ]
+        shifted["allocation"]["exact_row_allowlist_sha256"] = hashlib.sha256(
+            canonical_bytes(shifted["allocation"]["exact_row_allowlist"])
+        ).hexdigest()
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_json(directory, "shifted.json", reseal(shifted))
+            with self.assertRaisesRegex(
+                BACKEND.VfiAppendError, "actual FF frontier"
+            ):
+                BACKEND.load_and_validate_manifest(path, BDF, PROFILE)
+
+            reserve = copy.deepcopy(manifest)
+            reserve["allocation"]["blank_reserve_rows"] = [
+                row + 1 for row in allocation["blank_reserve_rows"]
+            ]
+            path = write_json(directory, "reserve.json", reseal(reserve))
+            with self.assertRaisesRegex(
+                BACKEND.VfiAppendError,
+                "16 contiguous rows after recovery",
+            ):
+                BACKEND.load_and_validate_manifest(path, BDF, PROFILE)
+
     def test_every_admitted_profile_compiles_and_excludes_nvlink_targets(self):
         profiles = list(COMPILER.APPROVED_PROFILES)
         with tempfile.TemporaryDirectory() as directory:

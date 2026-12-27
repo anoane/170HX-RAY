@@ -265,12 +265,18 @@ non-identity profiles (the CLI compatibility name is `--test-row-only`; it is
 never a sacrificial/no-op canary), or the sealed two-row identity commit group,
 per-command durable journal, and
 independent native cold MAIN/RIR verification. The live backend is version
-1.1.0 and still uses userspace `resource0` mmap: the exact tuple, resource
+1.1.1 and still uses userspace `resource0` mmap: the exact tuple, resource
 inode, private process lock, `driver_override` sentinel and immediate
 pre-command re-attestation reduce but cannot atomically close the kernel
 bind/remove race. It remains experimental and unqualified until a separately
 reviewed kernel transaction ABI owns the irreversible boundary. No
 volatile-write executor exists.
+
+Each sealed append profile uses the card's measured FF frontier and IFF
+boundary, then requires contiguous blank operation rows, append-only recovery
+rows, and sixteen further blank rows below quarantined row 487. A plan that
+cannot meet this budget is refused. Later cold-boot stages need a fresh dump
+and a new budget; one profile does not reserve space for the whole route.
 
 A separate workspace companion, `tools/170hx_candidate_plan.py`, now emits
 non-empty, specimen-bound **candidate** images for research comparison. It keeps

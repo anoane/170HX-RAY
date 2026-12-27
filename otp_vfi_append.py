@@ -34,7 +34,7 @@ from typing import Any, Optional
 
 
 BACKEND_ID = "ga100-vfi-ff-append-v1"
-BACKEND_VERSION = "1.1.0"
+BACKEND_VERSION = "1.1.1"
 MANIFEST_SCHEMA = "170hx-xray-otp-sealed-manifest-v3"
 RECEIPT_SCHEMA = "170hx-xray-vfi-append-review-receipt-v1"
 JOURNAL_SCHEMA = "170hx-xray-vfi-append-journal-v1"
@@ -661,6 +661,66 @@ def _runtime_reconstruct_manifest(manifest):
              "manifest differs from deterministic pinned compiler reconstruction")
 
 
+def _validate_append_row_space(baseline, proposed, allowlist, boundary,
+                               quarantine, recovery_rows, blank_reserve,
+                               minimum_blank_reserve):
+    """Independently verify that all reserved rows are future FF append rows.
+
+    A physically zero hole before the last used FF row, or a zero row in the
+    state-variant controller suffix, is not spare append capacity.
+    """
+    _require(len(baseline) == MAIN_ROWS and len(proposed) == MAIN_ROWS,
+             "append row-space check requires complete MAIN images")
+    _require(bool(allowlist) and
+             allowlist == list(range(allowlist[0], allowlist[-1] + 1)) and
+             FF_FIRST <= allowlist[0] <= allowlist[-1] <= COMPARE_LAST,
+             "operation allowlist is not a stable contiguous FF append range")
+    _require(max(allowlist) < boundary < MAIN_ROWS,
+             "operation allowlist reaches the IFF boundary")
+    observed_boundary = next(
+        (row for row in range(FF_FIRST, MAIN_ROWS)
+         if baseline[row] != 0xFFFFFFFF and baseline[row] & 0x20),
+        MAIN_ROWS,
+    )
+    _require(boundary == observed_boundary,
+             "sealed IFF boundary differs from complete baseline MAIN")
+    observed_frontier = max(
+        (row + 1 for row in range(FF_FIRST, boundary)
+         if baseline[row] != 0),
+        default=FF_FIRST,
+    )
+    _require(allowlist[0] == observed_frontier,
+             "operation allowlist does not begin at actual FF frontier")
+    _require(COMPARE_LAST in quarantine,
+             "current policy must quarantine disputed row 487")
+    recovery = set(recovery_rows)
+    _require(set(allowlist).isdisjoint(quarantine | recovery),
+             "allowlist overlaps quarantine/recovery rows")
+    _require(bool(recovery_rows) and recovery_rows == list(range(
+                 allowlist[-1] + 1,
+                 allowlist[-1] + 1 + len(recovery_rows),
+             )),
+             "recovery reserve is not contiguous immediately after operations")
+    _require(recovery_rows[-1] <= COMPARE_LAST and recovery_rows[-1] < boundary and
+             all(baseline[row] == 0 and proposed[row] == 0
+                 for row in recovery_rows),
+             "recovery reserve is not blank in the stable FF prefix")
+    _require(minimum_blank_reserve == 16,
+             "manifest blank reserve policy differs from 16 rows")
+    _require(blank_reserve == list(range(
+                 recovery_rows[-1] + 1, recovery_rows[-1] + 17,
+             )),
+             "blank reserve is not 16 contiguous rows after recovery")
+    _require(blank_reserve[-1] <= COMPARE_LAST,
+             "blank reserve escapes the stable controller prefix")
+    _require(set(blank_reserve).isdisjoint(
+        set(allowlist) | quarantine | recovery),
+        "blank reserve overlaps operations/quarantine/recovery")
+    _require(all(row < boundary and baseline[row] == 0 and proposed[row] == 0
+                 for row in blank_reserve),
+             "blank reserve is not blank below the IFF boundary")
+
+
 def load_and_validate_manifest(path, expected_bdf=None, expected_profile=None):
     """Strictly validate the sealed recipe used by the live backend."""
     raw = Path(path).read_bytes()
@@ -821,22 +881,15 @@ def load_and_validate_manifest(path, expected_bdf=None, expected_profile=None):
              "allowlist overlaps the active IFF suffix")
     quarantine = set(_parse_u32(row, "quarantine row")
                      for row in allocation.get("quarantined_rows", []))
-    recovery = set(_parse_u32(row, "recovery row")
-                   for row in allocation.get("recovery_reserve_rows", []))
+    recovery_rows = [_parse_u32(row, "recovery row")
+                     for row in allocation.get("recovery_reserve_rows", [])]
     blank_reserve = [_parse_u32(row, "blank reserve row")
                      for row in allocation.get("blank_reserve_rows", [])]
-    _require(set(allowlist).isdisjoint(quarantine | recovery),
-             "allowlist overlaps quarantine/recovery rows")
-    _require(bool(recovery), "manifest has no append-only recovery reserve")
-    _require(len(blank_reserve) >= 16 and
-             len(blank_reserve) == len(set(blank_reserve)),
-             "manifest has fewer than 16 distinct blank reserve rows")
-    _require(set(blank_reserve).isdisjoint(
-        set(allowlist) | quarantine | recovery),
-        "blank reserve overlaps operations/quarantine/recovery")
-    _require(all(row < boundary and baseline[row] == 0 and proposed[row] == 0
-                 for row in blank_reserve),
-             "blank reserve is not blank below the IFF boundary")
+    _validate_append_row_space(
+        baseline, proposed, allowlist, boundary, quarantine, recovery_rows,
+        blank_reserve, _parse_u32(allocation.get("minimum_blank_reserve"),
+                                  "minimum blank reserve"),
+    )
 
     operations = manifest.get("operations")
     _require(isinstance(operations, list) and len(operations) == len(allowlist),

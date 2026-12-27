@@ -337,3 +337,4 @@ source corpus.
 | `research-evidence/swiff-upstream-refresh-2026-12-27.md` | `research-evidence/swiff-upstream-refresh-2026-12-27.md` | `yes` |
 | `research-evidence/open-questions-source-recheck-2026-12-27.md` | `research-evidence/open-questions-source-recheck-2026-12-27.md` | `yes` |
 | `project-docs/SW_IFF_SIXSTACK_REVIEW_2026-12-27.md` | `public-tree/docs/SW_IFF_SIXSTACK_REVIEW_2026-12-27.md` | `no` |
+| `research-evidence/row-budget-audit-2026-12-27.md` | `public-tree/R&D/research-evidence/row-budget-audit-2026-12-27.md` | `no` |

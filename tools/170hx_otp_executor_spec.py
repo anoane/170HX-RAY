@@ -41,7 +41,9 @@ MAIN_ROWS = 512
 RIR_ROWS = 8
 FUSELESS_START = 222
 FUSELESS_END = 511
-MIN_RECOVERY_MARGIN = 8
+STABLE_PREFIX_LAST = 487
+QUARANTINED_TAIL_ROW = 487
+MIN_RECOVERY_MARGIN = 16
 BDF_RE = re.compile(r"^[0-9a-f]{4}:[0-9a-f]{2}:[0-1][0-9a-f]\.[0-7]$")
 
 # These are design-time interlocks, not command-line defaults.  There is no
@@ -301,6 +303,8 @@ def validate_operation(op, index, baseline, iff_boundary, quarantined):
 
 
 def validate_recovery(profile, baseline, proposed, iff_boundary, quarantined, op_rows):
+    require(QUARANTINED_TAIL_ROW in quarantined,
+            "current policy must quarantine disputed row 487")
     recovery = profile.get("recovery")
     require(isinstance(recovery, dict), "recovery plan is mandatory")
     records = recovery.get("records")
@@ -320,6 +324,8 @@ def validate_recovery(profile, baseline, proposed, iff_boundary, quarantined, op
         require(old == 0, "recovery target must declare exact blank old word")
         require(row < iff_boundary and FUSELESS_START <= row <= FUSELESS_END,
                 "recovery row outside available FF interval")
+        require(row <= STABLE_PREFIX_LAST,
+                "recovery row escapes the stable controller prefix")
         require(row not in quarantined and row not in op_rows,
                 "recovery row overlaps allowlist/quarantine")
         require(baseline[row] == 0 and proposed[row] == 0,
@@ -347,13 +353,30 @@ def validate_recovery(profile, baseline, proposed, iff_boundary, quarantined, op
             "recovery reserve must be contiguous and ordered")
     require(not op_rows or rows[0] == max(op_rows) + 1,
             "recovery reserve must immediately follow operation allowlist")
+    tail_start = rows[-1] + 1
+    required_tail = list(range(tail_start, tail_start + MIN_RECOVERY_MARGIN))
+    require(required_tail[-1] <= STABLE_PREFIX_LAST and
+            required_tail[-1] < iff_boundary and
+            all(row not in quarantined and row not in op_rows and
+                baseline[row] == 0 and proposed[row] == 0
+                for row in required_tail),
+            "recovery leaves fewer than 16 contiguous stable blank append rows")
     remaining = parse_u32(recovery.get("remaining_unquarantined_rows"),
                           "recovery.remaining_unquarantined_rows")
     required_margin = parse_u32(recovery.get("required_additional_margin_rows"),
                                 "recovery.required_additional_margin_rows")
     require(required_margin >= MIN_RECOVERY_MARGIN,
             "recovery additional margin below policy minimum")
-    require(remaining >= required_margin, "recovery reserve leaves insufficient margin")
+    actual_remaining = 0
+    for row in range(tail_start, min(iff_boundary, STABLE_PREFIX_LAST + 1)):
+        if (row in quarantined or row in op_rows or
+                baseline[row] != 0 or proposed[row] != 0):
+            break
+        actual_remaining += 1
+    require(remaining == actual_remaining,
+            "declared recovery remainder differs from complete image")
+    require(remaining >= required_margin,
+            "recovery reserve leaves insufficient margin")
     require(recovery.get("margin_satisfied") is True,
             "candidate does not attest recovery margin")
     return rows, sealed_records
@@ -487,6 +510,20 @@ def validate_candidate_profile(candidate, bdf, profile_id):
         baseline_obj.get("capacity", {}).get("ff_frontier_F"),
         "baseline FF frontier",
     )
+    observed_boundary = next(
+        (row for row in range(FUSELESS_START, FUSELESS_END + 1)
+         if baseline[row] != 0xFFFFFFFF and baseline[row] & 0x20),
+        FUSELESS_END + 1,
+    )
+    require(observed_boundary == iff_boundary,
+            "baseline IFF boundary differs from complete MAIN replay")
+    observed_frontier = max(
+        (row + 1 for row in range(FUSELESS_START, iff_boundary)
+         if baseline[row] != 0),
+        default=FUSELESS_START,
+    )
+    require(baseline_frontier == observed_frontier,
+            "declared FF frontier differs from complete MAIN replay")
     allocation = profile.get("allocation_policy", {})
     require(op_rows[0] == baseline_frontier,
             "operation allowlist does not start at measured baseline frontier")

@@ -3,7 +3,36 @@
 
 # 170HX-XRAY 4.6.4 public source identity
 
-## 2026-12-27 four-account source discovery (current)
+## 2026-12-27 finite FF row-budget hardening (current)
+
+The candidate planner is 0.6.3, the sealed compiler is 0.6.1 and the
+experimental append backend is 1.1.1. A twelve-card historical capture audit
+found FF frontiers from 294 to 329 with observed IFF start 488. Under the
+current row-487 quarantine, those cards show 158–193 contiguous zero append
+rows before any proposed operations, recovery records or reserve. The later
+eight MAIN-only captures lack RIR; none of these captures authorizes a burn.
+
+The planner now counts only the stable contiguous tail and refuses recovery
+outside it. Compiler, independent spec and runtime recompute the operation,
+recovery and sixteen-row blank reserve budget from complete images, rejecting
+old zero holes and rows beyond the stable prefix. The route still requires a
+fresh cold capture and replan for every later epoch; a single-stage plan does
+not reserve the entire conversion route. Public-format imports remain
+review-only. No GPU, voltage, SPI or OTP operation was performed.
+
+Offline validation: 1,321 Python tests passed with six expected skips; the
+focused row/plan suite passed 142 tests with two expected skips. Mypy passed
+the four touched source files; Pylint errors-only, Ruff E9/F63/F7/F82, the
+generated plan contract and Git whitespace checks passed.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 675 | 673 | 1 | `1e65fe14ffe9cfdfcd8f794f5c531ff2c0b6616bc59d0402de69fe428602bd20` |
+
+The R&D archive contains 314 Markdown files; its manifest SHA-256 is
+`a4116d95053207d423c804c66316dfb0c57d029cea561a5ac6d8d136a18ef192`.
+
+## 2026-12-27 four-account source discovery (previous)
 
 Public repository and gist inventories for dalzyu, darkmaniac7, kprinssu and
 Zagitta were checked beyond the tracked projects. Exact branches, dates and

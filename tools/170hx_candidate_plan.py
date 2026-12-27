@@ -31,7 +31,7 @@ from typing import Any, Optional, TypedDict
 
 
 SCHEMA = "170hx-xray-candidate-plan-v1"
-SCRIPT_VERSION = "0.6.2"
+SCRIPT_VERSION = "0.6.3"
 LEGACY_CAPTURE_SCHEMA = "170hx-ray-v1"
 LEGACY_PUBLIC_AUDIT_SCHEMA = "170hx-ray-public-plan-audit-v1"
 LEGACY_PUBLIC_AUDIT_TOOL_SHA256 = (
@@ -40,6 +40,7 @@ LEGACY_PUBLIC_AUDIT_TOOL_SHA256 = (
 FUSELESS_START = 222
 FUSELESS_END = 511
 QUARANTINED_ROWS = {487}
+EXECUTION_STABLE_APPEND_END_EXCLUSIVE = 487
 RECOVERY_MARGIN_ROWS = 16
 PHYSICAL_INPUT_FORMATS = ("auto", "xray-native-level3-json")
 LIVE_INPUT_FORMATS = ("auto", "xray-level2-json")
@@ -2559,11 +2560,16 @@ def build_recovery(baseline_state, final_state, operations, first_free, boundary
     changed = sorted({(item["chain"], item["block"]) for item in operations})
     recovery = []
     row = first_free
+    stable_tail_end = min(boundary, EXECUTION_STABLE_APPEND_END_EXCLUSIVE)
     for chain, block in changed:
         while row in QUARANTINED_ROWS:
             row += 1
         if row >= boundary:
             raise PlanFailure("recovery allocation reaches active IFF boundary")
+        if row >= stable_tail_end:
+            raise PlanFailure(
+                "recovery allocation leaves execution-stable append tail below row 487"
+            )
         old = baseline_state.get((chain, block), 0)
         current = final_state.get((chain, block), 0)
         recovery.append({
@@ -2577,21 +2583,22 @@ def build_recovery(baseline_state, final_state, operations, first_free, boundary
             "executable": False,
         })
         row += 1
-    remaining = [
-        index for index in range(row, boundary)
-        if index not in QUARANTINED_ROWS
-    ]
+    # The executable append path stops before quarantined row 487. A later
+    # physical IFF boundary may expose more zero words, but those words are
+    # not a contiguous, execution-stable recovery margin for this grammar.
+    remaining = max(0, stable_tail_end - row)
     return {
         "model_type": "recovery",
         "kind": "append-only-logical-restoration",
         "records": recovery,
         "record_count": len(recovery),
         "first_row_after_recovery": row,
-        "remaining_unquarantined_rows": len(remaining),
+        "remaining_unquarantined_rows": remaining,
         "required_additional_margin_rows": RECOVERY_MARGIN_ROWS,
-        "margin_satisfied": len(remaining) >= RECOVERY_MARGIN_ROWS,
+        "margin_satisfied": remaining >= RECOVERY_MARGIN_ROWS,
         "limitations": [
             "restoration appends more OTP records and does not erase programmed rows",
+            "additional margin counts only the contiguous append tail below row 487",
             "recovery requires a functioning externally accessible controller window",
             "a non-booting identity prefix may require out-of-band recovery",
             "recovery records are not electrically qualified or executable",

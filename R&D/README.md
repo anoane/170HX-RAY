@@ -8,7 +8,7 @@ It is documentation and evidence analysis, **not authorization to perform irreve
 fuse operations**. Any irreversible operation can permanently damage a CMP 170HX or
 A100-class device.
 
-The current frontend release is **4.6.4** and the candidate planner is **0.6.2**.
+The current frontend release is **4.6.4** and the candidate planner is **0.6.3**.
 Dated research notes retain the software versions they described at the time;
 their earlier "current" labels are historical.
 
@@ -32,6 +32,10 @@ The [four-account repository recheck](project-docs/ACCOUNT_WIDE_SOURCE_RECHECK_2
 screens other public projects and branches from dalzyu, darkmaniac7, kprinssu
 and Zagitta. It finds useful validation and failure-diagnosis material, but no
 new qualified fuse field, SW-IFF rule or permanent write sequence.
+
+The [twelve-card row-budget audit](research-evidence/row-budget-audit-2026-12-27.md)
+measures historical per-card FF frontiers and distinguishes observed blank
+space from usable, reserved, and exact-current execution space.
 
 ## Contents
 

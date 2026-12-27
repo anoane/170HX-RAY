@@ -84,8 +84,12 @@ A later `(chain, block)` record replaces the earlier logical payload, so a
 logical 1-to-0 change is representable by a new record without pretending the
 old physical row was erased.
 
-The reserve is a hard sum of boot buffer, correction, recovery, SM re-disable,
-and revert-tail rows. A plan that fits only by consuming the reserve is refused.
+The caller supplies a named reserve policy whose hard sum covers boot buffer,
+correction, recovery, SM re-disable and revert-tail rows. A plan that fits
+only by consuming a **supplied nonzero** reserve is refused. The pure offline
+API permits the all-zero default for modeling; it does not thereby establish
+recovery space or execution eligibility. The separate sealed append compiler
+and backend require their own physical recovery and sixteen-row reserve proof.
 Logical no-ops are refused because they waste finite OTP capacity.
 
 `inert_then_arm=True` represents two separate review steps:
@@ -336,7 +340,7 @@ execution code was imported.
 | RIR records targeting selected columns block column programming | Preserved as a mandatory eight-word FPF planning input |
 | Rows/bit relationships are defined by named fields | Preserved; generic adjacent-bit inference is rejected |
 | `FF_START=222` and a 512-row layout are accepted for the supported GA100 setup | `512` is the image transport size, but shared bounds must be supplied and digest-bound; row 222 is not a universal allocator constant |
-| Cost must fit current free rows | Strengthened: named contiguous recovery/correction/SM/revert reserves are mandatory policy, not warnings |
+| Cost must fit current free rows | Strengthened: supplied reserves are hard constraints; the hardware-inert typed API allows an explicit zero-reserve review, while sealed append admission separately requires recovery rows plus sixteen stable, contiguous blank rows |
 | Direct console burner can act on `Record`/typed IFF record/`IffPatch`/`ColumnRecord` | Rejected here; these artifacts have no transport or execution path |
 | Current column allowlist includes ECC, row remapper, TTU control, DP control, OpenGL, and VGX | Mirrored as typed review policies, without importing its execution eligibility claims |
 | ECC shadow-IFF recipe is retired after a failed cold trial | Not imported as a target policy; unknown targets remain review-only |

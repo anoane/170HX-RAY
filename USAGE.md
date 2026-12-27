@@ -774,6 +774,40 @@ python3 tools/170hx_candidate_plan.py \
   --output "$XRAY_OUT/candidate.json"
 ```
 
+Inspect the finite row budget in a generated candidate. `F` is after the
+last occupied FF row, `B` is the IFF start, and row 487 is quarantined.
+Operation and recovery counts are per profile; the sixteen-row margin is a
+hard minimum for the sealed append path. These sibling profiles are not a
+cumulative multi-epoch reservation:
+
+```sh
+python3 - "$XRAY_OUT/candidate.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    report = json.load(source)
+for card in report["cards"]:
+    capacity = card["baseline"]["capacity"]
+    first = capacity["ff_frontier_F"]
+    boundary = capacity["iff_boundary_B"]
+    stable = max(0, min(boundary, 487) - first)
+    print(card["bdf"], "F=", first, "B=", boundary,
+          "stable blank before reservations=", stable)
+    for profile in card["profiles"]:
+        recovery = profile["recovery"]
+        print("  ", profile["model_id"],
+              "operations=", profile["operation_count"],
+              "recovery=", recovery["record_count"],
+              "remaining=", recovery["remaining_unquarantined_rows"],
+              "16-row margin=", recovery["margin_satisfied"])
+PY
+```
+
+A low-headroom candidate can fail the planner before this JSON is emitted.
+That is a refusal, not an instruction to use old holes or reduce the reserve.
+Obtain a fresh complete MAIN/RIR capture and replan after each cold epoch.
+
 Each card has a `cards[*].rate_reconfig_review` object alongside its profiles.
 It decodes C2/O78–79 into eight unassigned three-bit rate slots (preserving
 O79's upper byte), reports DP separately, and reviews the eight per-GPC
