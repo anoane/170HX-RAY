@@ -9298,3 +9298,29 @@ Public-format round trips
 and signed-plan validation remain review-only and do not imply this reserve.
 No current per-stage check guarantees enough rows for all future epochs; a
 cold rebase and new row budget are required before each later stage.
+
+## 159. 29 December upstream delta: recovery and 10 GB pair status
+
+The [exact-ref audit](research-evidence/upstream-refresh-2026-12-29.md)
+found 43 unchanged and two advanced refs among 45, with zero remote errors.
+Only CiMP's `00ae163` changes an unlock workflow. Its commit changes no 8 GB
+fuse map, burner, firmware, physical coordinate or VRM profile; the other
+advanced ref is unrelated inference-serving work. Thus no new 8 GB fuse
+target or programming order is promoted.
+
+CiMP now warns that a faulted, lost, killed or pending burn can leave row
+state uncertain. XRAY treats this as a journal-first **uncertainty policy**:
+stop controller access and retry, preserve powered state when electrically
+safe, and obtain independent review before controlled cold recovery. The
+journal's missing terminal event does not prove a particular row is partly
+programmed. CiMP's own cycle warning is not a hard interlock, so its continuation
+path is not imported.
+
+The new CiMP 10 GB completion check considers FP64 and row-remapper
+primary/redundant column symmetry. XRAY also reports ECC pair symmetry but
+requires a complete 512-word image; absent rows are refused rather than
+accepted as parity. A one-sided bit blocks XRAY from treating the pair as
+finished. These
+are raw source-coordinate observations, not ECC correction, remapping or
+FP64 functional tests. 8 GB plans, Goldilocks electrical qualification and
+permanent write authority are unchanged.

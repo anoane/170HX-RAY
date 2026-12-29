@@ -147,6 +147,13 @@ advanced only CiMP. The new broad manifest retains the December 10 checkout
 hashes separately from current remote tips. CiMP's combined burn and
 ECC/remapper policy remain source observations, not physical qualification.
 
+The [29 December source refresh](R&D/research-evidence/upstream-refresh-2026-12-29.md)
+rechecked 45 tracked Git refs and nine priority refs. CiMP advanced one commit;
+its 8 GB fuse map, burner and Pico firmware did not change. Version 4.6.5 adds
+complete-image 10 GB primary/redundant column review and explicit ambiguous
+transaction guidance. These remain offline diagnostics and fail-closed handling,
+not new physical fuse qualification.
+
 The [26 December deep refresh](R&D/research-evidence/upstream-refresh-2026-12-26.md)
 checked all 45 refs again: four advanced, including 11 CiMP commits. Version
 4.6.4 adds pinned numerical hunter replay, native 10 GB intake/plan compatibility
@@ -159,7 +166,7 @@ P2P capability/data mismatches. [Commands and examples](USAGE.md#26-december-off
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to
 answer *what this exact card contains* before anyone proposes an irreversible
-change. It is not a turnkey unlock recipe. Version 4.6.4 retains one deliberately
+change. It is not a turnkey unlock recipe. Version 4.6.5 retains one deliberately
 narrow experimental fuse backend: it can append only a reviewed, hash-sealed
 record to a verified blank GA100 FF row. It is not a generic fuse/MMIO writer.
 
@@ -170,7 +177,7 @@ physically qualified permanent writer. The experimental userspace v3 FF
 backend does not close those gates. The intended two-window order and exact
 missing evidence are in the [staged workflow](docs/STAGED_UNLOCK_WORKFLOW.md).
 
-The current tool is version 4.6.4. Its Python entry point is
+The current tool is version 4.6.5. Its Python entry point is
 [`170HX-XRAY.py`](./170HX-XRAY.py), and its integrated Linux observation helper is
 version 4.2.0 with native LP64 ABI 6 in [`kernel/`](./kernel/). Helper 4.2.0
 adds sixteen raw pure-read runtime observations, expands only the fixed READ32
@@ -265,7 +272,7 @@ non-identity profiles (the CLI compatibility name is `--test-row-only`; it is
 never a sacrificial/no-op canary), or the sealed two-row identity commit group,
 per-command durable journal, and
 independent native cold MAIN/RIR verification. The live backend is version
-1.1.1 and still uses userspace `resource0` mmap: the exact tuple, resource
+1.1.2 and still uses userspace `resource0` mmap: the exact tuple, resource
 inode, private process lock, `driver_override` sentinel and immediate
 pre-command re-attestation reduce but cannot atomically close the kernel
 bind/remove race. It remains experimental and unqualified until a separately
@@ -2724,7 +2731,7 @@ derived artifact or evidence report and preserve the source hash.
 
 The immutable RAY 3.4.0/3.7.0 capture and predecessor-release hashes remain in
 the legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is the
-current XRAY 4.6.4 public identity ledger. Recoverable pre-migration archives
+current XRAY 4.6.5 public identity ledger. Recoverable pre-migration archives
 and their checksums are under
 [`release-backups/pre-xray-3.7.0-2026-11-23`](docs/PROVENANCE.md#workspace-only-evidence).
 The legacy manifest separately identifies
@@ -2809,7 +2816,7 @@ present but has not yet been run on GitHub.
 | [kate-land/ga100vfi](https://github.com/kate-land/ga100vfi) | current `39b7bfe5a148731d90a052b13cad6d69188c59bf`; historical tree preserved locally at `b71e3990cc652a07cdbb5c6d1192e3e8116692d2` | Current upstream withdraws the obsolete PCB/firmware and redirects to community implementations. Technical analysis of Kate's original hardware, firmware and captures uses the separately pinned historical tree; it contains no complete FF writer. |
 | [dalzyu/pico-ga100vfi](https://github.com/dalzyu/pico-ga100vfi) | `f342d996c02b63a09430febb7a725c271ef13591` (2026-12-01) | Current 3-D adaptive Pico search/telemetry implementation. The latest delta is documentation/funding only; its classifier still writes EN_SW, and a favorable result is not fuse-write authorization. |
 | [portz3r0/pico-ga100vfi-console](https://github.com/portz3r0/pico-ga100vfi-console) | `5575e2d93bf345bb3051f6797f1a42cdd97b3e6c` (2026-12-06) | Shot receipts, near-miss sentinel and software timing telemetry are useful observation ideas. Its fixed 222–487 scan, skipped row errors/reserves, host-boot ledger and poison continuation remain unqualified. Push2/push3 is a port plan, not a current hardware-alarm implementation. |
-| [darkmaniac7/cmp170hx-8gb-vfi-tools](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools) | `5ae5a44484dd4b721f9660a2c71a3113aabe2a2a` (2026-12-26); [latest audit](R&D/research-evidence/upstream-refresh-2026-12-26.md) | New 10 GB engine, InfoROM safeguards and hunter refinements; frozen 8 GB map/burn core unchanged. XRAY ports numerical replay, native format checks and route targets with explicit physical limits. |
+| [darkmaniac7/cmp170hx-8gb-vfi-tools](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools) | `00ae163296bfd2f23e58e493fc73ee523fb99a0b` (2026-12-26, −06:00); [latest audit](R&D/research-evidence/upstream-refresh-2026-12-29.md) | Latest commit adds interrupted-burn guidance and 10 GB completion checks; 8 GB map, burner and firmware unchanged. XRAY ports conservative recovery guidance and complete-image pair review without importing missing-row-as-parity behavior. |
 | [repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock](https://github.com/repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock) | `e3826fee39583f1e8f03ef97c1914f3631f1c005` (2026-11-22) | One-card SYS_PIPE/NVDEC/NVJPG/OFA burn-and-function report. It raises coordinate confidence but does not separate the two NVJPG/OFA bits or supply an independently sealed campaign bundle. |
 | [repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper](https://github.com/repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper) | `b6c2b169a58e6f784fd44aeb2b467e1da6e6a70c` (2026-12-14); [audit](docs/HBM_POWER_RRL_RESEARCH_2026-12-15.md) | Candidate HBM VRM, timing and InfoROM RRL observation points. Its control paths have voltage-result, readback, ownership and raw IFR comparison gaps; XRAY imports no voltage, clock, timing or SPI writer. |
 | [sayhellotojungle/cmp170hx-ffcalc](https://github.com/sayhellotojungle/cmp170hx-ffcalc) | `30f46ff663fe6d631a70b42d0399926aab06b943` (2026-12-07) | Adds experimental FP64/ECC/remapper columns, RECONFIG bytes and unknown-block inventory. Column burns are author-labeled untested; the allocator remains fixed to 222–487 despite live IFF evidence. |

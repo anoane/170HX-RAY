@@ -1,9 +1,43 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.6.4 public source identity
+# 170HX-XRAY 4.6.5 public source identity
 
-## 2026-12-27 finite FF row-budget hardening (current)
+## 2026-12-29 exact-ref refresh and interrupted-journal hardening (current)
+
+The broad watch found two advances among 45 tracked refs and the priority
+watch found one among nine; after review and pin updates both returned all
+current with no remote errors. CiMP advanced to `00ae163`, adding 10 GB
+column-pair completion checks and interrupted-burn warnings. Its 8 GB fuse
+map, burn core, Pico firmware and physical targets did not change. Anemone's
+other advanced commit affects inference serving, not XRAY hardware paths.
+The source audit is in `R&D/research-evidence/upstream-refresh-2026-12-29.md`.
+
+Frontend **4.6.5** requires a complete 512-word image for 10 GB ECC, FP64
+and row-remapper primary/redundant review. Backend **1.1.2** quarantines
+exceptions after live setup, rejects a terminal state on the wrong journal
+event, and treats incomplete journals as unresolved. The CLI reports an
+ambiguous hold for missing, invalid or nonterminal execution journals and
+for raw runtime exceptions, without guessing physical row state. Source
+format imports remain review-only. No GPU, voltage, PMBus, SPI, volatile
+write or OTP operation was performed in this refresh.
+
+Validation: the full Python suite passed **1,336 tests with six expected
+skips**; the final focused CLI, plan-contract and 10 GB suite passed 45 tests
+with one expected skip. Mypy passed changed source and test files in separate
+module groups, Pylint errors-only and Ruff E9/F63/F7/F82 passed, and Git
+whitespace and generated plan-contract checks passed. The full suite began
+before a lint-only frontend local-variable edit; the affected focused tests
+were rerun after it.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 683 | 681 | 1 | `a3573bbfd6e5c1f7c07c59fd63694b14b5af43006d3d07247fcbff98339a3524` |
+
+The R&D archive contains 316 Markdown files; its manifest SHA-256 is
+`66bb0a9ec82bb2bb59b019ec456bd848e34de4f9763414811473805ca1fe6f41`.
+
+## 2026-12-27 finite FF row-budget hardening (previous)
 
 The candidate planner is 0.6.3, the sealed compiler is 0.6.1 and the
 experimental append backend is 1.1.1. A twelve-card historical capture audit

@@ -34,7 +34,7 @@ from typing import Any, Optional
 
 
 BACKEND_ID = "ga100-vfi-ff-append-v1"
-BACKEND_VERSION = "1.1.1"
+BACKEND_VERSION = "1.1.2"
 MANIFEST_SCHEMA = "170hx-xray-otp-sealed-manifest-v3"
 RECEIPT_SCHEMA = "170hx-xray-vfi-append-review-receipt-v1"
 JOURNAL_SCHEMA = "170hx-xray-vfi-append-journal-v1"
@@ -74,6 +74,19 @@ STRATEGY_INERT_THEN_ARM_TRACE = "inert-then-arm-experimental-trace-only"
 WRITE_STRATEGIES = (STRATEGY_PUBLIC_DIRECT, STRATEGY_EVIDENCE_GUARDED)
 TRANSACTION_TRACE_STRATEGIES = WRITE_STRATEGIES + (
     STRATEGY_INERT_THEN_ARM_TRACE,
+)
+
+# An ambiguous command can have altered physical OTP without a trustworthy
+# readback.  Cold verification is a later, independently reviewed recovery
+# boundary; it is not an immediate response to controller uncertainty.
+AMBIGUOUS_HOLD_RULE = (
+    "stop controller access and prohibit retry or cleanup; preserve the current "
+    "powered state when electrically safe, the durable journal, and telemetry; "
+    "obtain independent review before any controlled power removal or cold capture"
+)
+CLEAN_COLD_RULE = (
+    "all programmed rows and the final image were verified; planned complete "
+    "power removal and independent cold verification are still mandatory"
 )
 
 
@@ -214,8 +227,14 @@ def transaction_trace(validated, write_strategy):
         ],
         "terminal_policy": (
             "no post-program sense, reset, volatile cleanup, or driver bind; "
-            "park for complete slot/AUX power removal and independent cold verification"
+            "only a fully verified terminal proceeds to planned cold verification; "
+            "an uncertain terminal remains powered when electrically safe pending "
+            "independent review"
         ),
+        "terminal_policy_by_result": {
+            "verified_final_image": CLEAN_COLD_RULE,
+            "uncertain_command_or_transport": AMBIGUOUS_HOLD_RULE,
+        },
         "forbidden": [
             "GPIO19 write", "timing-register write", "automatic retry/resume",
             "software-IFF load", "post-program CMD_SENSE", "hot reset",
@@ -1680,16 +1699,23 @@ def verify_journal(path, expected=None):
                      "journal manifest path binding changed")
         _require(not records or records[-1].get("state") not in terminal_states,
                  "journal contains activity after a terminal state")
+        event = record.get("event")
+        state = record.get("state")
+        _require((event == "session-terminal") == (state in terminal_states),
+                 "journal terminal event/state pairing is invalid")
         previous = claimed
         records.append(record)
     if not records:
         raise VfiAppendError("journal is empty")
     if immutable is None:
         raise VfiAppendError("journal has no immutable header")
-    _require(records[0].get("event") == "session-created",
-             "journal does not start with session-created")
-    _require(records[-1].get("state") in terminal_states,
-             "journal has no terminal state")
+    _require(records[0].get("event") == "session-created" and
+             records[0].get("state") == "CREATED",
+             "journal does not start with session-created/CREATED")
+    _require(len(records) >= 2 and
+             records[-1].get("event") == "session-terminal" and
+             records[-1].get("state") in terminal_states,
+             "journal has no separate terminal event/state")
     stage_events = [record.get("event") for record in records]
     ordered_setup_sense = [
         "session-created", "identity-bound", "runtime-authorized",
@@ -3192,6 +3218,14 @@ def assert_no_unresolved_journals(directory, validated, new_path):
              "earlier unresolved exact-BDF journal(s): %s" % "; ".join(blockers))
 
 
+def _failure_terminal_policy(poisoned, uncertain, attempts, programs,
+                             setup_started):
+    """An exception cannot certify the final image or authorize cold closure."""
+    if poisoned or uncertain or attempts or programs or setup_started:
+        return "QUARANTINED", AMBIGUOUS_HOLD_RULE
+    return "REFUSED", "no OTP program command was issued"
+
+
 def run_live(validated, sysfs_root="/sys/bus/pci/devices", execute=False,
              journal_path=None, test_row_only=False, continue_after_test=None,
              receipt_path=None, authorization=None,
@@ -3407,19 +3441,8 @@ def run_live(validated, sysfs_root="/sys/bus/pci/devices", execute=False,
                 programs = session.program_commands if session else 0
                 verified = session.verified_program_commands if session else 0
                 setup_started = bool(session and session.setup_started)
-                if (poisoned or uncertain or attempts > verified or
-                        setup_started):
-                    terminal = "QUARANTINED"
-                    rule = (
-                        "volatile setup or an uncertain attempt occurred; no retry, "
-                        "complete power removal and cold capture are required"
-                    )
-                elif programs > 0:
-                    terminal = "PENDING_COLD_VERIFY"
-                    rule = "verified OTP rows exist; cold verification is still mandatory"
-                else:
-                    terminal = "REFUSED"
-                    rule = "no OTP program command was issued"
+                terminal, rule = _failure_terminal_policy(
+                    poisoned, uncertain, attempts, programs, setup_started)
                 try:
                     journal.append(
                         terminal, "session-terminal", reason=str(exc),

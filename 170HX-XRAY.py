@@ -138,7 +138,7 @@ FORMAT_IR = _load_format_ir_module()
 
 
 TOOL_NAME = "170HX-XRAY"
-TOOL_VERSION = "4.6.4"
+TOOL_VERSION = "4.6.5"
 SCHEMA_VERSION = "170hx-xray-v1"
 # Read-only compatibility with immutable evidence produced by the final RAY
 # release. New documents are always emitted with the XRAY identity above.
@@ -12237,6 +12237,104 @@ def _load_vfi_append_backend():
     return module
 
 
+def _vfi_append_has_bound_terminal_event(backend, journal_file, journal):
+    """Require a real final event bound to the digest just verified by backend."""
+    lines = journal_file.read_text(encoding="utf-8").splitlines()
+    if not lines:
+        return False
+    last = json.loads(
+        lines[-1], object_pairs_hook=backend._strict_object,
+        parse_constant=backend._reject_json_constant,
+    )
+    if not isinstance(last, dict):
+        return False
+    claimed_digest = last.pop("event_sha256", None)
+    actual_digest = hashlib.sha256(backend._canonical_bytes(last)).hexdigest()
+    return (
+        claimed_digest == actual_digest == journal["last_event_sha256"]
+        and last.get("event") == "session-terminal"
+        and last.get("state") == journal["terminal_state"]
+    )
+
+
+def _vfi_append_failure_execution(backend, validated, journal_path, execute, exc):
+    """Triage a failed live call without guessing the state of physical OTP rows."""
+    failure = {
+        "requested": bool(execute),
+        "reason": str(exc),
+        "journal": None,
+        "automatic_retry_forbidden": True,
+    }
+    if not execute:
+        failure["journal_status"] = "not_applicable_read_only_preflight"
+        failure["otp_program_requested"] = False
+        return failure
+
+    failure["physical_row_state"] = "undetermined"
+    verified_terminal_state = None
+    journal_file = Path(journal_path) if journal_path else None
+    if journal_file is None or (not journal_file.exists() and
+                                not journal_file.is_symlink()):
+        failure["journal_status"] = "missing"
+    elif journal_file.is_symlink():
+        failure["journal_status"] = "invalid"
+        failure["journal"] = {
+            "valid": False, "reason": "journal path is a symlink"
+        }
+    elif not journal_file.is_file():
+        failure["journal_status"] = "invalid"
+        failure["journal"] = {
+            "valid": False, "reason": "journal path is not a regular file"
+        }
+    else:
+        try:
+            journal = backend.verify_journal(
+                journal_file, validated["content_sha256"])
+            failure["journal"] = journal
+            verified_terminal_state = journal.get("terminal_state")
+            if journal.get("valid") is True and journal.get(
+                    "terminal_state") in (
+                        "REFUSED", "QUARANTINED", "PENDING_COLD_VERIFY",
+                        "TEST_ROW_PENDING_COLD_VERIFY",
+                        "COLD_PERSISTENCE_VERIFIED",
+                    ):
+                if _vfi_append_has_bound_terminal_event(
+                        backend, journal_file, journal):
+                    failure["journal_status"] = "verified_terminal"
+                else:
+                    failure["journal_status"] = "invalid"
+                    failure["journal"] = {
+                        "valid": False,
+                        "reason": "journal lacks a digest-bound session-terminal event",
+                    }
+            else:
+                failure["journal_status"] = "invalid"
+        except Exception as journal_exc:  # noqa: BLE001
+            # Any verifier failure must retain conservative execution triage.
+            reason = str(journal_exc)
+            failure["journal"] = {
+                "valid": False, "reason": reason
+            }
+            failure["journal_status"] = (
+                "nonterminal" if reason.startswith("journal has no ") and
+                "terminal" in reason
+                else "invalid"
+            )
+
+    if failure["journal_status"] != "verified_terminal" or (
+            verified_terminal_state != "REFUSED"):
+        failure["triage"] = {
+            "state": "AMBIGUOUS_HOLD",
+            "rule": backend.AMBIGUOUS_HOLD_RULE,
+            "journal_guidance": (
+                "Preserve the original journal and controller telemetry; "
+                "do not repair, truncate, replace, or retry this session."
+            ),
+            "physical_row_state": "undetermined",
+        }
+    return failure
+
+
 def _command_vfi_append_full_write(args):
     backend = _load_vfi_append_backend()
     if args.backend not in ("auto", backend.BACKEND_ID):
@@ -12368,27 +12466,17 @@ def _command_vfi_append_full_write(args):
             held_state_capture_path=args.held_state_capture,
             write_strategy=args.write_strategy,
         )
-        base["status"] = live["status"]
-        base["execution"] = live
-        emit_json(base, args.output)
-        return 0
-    except backend.VfiAppendError as exc:
-        terminal = None
-        if args.journal and Path(args.journal).is_file():
-            try:
-                terminal = backend.verify_journal(
-                    args.journal, validated["content_sha256"])
-            except Exception as journal_exc:
-                terminal = {"valid": False, "reason": str(journal_exc)}
+    except Exception as exc:  # noqa: BLE001
+        # A raw runtime exception can follow an uncertain controller command.
         base["status"] = "LIVE_REFUSED_OR_QUARANTINED"
-        base["execution"] = {
-            "requested": bool(args.execute),
-            "reason": str(exc),
-            "journal": terminal,
-            "automatic_retry_forbidden": True,
-        }
+        base["execution"] = _vfi_append_failure_execution(
+            backend, validated, args.journal, args.execute, exc)
         emit_json(base, args.output)
         return 3
+    base["status"] = live["status"]
+    base["execution"] = live
+    emit_json(base, args.output)
+    return 0
 
 
 def _full_dump_make_directory(path):

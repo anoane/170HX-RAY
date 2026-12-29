@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Offline CiMP/cmpctl 10 GB intake and FF/column plan compatibility.
 
-The producer grammar is pinned to CiMP 5ae5a444 (2026-12-26). Coordinates
+The producer grammar is pinned to CiMP 00ae1632 (2026-12-26). Coordinates
 are producer declarations, not newly qualified silicon descriptors. This
 module opens no device, imports no upstream module and grants no execution
 authority. Complete row replay and producer feature claims are distinct.
@@ -30,7 +30,7 @@ from xray_format_ir import (
     replay_ff,
 )
 
-CIMP_REVISION = "5ae5a44484dd4b721f9660a2c71a3113aabe2a2a"
+CIMP_REVISION = "00ae163296bfd2f23e58e493fc73ee523fb99a0b"
 _COMBINED = frozenset(
     (
         "cimp-10g-combined-plan-v3",
@@ -917,6 +917,28 @@ def review_cimp_10g_capabilities(
         optional["mig"]["refused"] = (
             "SYS_PIPE0 defective; source planner refuses primary-pipe disable"
         )
+    # A one-sided primary/redundant column cannot establish a finished
+    # native state. CiMP's latest intake checks the remapper and FP64 pairs;
+    # checking the ECC pair as well is XRAY's conservative read-only extension.
+    column_pair_state = {}
+    for name, (pair, bit, _label) in _COLUMNS.items():
+        primary_set = bool(rows[pair[0]] & (1 << bit))
+        redundant_set = bool(rows[pair[1]] & (1 << bit))
+        symmetric = primary_set == redundant_set
+        column_pair_state[name] = {
+            "rows": list(pair),
+            "bit": bit,
+            "primary_set": primary_set,
+            "redundant_set": redundant_set,
+            "symmetric": symmetric,
+            "both_set": primary_set and redundant_set,
+            "authority": "raw source-declared column bits only",
+        }
+        if not symmetric:
+            blockers.append(
+                f"{name} primary/redundant raw column bits are asymmetric; "
+                "finished native column state cannot be inferred"
+            )
     ecc_lock = bool((rows[6] | rows[7]) & (1 << 29))
     columns = []
     for name, (pair, bit, label) in _COLUMNS.items():
@@ -932,9 +954,11 @@ def review_cimp_10g_capabilities(
                 "rows": list(pair),
                 "bit": bit,
                 "source_applicable": applicable,
+                "raw_pair_symmetric": column_pair_state[name]["symmetric"],
+                "review_applicable": applicable and column_pair_state[name]["symmetric"],
                 "certainty_percent": 100,
-                "certainty_scope": "exact pinned source coordinate and policy only",
-                "certainty_reason": "Direct column-target declarations and source preflight agree; physical effect is not newly qualified.",
+                "certainty_scope": "exact pinned source coordinate and source policy only; XRAY's pair gate is separate",
+                "certainty_reason": "Direct column-target declarations and source preflight agree; the added review gate checks raw symmetry but does not qualify physical effect.",
                 "source": "https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/"
                 + CIMP_REVISION
                 + "/tools/ten_gb/column_plan.py",
@@ -1027,6 +1051,7 @@ def review_cimp_10g_capabilities(
                     "fresh 0x20f1 + subsystem0x145f + GFW0x3ff capture",
                     "same-card earlier-boot Pass1 receipt",
                     "ECC-control guards",
+                    "raw ECC/remapper/FP64 primary and redundant columns symmetric before finished-state inference",
                     "cold verify before EEN ON",
                     "skip ECC/remapper on control-bit lock",
                 ],
@@ -1065,6 +1090,13 @@ def review_cimp_10g_capabilities(
         "field_targets": coordinates,
         "optional_features": optional,
         "column_targets": columns,
+        "column_pair_consistency": {
+            "all_symmetric": all(
+                state["symmetric"] for state in column_pair_state.values()
+            ),
+            "per_target": column_pair_state,
+            "scope": "read-only raw source-declared coordinates; physical effect unproven",
+        },
         "stages": stages,
         "ff_row_allocation": "not performed; requires exact-current complete FF and IFF review",
         "notes": [

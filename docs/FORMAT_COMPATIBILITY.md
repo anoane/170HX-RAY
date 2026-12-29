@@ -3,7 +3,14 @@
 
 # Format and plan compatibility contract
 
-## CiMP 10 GB native formats at 5ae5a44
+## CiMP 10 GB native formats introduced at 5ae5a44
+
+The newer `00ae163` source leaves the format grammar and column coordinates
+unchanged. XRAY's 10 GB capability review now adds a complete-image
+primary/redundant pair diagnostic for ECC, row remapper and FP64. A missing
+or short raw image is not evidence that the pairs match. This diagnostic is
+read-only and does not change `B0`–`B4` import meaning or grant execution
+authority. See the [29 December audit](../R&D/research-evidence/upstream-refresh-2026-12-29.md).
 
 CLI variants `cimp-10g-intake-json-5ae5a44` and
 `cimp-10g-plan-json-5ae5a44` dispatch to `xray_cimp_tengb_format.py`.

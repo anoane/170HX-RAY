@@ -424,6 +424,44 @@ class CompilerPolicyUnitTests(unittest.TestCase):
                     all(value is False for value in readiness["gates"].values())
                 )
 
+    def test_trace_distinguishes_verified_terminal_from_uncertainty_hold(self):
+        validated = session_validated_fixture()
+        for strategy in BACKEND.TRANSACTION_TRACE_STRATEGIES:
+            with self.subTest(strategy=strategy):
+                trace = BACKEND.transaction_trace(validated, strategy)
+                policies = trace["terminal_policy_by_result"]
+                self.assertEqual(
+                    policies["verified_final_image"], BACKEND.CLEAN_COLD_RULE
+                )
+                self.assertEqual(
+                    policies["uncertain_command_or_transport"],
+                    BACKEND.AMBIGUOUS_HOLD_RULE,
+                )
+                self.assertIn("remains powered", trace["terminal_policy"])
+                self.assertIn("independent review", BACKEND.AMBIGUOUS_HOLD_RULE)
+                self.assertLess(
+                    BACKEND.AMBIGUOUS_HOLD_RULE.index("independent review"),
+                    BACKEND.AMBIGUOUS_HOLD_RULE.index("power removal"),
+                )
+
+    def test_exception_terminal_never_claims_final_cold_readiness(self):
+        for case in (
+            (True, False, 0, 0, False),
+            (False, True, 1, 0, True),
+            (False, False, 1, 1, True),
+            (False, False, 1, 1, False),
+            (False, False, 0, 0, True),
+        ):
+            with self.subTest(case=case):
+                terminal, rule = BACKEND._failure_terminal_policy(*case)
+                self.assertEqual(terminal, "QUARANTINED")
+                self.assertEqual(rule, BACKEND.AMBIGUOUS_HOLD_RULE)
+        terminal, rule = BACKEND._failure_terminal_policy(
+            False, False, 0, 0, False
+        )
+        self.assertEqual(terminal, "REFUSED")
+        self.assertIn("no OTP program command", rule)
+
     def test_release_manifest_filename_contract_is_canonical(self):
         key = ("0000:01:00.0", "specimen-more-sm")
         self.assertEqual(
@@ -1418,6 +1456,29 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(first_count, 1)
         self.assertEqual(second_count, 1)
 
+    def test_program_transport_loss_stops_without_readback_or_retry(self):
+        class LostCompletionBar(FakeBar):
+            def write32(self, offset, value):
+                super().write32(offset, value)
+                if offset == BACKEND.FUSECTRL and value == BACKEND.CMD_PROGRAM:
+                    raise OSError("synthetic completion transport loss")
+
+        bar, session = self.session(LostCompletionBar(self.validated["baseline"]))
+        with self.assertRaises(BACKEND.VfiAppendPoison):
+            session.run(execute=True, test_row_only=True)
+        self.assertTrue(session.poisoned)
+        self.assertTrue(session.command_uncertain)
+        self.assertEqual(session.attempts_committed, 1)
+        self.assertEqual(session.verified_program_commands, 0)
+        self.assertEqual(
+            sum(command == BACKEND.CMD_PROGRAM
+                for command, _row, _word in bar.command_log), 1,
+        )
+        last_reads = len(bar.read_log)
+        with self.assertRaises(BACKEND.VfiAppendPoison):
+            session.read_row(self.validated["operations"][0]["row"])
+        self.assertEqual(len(bar.read_log), last_reads)
+
     def test_fusectrl_bit2_is_not_idle_and_poison_is_final_access(self):
         bar = FakeBar(self.validated["baseline"])
         bar.regs[BACKEND.FUSECTRL] = BACKEND.IDLE_VALUE | 4
@@ -1815,6 +1876,9 @@ class ReceiptAuthorizationJournalTests(unittest.TestCase):
                    journal_path.read_text(encoding="utf-8").splitlines()]
         self.assertEqual(records[-1]["state"], "QUARANTINED")
         self.assertNotEqual(records[-1]["state"], "REFUSED")
+        self.assertEqual(
+            records[-1]["details"]["rule"], BACKEND.AMBIGUOUS_HOLD_RULE,
+        )
         self.assertEqual(
             BACKEND.verify_journal(journal_path, self.validated)["terminal_state"],
             "QUARANTINED",

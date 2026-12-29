@@ -81,6 +81,12 @@ are not enabled by these commands. Full reports automatically inspect saved
 native IFR bytes when this run actually captured them; otherwise the component
 is explicitly skipped.
 
+As of 29 December, `cimp-10g-review` also reports
+`column_pair_consistency.per_target` for ECC, FP64 and row remapper.
+It requires a complete 512-word raw MAIN image. A missing or short image is
+refused, and an asymmetric pair adds a review blocker; neither result proves
+the feature's hardware behavior.
+
 ## Conventions
 
 Run from the repository root:
@@ -2294,6 +2300,14 @@ native DSOV=0 held-state capture, controlling TTY acknowledgements, the canonica
 sysfs root, electrical qualification, a recovery path and a separately reviewed
 cold-validation plan. A parser pass, favorable glitch classifier, prompt or
 protected initial state is not authorization.
+
+If an authorized attempt later fails, loses transport or leaves a journal
+without a terminal record, treat its physical row state as unknown. Keep the
+card powered when electrically safe, preserve the journal, stop controller
+access and seek independent review before a controlled cold cycle. The CLI
+refuses any automatic retry; `python3 tools/170hx_xray_console.py recovery
+--scenario ambiguous-pulse --campaign-id <session>` provides
+offline guidance, not a row-state diagnosis or a power-control command.
 
 The v3 runtime accepts only a helper-certified capture whose two MAIN and two
 RIR passes were serialized inside one helper ioctl transaction; this is not a

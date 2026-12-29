@@ -527,6 +527,37 @@ class CiMPTenGbReviewTests(unittest.TestCase):
             all(not c["source_applicable"] for c in result["column_targets"])
         )
 
+    def test_asymmetric_raw_column_pair_blocks_finished_inference(self):
+        for name, row, bit in (("ecc", 6, 28), ("row_remap", 48, 5), ("fp64", 7, 27)):
+            with self.subTest(name=name):
+                snap = self.complete()
+                snap["rows_512"][row] = f"0x{1 << bit:08x}"
+                review = review_cimp_10g_capabilities(snap, route="a100-40g")
+                state = review["column_pair_consistency"]
+                self.assertFalse(state["all_symmetric"])
+                self.assertFalse(state["per_target"][name]["symmetric"])
+                self.assertFalse(state["per_target"][name]["both_set"])
+                self.assertIn(name, "; ".join(review["blockers"]))
+                target = next(item for item in review["column_targets"] if item["target"] == name)
+                self.assertFalse(target["review_applicable"])
+                self.assertFalse(review["authorization"]["execution_eligible"])
+
+    def test_column_pair_parity_needs_all_512_raw_rows(self):
+        snap = self.complete()
+        snap["rows_512"] = snap["rows_512"][:-1]
+        with self.assertRaisesRegex(FormatIRError, "exactly 512 words"):
+            review_cimp_10g_capabilities(snap)
+
+    def test_symmetric_programmed_pair_is_observed_without_feature_claim(self):
+        snap = self.complete()
+        snap["rows_512"][6] = snap["rows_512"][7] = "0x10000000"
+        review = review_cimp_10g_capabilities(snap)
+        ecc = review["column_pair_consistency"]["per_target"]["ecc"]
+        self.assertTrue(review["column_pair_consistency"]["all_symmetric"])
+        self.assertTrue(ecc["both_set"])
+        self.assertEqual(ecc["authority"], "raw source-declared column bits only")
+        self.assertFalse(review["authorization"]["correct"])
+
     def test_invalid_manual_exclusions_and_sku_refused(self):
         for kwargs in (
             {"exclude_gpcs": [True]},

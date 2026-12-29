@@ -2,6 +2,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Why 170HX-XRAY exists
 
+## December 29 exact-source update
+
+The [new 45-ref audit](UPSTREAM_RECONCILIATION_2026-12-29.md) found one
+relevant advanced source: CiMP `00ae163`. Its 8 GB fuse map, burner and Pico
+firmware are unchanged. XRAY ports a conservative ambiguous-burn recovery
+classification and a complete-image 10 GB raw column-pair diagnostic.
+CiMP's new intake can treat missing raw rows as pair parity, and its cycle
+command can continue after a warning; XRAY does neither. No new physical
+fuse target, waveform or conversion proof was established by this update.
+
 ## December 27 SW-IFF and open-question recheck
 
 The [source and six-stack audit](SW_IFF_SIXSTACK_REVIEW_2026-12-27.md) found

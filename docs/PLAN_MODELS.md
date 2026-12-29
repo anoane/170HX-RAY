@@ -2,6 +2,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Fuse-plan models
 
+## December 29 10 GB completion evidence
+
+CiMP `00ae163` adds a raw primary/redundant comparison before calling FP64
+and row remapper columns finished. XRAY's read-only review reports ECC,
+remapper and FP64 pair state from a complete 512-word image and blocks
+finished-state inference when a pair is asymmetric. A missing or incomplete
+image is refused, never counted as pair parity. These source-coordinate checks
+do not prove feature operation or qualify a column burn. See the
+[dated audit](../R&D/research-evidence/upstream-refresh-2026-12-29.md).
+
 ## December 26 source-derived 10 GB review
 
 `xray_cimp_tengb_format.py` adds native `cmpctl-intake-v2`, FF/column/combined

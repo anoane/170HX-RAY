@@ -39,6 +39,13 @@ plan, runs a report, or connects either artifact to an executor.
 `implemented` always means “implemented within the narrow offline scope shown
 above.” It is not a claim of full roadmap completion.
 
+For a fault, lost transport or missing terminal journal after a write
+attempt, preserve the powered state when electrically safe and retain the
+durable journal. Stop controller access and obtain independent review before
+a controlled cold recovery. The offline recovery API gives this guidance but
+does not determine the physical row state or control power. A successful
+complete terminal still needs separately planned cold verification.
+
 ## State root and security model
 
 Initialize one explicit state root:

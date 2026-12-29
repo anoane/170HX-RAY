@@ -1836,13 +1836,14 @@ def recovery_guidance(scenario, campaign_id):
     actions = {
         "controller-uncertain": [
             "Stop all controller access; do not retry or run cleanup writes.",
-            "Preserve the journal, telemetry, route state, boot ID and power identity.",
-            "Treat the session as poisoned until an independently reviewed recovery boundary.",
+            "Preserve the powered state when electrically safe, plus the durable journal, telemetry, route state, boot ID and power identity.",
+            "Treat the session as poisoned; obtain independent review before a controlled cold recovery or capture.",
         ],
         "link-loss": [
             "Stop the campaign and preserve the last complete telemetry event.",
             "Do not infer absence or success from the timeout/link loss.",
-            "Use a qualified cold recovery procedure before a new capture.",
+            "Preserve power when electrically safe and retain any durable journal; stop controller access.",
+            "Obtain independent review before a qualified cold recovery or new capture.",
         ],
         "failed-vbios": [
             "Do not attempt blind repeated flashing.",
@@ -1851,8 +1852,8 @@ def recovery_guidance(scenario, campaign_id):
         ],
         "ambiguous-pulse": [
             "Consume the attempt permanently and prohibit automatic retry.",
-            "Preserve the durable journal and mark the transaction poisoned.",
-            "Re-establish state only through qualified cold evidence and independent review.",
+            "Stop controller access; preserve power when electrically safe, the durable journal and telemetry; mark the transaction poisoned.",
+            "Obtain independent review before any controlled power removal or qualified cold capture.",
         ],
         "post-cold-mismatch": [
             "Stop route advancement and retain both expected and observed complete images.",

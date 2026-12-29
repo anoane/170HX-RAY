@@ -30,6 +30,14 @@ transaction ABI owns the irreversible boundary. The offline strategy named
 chain-activation pulses, but is absent from executable strategies and cannot
 reach authorization, command issue or a live journal.
 
+Backend 1.1.2 requires the journal to begin with `session-created/CREATED`
+and end with a separate `session-terminal` event carrying a recognized terminal
+state. Terminal state/event mismatches are invalid and cannot clear an earlier
+unresolved exact-BDF session. The hash chain detects accidental modification;
+it is not a signature or independent attestation of the physical row state.
+An exception after live setup is quarantined, with power and journal preserved
+when electrically safe pending independent review.
+
 ## What is implemented
 
 The repository-level `tools/170hx_otp_executor_spec.py` independently validates
@@ -90,6 +98,15 @@ Any timeout, signal, journal failure, readback mismatch, full-image mismatch, or
 source-low verification failure ends the session. An error after command issue
 is an uncertain outcome and quarantines the card/session. Append-only recovery
 records are reserve evidence, not an automatic rollback mechanism.
+
+A caught ambiguous result records a quarantined terminal with no retry or
+cleanup. An abrupt kill can leave **no terminal journal record**; that absence
+must also block any new execution, preserve the current powered state when
+electrically safe, and trigger independent review of the durable prefix. A
+journal gap cannot establish which physical bits took. A controlled cold
+capture belongs after that review, not as the automatic response to an
+unknown row. Only a complete, verified terminal proceeds to planned cold
+verification.
 
 ## Offline usage
 

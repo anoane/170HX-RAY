@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: 1887910e747a823e6c70ff20fe7d7688fb6e448906966cdcd988061d533a469f -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: ce97ba7928e136de9940c6f26c58e6af1d0e8321fb9b02b5e8f86c7b09ab70a3 -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -17,6 +17,13 @@ any of those objects must update this document and digest together.
 The appendix also binds every auxiliary 10 GB coordinate and the complete
 `xray_cimp_tengb_format.py` implementation hash, so its parser, target and
 sequence logic cannot drift without changing this document.
+
+The December 29 source refresh adds complete-image raw primary/redundant
+column-pair review for the 10 GB CiMP model. ECC, FP64 and row-remapper
+pair mismatches block XRAY's finished-state review; no column target or 8 GB
+burn sequence changed. An interrupted experimental append is conservatively
+quarantined until independent review, and its journal cannot establish the
+physical row state by itself. See the [dated source audit](../research-evidence/upstream-refresh-2026-12-29.md).
 
 ## Status vocabulary and exact counts
 
@@ -51,8 +58,8 @@ metadata and physical ECC enable/control prerequisites; it has no flash path.
 
 Current inventory: 11 observation goals, 26 candidate profiles, fourteen of them
 zero-operation review-only profiles, and seven compiler/runtime-eligible
-profiles. The frontend is version `4.6.4`; the candidate planner is version
-`0.6.3`, the compiler is version `0.6.1`, and the backend is version `1.1.1`. Its allowlist
+profiles. The frontend is version `4.6.5`; the candidate planner is version
+`0.6.3`, the compiler is version `0.6.1`, and the backend is version `1.1.2`. Its allowlist
 reduction is a safety policy and changes its source hash even though the backend
 ID remains `ga100-vfi-ff-append-v1`. The current sealed schema is
 `170hx-xray-otp-sealed-manifest-v3`; v2 is retired rather than silently
@@ -225,7 +232,7 @@ memory testing. The raw capture is not independently retained here. XRAY does
 not promote that override to an OTP target or claim that all `0x852` dies are
 healthy. It should be investigated as a separate, restorable SW-IFF hypothesis.
 
-A later [December 15 field-report audit](R&D/research-evidence/upstream-and-field-refresh-2026-12-15.md)
+A later [December 15 field-report audit](../research-evidence/upstream-and-field-refresh-2026-12-15.md)
 records a claimed **post-cold** 80-GiB result on a die said to retain
 `FBP_DEFECTIVE=0x852` after `DISABLE`-only FF records. If its same-die raw
 captures are confirmed, the defect mask is not an absolute physical capacity
@@ -270,7 +277,7 @@ captured defect mask outside either disable or effective status is an
 invariant violation; the planner already refuses such a candidate. Missing
 RECONFIG readings leave current boot-policy counts unknown while preserving
 a separately witnessed defect ceiling. See the
-[bounded parent-closure regression](R&D/research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md).
+[bounded parent-closure regression](../research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md).
 
 ### Target rules
 
@@ -765,7 +772,7 @@ unchanged. A current-CiMP column preflight diagnostic in the format importer
 is neither a changed fuse target nor an electrical qualification. In
 particular, row-remapper and ECC columns remain zero-operation reviews, and
 the ffcalc/CiMP disagreement on remapper-only generation remains open.
-See the [dated source audit](R&D/research-evidence/upstream-refresh-2026-12-20.md).
+See the [dated source audit](../research-evidence/upstream-refresh-2026-12-20.md).
 
 ## Mechanical synchronization
 
@@ -1111,8 +1118,8 @@ release/PR gate.
         8
       ]
     },
-    "implementation_sha256": "80427bcff88e4490fddde4dcac849dd51532e4a42232527aaf198974322cf9f6",
-    "source_revision": "5ae5a44484dd4b721f9660a2c71a3113aabe2a2a"
+    "implementation_sha256": "9807077376f5799612a38d5fe6aba20dc4110b051c0ff7b1a3b9ee46f0dda62a",
+    "source_revision": "00ae163296bfd2f23e58e493fc73ee523fb99a0b"
   },
   "candidate_field_specs": {
     "NVJPG_OFA_DISABLE_CANDIDATE_BIT146": {
@@ -3617,11 +3624,11 @@ release/PR gate.
   },
   "schema": "170hx-xray-unlock-plan-doc-contract-v1",
   "versions": {
-    "backend": "1.1.1",
+    "backend": "1.1.2",
     "backend_id": "ga100-vfi-ff-append-v1",
     "candidate": "0.6.3",
     "compiler": "0.6.1",
-    "frontend": "4.6.4"
+    "frontend": "4.6.5"
   }
 }
 ```

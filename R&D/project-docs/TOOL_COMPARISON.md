@@ -2,6 +2,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Why 170HX-XRAY exists
 
+## December 29 exact-source update
+
+The [new 45-ref audit](UPSTREAM_RECONCILIATION_2026-12-29.md) found one
+relevant advanced source: CiMP `00ae163`. Its 8 GB fuse map, burner and Pico
+firmware are unchanged. XRAY ports a conservative ambiguous-burn recovery
+classification and a complete-image 10 GB raw column-pair diagnostic.
+CiMP's new intake can treat missing raw rows as pair parity, and its cycle
+command can continue after a warning; XRAY does neither. No new physical
+fuse target, waveform or conversion proof was established by this update.
+
 ## December 27 SW-IFF and open-question recheck
 
 The [source and six-stack audit](SW_IFF_SIXSTACK_REVIEW_2026-12-27.md) found
@@ -35,7 +45,7 @@ power-control backend. The audit imports no live governor code or whitelist.
 
 ## December 26 comparison update
 
-The [new audit](../R&D/research-evidence/upstream-refresh-2026-12-26.md) checks
+The [new audit](../research-evidence/upstream-refresh-2026-12-26.md) checks
 45 exact refs and all 11 new CiMP commits. Its 8 GB map/burn core is unchanged;
 its 10 GB workflows and live UI/doctor/setup/recovery facilities are substantial
 capabilities XRAY must not claim merely because a file codec imports them.
@@ -65,7 +75,7 @@ plan is permission to program OTP.
 
 ## December 20 source check
 
-The [current 45-ref audit](../R&D/research-evidence/upstream-refresh-2026-12-20.md)
+The [current 45-ref audit](../research-evidence/upstream-refresh-2026-12-20.md)
 supersedes the current-tip references in older dated sections. CiMP `d7a2332`
 adds a same-plan Green+Yellow+Red+A100 option, `BurnAll`, and a specific
 ECC-before-remapper preflight. Its executable order is non-Red FF, columns,
@@ -95,7 +105,7 @@ remain at their previously audited pins. No external writer was imported.
 
 ## December 15 evening source check
 
-The [exact-ref and field-report review](../R&D/research-evidence/upstream-and-field-refresh-2026-12-15.md)
+The [exact-ref and field-report review](../research-evidence/upstream-and-field-refresh-2026-12-15.md)
 finds one new relevant default-branch commit since the earlier December 15
 scan: [CiMP `b6ff1c1`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/commit/b6ff1c168a06b7cda969863da72536e41ed2f637)
 adds first-shot tally detection, conditioning and overlap-search changes.
@@ -131,7 +141,7 @@ The December 6 CiMP revision was [`6cd58076c8e44c5baa9253470d5d86ab6814ac7d`](ht
 
 The word “Current” in this dated section refers to 10 December. The audited
 12 December tip is `ea2878d`; see the
-[later source refresh](../R&D/research-evidence/upstream-refresh-2026-12-12.md).
+[later source refresh](../research-evidence/upstream-refresh-2026-12-12.md).
 
 Current [`ac5d30e`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/tree/ac5d30e912cceeda93278911acbbc1ca9b7b99c1)
 adds an HBM topology/test runner, Observer v2, auto die-ID, live media/OFA
@@ -143,14 +153,14 @@ tested strategy, not a measured per-card improvement. Its writer still uses
 userspace `resource0` and can continue after a journal failure, so it does not
 close XRAY's kernel ownership and durable command-boundary gates.
 
-XRAY's December 12 [format importer](../R&D/research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md)
+XRAY's December 12 [format importer](../research-evidence/phase1-cimp-fuseplan-format-2026-12-12.md)
 now reads CiMP's native snapshot and fuse-plan JSON, replays typed operations
 against a complete baseline, and exposes both through read-only CLI variants.
 Physical `B4` requires a matching complete post image. This does
 not import CiMP's writer, its producer policy, a feature effect or execution
 authority.
 
-The [source audit](../R&D/research-evidence/repository-refresh-review-2026-12-10.md)
+The [source audit](../research-evidence/repository-refresh-review-2026-12-10.md)
 records more specific mismatches: all-ones FF replay and partial-row recovery
 prose disagree with burner code; a short memory pass does not prove complete
 or long-term reliability; a snapshot “matched” badge is not an authenticated
@@ -159,27 +169,27 @@ burn receipt; and BAR1 size alone can mislabel a reduced-aperture active
 to import an apparently newer path as an authorized recipe.
 
 At pinned ffcalc `30f46ff` and console `5575e2d`, native synthetic
-[speed/DP generators](../R&D/research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md)
+[speed/DP generators](../research-evidence/phase1-native-speed-dp-intersection-2026-12-10.md)
 agree on two FF selector records and rows 6/7 bit-27 DP-control columns.
-Their [ECC/remapper policy](../R&D/research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md)
+Their [ECC/remapper policy](../research-evidence/phase1-native-ecc-policy-divergence-2026-12-10.md)
 agrees on the `(0,0)` four-column bundle and rejects ECC on `(1,1)` or mixed
 redundant rows. ffcalc still emits **remapper-only** columns on `(1,1)`;
 CiMP `ac5d30e` reports that configuration failed on one die and refuses it.
 XRAY keeps the result review-only because the report does not isolate a
 physical cause. The current console also names per-link NVLink chain-1
-bits 380–391 in a read-only guard. Its [source audit](../R&D/research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
+bits 380–391 in a read-only guard. Its [source audit](../research-evidence/phase1-nvlink-perlink-source-candidate-2026-12-10.md)
 finds only zero-valued retained samples and no trained-link proof, so the
 coordinate is a 35%-confidence physical candidate and 0%-eligible target.
-A [native synthetic guard test](../R&D/research-evidence/phase1-native-perlink-guard-2026-12-10.md)
+A [native synthetic guard test](../research-evidence/phase1-native-perlink-guard-2026-12-10.md)
 shows the console decodes a nonzero candidate when both FF blocks exist but
 defaults a missing B24 to zero. XRAY exposes the candidate separately and
 leaves it unknown when that block is absent; the main field stays unlocated
 and no per-link operation is emitted.
-The [shadow-only producer check](../R&D/research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
+The [shadow-only producer check](../research-evidence/phase1-shadow-only-provenance-boundary-2026-12-10.md)
 also exposed a prior XRAY importer error: a rowless shadow dump could receive
 physical-row `B2/B3` credit. XRAY now refuses contradictory raw members in
 shadow-only mode and keeps a genuine rowless artifact at `B1`.
-XRAY also corrected a [decoded-chain alias ambiguity](../R&D/research-evidence/phase1-logical-chain-alias-2026-12-10.md):
+XRAY also corrected a [decoded-chain alias ambiguity](../research-evidence/phase1-logical-chain-alias-2026-12-10.md):
 decimal and hexadecimal spellings of the same chain/block could previously
 overwrite a contradictory claim and still earn `B3`. The importer now
 refuses normalized duplicates before comparing decoded state to raw rows.
@@ -368,7 +378,7 @@ commit in the table above.
 | esp32-ga100vfi | The README now documents a two-pass capture, generate/simulate/verify workflow, independent cross-check, explicit sense/arm/program sequence and post-cold validation (README.md:192-275). It adds no new fuse coordinate. | It hard-codes FF rows 222..486 and IFF rows 487..511 (README.md:71-79,203,215,228), contradicting the same-day ffcalc specimen model with IFF beginning at 488. It proposes a real one-row canary (README.md:232-238), consuming finite OTP space. Its new AND NOT old equals zero check (README.md:81-88,228) is a conservative local policy, not FF last-wins physics: an append goes into a physically blank row and its payload replaces the earlier logical block, so the new logical word may contain both cleared and set bits relative to the previous winner. |
 | cmpunlocker | Master adds a carefully documented HBM idle-governor register set: FBPA geometry/refresh, HBM PLL and serial-priv aliases, PRI fence, framebuffer-stop handshake, PMU counters, GFW boot and GSP status (common/constants.yaml:117-154; driver/hbm-pm/cmp_hbm_pm.c:91-149). | This is a stateful runtime power mechanism, not a fuse-map discovery. The write sequence must not be promoted into a read-only level. Registers not already allowlisted remain review-only until access class, ownership, workload exclusion and recovery are independently established. The separate test-gen4-rootport-ladder branch is also runtime link training, not a fuse delta. |
 
-A [December 10 pinned native-generator comparison](../R&D/research-evidence/phase1-native-pcie-intersection-2026-12-10.md)
+A [December 10 pinned native-generator comparison](../research-evidence/phase1-native-pcie-intersection-2026-12-10.md)
 narrows the ffcalc/console PCIe disagreement: both emit the same three FF
 rows for bit 9 plus Gen4/boot targets, but ffcalc leaves adjacent bit 1
 pending. Selecting bit 1 changes row 241 to a different physical post image.

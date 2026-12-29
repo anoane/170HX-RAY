@@ -579,6 +579,25 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(result["commands"], [])
             self.assertFalse(result["execution_authorized"])
 
+    def test_ambiguous_recovery_preserves_power_until_independent_review(self):
+        for scenario in ("controller-uncertain", "link-loss", "ambiguous-pulse"):
+            with self.subTest(scenario=scenario):
+                result = UX.recovery_guidance(scenario, "campaign-001")
+                actions = [item.lower() for item in result["actions"]]
+                joined = " ".join(actions)
+                self.assertIn("controller access", joined)
+                self.assertIn("preserve", joined)
+                self.assertIn("power", joined)
+                self.assertIn("journal", joined)
+                self.assertIn("independent review", joined)
+                self.assertLess(
+                    next(index for index, item in enumerate(actions)
+                         if "preserve" in item and "power" in item),
+                    next(index for index, item in enumerate(actions)
+                         if "cold" in item),
+                )
+                self.assertEqual(result["commands"], [])
+
     def test_capability_states_are_explicit(self):
         value = UX.capabilities()
         self.assertEqual(
