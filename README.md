@@ -154,6 +154,13 @@ complete-image 10 GB primary/redundant column review and explicit ambiguous
 transaction guidance. These remain offline diagnostics and fail-closed handling,
 not new physical fuse qualification.
 
+Version 4.6.6 adds an [offline Pico timing review](USAGE.md#hardware-inert-glitch-campaign-review)
+for a reported six-die single-pulse proposal. It shows the requested PMBus
+command times and VID code while leaving physical rail timing and success
+unknown. The [evidence note](R&D/research-evidence/single-pulse-six-die-report-2026-12-29.md)
+reconciles older one-pulse claims with later three-pulse results; no live
+glitch default or execution path was added.
+
 The [26 December deep refresh](R&D/research-evidence/upstream-refresh-2026-12-26.md)
 checked all 45 refs again: four advanced, including 11 CiMP commits. Version
 4.6.4 adds pinned numerical hunter replay, native 10 GB intake/plan compatibility
@@ -166,7 +173,7 @@ P2P capability/data mismatches. [Commands and examples](USAGE.md#26-december-off
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to
 answer *what this exact card contains* before anyone proposes an irreversible
-change. It is not a turnkey unlock recipe. Version 4.6.5 retains one deliberately
+change. It is not a turnkey unlock recipe. Version 4.6.6 retains one deliberately
 narrow experimental fuse backend: it can append only a reviewed, hash-sealed
 record to a verified blank GA100 FF row. It is not a generic fuse/MMIO writer.
 
@@ -177,7 +184,7 @@ physically qualified permanent writer. The experimental userspace v3 FF
 backend does not close those gates. The intended two-window order and exact
 missing evidence are in the [staged workflow](docs/STAGED_UNLOCK_WORKFLOW.md).
 
-The current tool is version 4.6.5. Its Python entry point is
+The current tool is version 4.6.6. Its Python entry point is
 [`170HX-XRAY.py`](./170HX-XRAY.py), and its integrated Linux observation helper is
 version 4.2.0 with native LP64 ABI 6 in [`kernel/`](./kernel/). Helper 4.2.0
 adds sixteen raw pure-read runtime observations, expands only the fixed READ32
@@ -2731,7 +2738,7 @@ derived artifact or evidence report and preserve the source hash.
 
 The immutable RAY 3.4.0/3.7.0 capture and predecessor-release hashes remain in
 the legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is the
-current XRAY 4.6.5 public identity ledger. Recoverable pre-migration archives
+current XRAY 4.6.6 public identity ledger. Recoverable pre-migration archives
 and their checksums are under
 [`release-backups/pre-xray-3.7.0-2026-11-23`](docs/PROVENANCE.md#workspace-only-evidence).
 The legacy manifest separately identifies

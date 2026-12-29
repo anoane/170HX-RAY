@@ -1731,6 +1731,25 @@ it does not parse or authorize v2 typed semantics. See
 
 ## Hardware-inert glitch campaign review
 
+Review a reported Pico tuple's **nominal command schedule** without touching
+a controller or GPU:
+
+```sh
+python3 -B tools/170hx_glitch_campaign.py pico-timing-review \
+  --pulses 1 --t-dip-us 50 --delay-us 117 --pw-us 196 \
+  --v-dip-mv 355 --output single-pulse-timing-review.json
+```
+
+For the pinned firmware, the dip `VOUT_COMMAND` is scheduled at −67 µs and
+the restore command at +129 µs relative to requested `PEX_RST` release.
+Requested 355 mV becomes VID57, nominally 356.25 mV. The report remains
+incomplete because the copied claim lacks the restore voltage, exact card,
+other Pico shot and hand-back fields, firmware/VRM bindings and measured
+edges. `pico-timing-review` emits no Pico
+command; its `delay_us` is the Pico rail-response lead and must not be copied
+into the generic campaign's `delay_ns` axis. For more than one pulse, supply
+`--gap-us` to review later command starts. See the [evidence note](R&D/research-evidence/single-pulse-six-die-report-2026-12-29.md).
+
 Compile or simulate a fully bound campaign without opening any hardware
 transport:
 

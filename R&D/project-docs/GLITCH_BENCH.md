@@ -17,7 +17,7 @@ no pulse and provide no live campaign controller or burn eligibility.
 No new MP2888B vendor-bitfield map was found. The six profile words remain
 undecoded; their capture/restore roles and existing E1 handback modes are
 catalogued separately from electrical qualification. See the [complete
-strategy and VRM audit](../R&D/research-evidence/glitch-vrm-delta-2026-12-26.md).
+strategy and VRM audit](../research-evidence/glitch-vrm-delta-2026-12-26.md).
 
 The Phase-4 framework is deliberately hardware-inert. It compiles and audits
 campaigns, creates deterministic candidate points, classifies supplied
@@ -92,7 +92,7 @@ card-specific observations: an eventual live reset-overlap adapter needs a
 qualified rail-sense lead, exact board/VRM/firmware and first-shot binding, and
 same-frame DSOV/CRC/PLM/FUSECTRL/controller classification. A zero sentinel
 alone is not poison proof. The current strategy remains hardware-inert and
-still stops at the first partial state. See the [dated tuning recheck](../R&D/research-evidence/goals_glitch_tuning.md).
+still stops at the first partial state. See the [dated tuning recheck](../research-evidence/goals_glitch_tuning.md).
 
 ### December 10 source recheck
 
@@ -142,7 +142,7 @@ portable success-rate estimate.
 
 ### December 13 user-supplied 71-card aggregate
 
-A [new field-report audit](../R&D/research-evidence/goldilocks-71-card-field-report-2026-12-13.md)
+A [new field-report audit](../research-evidence/goldilocks-71-card-field-report-2026-12-13.md)
 records reported settings for 69 of 71 unlocked cards and checks the yield
 arithmetic. The eight disclosed parameter groups cover 45 settings with the
 short notation `p=1,d=0`; 24 other settings and all failed attempts are
@@ -154,6 +154,30 @@ waveform are not bound. Its common 78–100 µs widths differ from the older
 console seed; do not copy them into a live default or treat their frequency
 as a safety qualification. XRAY's inert grammar does not encode the restore
 voltage or pulse count needed to represent these tuples losslessly.
+
+### December 29 six-die single-pulse claim
+
+The [owner-supplied six-die report](../research-evidence/single-pulse-six-die-report-2026-12-29.md)
+claims a cluster near one pulse, `t_dip=+50 µs`, `delay≈117 µs`,
+`pw≈196 µs` and requested `v_dip≈355 mV`. No original date, per-die
+transcript, failed-shot count, firmware/VRM binding or measured trace was
+supplied. It is a candidate family, not a population-wide pulse rule.
+
+In the pinned Pico firmware, the dip *command* is scheduled at
+`t_dip − delay = −67 µs`, before requested `PEX_RST` release. Its restore
+command is at `+129 µs`; the physical rail edge is unmeasured. The requested
+355 mV quantizes to VID code 57, nominally 356.25 mV. Do not equate this
+with the console's separate **unverified** 365 mV Lab preset. The newer
+Allspark 43-card model also reports three-pulse successes when one pulse
+overlaps the critical instant, superseding an older blanket “single pulse
+only” inference. CiMP's default three-pulse family remains a distinct
+source observation. `t_dip` and the Pico rail-lead `delay` are coupled
+through their difference; XRAY's generic `delay_ns` is not that rail-lead.
+Any repeat trial still stops on partial, poisoned, timeout, link-loss or
+controller-uncertain outcomes.
+XRAY 4.6.6 exposes a separate hardware-inert `pico-timing-review` command for
+the nominal Pico schedule; it does not convert the tuple into a live campaign
+or resolve the missing restore, board and waveform evidence.
 
 ### December 15 first-shot and post-burn evidence
 
@@ -414,7 +438,7 @@ pulse.
 
 ## Qualification still required
 
-The [20 December source review](../R&D/research-evidence/upstream-refresh-2026-12-20.md)
+The [20 December source review](../research-evidence/upstream-refresh-2026-12-20.md)
 confirms that CiMP's first-shot trap tally, shallow conditioning option,
 short-dip candidates, overlap inference and poisoned-cell pruning are now in
 its public code. XRAY's separate offline first-shot auditor can identify

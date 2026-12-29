@@ -29,6 +29,7 @@ def load_module(name, filename):
 BENCH = load_module("xray_glitch_bench", "xray_glitch_bench.py")
 ADAPTERS = load_module("xray_glitch_adapters", "xray_glitch_adapters.py")
 CIMP = load_module("xray_cimp_trough", "xray_cimp_trough.py")
+PICO_TIMING = load_module("xray_pico_timing_review", "xray_pico_timing_review.py")
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 
 
@@ -149,6 +150,19 @@ def command_cimp_catalog(args):
 def command_cimp_replay(args):
     value = BENCH.strict_json_loads(read_input(args.input))
     emit_json(CIMP.replay(value), args.output)
+    return 0
+
+
+def command_pico_timing_review(args):
+    emit_json(PICO_TIMING.review_pico_timing(
+        pulses=args.pulses,
+        t_dip_us=args.t_dip_us,
+        delay_us=args.delay_us,
+        pw_us=args.pw_us,
+        v_dip_mv=args.v_dip_mv,
+        gap_us=args.gap_us,
+        v_restore_mv=args.v_restore_mv,
+    ), args.output)
     return 0
 
 
@@ -283,6 +297,19 @@ def build_parser():
     cimp_replay.add_argument("input")
     cimp_replay.add_argument("--output", default="-")
     cimp_replay.set_defaults(handler=command_cimp_replay)
+    pico_timing = subparsers.add_parser(
+        "pico-timing-review",
+        help="offline nominal Pico VOUT timing and VID review; no hardware command",
+    )
+    pico_timing.add_argument("--pulses", type=int, required=True)
+    pico_timing.add_argument("--t-dip-us", type=int, required=True)
+    pico_timing.add_argument("--delay-us", type=int, required=True)
+    pico_timing.add_argument("--pw-us", type=int, required=True)
+    pico_timing.add_argument("--v-dip-mv", type=int, required=True)
+    pico_timing.add_argument("--gap-us", type=int)
+    pico_timing.add_argument("--v-restore-mv", type=int)
+    pico_timing.add_argument("--output", default="-")
+    pico_timing.set_defaults(handler=command_pico_timing_review)
     inspect = subparsers.add_parser("inspect")
     inspect.add_argument("campaign")
     inspect.add_argument("--output", default="-")

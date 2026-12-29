@@ -155,6 +155,30 @@ console seed; do not copy them into a live default or treat their frequency
 as a safety qualification. XRAY's inert grammar does not encode the restore
 voltage or pulse count needed to represent these tuples losslessly.
 
+### December 29 six-die single-pulse claim
+
+The [owner-supplied six-die report](../R&D/research-evidence/single-pulse-six-die-report-2026-12-29.md)
+claims a cluster near one pulse, `t_dip=+50 µs`, `delay≈117 µs`,
+`pw≈196 µs` and requested `v_dip≈355 mV`. No original date, per-die
+transcript, failed-shot count, firmware/VRM binding or measured trace was
+supplied. It is a candidate family, not a population-wide pulse rule.
+
+In the pinned Pico firmware, the dip *command* is scheduled at
+`t_dip − delay = −67 µs`, before requested `PEX_RST` release. Its restore
+command is at `+129 µs`; the physical rail edge is unmeasured. The requested
+355 mV quantizes to VID code 57, nominally 356.25 mV. Do not equate this
+with the console's separate **unverified** 365 mV Lab preset. The newer
+Allspark 43-card model also reports three-pulse successes when one pulse
+overlaps the critical instant, superseding an older blanket “single pulse
+only” inference. CiMP's default three-pulse family remains a distinct
+source observation. `t_dip` and the Pico rail-lead `delay` are coupled
+through their difference; XRAY's generic `delay_ns` is not that rail-lead.
+Any repeat trial still stops on partial, poisoned, timeout, link-loss or
+controller-uncertain outcomes.
+XRAY 4.6.6 exposes a separate hardware-inert `pico-timing-review` command for
+the nominal Pico schedule; it does not convert the tuple into a live campaign
+or resolve the missing restore, board and waveform evidence.
+
 ### December 15 first-shot and post-burn evidence
 
 A user-supplied 14 December Discord account reports a card whose apparent

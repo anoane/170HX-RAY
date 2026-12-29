@@ -1,9 +1,40 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.6.5 public source identity
+# 170HX-XRAY 4.6.6 public source identity
 
-## 2026-12-29 exact-ref refresh and interrupted-journal hardening (current)
+## 2026-12-29 single-pulse timing review (current)
+
+A newly supplied six-die claim motivates a separate hardware-inert Pico
+timing review. Its original author, date, shot log, firmware/VRM binding and
+measured waveform are absent. The pinned public firmware schedules the
+reported first dip command at −67 µs and restore at +129 µs relative to
+requested reset release; requested 355 mV encodes as VID57, nominally
+356.25 mV. Those are source-command calculations, not measured rail edges
+or a validated Goldilocks profile. The later Allspark multi-pulse evidence
+prevents promoting one pulse as a universal default.
+
+Frontend **4.6.6** adds `pico-timing-review` to the hardware-inert glitch
+CLI. It accepts pulse count and Pico-specific timing fields, reports omitted
+profile evidence, issues zero pulses, and always leaves burn eligibility
+false. It neither changes the generic campaign grammar nor adds a live Pico,
+PMBus, reset or OTP transport. The evidence and limits are in
+`R&D/research-evidence/single-pulse-six-die-report-2026-12-29.md`.
+
+Offline validation: 67 focused Python tests passed with one expected skip,
+covering the new command, glitch bench/adapters, CiMP replay and generated
+plan contract. Mypy on changed source/tests, Pylint errors-only, Ruff
+E9/F63/F7/F82, generated-plan check and Git whitespace checks passed.
+No live GPU, voltage, PMBus, reset, SPI or OTP operation ran.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 686 | 684 | 1 | `37f62cefb428b6da78ffe82724a890115a2dd69db5c93ee3d5205282453a9bfc` |
+
+The R&D archive contains 317 Markdown files; its manifest SHA-256 is
+`ed73ee6f0618f00c0b57fd865c79e6e240f9518431b14cfe7525373b0d5b8655`.
+
+## 2026-12-29 exact-ref refresh and interrupted-journal hardening (previous)
 
 The broad watch found two advances among 45 tracked refs and the priority
 watch found one among nine; after review and pin updates both returned all

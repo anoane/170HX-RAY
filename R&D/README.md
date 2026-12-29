@@ -8,7 +8,7 @@ It is documentation and evidence analysis, **not authorization to perform irreve
 fuse operations**. Any irreversible operation can permanently damage a CMP 170HX or
 A100-class device.
 
-The current frontend release is **4.6.5** and the candidate planner is **0.6.3**.
+The current frontend release is **4.6.6** and the candidate planner is **0.6.3**.
 Dated research notes retain the software versions they described at the time;
 their earlier "current" labels are historical.
 
@@ -17,6 +17,10 @@ checked 45 exact refs and nine priority refs. CiMP added interrupted-burn
 guidance and 10 GB column-pair checks without changing its 8 GB fuse map or
 burner; Anemone's unrelated inference-serving change was also recorded.
 XRAY's port remains offline/evidence-graded.
+
+The [six-die single-pulse report](research-evidence/single-pulse-six-die-report-2026-12-29.md)
+is retained as an unverified timing candidate. The pinned Pico command edge
+arithmetic and newer contradictory three-pulse evidence are recorded there.
 
 The [26 December deep refresh](research-evidence/upstream-refresh-2026-12-26.md)
 includes all 45 tracked refs, 11 CiMP commits, exact numerical strategy ports,

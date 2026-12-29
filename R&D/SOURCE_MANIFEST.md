@@ -340,3 +340,4 @@ source corpus.
 | `research-evidence/row-budget-audit-2026-12-27.md` | `public-tree/R&D/research-evidence/row-budget-audit-2026-12-27.md` | `no` |
 | `research-evidence/upstream-refresh-2026-12-29.md` | `research-evidence/upstream-refresh-2026-12-29.md` | `yes` |
 | `project-docs/UPSTREAM_RECONCILIATION_2026-12-29.md` | `public-tree/docs/UPSTREAM_RECONCILIATION_2026-12-29.md` | `no` |
+| `research-evidence/single-pulse-six-die-report-2026-12-29.md` | `owner-supplied report and pinned public source reconciliation` | `yes` |

@@ -9324,3 +9324,27 @@ finished. These
 are raw source-coordinate observations, not ECC correction, remapping or
 FP64 functional tests. 8 GB plans, Goldilocks electrical qualification and
 permanent write authority are unchanged.
+
+## 160. 29 December six-die single-pulse timing report
+
+The [dated evidence note](research-evidence/single-pulse-six-die-report-2026-12-29.md)
+preserves an owner-supplied, otherwise unattributed six-die claim near
+`pulses=1`, `t_dip=+50 µs`, `delay≈117 µs`, `pw≈196 µs` and requested
+`v_dip≈355 mV`. Its original timestamp, per-shot logs, firmware/VRM
+binding and physical traces are missing. Pinned Pico source schedules its
+first dip *command* at `t_dip−delay=−67 µs` and restore at `+129 µs`
+relative to requested reset release. The reported “after release” wording
+can describe only the intended rail effect, which is not measured here.
+Requested 355 mV maps to VID57, nominally 356.25 mV, not a measured trough.
+
+The older one-card Allspark account supports this candidate family; its
+later 43-card model explicitly reports three-pulse successes by overlap.
+The blanket “only one pulse” and “delay always dominates voltage” claims are
+not established. XRAY's generic `delay_ns` cannot substitute for Pico's
+rail-lead compensation. No live waveform default, unlimited repeat rule,
+Goldilocks proof or burn eligibility follows from this report. Partial,
+poisoned, timeout, link-loss and controller-uncertain outcomes still stop a
+bounded campaign.
+The separate hardware-inert `pico-timing-review` command calculates the
+pinned source's nominal command schedule while marking the missing evidence;
+it does not alter the generic campaign grammar or issue Pico commands.
