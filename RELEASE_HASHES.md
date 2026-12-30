@@ -20,8 +20,13 @@ No GPU, VRM, fuse or SPI write was run during this release. The
 and [capability matrix](docs/LIVE_UPSTREAM_INTEGRATION_2026-12-30.md) retain
 the source and validation limits.
 
-Final software validation: Python 3.9 passed **1,490 tests (17 skips)** and
-Python 3.15 passed **1,490 tests (7 skips)**. A separate Linux container passed
+Final software validation in the evidence-bearing development tree: Python
+3.9 passed **1,490 tests (17 skips)** and Python 3.15 passed **1,490 tests
+(7 skips)**. The fresh public GitHub clone with ArchBench restored passed
+**1,490 tests (124 skips)** on each runtime. The additional public skips are
+explicitly conditioned on retained hardware/candidate evidence absent from
+the distributable tree; the clean-checkout verifier passed again after those
+tests. A separate Linux container passed
 all **25 Pico transport tests**. Full Mypy passed 226 source/test files; the
 required Ruff `E9,F` set, Pylint errors-only, and Bandit high-severity scan
 passed. Semgrep `p/python` found zero findings in eight new live modules.
