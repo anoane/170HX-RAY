@@ -11,6 +11,62 @@ must not be run merely because they parse.
 
 All output paths must be new. XRAY refuses to overwrite evidence.
 
+## Version 4.8.0 source-pinned live adapters
+
+The frontend groups the experimental adapters under `live-glitch`,
+`live-otp-import`, `typed-otp-cold`, and `live-maintenance`. Put `--` before
+the adapter's own arguments. All four expose their own `--help`; review commands can run
+offline, while live commands require an exact-card manifest, a new private
+output directory, and explicit operation-specific confirmation. See the
+[live source matrix](docs/LIVE_UPSTREAM_INTEGRATION_2026-12-30.md),
+[Pico guide](docs/LIVE_PICO_GLITCH.md), and
+[maintenance guide](docs/LIVE_MAINTENANCE_2026-12-30.md),
+[OTP import](docs/LIVE_OTP_IMPORT.md),
+[typed cold verification](docs/LIVE_TYPED_OTP_COLD.md), and
+[PLL/PCIe source plans](docs/CLOCK_PCIE_SOURCE_PLANS.md).
+The optional live Python dependencies are pinned in
+[`requirements-live.txt`](requirements-live.txt); install them in the target
+environment with `python3 -m pip install -r requirements-live.txt`.
+
+```sh
+# Parser and offline source review; these do not touch a GPU.
+python3 -B 170HX-XRAY.py live-glitch -- --help
+python3 -B 170HX-XRAY.py live-otp-import -- --help
+python3 -B 170HX-XRAY.py typed-otp-cold -- --help
+python3 -B 170HX-XRAY.py live-maintenance -- --help
+python3 -B 170HX-XRAY.py live-glitch -- inspect /secure/card-specific-live-manifest.json
+python3 -B 170HX-XRAY.py live-maintenance -- bar-review --config /secure/card-config.bin
+python3 -B 170HX-XRAY.py live-maintenance -- memory-pll-review \
+  --input /secure/card-memory-pll-observation.json
+python3 -B 170HX-XRAY.py live-maintenance -- pcie-e1-review \
+  --input /secure/card-e1-observation.json
+python3 -B 170HX-XRAY.py live-maintenance -- pcie-retrain-review \
+  --input /secure/card-retrain-observation.json
+python3 -B 170HX-XRAY.py live-maintenance -- inforom-prepare \
+  --source /secure/card-original.ifr --candidate /secure/card-candidate.ifr \
+  --report /secure/card-candidate-review.json
+```
+
+`live-otp-import review` consumes a source plan plus a **complete** 2048-byte
+MAIN image and an explicit 512-byte row-trust vector. Its source operation
+order and storage plane must match before any live preflight. `live-glitch`
+requires a source-specific debug firmware witness and a measured rail state;
+its controller ACK alone is not a GPU-state result. The guarded InfoROM and
+VBIOS flash routes always make fresh, card-specific backups and require a
+byte-for-byte readback. The BAR and clock routes are separate from fuse
+programming. Software tests in this release use simulated devices; no live
+electrical qualification is claimed.
+
+Console GPIO19 direct/FF/SS IFF and CiMP FPF column-only execution are
+source-specific experimental routes with distinct signed intent, TTY,
+one-shot journal and held-capture gates. CiMP mixed FF, live identity FF,
+unknown FF blocks and row remapper remain refused. After a successful typed
+session, `typed-otp-cold verify-cold` requires the original held capture,
+fresh post-cold native MAIN/RIR pair and measured power attestation; it
+creates a row-persistence receipt without certifying feature health. XRAY
+live write CLIs cooperate on `/run/lock/170hx-xray-live.lock`; non-XRAY
+tools do not. See the linked OTP and cold guides for exact command forms.
+
 The command names and option spellings in this guide were checked against the
 local release CLI. That is parser/documentation validation only. A live example
 is not claimed to have passed on the current checkout unless a cited report

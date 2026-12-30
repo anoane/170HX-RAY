@@ -145,7 +145,7 @@ completed **74/74 tests successfully** in 8.568 seconds on 2026-11-23.
 
 That integrated snapshot adds explicit `public-direct-compat` and
 `evidence-led-guarded` selections and non-executing traces; describes
-`FUSECTRL.CMD[1:0]`; snapshots but never writes the five timing registers;
+`FUSECTRL.CMD[2:0]`; snapshots but never writes the five timing registers;
 reads and canonically validates `RESENSE_DISABLE`, requires zero before a
 permitted sense, and never writes it; requires sense-done bit 30; and binds the
 selected strategy through authorization and the durable journal
@@ -230,7 +230,7 @@ criticized public tools for testing `ctrl & 3`. That conclusion is wrong. The
 GA100 header explicitly defines `CMD` as `[1:0]`. Therefore:
 
 ```text
-architectural idle predicate = STATE[20:16] == 4 AND CMD[1:0] == 0
+architectural idle predicate = STATE[20:16] == 4 AND CMD[2:0] == 0
 ```
 
 The current RAY backend's exact comparison with `0xe0040000` is still a useful

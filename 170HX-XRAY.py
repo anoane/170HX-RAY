@@ -138,7 +138,7 @@ FORMAT_IR = _load_format_ir_module()
 
 
 TOOL_NAME = "170HX-XRAY"
-TOOL_VERSION = "4.7.0"
+TOOL_VERSION = "4.8.0"
 SCHEMA_VERSION = "170hx-xray-v1"
 # Read-only compatibility with immutable evidence produced by the final RAY
 # release. New documents are always emitted with the XRAY identity above.
@@ -355,6 +355,10 @@ BDF_RE = re.compile(
 
 class AuditError(Exception):
     """Expected input, platform, or evidence error."""
+
+
+class ControllerPoisonError(AuditError):
+    """A glitch-read controller response forbids any further BAR access."""
 
 
 _JSON_LOADS = json.loads
@@ -2946,25 +2950,59 @@ def safe_read(backend, register):
     }
 
 
-def read_sentinels(backend):
-    return {
-        name: safe_read(backend, REGISTER_BY_NAME[name])
-        for name in SENTINEL_NAMES
-    }
+def _poison_guarded_read(backend, register):
+    """Stop immediately on BADF/BAD0 or an unreadable glitch-state register."""
+    reading = safe_read(backend, register)
+    value = reading.get("u32")
+    if (reading.get("status") == "io_error" or value is None
+            or value >> 16 in (0xBADF, 0xBAD0)
+            or (register["name"] == "FUSECTRL" and (
+                reading["status"] != "ok" or value & 0x7
+                or ((value >> 16) & 0x1F) != 4
+            ))):
+        raise ControllerPoisonError(
+            "glitch-read stopped after %s poison or unavailable response"
+            % register["name"]
+        )
+    return reading
 
 
-def capture_pass(backend, number, capture_registers=None, register_profile="core"):
+def read_sentinels(backend, poison_first=False):
+    if not poison_first:
+        return {
+            name: safe_read(backend, REGISTER_BY_NAME[name])
+            for name in SENTINEL_NAMES
+        }
+    first = _poison_guarded_read(backend, REGISTER_BY_NAME["FUSECTRL"])
+    result = {"FUSECTRL": first}
+    for name in SENTINEL_NAMES:
+        if name != "FUSECTRL":
+            result[name] = _poison_guarded_read(backend, REGISTER_BY_NAME[name])
+    return result
+
+
+def capture_pass(backend, number, capture_registers=None, register_profile="core",
+                 poison_first=False):
     capture_registers = capture_registers or DEFAULT_CAPTURE_REGISTERS
-    before = read_sentinels(backend)
+    if poison_first:
+        capture_registers = (
+            REGISTER_BY_NAME["FUSECTRL"],
+        ) + tuple(register for register in capture_registers
+                  if register["name"] != "FUSECTRL")
+    before = read_sentinels(backend, poison_first=poison_first)
     registers = {}
     for register in capture_registers:
-        registers[register["name"]] = safe_read(backend, register)
-    after = read_sentinels(backend)
+        registers[register["name"]] = (
+            _poison_guarded_read(backend, register) if poison_first
+            else safe_read(backend, register)
+        )
+    after = read_sentinels(backend, poison_first=poison_first)
     canonical = _strict_json_dumps(registers, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return {
         "number": number,
         "register_profile": register_profile,
         "register_count": len(capture_registers),
+        "controller_poison_first": poison_first,
         "before_sentinels": before,
         "registers": registers,
         "after_sentinels": after,
@@ -3020,7 +3058,7 @@ def summarize_passes(passes):
         registers = item["registers"]
         fusectrl = registers.get("FUSECTRL", {})
         if "u32" in fusectrl:
-            command = fusectrl["u32"] & 0x3
+            command = fusectrl["u32"] & 0x7
             state = (fusectrl["u32"] >> 16) & 0x1F
             if command != 0 or state != 4:
                 controller_context_issues.append(
@@ -3206,11 +3244,11 @@ def qualify_zero_write_glitch_observation(captured):
             "check": "fusectrl_idle_command_and_state",
             "passed": bool(
                 fusectrl is not None
-                and (fusectrl & 0x3) == 0
+                and (fusectrl & 0x7) == 0
                 and ((fusectrl >> 16) & 0x1F) == 4
             ),
             "observed": values["FUSECTRL"],
-            "expected": "CMD[1:0]=0 and STATE[20:16]=4",
+            "expected": "CMD[2:0]=0 and STATE[20:16]=4",
         },
     ))
     qualified = all(item["passed"] is True for item in checks)
@@ -4310,11 +4348,13 @@ def goal_assessments(stable_values, physical_rows_available=False, rir_available
     return assessments
 
 
-def capture_card(card, backend, passes_count, register_profile="core"):
+def capture_card(card, backend, passes_count, register_profile="core",
+                 poison_first=False):
     started = utc_now()
     capture_registers = registers_for_profile(register_profile)
     passes = [
-        capture_pass(backend, index + 1, capture_registers, register_profile)
+        capture_pass(backend, index + 1, capture_registers, register_profile,
+                     poison_first=poison_first)
         for index in range(passes_count)
     ]
     summary = summarize_passes(passes)
@@ -4389,6 +4429,7 @@ def capture_card(card, backend, passes_count, register_profile="core"):
             "passes": passes_count,
             "register_profile": register_profile,
             "register_count_per_pass": len(capture_registers),
+            "controller_poison_first": poison_first,
             "read_count": backend.read_count,
             "coherence": summary,
         },
@@ -5108,12 +5149,15 @@ def command_live(args):
                         xray_helper, card["domain_bdf"], allowed_offsets
                     )
                     captured = capture_card(
-                        card, backend, args.passes, args.register_profile
+                        card, backend, args.passes, args.register_profile,
+                        poison_first=glitch_requested,
                     )
                     captured["card"]["xray_helper_identity"] = (
                         _xray_identity_document(helper_identity)
                     )
                 except (OSError, AuditError, ValueError) as exc:
+                    if isinstance(exc, ControllerPoisonError):
+                        raise
                     if isinstance(backend, BoundXrayHelperBackend):
                         partial_bar_reads += backend.read_count
                         partial_bar_backends.append(backend.name)
@@ -5130,10 +5174,13 @@ def command_live(args):
                     index = correlate_gpcprobe_index(probe, card, all_cards)
                     backend = BoundGpcProbeBackend(probe, index, allowed_offsets)
                     captured = capture_card(
-                        card, backend, args.passes, args.register_profile
+                        card, backend, args.passes, args.register_profile,
+                        poison_first=glitch_requested,
                     )
                     captured["card"]["gpcprobe_index"] = index
                 except (OSError, AuditError) as exc:
+                    if isinstance(exc, ControllerPoisonError):
+                        raise
                     if isinstance(backend, BoundGpcProbeBackend):
                         partial_bar_reads += backend.read_count
                         partial_bar_backends.append(backend.name)
@@ -5148,9 +5195,12 @@ def command_live(args):
                 try:
                     backend = SysfsResourceBackend(card, allowed_offsets)
                     captured = capture_card(
-                        card, backend, args.passes, args.register_profile
+                        card, backend, args.passes, args.register_profile,
+                        poison_first=glitch_requested,
                     )
                 except (OSError, AuditError, ValueError) as exc:
+                    if isinstance(exc, ControllerPoisonError):
+                        raise
                     if backend is not None:
                         partial_bar_reads += getattr(backend, "read_count", 0)
                         partial_bar_backends.append(
@@ -12469,18 +12519,22 @@ def _command_vfi_append_full_write(args):
         continue_after_test = None
 
     try:
-        live = backend.run_live(
-            validated,
-            sysfs_root=args.sysfs_root,
-            execute=bool(args.execute),
-            journal_path=args.journal,
-            test_row_only=bool(args.test_row_only),
-            continue_after_test=continue_after_test,
-            receipt_path=args.receipt,
-            authorization=authorization,
-            held_state_capture_path=args.held_state_capture,
-            write_strategy=args.write_strategy,
-        )
+        from contextlib import nullcontext
+        from xray_inforom_apply import LIVE_HOST_LOCK, _host_lock
+
+        with (_host_lock(LIVE_HOST_LOCK) if args.execute else nullcontext()):
+            live = backend.run_live(
+                validated,
+                sysfs_root=args.sysfs_root,
+                execute=bool(args.execute),
+                journal_path=args.journal,
+                test_row_only=bool(args.test_row_only),
+                continue_after_test=continue_after_test,
+                receipt_path=args.receipt,
+                authorization=authorization,
+                held_state_capture_path=args.held_state_capture,
+                write_strategy=args.write_strategy,
+            )
     except Exception as exc:  # noqa: BLE001
         # A raw runtime exception can follow an uncertain controller command.
         base["status"] = "LIVE_REFUSED_OR_QUARANTINED"
@@ -16711,6 +16765,40 @@ def command_console_master_plan_review(args):
     ])
 
 
+def _live_tool_args(args):
+    """Pass an explicit subcommand tail to a separately gated live tool."""
+    values = list(args.tool_args)
+    return values[1:] if values[:1] == ["--"] else values
+
+
+def command_live_glitch(args):
+    """Run the typed Pico transport and campaign CLI."""
+    import xray_live_glitch
+
+    return xray_live_glitch.main(_live_tool_args(args))
+
+
+def command_live_otp_import(args):
+    """Run typed upstream burn-intent compatibility and gated execution."""
+    import xray_live_otp_import
+
+    return xray_live_otp_import.main(_live_tool_args(args))
+
+
+def command_typed_otp_cold(args):
+    """Verify source-typed OTP row persistence after measured cold power loss."""
+    import xray_typed_otp_cold
+
+    return xray_typed_otp_cold.main(_live_tool_args(args))
+
+
+def command_live_maintenance(args):
+    """Run exact-card InfoROM, BAR and clock maintenance transactions."""
+    import xray_live_maintenance
+
+    return xray_live_maintenance.main(_live_tool_args(args))
+
+
 def command_inforom_inspect(args):
     """Decode supported saved IFR fields and optional ECC route prerequisites."""
     from xray_inforom_compare import read_flat_ifr
@@ -17607,6 +17695,30 @@ def build_parser():
                                 help="512-entry boolean JSON or 0/1 .bin; no default trust")
     console_master.add_argument("--output", default="-")
     console_master.set_defaults(handler=command_console_master_plan_review)
+
+    live_glitch = subparsers.add_parser(
+        "live-glitch", help="opt-in, source-pinned Pico 2 transport and campaign",
+    )
+    live_glitch.add_argument("tool_args", nargs=argparse.REMAINDER)
+    live_glitch.set_defaults(handler=command_live_glitch)
+
+    live_otp = subparsers.add_parser(
+        "live-otp-import", help="typed upstream burn-intent review and gated live executor",
+    )
+    live_otp.add_argument("tool_args", nargs=argparse.REMAINDER)
+    live_otp.set_defaults(handler=command_live_otp_import)
+
+    typed_cold = subparsers.add_parser(
+        "typed-otp-cold", help="read-only held-journal/post-cold typed OTP verification",
+    )
+    typed_cold.add_argument("tool_args", nargs=argparse.REMAINDER)
+    typed_cold.set_defaults(handler=command_typed_otp_cold)
+
+    live_maintenance = subparsers.add_parser(
+        "live-maintenance", help="card-bound InfoROM, BAR and clock maintenance",
+    )
+    live_maintenance.add_argument("tool_args", nargs=argparse.REMAINDER)
+    live_maintenance.set_defaults(handler=command_live_maintenance)
 
     inforom_inspect = subparsers.add_parser(
         "inforom-inspect", help="offline EEN/IMG mapping and optional A100 ECC route review",

@@ -3,7 +3,7 @@
 
 # Narrow pico-console refresh, 30 December 2026
 
-Only `portz3r0/pico-ga100vfi-console` was freshly fetched and reviewed for this entry. Its observed `HEAD` at **2026-12-30 16:50:16 UTC** is `160ae9a518e1b96299ed14c429a21f5ecf0de369`, committed 2026-12-30 15:16:42 UTC. The other eight priority commits below are carried forward from the [29 December exact-ref watch](upstream-refresh-2026-12-29.md); this entry does **not** claim they were rechecked on December 30. The broad watch likewise retains mixed observation dates, with only the console ref advanced here. Source behavior and evidence limits are in the [full source audit](portz3r0-console-v2-audit-2026-12-30.md) and [glitch audit](console-glitch-v2-audit-2026-12-30.md).
+Only `portz3r0/pico-ga100vfi-console` was freshly fetched and reviewed for this entry. Its observed `HEAD` at **2026-12-30 16:50:16 UTC** is `160ae9a518e1b96299ed14c429a21f5ecf0de369`, committed 2026-12-30 14:16:42 UTC. The other eight priority commits below are carried forward from the [29 December exact-ref watch](upstream-refresh-2026-12-29.md); this entry does **not** claim they were rechecked on December 30. The broad watch likewise retains mixed observation dates, with only the console ref advanced here. Source behavior and evidence limits are in the [full source audit](portz3r0-console-v2-audit-2026-12-30.md) and [glitch audit](console-glitch-v2-audit-2026-12-30.md).
 
 | URL | Ref | Commit | Observation date |
 |---|---|---|---|

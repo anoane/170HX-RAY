@@ -6,7 +6,7 @@
 ## Scope and provenance
 
 - Upstream: https://github.com/portz3r0/pico-ga100vfi-console
-- Audited commit: 160ae9a518e1b96299ed14c429a21f5ecf0de369, authored and committed 2026-12-31 01:16:42 +11:00 (2026-12-30 15:16:42 UTC). The local detached worktree is research-sources/portz3r0-pico-ga100vfi-console-2026-12-30. The original, divergent local clone was left intact.
+- Audited commit: 160ae9a518e1b96299ed14c429a21f5ecf0de369, authored and committed 2026-12-31 01:16:42 +11:00 (2026-12-30 14:16:42 UTC). The local detached worktree is research-sources/portz3r0-pico-ga100vfi-console-2026-12-30. The original, divergent local clone was left intact.
 - Public reference baseline: 5575e2d. The six subsequent commits are release e3e4f28, install-doc fix 100e669, BAR guide dc586bf, advanced guide 12b9e59, 8 GB / Gen1 caution c7dc07a, and explicit absence of 10 GB detection 160ae9a. The aggregate diff is 72 files, 20,221 insertions and 4,270 deletions.
 - This is a **source audit**, not a reproduction of physical effects. The public HEAD tracks no test files, signed GA100PLN files, evidence directory, raw pre/post/cold fuse images, journals, or waveform captures. Its source repeatedly cites private evidence/ and task/ numbers which are unavailable in the public tree. The README reports one 8 GB card converted from 70 to 122 SM, 8 to 10 memory groups, and 1512 to 1809 MHz with ECC, but those native artifacts cannot be independently checked from this checkout (README lines 65-77).
 - Upstream itself warns that the tool is for the 8 GB version and **does not detect** a 10 GB card (README lines 11-12). The console exposes an unauthenticated HTTP server (README lines 56-63); deployment isolation is necessary.

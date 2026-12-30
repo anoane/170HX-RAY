@@ -107,6 +107,7 @@ class InfoRomBackupTests(unittest.TestCase):
                 for command in calls
             )
         )
+        self.assertTrue(all(command[1] == "--pcisegbus=0000:01:00.0" for command in calls))
         self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o700)
         self.assertTrue(
             all(

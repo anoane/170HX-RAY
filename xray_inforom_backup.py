@@ -273,8 +273,7 @@ def capture_nvflash_card(
     ):
         command = [
             executable,
-            "--pcisegbus",
-            bdf.lower(),
+            f"--pcisegbus={bdf.lower()}",
             "--save",
             str(directory / name),
         ]

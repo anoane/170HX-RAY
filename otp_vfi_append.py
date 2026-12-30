@@ -186,7 +186,7 @@ def transaction_trace(validated, write_strategy):
         "execution_performed": False,
         "execution_eligible": strategy in WRITE_STRATEGIES,
         "phase12_readiness": phase12_readiness_contract(),
-        "controller_command_field": "FUSECTRL.CMD[1:0]",
+        "controller_command_field": "FUSECTRL.CMD[2:0]",
         "exact_current_20c2_idle_word": "0xe0040000",
         "ownership_model": {
             "transport": "userspace resource0 mmap",
@@ -307,7 +307,7 @@ def transaction_trace(validated, write_strategy):
             "journal setup intent",
             "require RESENSE_DISABLE(0x821058)=0; never write it",
             "with EN_SW_OVERRIDE still zero, issue one unconditional CMD_SENSE(3)",
-            "require CMD[1:0]=0, STATE=4, SENSE_DONE=1, EFP=1, DFP=0",
+            "require CMD[2:0]=0, STATE=4, SENSE_DONE=1, EFP=1, DFP=0",
             "set/read EN_SW_OVERRIDE=1 and re-prove all gates",
             "clear/read SBFE; clear/read WDATA_WR_SECURE; require WDATA PLM open",
             "bind two equal armed-plane MAIN images before CMD_PROGRAM",
@@ -325,7 +325,7 @@ def transaction_trace(validated, write_strategy):
             "journal setup intent",
             "set/read EN_SW_OVERRIDE=1 and re-prove all gates",
             "if sealed initial EFP=0 require RESENSE_DISABLE=0 and issue exactly one CMD_SENSE(3); if EFP=1 skip it and record the bit",
-            "after sense require CMD[1:0]=0, STATE=4, SENSE_DONE=1, EFP=1, DFP=0",
+            "after sense require CMD[2:0]=0, STATE=4, SENSE_DONE=1, EFP=1, DFP=0",
             "clear/read SBFE; clear/read WDATA_WR_SECURE; require WDATA PLM open",
             "bind two equal armed-plane MAIN images before CMD_PROGRAM",
         ]
@@ -1877,6 +1877,7 @@ def verify_journal(path, expected=None):
         "attempted_rows": attempted_rows,
         "verified_rows": verified_rows,
         "last_event_sha256": previous,
+        "terminal_utc": records[-1].get("utc"),
         "manifest_content_sha256": immutable[1],
         "manifest_file_sha256": immutable[2],
         "bdf": immutable[3],
@@ -2009,6 +2010,19 @@ def _serialized_helper_certification(certification):
     )
 
 
+def _utc_timestamp(value, label):
+    """Parse a required UTC timestamp without accepting a local-time default."""
+    _require(isinstance(value, str), "%s UTC timestamp is missing" % label)
+    try:
+        parsed = datetime.datetime.fromisoformat(
+            value[:-1] + "+00:00" if value.endswith("Z") else value)
+    except ValueError as exc:
+        raise VfiAppendError("%s UTC timestamp is malformed" % label) from exc
+    _require(parsed.utcoffset() == datetime.timedelta(0),
+             "%s timestamp is not UTC" % label)
+    return parsed
+
+
 def _validate_native_cold_capture(path, validated, expected,
                                   expected_identity=None,
                                   required_dsov=None):
@@ -2021,6 +2035,8 @@ def _validate_native_cold_capture(path, validated, expected,
              capture.get("command") == "capture" and
              capture.get("status") == "captured",
              "post-cold file is not a native successful XRAY capture")
+    capture_generated_utc = capture.get("generated_utc")
+    _utc_timestamp(capture_generated_utc, "native capture generation")
     tool = capture.get("tool")
     _require(isinstance(tool, dict) and tool.get("name") == "170HX-XRAY" and
              isinstance(tool.get("version"), str) and tool.get("version") and
@@ -2056,6 +2072,13 @@ def _validate_native_cold_capture(path, validated, expected,
     _require(len(matches) == 1,
              "post-cold capture must contain the exact BDF exactly once")
     card = matches[0]
+    card_capture = card.get("capture")
+    if not isinstance(card_capture, dict):
+        raise VfiAppendError("native target card capture chronology is missing")
+    card_started_utc = card_capture.get("started_utc")
+    _require(_utc_timestamp(card_started_utc, "native card start") >=
+             _utc_timestamp(capture_generated_utc, "native capture generation"),
+             "native card capture started before its root document")
     card_identity = _native_identity(card.get("card"), "post-cold card")
     identity_policy = (validated["post_cold_expectations"]
                        if expected_identity is None else expected_identity)
@@ -2129,6 +2152,12 @@ def _validate_native_cold_capture(path, validated, expected,
         "file_sha256": _sha256_bytes(raw),
         "tool_version": tool["version"],
         "tool_sha256": tool["sha256"],
+        "capture_generated_utc": capture_generated_utc,
+        "card_started_utc": card_started_utc,
+        "main_dsov": _parse_u32(physical["transaction"]["entry"].get(
+            "disable_sw_override_status"), "native MAIN DSOV"),
+        "rir_dsov": _parse_u32(rir["transaction"]["entry"].get(
+            "disable_sw_override_status"), "native RIR DSOV"),
         "identity": card_identity,
         "main": main_passes[0],
         "rir": rir_passes[0],
@@ -2211,6 +2240,25 @@ def _validate_power_attestation(path, validated, journal, capture_identity):
                               "attested post-cold") == capture_identity,
              "owner-attested identity differs from the native captured identity")
     return attestation, raw
+
+
+def _validate_cold_chronology(validated, journal, native, attestation):
+    """Keep a held capture from satisfying a later cold-persistence receipt."""
+    terminal = _utc_timestamp(journal.get("terminal_utc"), "journal terminal")
+    powered_off = _utc_timestamp(attestation.get("powered_off_utc"), "power off")
+    powered_on = _utc_timestamp(attestation.get("powered_on_utc"), "power on")
+    generated = _utc_timestamp(native.get("capture_generated_utc"),
+                               "native capture generation")
+    card_started = _utc_timestamp(native.get("card_started_utc"),
+                                  "native card start")
+    _require(terminal <= powered_off < powered_on <= generated <= card_started,
+             "post-cold native capture chronology does not follow power-on")
+    _require(native.get("main_dsov") == native.get("rir_dsov"),
+             "post-cold native MAIN/RIR DSOV states differ")
+    if _parse_u32(validated["post_cold_expectations"]["device"],
+                  "post-cold expected device") == EXECUTION_DEVICE_ID:
+        _require(native.get("main_dsov") == 1,
+                 "post-cold 20c2 DSOV remains held at zero")
 
 
 _COLD_RECEIPT_KEYS = {
@@ -2304,6 +2352,7 @@ def load_and_validate_cold_receipt(path, validated=None, journal_path=None):
     _attestation, attestation_raw = _validate_power_attestation(
         receipt.get("power_attestation_path"), historical, journal,
         native["identity"])
+    _validate_cold_chronology(historical, journal, native, _attestation)
     _require(receipt.get("power_attestation_file_sha256") ==
              _sha256_bytes(attestation_raw) and
              receipt.get("pre_boot_id") == journal["pre_boot_id"],
@@ -2335,6 +2384,7 @@ def verify_cold_persistence(validated, journal_path, post_cold_capture_path,
         post_cold_capture_path, validated, expected)
     attestation, attestation_raw = _validate_power_attestation(
         power_attestation_path, validated, journal, native["identity"])
+    _validate_cold_chronology(validated, journal, native, attestation)
     post_boot_id = _read_boot_id(post_boot_id_path)
     pre_boot_id = journal["pre_boot_id"]
     _require(post_boot_id != pre_boot_id or
@@ -3187,6 +3237,27 @@ def assert_no_unresolved_journals(directory, validated, new_path):
     for path in journals:
         if path.resolve() == new_resolved:
             continue
+        cold_path = Path(str(path) + ".cold.json")
+        if cold_path.name in closure_names:
+            try:
+                candidate, _raw = _load_strict_json_file(
+                    cold_path, "BDF-prefixed cold closure")
+                if candidate.get("schema") == (
+                        "170hx-xray-typed-otp-cold-receipt-v1"):
+                    # The typed FPF/FF/IFF trace has a distinct lifecycle.
+                    # It must never be treated as a blank-FF append journal.
+                    from xray_typed_otp_cold import validate_cold_receipt
+
+                    receipt = validate_cold_receipt(cold_path)
+                    _require(receipt["journal_path"] == str(path.resolve()) and
+                             receipt["bdf"] == validated["bdf"],
+                             "typed closure is bound to another journal/card")
+                    continue
+            except (OSError, ValueError, VfiAppendError, KeyError) as exc:
+                blockers.append(
+                    "%s (invalid typed cold closure %s: %s)" %
+                    (path, cold_path, exc))
+                continue
         try:
             # Historical sessions are authenticated against their own immutable
             # journal/manifest binding, never against the proposed new manifest.
@@ -3194,7 +3265,6 @@ def assert_no_unresolved_journals(directory, validated, new_path):
         except (OSError, VfiAppendError) as exc:
             blockers.append("%s (invalid/unresolved: %s)" % (path, exc))
             continue
-        cold_path = Path(str(path) + ".cold.json")
         if cold_path.name in closure_names:
             try:
                 load_and_validate_cold_receipt(

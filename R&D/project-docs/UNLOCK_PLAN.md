@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: 088f1b16473b050ff953eee901fcf95ab68a9748f55ed77b46f8ad827c991458 -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: 7dc0d1868988b5f5847cffe21a9c0457556b210b81b4aa1be47725d1ac489031 -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -23,7 +23,7 @@ column-pair review for the 10 GB CiMP model. ECC, FP64 and row-remapper
 pair mismatches block XRAY's finished-state review; no column target or 8 GB
 burn sequence changed. An interrupted experimental append is conservatively
 quarantined until independent review, and its journal cannot establish the
-physical row state by itself. See the [dated source audit](../research-evidence/upstream-refresh-2026-12-29.md).
+physical row state by itself. See the [dated source audit](R&D/research-evidence/upstream-refresh-2026-12-29.md).
 
 ## Status vocabulary and exact counts
 
@@ -58,7 +58,7 @@ metadata and physical ECC enable/control prerequisites; it has no flash path.
 
 Current inventory: 11 observation goals, 26 candidate profiles, fourteen of them
 zero-operation review-only profiles, and seven compiler/runtime-eligible
-profiles. The frontend is version `4.7.0`; the candidate planner is version
+profiles. The frontend is version `4.8.0`; the candidate planner is version
 `0.6.3`, the compiler is version `0.6.1`, and the backend is version `1.1.2`. Its allowlist
 reduction is a safety policy and changes its source hash even though the backend
 ID remains `ga100-vfi-ff-append-v1`. The current sealed schema is
@@ -232,7 +232,7 @@ memory testing. The raw capture is not independently retained here. XRAY does
 not promote that override to an OTP target or claim that all `0x852` dies are
 healthy. It should be investigated as a separate, restorable SW-IFF hypothesis.
 
-A later [December 15 field-report audit](../research-evidence/upstream-and-field-refresh-2026-12-15.md)
+A later [December 15 field-report audit](R&D/research-evidence/upstream-and-field-refresh-2026-12-15.md)
 records a claimed **post-cold** 80-GiB result on a die said to retain
 `FBP_DEFECTIVE=0x852` after `DISABLE`-only FF records. If its same-die raw
 captures are confirmed, the defect mask is not an absolute physical capacity
@@ -277,7 +277,7 @@ captured defect mask outside either disable or effective status is an
 invariant violation; the planner already refuses such a candidate. Missing
 RECONFIG readings leave current boot-policy counts unknown while preserving
 a separately witnessed defect ceiling. See the
-[bounded parent-closure regression](../research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md).
+[bounded parent-closure regression](R&D/research-evidence/phase6-sm-pes-parent-closure-2026-12-10.md).
 
 ### Target rules
 
@@ -343,7 +343,7 @@ a fresh cold MAIN/RIR capture, a new `F`/`B`, a recomputed plan and a new
 reserve proof before its own review. Imported public plans and signed
 `GA100PLN` comparisons may reproduce a POST image without satisfying this
 reserve and never become write-eligible from format parity alone.
-The [twelve-card historical row-budget audit](../research-evidence/row-budget-audit-2026-12-27.md)
+The [twelve-card historical row-budget audit](R&D/research-evidence/row-budget-audit-2026-12-27.md)
 shows why the budget must be per card and distinguishes MAIN-only observations
 from native MAIN+RIR evidence.
 
@@ -772,7 +772,7 @@ unchanged. A current-CiMP column preflight diagnostic in the format importer
 is neither a changed fuse target nor an electrical qualification. In
 particular, row-remapper and ECC columns remain zero-operation reviews, and
 the ffcalc/CiMP disagreement on remapper-only generation remains open.
-See the [dated source audit](../research-evidence/upstream-refresh-2026-12-20.md).
+See the [dated source audit](R&D/research-evidence/upstream-refresh-2026-12-20.md).
 
 ## Mechanical synchronization
 
@@ -3628,7 +3628,7 @@ release/PR gate.
     "backend_id": "ga100-vfi-ff-append-v1",
     "candidate": "0.6.3",
     "compiler": "0.6.1",
-    "frontend": "4.7.0"
+    "frontend": "4.8.0"
   }
 }
 ```

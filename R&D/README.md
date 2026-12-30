@@ -8,9 +8,17 @@ It is documentation and evidence analysis, **not authorization to perform irreve
 fuse operations**. Any irreversible operation can permanently damage a CMP 170HX or
 A100-class device.
 
-The current frontend release is **4.7.0** and the candidate planner is **0.6.3**.
+The current frontend release is **4.8.0** and the candidate planner is **0.6.3**.
 Dated research notes retain the software versions they described at the time;
 their earlier "current" labels are historical.
+
+The [three-source live-path reconciliation](research-evidence/three-source-live-integration-2026-12-30.md)
+pins console, dalzyu Pico and CiMP separately, records protocol and BAR
+corrections, and distinguishes software-tested transport from missing physical
+qualification. The runbook's sections 162–164 are its current research summary;
+the [typed cold verifier](project-docs/LIVE_TYPED_OTP_COLD.md) and
+[volatile source plans](project-docs/CLOCK_PCIE_SOURCE_PLANS.md) retain their
+separate evidence limits.
 
 The [30 December narrow source ledger](research-evidence/upstream-refresh-2026-12-30-console.md)
 updates the `portz3r0/pico-ga100vfi-console` priority pin to `160ae9a`.
@@ -23,7 +31,8 @@ The [29 December GitHub refresh](research-evidence/upstream-refresh-2026-12-29.m
 checked 45 exact refs and nine priority refs. CiMP added interrupted-burn
 guidance and 10 GB column-pair checks without changing its 8 GB fuse map or
 burner; Anemone's unrelated inference-serving change was also recorded.
-XRAY's port remains offline/evidence-graded.
+At that date XRAY's port remained offline/evidence-graded; the current live
+surface and its limits are described in the three-source reconciliation above.
 
 The [six-die single-pulse report](research-evidence/single-pulse-six-die-report-2026-12-29.md)
 is retained as an unverified timing candidate. The pinned Pico command edge

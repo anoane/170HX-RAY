@@ -1,0 +1,133 @@
+# SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Synthetic driver-mediated profile tests; NVML is never loaded here."""
+
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from xray_core_power import CorePowerError, apply_core_power
+
+
+class FakeNvml:
+    def __init__(self):
+        self.calls = []
+        self.current_power = 150000
+        self.current_offset = 0
+        self.loaded_path = None
+
+    def card(self, bdf):
+        self.calls.append(("card", bdf))
+
+    def uuid(self):
+        return "GPU-test-uuid"
+
+    def power_limit(self):
+        return self.current_power
+
+    def power_range(self):
+        return 100000, 250000
+
+    def max_core_clock(self):
+        return 1410
+
+    def current_core_clock(self):
+        return 600
+
+    def offset(self):
+        return self.current_offset, 0, 450
+
+    def set_clock(self, max_mhz):
+        self.calls.append(("clock", max_mhz))
+
+    def set_power(self, milliwatts):
+        self.calls.append(("power", milliwatts))
+        self.current_power = milliwatts
+
+    def set_offset(self, mhz):
+        self.calls.append(("offset", mhz))
+        self.current_offset = mhz
+
+    def close(self):
+        self.calls.append(("close",))
+
+
+def fixtures(base):
+    bdf = "0000:01:00.0"
+    device = base / "pci" / bdf
+    device.mkdir(parents=True)
+    for field, value in (("vendor", 0x10DE), ("device", 0x20C2),
+                         ("subsystem_device", 0x1585)):
+        (device / field).write_text(f"0x{value:04x}\n")
+    driver = base / "nvidia"
+    driver.mkdir()
+    (device / "driver").symlink_to(driver, target_is_directory=True)
+    module = base / "modules" / "nvidia"
+    module.mkdir(parents=True)
+    library = base / "libnvidia-ml.so.1"
+    library.write_bytes(b"mock-nvml")
+    return bdf, device, library
+
+
+class CorePowerTests(unittest.TestCase):
+    def invoke(self, base, fake, *, allow=True, uuid="GPU-test-uuid", offset=100):
+        bdf, device, library = fixtures(base)
+        digest = hashlib.sha256(library.read_bytes()).hexdigest()
+        def load_pinned(path):
+            fake.loaded_path = path
+            return fake
+
+        return apply_core_power(
+            bdf=bdf, expected_uuid=uuid,
+            expected_device=0x20C2, expected_subsystem=0x1585,
+            expected_physical_path=str(device.resolve()),
+            nvml_path=library, nvml_sha256=digest,
+            power_watts=175, core_max_mhz=1200, offset_mhz=offset,
+            output_dir=base / "out",
+            confirm=f"CORE-POWER:{bdf}:{uuid}:175:1200:{offset}:{digest}",
+            sysfs_root=base / "pci", sys_module_root=base / "modules",
+            lock_path=base / "lock", interactive_confirm=lambda _prompt: allow,
+            backend_factory=load_pinned,
+        )
+
+    def test_exact_card_profile_and_readback(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            fake = FakeNvml()
+            report = self.invoke(base, fake)
+            self.assertEqual(report["applied_power_limit_mw"], 175000)
+            self.assertEqual(report["core_locked_clock_readback"],
+                             "unavailable; driver acknowledgement only")
+            loaded_path = fake.loaded_path
+            self.assertEqual(loaded_path, base / "out" / "libnvidia-ml.pinned.so.1")
+            self.assertIsInstance(loaded_path, Path)
+            assert isinstance(loaded_path, Path)
+            self.assertEqual(loaded_path.read_bytes(), b"mock-nvml")
+            self.assertEqual([x[0] for x in fake.calls if x[0] in
+                              ("clock", "power", "offset")],
+                             ["clock", "power", "offset"])
+            events = [json.loads(row)["event"] for row in
+                      (base / "out" / "journal.jsonl").read_text().splitlines()]
+            self.assertIn("offset-command-verified", events)
+
+    def test_interactive_decline_does_not_change_profile(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            fake = FakeNvml()
+            with self.assertRaisesRegex(CorePowerError, "interactive"):
+                self.invoke(base, fake, allow=False)
+            self.assertFalse(any(x[0] in ("clock", "power", "offset") for x in fake.calls))
+
+    def test_wrong_uuid_refuses_before_action(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            fake = FakeNvml()
+            with self.assertRaisesRegex(CorePowerError, "UUID"):
+                self.invoke(base, fake, uuid="GPU-other")
+            self.assertFalse(any(x[0] in ("clock", "power", "offset") for x in fake.calls))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Fail-closed tests for zero-write glitch observation and target scope."""
@@ -6,10 +5,9 @@
 import argparse
 import importlib.util
 import json
-from pathlib import Path
 import tempfile
 import unittest
-
+from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "170HX-XRAY.py"
 SPEC = importlib.util.spec_from_file_location("xray_glitch_read_test_target", SCRIPT)
@@ -24,6 +22,31 @@ def stable(raw):
 
 
 class GlitchReadLayoutTests(unittest.TestCase):
+    def test_glitch_pass_reads_fusectrl_first_and_stops_on_poison(self):
+        fusectrl = XRAY.REGISTER_BY_NAME["FUSECTRL"]["address"]
+
+        class Backend:
+            def __init__(self, value):
+                self.value = value
+                self.reads = []
+
+            def read32(self, address):
+                self.reads.append(address)
+                return self.value if address == fusectrl else 0
+
+        for poison in (0xBADF510E, 0xBAD01234, 0xFFFFFFFF,
+                       0xE0030000, 0xE0040001, 0xE0040004):
+            with self.subTest(poison=hex(poison)):
+                backend = Backend(poison)
+                with self.assertRaises(XRAY.ControllerPoisonError):
+                    XRAY.capture_pass(backend, 1, poison_first=True)
+                self.assertEqual(backend.reads, [fusectrl])
+
+        clean = Backend(0xE0040000)
+        captured = XRAY.capture_pass(clean, 1, poison_first=True)
+        self.assertEqual(clean.reads[0], fusectrl)
+        self.assertTrue(captured["controller_poison_first"])
+
     def phenotype(self, device="0x2080", dsov=0):
         return {
             "card": {"device": device, "domain_bdf": "0000:01:00.0"},
@@ -55,6 +78,11 @@ class GlitchReadLayoutTests(unittest.TestCase):
             XRAY.qualify_zero_write_glitch_observation(
                 self.phenotype(device="0x20c2")
             )["qualified"]
+        )
+        active_command = self.phenotype()
+        active_command["registers"]["FUSECTRL"] = stable(0xE0040004)
+        self.assertFalse(
+            XRAY.qualify_zero_write_glitch_observation(active_command)["qualified"]
         )
 
     def test_glitch_capture_requires_opaque_driver_queries_off(self):

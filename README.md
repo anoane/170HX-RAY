@@ -165,6 +165,23 @@ BAR resizing, live overclock controls, InfoROM flashing and its direct OTP
 writer are separate unqualified operations. The source's reported one-card
 unlock has no native public evidence bundle in this revision.
 
+**Version 4.8.0 live integration:** XRAY now has separately gated commands for
+source-pinned Pico experiments, typed OTP review and experimental execution,
+InfoROM/VBIOS maintenance, BAR1 resizing, and NVML power/core controls. The
+[source and capability matrix](docs/LIVE_UPSTREAM_INTEGRATION_2026-12-30.md),
+[Pico guide](docs/LIVE_PICO_GLITCH.md), and
+[OTP import](docs/LIVE_OTP_IMPORT.md),
+[typed cold verification](docs/LIVE_TYPED_OTP_COLD.md),
+[maintenance guide](docs/LIVE_MAINTENANCE_2026-12-30.md), and
+[PLL/PCIe source plans](docs/CLOCK_PCIE_SOURCE_PLANS.md) state which operations
+are implemented and which need physical qualification. Live CLI write paths
+share a host exclusion lock; external tools remain outside it. Console GPIO19
+direct/FF/SS IFF and CiMP column-only OTP paths have synthetic tests and
+distinct journal/approval gates. CiMP mixed FF plans and identity FF remain
+blocked; PLL and Gen4 register writes are review-only. No live pulse, fuse,
+SPI, BAR, or clock change was performed for this release. A glitch
+classification is never permission to burn.
+
 Version 4.7.0 adds console 2.0 typed SS0/SS1 and grouped master-plan review,
 per-field native-column diagnostics, retained row-trust checks, source-pinned
 glitch receipt review, a runtime CFG1 capacity witness, and offline InfoROM
@@ -191,18 +208,21 @@ P2P capability/data mismatches. [Commands and examples](USAGE.md#26-december-off
 170HX-XRAY is an evidence-oriented GA100/CMP 170HX observer, physical-row
 collector, FF/IFF/RIR decoder, and fail-closed planning tool. It is intended to
 answer *what this exact card contains* before anyone proposes an irreversible
-change. It is not a turnkey unlock recipe. Version 4.7.0 retains one deliberately
-narrow experimental fuse backend: it can append only a reviewed, hash-sealed
-record to a verified blank GA100 FF row. It is not a generic fuse/MMIO writer.
+change. It is not a turnkey unlock recipe. Version 4.8.0 retains the
+hash-sealed blank FF append backend and adds a separately gated, experimental
+CiMP direct-column path. A separate console source-typed SS0/SS1 IFF path is
+also executable behind signed-intent, approval, and TTY gates. None of these
+paths has a physically qualified programming waveform or a cold-validated
+result in this release.
 
-**End-to-end unlock status:** full capture and offline planning are implemented;
-XRAY does not yet provide a live glitch controller, a live SW-IFF
-save/apply/restore transport, a complete functional workload suite, or a
-physically qualified permanent writer. The experimental userspace v3 FF
-backend does not close those gates. The intended two-window order and exact
-missing evidence are in the [staged workflow](docs/STAGED_UNLOCK_WORKFLOW.md).
+**End-to-end unlock status:** full capture and offline planning are implemented.
+The new live Pico adapter and maintenance paths are software-tested only.
+XRAY still lacks a live SW-IFF save/apply/restore transport, a complete
+functional workload suite, and a physically qualified permanent writer.
+The intended two-window order and exact missing evidence are in the
+[staged workflow](docs/STAGED_UNLOCK_WORKFLOW.md).
 
-The current tool is version 4.7.0. Its Python entry point is
+The current tool is version 4.8.0. Its Python entry point is
 [`170HX-XRAY.py`](./170HX-XRAY.py), and its integrated Linux observation helper is
 version 4.2.0 with native LP64 ABI 6 in [`kernel/`](./kernel/). Helper 4.2.0
 adds sixteen raw pure-read runtime observations, expands only the fixed READ32
@@ -2756,7 +2776,7 @@ derived artifact or evidence report and preserve the source hash.
 
 The immutable RAY 3.4.0/3.7.0 capture and predecessor-release hashes remain in
 the legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is the
-current XRAY 4.7.0 public identity ledger. Recoverable pre-migration archives
+current XRAY 4.8.0 public identity ledger. Recoverable pre-migration archives
 and their checksums are under
 [`release-backups/pre-xray-3.7.0-2026-11-23`](docs/PROVENANCE.md#workspace-only-evidence).
 The legacy manifest separately identifies

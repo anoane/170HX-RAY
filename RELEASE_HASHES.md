@@ -1,9 +1,41 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.7.0 public source identity
+# 170HX-XRAY 4.8.0 public source identity
 
-## 2026-12-30 pico-console 2.0 reconciliation (current)
+## 2026-12-30 three-source live-path integration (current)
+
+The public console, dalzyu Pico and CiMP sources are pinned at
+`160ae9a518e1b96299ed14c429a21f5ecf0de369`,
+`f342d996c02b63a09430febb7a725c271ef13591`, and
+`00ae163296bfd2f23e58e493fc73ee523fb99a0b`; all three `main` tips were
+rechecked on 2026-12-30. XRAY adds source-specific
+Pico transport, CiMP UF2 flashing, typed console/CiMP plan review,
+experimental CiMP direct-column and console GPIO19 direct/FF/SS IFF paths,
+and a read-only typed journal cold verifier. InfoROM/VBIOS, BAR1 and NVML
+routes are separately guarded. Full CiMP burn-policy parity, live identity
+FF, memory PLL and Gen4/E1 writes, and physical qualification remain open.
+No GPU, VRM, fuse or SPI write was run during this release. The
+[R&D ledger](R&D/research-evidence/three-source-live-integration-2026-12-30.md)
+and [capability matrix](docs/LIVE_UPSTREAM_INTEGRATION_2026-12-30.md) retain
+the source and validation limits.
+
+Final software validation: Python 3.9 passed **1,490 tests (17 skips)** and
+Python 3.15 passed **1,490 tests (7 skips)**. A separate Linux container passed
+all **25 Pico transport tests**. Full Mypy passed 226 source/test files; the
+required Ruff `E9,F` set, Pylint errors-only, and Bandit high-severity scan
+passed. Semgrep `p/python` found zero findings in eight new live modules.
+The generated unlock-plan contract, self-test, registry audit, documentation
+mirrors, public provenance boundary, and both checksum manifests passed.
+No live hardware path was exercised. The source-shaped pathways remain
+electrically and physically unqualified; the typed cold receipt depends on
+truthful operator power attestation and cannot certify feature function.
+
+| Indexed regular files | Root manifest entries | R&D Markdown | Gitlinks | `SHA256SUMS` SHA-256 | `R&D/SHA256SUMS` SHA-256 |
+|---:|---:|---:|---:|---|---|
+| 734 | 732 | 328 | 1 | `ad00f36a9380b9705bbb1afaa40349f6998d17147ee68d3b047e621b5c3c8cab` | `559fcec92fc8431052af488319f8f494c620a18bd7b06fe751920cecc3f0a53f` |
+
+## 2026-12-30 pico-console 2.0 reconciliation (previous)
 
 The public `portz3r0/pico-ga100vfi-console` source is pinned at
 `160ae9a518e1b96299ed14c429a21f5ecf0de369`. The dated source and glitch

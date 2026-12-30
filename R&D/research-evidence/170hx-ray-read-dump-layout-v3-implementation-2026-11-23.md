@@ -18,7 +18,7 @@ live `2080` glitch specimen was tested.
   `--no-driver-queries`, performs allowlisted pure `READ32` snapshots only,
   never invokes MAIN/RIR, and refuses to qualify unless repeated reads prove:
   `2080` identity, `DSOV=0`, EN_SW inactive, IFF software fusing inactive,
-  RWL inactive, coherent passes, and `FUSECTRL.CMD[1:0]=0/STATE=4`.  The
+  RWL inactive, coherent passes, and `FUSECTRL.CMD[2:0]=0/STATE=4`.  The
   qualifier is at `qualify_zero_write_glitch_observation` (`:2806`).  Its
   output explicitly denies OTP eligibility, glitch causality, and persistence.
 - Ordinary `full-dump --max-access semantic-read` still captures only

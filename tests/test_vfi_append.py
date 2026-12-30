@@ -11,6 +11,7 @@ real OTP programming is safe.
 """
 
 import copy
+import datetime
 import hashlib
 import importlib.util
 import json
@@ -18,6 +19,7 @@ import os
 from pathlib import Path
 import struct
 import tempfile
+from typing import Any
 import unittest
 from unittest import mock
 
@@ -282,7 +284,7 @@ class CompilerPolicyUnitTests(unittest.TestCase):
                 list(range(471, 487)), 16)
         BACKEND._validate_append_row_space(*args)
 
-        old_hole = list(args)
+        old_hole: list[Any] = list(args)
         old_hole[2] = [300]
         old_hole[5] = [301]
         old_hole[6] = list(range(302, 318))
@@ -291,7 +293,7 @@ class CompilerPolicyUnitTests(unittest.TestCase):
         ):
             BACKEND._validate_append_row_space(*old_hole)
 
-        unstable = list(args)
+        unstable: list[Any] = list(args)
         unstable[0] = list(baseline)
         unstable[0][478] = 0x12340201
         unstable[1] = list(unstable[0])
@@ -304,14 +306,14 @@ class CompilerPolicyUnitTests(unittest.TestCase):
         ):
             BACKEND._validate_append_row_space(*unstable)
 
-        unquarantined = list(args)
+        unquarantined: list[Any] = list(args)
         unquarantined[4] = set()
         with self.assertRaisesRegex(
             BACKEND.VfiAppendError, "quarantine disputed row 487"
         ):
             BACKEND._validate_append_row_space(*unquarantined)
 
-        spent = list(args)
+        spent: list[Any] = list(args)
         spent[1] = list(proposed)
         spent[1][475] = 1
         with self.assertRaisesRegex(
@@ -322,7 +324,7 @@ class CompilerPolicyUnitTests(unittest.TestCase):
     def test_compiler_reserves_only_contiguous_stable_append_tail(self):
         baseline = [0] * 512
         proposed = list(baseline)
-        eligible = {
+        eligible: dict[str, Any] = {
             "baseline": baseline,
             "proposed": proposed,
             "iff_boundary": 500,
@@ -367,7 +369,7 @@ class CompilerPolicyUnitTests(unittest.TestCase):
             "required_additional_margin_rows": 16,
             "margin_satisfied": True,
         }
-        profile = {"recovery": recovery}
+        profile: dict[str, Any] = {"recovery": recovery}
         rows, _ = COMPILER.OLD_SPEC.validate_recovery(
             profile, baseline, proposed, 488, {487}, {469}
         )
@@ -1900,6 +1902,9 @@ class ColdVerifierContractTests(unittest.TestCase):
         self.journal_status = BACKEND.verify_journal(
             self.journal_path, self.validated
         )
+        self.clock_base = BACKEND._utc_timestamp(
+            self.journal_status["terminal_utc"], "fixture terminal"
+        ) + datetime.timedelta(minutes=1)
         expected = list(self.validated["baseline"])
         for operation in self.validated["operations"]:
             expected[operation["row"]] = operation["word"]
@@ -1909,7 +1914,7 @@ class ColdVerifierContractTests(unittest.TestCase):
         )
         self.held_capture_path = self._write_native_capture(
             "held-state-capture.json", self.validated["baseline"],
-            self.validated["rir"]
+            self.validated["rir"], dsov=0,
         )
         self.post_boot = Path(self.directory.name) / "post-boot-id"
         self.post_boot.write_text(
@@ -1933,7 +1938,7 @@ class ColdVerifierContractTests(unittest.TestCase):
                        for key in ("domain_bdf", "vendor", "device")})
         return result
 
-    def _native_transaction(self, kind, words):
+    def _native_transaction(self, kind, words, dsov=1):
         encoded = ["0x%08x" % word for word in words]
         count = len(words)
         snapshot = {
@@ -1941,7 +1946,7 @@ class ColdVerifierContractTests(unittest.TestCase):
             "en_sw_override": "0x00000000",
             "iff_sw_fusing": "0x00000000",
             "debugctrl": "0x00000000",
-            "disable_sw_override_status": "0x00000000",
+            "disable_sw_override_status": "0x%08x" % dsov,
             "bypass_fuses_status": "0x00000000",
         }
         pass_hash = BACKEND._packed_sha256(words)
@@ -1976,14 +1981,17 @@ class ColdVerifierContractTests(unittest.TestCase):
             "pass_hashes": [pass_hash, pass_hash],
         }
 
-    def _write_native_capture(self, name, main, rir):
+    def _write_native_capture(self, name, main, rir, dsov=1):
         identity = self._native_identity_document()
-        main_tx = self._native_transaction("main_ff", main)
-        rir_tx = self._native_transaction("rir", rir)
+        main_tx = self._native_transaction("main_ff", main, dsov=dsov)
+        rir_tx = self._native_transaction("rir", rir, dsov=dsov)
+        generated = (self.clock_base + datetime.timedelta(minutes=2)).isoformat()
+        started = (self.clock_base + datetime.timedelta(minutes=3)).isoformat()
         document = {
             "schema": "170hx-xray-v1",
             "command": "capture",
             "status": "captured",
+            "generated_utc": generated,
             "tool": {
                 "name": "170HX-XRAY", "version": "test-native-1",
                 "sha256": "a" * 64,
@@ -2010,6 +2018,7 @@ class ColdVerifierContractTests(unittest.TestCase):
             "cards": [{
                 "card": dict(identity, driver=None,
                              xray_helper_identity=copy.deepcopy(identity)),
+                "capture": {"started_utc": started},
                 "access": {
                     "canonical_requested_access": "semantic-read",
                     "effective_access": "semantic-read",
@@ -2114,8 +2123,9 @@ class ColdVerifierContractTests(unittest.TestCase):
             "journal_last_event_sha256":
                 self.journal_status["last_event_sha256"],
             "bdf": BDF,
-            "powered_off_utc": "2026-11-23T00:01:00+00:00",
-            "powered_on_utc": "2026-11-23T00:02:00+00:00",
+            "powered_off_utc": self.clock_base.isoformat(),
+            "powered_on_utc": (self.clock_base +
+                               datetime.timedelta(minutes=1)).isoformat(),
             "operator": "offline-test-operator",
             "host_remained_powered": False,
             "post_cold_identity": {
@@ -2216,6 +2226,44 @@ class ColdVerifierContractTests(unittest.TestCase):
         path = write_json(self.directory.name, "held-dsov-one.json", document)
         with self.assertRaisesRegex(BACKEND.VfiAppendError, "DSOV"):
             BACKEND.validate_held_state_capture(path, self.validated)
+
+    def test_held_dsov_zero_image_cannot_close_a_20c2_cold_receipt(self):
+        stale = self._write_native_capture(
+            "held-after-burn.json", self.expected, self.validated["rir"],
+            dsov=0,
+        )
+        with self.assertRaisesRegex(BACKEND.VfiAppendError, "DSOV remains held"):
+            self.verify(capture_path=stale)
+
+    def test_capture_before_attested_power_on_cannot_close_cold_receipt(self):
+        document = json.loads(self.capture_path.read_text(encoding="utf-8"))
+        document["generated_utc"] = (
+            self.clock_base + datetime.timedelta(seconds=30)
+        ).isoformat()
+        stale = write_json(self.directory.name, "stale-capture.json", document)
+        with self.assertRaisesRegex(BACKEND.VfiAppendError, "chronology"):
+            self.verify(capture_path=stale)
+
+    def test_receipt_revalidation_rechecks_power_capture_order(self):
+        receipt = self.verify()
+        altered = copy.deepcopy(self.attestation)
+        altered["powered_on_utc"] = (
+            self.clock_base + datetime.timedelta(minutes=4)
+        ).isoformat()
+        attestation_path = write_json(
+            self.directory.name, "later-power-on.json", altered,
+        )
+        receipt["power_attestation_path"] = str(attestation_path.resolve())
+        receipt["power_attestation_file_sha256"] = hashlib.sha256(
+            attestation_path.read_bytes()
+        ).hexdigest()
+        receipt_path = write_json(
+            self.directory.name, "rebuilt-stale-receipt.json", reseal(receipt),
+        )
+        with self.assertRaisesRegex(BACKEND.VfiAppendError, "chronology"):
+            BACKEND.load_and_validate_cold_receipt(
+                receipt_path, self.validated, self.journal_path,
+            )
 
     def test_minimal_self_hashed_cold_receipt_cannot_close_journal(self):
         minimal = reseal({

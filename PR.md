@@ -39,7 +39,7 @@ evidence outrank prose or screenshots.
 - [ ] Media/MIG plans read direct defect words; `STATUS == DISABLE` is never
       used as a zero-defect proof, and bits 146/371 remain an unordered pair.
 - [ ] Physical defects are preserved in every candidate.
-- [ ] No generic MMIO, arbitrary row, RIR, IFF, key/security or occupied-row
+- [ ] No generic MMIO, arbitrary row or IFF, RIR, key/security or occupied-row
       programming surface was introduced.
 - [ ] Experimental execution still requires exact identity, complete images,
       independent replay, receipt, journal, held-state evidence, interactive
@@ -70,6 +70,7 @@ and the current 3.15; include 3.14 when available.
 
 ```sh
 python3 -m pip install -r requirements-crypto.txt
+python3 -m pip install -r requirements-live.txt
 python3 -m compileall -q .
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 -m unittest -v \
@@ -85,7 +86,13 @@ python3 -m unittest -v \
   tests.test_operational_ux \
   tests.test_full_dump tests.test_inforom_backup tests.test_inforom_compare \
   tests.test_vrm_backup tests.test_first_shot_audit \
-  tests.test_sw_iff_hbm_review
+  tests.test_sw_iff_hbm_review \
+  tests.test_live_glitch tests.test_live_otp_import \
+  tests.test_inforom_apply tests.test_vbios_apply \
+  tests.test_bar_maintenance tests.test_core_power \
+  tests.test_live_cli_bridges tests.test_glitch_read_layout \
+  tests.test_typed_otp_cold tests.test_live_host_lock \
+  tests.test_clock_pcie_review
 python3 tools/update_unlock_plan_contract.py --check
 python3 170HX-XRAY.py self-test --output /tmp/xray-self-test-new.json
 python3 170HX-XRAY.py registry-audit \

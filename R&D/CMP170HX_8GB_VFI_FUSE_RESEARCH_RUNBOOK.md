@@ -6,7 +6,7 @@
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60 onward contain dated addenda through 2026-12-30. Sections 148–149 record newly located native A100 primary captures, exact CMP comparisons and bounded HULK disassembly. They supersede earlier blanket statements that no native physical image was available or that `DEVIDB` has only a virtual-function role. Section 161 reconciles the large console 2.0 release; it supersedes older console source-tip descriptions but does not make its author-reported physical outcomes independently proven. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
+**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60 onward contain dated addenda through 2026-12-30. Sections 148–149 record newly located native A100 primary captures, exact CMP comparisons and bounded HULK disassembly. They supersede earlier blanket statements that no native physical image was available or that `DEVIDB` has only a virtual-function role. Section 161 reconciles the large console 2.0 release; section 162 tracks the separately gated live-source integration. These supersede older source-tip descriptions but do not make author-reported physical outcomes independently proven. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
 
 **Scope:** CMP 170HX 8 GB (`10de:20c2`), Pico 2 implementation of the GA100 voltage-fault-injection technique, post-glitch state preservation, GA100 fuse reconstruction, and permanent-feature planning
 
@@ -4533,7 +4533,7 @@ OTP and is never selected by the FF append backend.
 
 Public prose that calls CMD the low five bits is wrong even though values 0–3 happen
 to be correct. `0xe00c0000` decodes to state 12 (`WRITE_PROGRAM`), not state 3.
-RAY's architectural idle predicate is `CMD[1:0]==0 && STATE==4`; its full-word
+RAY's architectural idle predicate is `CMD[2:0]==0 && STATE==4`; its full-word
 `0xe0040000` requirement is an additional exact-current specimen policy.
 
 The generic accessor base reports 40 ns, but Ampere overrides the virtual clock-period
@@ -4694,7 +4694,7 @@ Qualification requires repeated stable evidence for all of the following:
 - EN_SW inactive;
 - IFF software fusing inactive;
 - RWL inactive;
-- controller `CMD[1:0]=0` and `STATE=4`; and
+- controller `CMD[2:0]=0` and `STATE=4`; and
 - coherent entry/exit passes.
 
 Either `2080` or DSOV zero alone is insufficient. Successful qualification explicitly
@@ -9354,7 +9354,7 @@ it does not alter the generic campaign grammar or issue Pico commands.
 The [narrow source ledger](research-evidence/upstream-refresh-2026-12-30-console.md)
 pins `portz3r0/pico-ga100vfi-console` at
 `160ae9a518e1b96299ed14c429a21f5ecf0de369`, committed 2026-12-30
-15:16:42 UTC. Only this repo was freshly reviewed in this addendum; the other
+14:16:42 UTC. Only this repo was freshly reviewed in this addendum; the other
 priority tips retain their December 29 observation dates. The
 [line-level source audit](research-evidence/portz3r0-console-v2-audit-2026-12-30.md)
 and [glitch audit](research-evidence/console-glitch-v2-audit-2026-12-30.md)
@@ -9415,3 +9415,94 @@ flash and the quick OpenCL smoke suite are separate operational work, not
 new fuse-map evidence. The console still assumes FF rows 222–487 and has no
 public GA100PLN/Ed25519 parser. Its one-card ECC/HBM/SM outcome remains an
 author report until complete same-die and functional evidence is supplied.
+
+## 162. 30 December three-source live-path integration and physical boundary
+
+The [source and date ledger](research-evidence/three-source-live-integration-2026-12-30.md)
+compares the current console, dalzyu Pico and CiMP checkouts without treating
+their distinct firmware replies, OTP pulse sequences or operation orders as
+interchangeable. XRAY 4.8.0 now exposes separately gated live Pico, typed OTP
+review/experimental execution, InfoROM/VBIOS, BAR1 and NVML maintenance
+commands. The [capability matrix](../docs/LIVE_UPSTREAM_INTEGRATION_2026-12-30.md)
+and [usage guide](../USAGE.md) describe their exact command boundaries.
+
+The integration's tests are synthetic and exercise framing, source binding,
+create-only artifacts, digest/identity checks, journal-before-command behavior
+and refusal on ambiguous readback. They do **not** establish a measured
+NVVDD trough, a successful `2080` hold, an electrically qualified OTP pulse,
+post-cold fuse state, ECC correction, or any of the planned feature unlocks.
+Console direct-column pulses require a GPIO19 strobe that the CiMP-style
+direct-delta path does not supply. The two procedures are not cross-source
+substitutes. A controller ACK or an imported third-party plan is not a burn
+authorization. A missing or unresolved typed journal also blocks subsequent
+execution until independently reviewed.
+
+An independent BAR review corrected the Resizable BAR entry count to Control
+bits 7:5, selected size to bits 12:8, and post-rescan placement to actual
+BAR0/BAR1 resources with an exact BAR1 span. Direct memory-PLL and CiMP
+Gen4/E1 writes remain outside the live release because XRAY's current kernel
+contract cannot own those driver-coordinated register transactions; their
+source procedures and the missing ownership/readback/cold-recovery gates are
+recorded in the [maintenance guide](../docs/LIVE_MAINTENANCE_2026-12-30.md).
+The GA100 `FUSECTRL.CMD` field is bits 2:0; current poison-first capture,
+coherence checks and glitch qualification now reject command bit 2 as well.
+
+## 163. 30 December live-path adversarial corrections and typed cold closure
+
+The final 4.8.0 software pass added distinct, source-shaped operations:
+Console GPIO19/EN direct-column, blank-FF inert-then-arm, and exact four-word
+SS IFF pulses; CiMP column-only delta pulses and an explicit stock-held park;
+offline CiMP E1/Gen4 and console memory-PLL register plans; and a read-only
+typed OTP cold verifier. These are **synthetic-test coverage**, not an
+electrically qualified fuse recipe. CiMP mixed FF/columns/red FF remains
+review-only, as do Console DEVID identity FF, unknown FF blocks (including
+chain-2 block 81), remapper, in-place IFF retarget and direct PLL/Gen4 writes.
+See [OTP import](../docs/LIVE_OTP_IMPORT.md),
+[typed cold verification](../docs/LIVE_TYPED_OTP_COLD.md), and
+[volatile source plans](../docs/CLOCK_PCIE_SOURCE_PLANS.md).
+
+The typed verifier deliberately separates the held `DSOV=0` MAIN suffix from
+the signed cold MAIN suffix. It rechecks the exact held capture hash, signed
+tool/backend digests and detached author/reviewer signatures, expands Console
+FF into two physical pulse records, validates the one-shot journal and final
+in-session image, then requires an operator-attested complete power-cycle record
+and a helper-certified two-pass 512-row MAIN/eight-row RIR post-cold capture.
+The exact signed post-cold PCI identity is used. The result is conditional on
+truthful power attestation and shows row persistence only; no-op replanning and functionality tests are still
+needed before another epoch. No real typed post-cold specimen was available
+for this code pass.
+
+Three release-critical software corrections were made after independent
+review: the Resizable BAR count uses Linux's Control bits 7:5 (not 5:3),
+the Pico shot ledger fsyncs each intent before controller I/O, and CiMP UF2
+extraction archives the literal reviewed commit rather than mutable `HEAD`.
+All XRAY live CLI write paths now cooperate on one host lock before their
+per-route locks. Independent tools remain outside that exclusion and the
+userspace BAR ownership race remains. A `revert=1` Goldilocks classification
+describes the logical GPU state after firmware has returned the rail to
+PWM-VID; it does not mean PMBus stock-held rail control. The separate CiMP
+park command reestablishes and checks that hold before recovery PCI access.
+
+## 164. 30 December independent cold-evidence and host-exclusion audit
+
+The first typed cold verifier could accept a held `DSOV=0` image as a supposed
+post-cold capture if its physical MAIN words already matched the intended
+target. The corrected verifier checks the native capture's UTC root generation
+and target-card start against the attested power-on time, requires their actual
+producer order, and requires cold `DSOV=1` in both MAIN and RIR controller
+envelopes for a post-cold `20c2`. The older v3 blank-FF cold verifier has the
+same chronology check and the `20c2` DSOV check. Both
+revalidate the condition when reopening a receipt. These checks reject stale
+captures; they do not instrument the power rails or independently establish
+that the operator's power-loss statement is true. The post-cold functional
+tests remain separate.
+
+The typed read-only OTP preflight now takes the same host lock as live Pico,
+OTP and maintenance actions before its per-device lock, preventing two XRAY
+commands from overlapping controller reads with a voltage shot. The Pico
+ledger and per-run journal now fsync their file and parent directory entries
+before a shot can reach the controller. An external process that does not take
+XRAY's lock can still race the userspace BAR mapping; kernel-owned PCI
+transactions remain the architectural answer. Firmware flashing continues to
+rely on an explicit operator assertion that the card is parked; XRAY has not
+measured the rail or qualified that assertion for a live board.

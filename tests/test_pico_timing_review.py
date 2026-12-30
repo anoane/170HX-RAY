@@ -2,15 +2,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Offline regression tests for the pinned Pico command timing arithmetic."""
 
+from __future__ import annotations
+
 import ast
 import json
-from pathlib import Path
 import subprocess
 import sys
 import unittest
+from pathlib import Path
+from typing import Any
 
 import xray_pico_timing_review as timing
-
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools" / "170hx_glitch_campaign.py"
@@ -60,21 +62,21 @@ class PicoTimingReviewTests(unittest.TestCase):
         self.assertFalse(review["profile_complete"])
 
     def test_source_bounds_and_missing_gap_are_refused(self):
-        base = dict(
-            pulses=1, t_dip_us=50, delay_us=117, pw_us=196,
-            v_dip_mv=355,
-        )
-        variants = [
-            (dict(pulses=0), "pulses"),
-            (dict(pulses=6), "pulses"),
-            (dict(pulses=True), "pulses"),
-            (dict(t_dip_us=1001), "t_dip_us"),
-            (dict(delay_us=401), "delay_us"),
-            (dict(pw_us=35), "pw_us"),
-            (dict(v_dip_mv=401), "v_dip_mv"),
-            (dict(pulses=2), "gap_us is required"),
-            (dict(gap_us=35), "gap_us"),
-            (dict(v_restore_mv=549), "v_restore_mv"),
+        base: dict[str, Any] = {
+            "pulses": 1, "t_dip_us": 50, "delay_us": 117, "pw_us": 196,
+            "v_dip_mv": 355,
+        }
+        variants: list[tuple[dict[str, Any], str]] = [
+            ({"pulses": 0}, "pulses"),
+            ({"pulses": 6}, "pulses"),
+            ({"pulses": True}, "pulses"),
+            ({"t_dip_us": 1001}, "t_dip_us"),
+            ({"delay_us": 401}, "delay_us"),
+            ({"pw_us": 35}, "pw_us"),
+            ({"v_dip_mv": 401}, "v_dip_mv"),
+            ({"pulses": 2}, "gap_us is required"),
+            ({"gap_us": 35}, "gap_us"),
+            ({"v_restore_mv": 549}, "v_restore_mv"),
         ]
         for override, message in variants:
             with self.subTest(override=override), self.assertRaisesRegex(
@@ -103,7 +105,7 @@ class PicoTimingReviewTests(unittest.TestCase):
     def test_pure_module_has_no_hardware_transport_import(self):
         path = ROOT / "xray_pico_timing_review.py"
         parsed = ast.parse(path.read_text(encoding="utf-8"))
-        imports = []
+        imports: list[str | None] = []
         for node in ast.walk(parsed):
             if isinstance(node, ast.Import):
                 imports.extend(alias.name for alias in node.names)

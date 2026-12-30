@@ -4,15 +4,15 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
 import hashlib
 import json
 import subprocess
 import sys
 import tempfile
+import unittest
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
-import unittest
 
 from xray_cimp_tengb_format import (
     parse_cimp_10g_intake,
@@ -421,7 +421,9 @@ class CiMPTenGbFormatTests(unittest.TestCase):
         with self.assertRaisesRegex(FormatIRError, "intake_sha256"):
             parse_cimp_10g_plan(bad, base)
         bad = deepcopy(plan)
-        bad["ff"]["ecid"] = "wrong-card"
+        bad_ff = bad["ff"]
+        assert isinstance(bad_ff, dict)
+        bad_ff["ecid"] = "wrong-card"
         with self.assertRaisesRegex(FormatIRError, "identity"):
             parse_cimp_10g_plan(bad, base)
 

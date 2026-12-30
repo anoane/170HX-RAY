@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: 088f1b16473b050ff953eee901fcf95ab68a9748f55ed77b46f8ad827c991458 -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: 7dc0d1868988b5f5847cffe21a9c0457556b210b81b4aa1be47725d1ac489031 -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -58,7 +58,7 @@ metadata and physical ECC enable/control prerequisites; it has no flash path.
 
 Current inventory: 11 observation goals, 26 candidate profiles, fourteen of them
 zero-operation review-only profiles, and seven compiler/runtime-eligible
-profiles. The frontend is version `4.7.0`; the candidate planner is version
+profiles. The frontend is version `4.8.0`; the candidate planner is version
 `0.6.3`, the compiler is version `0.6.1`, and the backend is version `1.1.2`. Its allowlist
 reduction is a safety policy and changes its source hash even though the backend
 ID remains `ga100-vfi-ff-append-v1`. The current sealed schema is
@@ -3628,7 +3628,7 @@ release/PR gate.
     "backend_id": "ga100-vfi-ff-append-v1",
     "candidate": "0.6.3",
     "compiler": "0.6.1",
-    "frontend": "4.7.0"
+    "frontend": "4.8.0"
   }
 }
 ```
