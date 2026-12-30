@@ -2,6 +2,46 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Fuse-plan models
 
+## December 30 console 2.0 plan and format boundary
+
+The [source reconciliation](UPSTREAM_RECONCILIATION_2026-12-30.md) pins
+`portz3r0/pico-ga100vfi-console` at `160ae9a`. The new `ss_override`
+selection names the four-word IFF pair `082381fd,88888888,0823823d,00000008`
+at physical rows 484–487. XRAY's typed console compatibility replays the
+exact tuple. A new append requires a blank interval with live IFF start 488;
+an already exact tuple needs no duplicate append. A partial tuple, foreign
+word or differing boundary for a new append is refused. This is a **conditioned
+source plan**, not a universal allocator or proof that SS0/SS1 works after a
+cold A100 boot.
+
+Console v2 adds field-specific primary/redundant checks for ECC, SM_TTU,
+row remapper, FP64/DP control, OpenGL and VGX. The remapper field must remain
+separate from ECC: an ECC undo bit at row 6/7 bit 29 or ECC neither active nor
+separately planned blocks the remapper candidate. RIR checks must inspect
+both the target column and the adjacent control/undo column. These checks
+improve **representability and review** only. Hardware ECC correction,
+software-ECC compatibility, row-remap function, DP rate and physical recovery
+still need isolated tests.
+
+The source's main plan and its burn queue use incompatible row-allocation
+rules: global blank FF suffix versus blank per-block holes with reserves
+bypassed on the normal known-value queue path. A plan must not inherit the
+queue's eligibility flag. Its chain-1 block 9/26/27 all-zero records also
+cannot be substituted for masked feature updates without original same-die
+evidence. The console groups direct columns, FF append, SS IFF and P2P IFF;
+XRAY keeps their separate grammars and does not flatten them into one generic
+row-writer. Identity is last **among FF records** in the source; IFF follows
+it. XRAY's topology, PCIe and identity epochs stay separately rebased.
+
+A saved console `dump.json` contains one row vector. Its `read_stable` flag
+does not carry the guarded reader's DSOV and untrusted IFF-tail details.
+XRAY can retain the bytes for round-trip but refuses to treat the image as an
+exact-current planning baseline. Likewise, neither a console-reported
+`TESTED_BENCH` grade nor a named “signed plan” comment supplies public
+same-die cold images, journals or a verifiable GA100PLN artifact. Source
+target compatibility, plan correctness, signature validity, reviewer approval
+and physical effect remain independent stages.
+
 ## December 29 10 GB completion evidence
 
 CiMP `00ae163` adds a raw primary/redundant comparison before calling FP64

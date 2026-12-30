@@ -29,7 +29,7 @@ class ConsoleCompatError(ValueError):
 MAIN_ROWS = 512
 RIR_ROWS = 8
 FF_START = 222
-CONSOLE_REVISION = "2a07acca721723a2a29f0f014e54d250db41a9ee"
+CONSOLE_REVISION = "160ae9a518e1b96299ed14c429a21f5ecf0de369"
 CMP_DEVICE = 0x20C2
 A100_DEVICE = 0x20B5
 BDF_RE = re.compile(r"^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$")
@@ -50,6 +50,7 @@ FEATURES = frozenset(
         "opengl",
         "vgx",
         "p2p",
+        "ss_override",
     )
 )
 
@@ -58,9 +59,18 @@ TRAP13_ACTION = 0x122634
 P2P_HEADER = (P2P_PLM << 4) | 0x3D
 TRAP13_HEADER = (TRAP13_ACTION << 4) | 0x3D
 TRAP13_DATA = 8
+SS0_ADDRESS, SS1_ADDRESS = 0x0082381C, 0x00823820
+SS0_VALUE, SS1_VALUE = 0x88888888, 0x00000008
+SS_OVERRIDE_TARGETS = ((SS0_ADDRESS, SS0_VALUE), (SS1_ADDRESS, SS1_VALUE))
+SS_OVERRIDE_ROWS = {
+    484: 0x082381FD,
+    485: SS0_VALUE,
+    486: 0x0823823D,
+    487: SS1_VALUE,
+}
 IFF_COUNTS = {0: 1, 0x1C: 3, 0x1D: 2, 0x1E: 1, 0x1F: 1}
 
-# Exact current ga100_ff.py ColumnField allowlist at console HEAD 2a07acca.
+# ColumnField allowlist checked against console 2.0.0 at 160ae9a.
 # The relation is typed; never replace it with a generic bit^1 rule.
 COLUMN_ALLOWLIST = {
     (6, 28): ("OPT_ECC_EN", 29),
@@ -283,6 +293,68 @@ def decode_iff(rows, start):
         )
         row += count
     return tuple(commands)
+
+
+def _iff_known_u32(commands, address):
+    """Replay WRITE_DW/MODIFY_DW at one address without assuming an initial value."""
+    known, value = 0, 0
+    for command in commands:
+        if command.address != address:
+            continue
+        if command.opcode == 0x1D:
+            known, value = 0xFFFFFFFF, command.words[1]
+        elif command.opcode == 0x1C:
+            and_mask, or_mask = command.words[1:]
+            known = ((known & and_mask) | (~and_mask & 0xFFFFFFFF) | or_mask)
+            value = (value & and_mask) | or_mask
+    return value if known == 0xFFFFFFFF else None
+
+
+def _verify_ss_override(snapshot, iff_items, image, planned_iff):
+    """Check the console 2.0 SS0/SS1 pair as a conditional, typed IFF append.
+
+    The producer's observed recipe is a four-word macro at rows 484..487.
+    Existing exact targets need no append. A partial target or mixed macro
+    remains review-only because the public source has no qualified repair
+    recipe for that state.
+    """
+    baseline = tuple(snapshot.rows[row] for row in SS_OVERRIDE_ROWS)
+    expected = tuple(SS_OVERRIDE_ROWS.values())
+    if any(word not in (0, want) for word, want in zip(baseline, expected)):
+        raise ConsoleCompatError("SS0/SS1 macro slot holds a foreign word")
+    if baseline not in ((0, 0, 0, 0), expected):
+        raise ConsoleCompatError("SS0/SS1 macro tuple is partially present")
+
+    missing = [
+        address
+        for address, target in SS_OVERRIDE_TARGETS
+        if _iff_known_u32(snapshot.iff_commands, address) != target
+    ]
+    appended = [
+        (_bounded(iff_items[index]["row"], MAIN_ROWS - 1, "SS0/SS1 row"),
+         _u32(iff_items[index]["address"], "SS0/SS1 address"))
+        for index in range(0, len(iff_items), 2)
+        if iff_items[index]["address"] in (SS0_ADDRESS, SS1_ADDRESS)
+    ]
+    if missing:
+        if (
+            len(missing) != 2
+            or baseline != (0, 0, 0, 0)
+            or snapshot.physical_iff_start != 488
+            or tuple(image[row] for row in SS_OVERRIDE_ROWS) != expected
+            or appended != [(484, SS0_ADDRESS), (486, SS1_ADDRESS)]
+        ):
+            raise ConsoleCompatError(
+                "SS0/SS1 requires the exact blank 484..487 four-word tuple"
+            )
+    elif appended:
+        raise ConsoleCompatError("SS0/SS1 target is already recorded; duplicate append")
+
+    if any(
+        _iff_known_u32(planned_iff, address) != target
+        for address, target in SS_OVERRIDE_TARGETS
+    ):
+        raise ConsoleCompatError("planned IFF does not leave SS0/SS1 at target")
 
 
 def _snapshot_geometry(rows, registers):
@@ -823,6 +895,8 @@ def parse_console_plan(value, snapshot, expected_post=None, rir_rows=None):
             raise ConsoleCompatError(
                 "P2P IFF patch does not establish the exact target"
             )
+    if "ss_override" in features:
+        _verify_ss_override(snapshot, iff_items, image, planned_iff)
 
     expected = _expected_rows(expected_post)
     levels = ["B1", "B2", "B3"]
@@ -849,6 +923,10 @@ def parse_console_plan(value, snapshot, expected_post=None, rir_rows=None):
         )
     if expected is None:
         losses.append("complete intended post-image was not supplied")
+    if "ss_override" in features:
+        losses.append(
+            "SS0/SS1 tuple replay does not establish cold-boot compute throughput"
+        )
     validation: dict[str, Any] = {
         "dynamic_iff_boundary": True,
         "dynamic_free_rows": True,
@@ -864,6 +942,7 @@ def parse_console_plan(value, snapshot, expected_post=None, rir_rows=None):
         ),
         "rir_valid_records": sum(1 for record in rir_records if record["valid"]),
         "exact_p2p_patch_pair": bool(patch_items),
+        "exact_ss_override_tuple": True if "ss_override" in features else None,
         "complete_expected_post_match": complete_match,
         "producer_semantic_authority": False,
         "execution_eligible": False,
@@ -1448,6 +1527,12 @@ def compatibility_schema():
         ],
         "journal_variant": "pico-console-planner-journal-vcurrent",
         "planes": ["direct-column", "ff-append", "iff-append", "iff-patch"],
+        "ss_override": {
+            "target_addresses": ["0x0082381c", "0x00823820"],
+            "canonical_macro_rows": [484, 485, 486, 487],
+            "conditional_exact_tuple_only": True,
+            "execution_eligible": False,
+        },
         "b4_requires_complete_expected_post": True,
         "fixed_console_macro_rows_are_not_universal_ga100_coordinates": True,
         "authority": {

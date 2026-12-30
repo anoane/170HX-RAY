@@ -341,3 +341,7 @@ source corpus.
 | `research-evidence/upstream-refresh-2026-12-29.md` | `research-evidence/upstream-refresh-2026-12-29.md` | `yes` |
 | `project-docs/UPSTREAM_RECONCILIATION_2026-12-29.md` | `public-tree/docs/UPSTREAM_RECONCILIATION_2026-12-29.md` | `no` |
 | `research-evidence/single-pulse-six-die-report-2026-12-29.md` | `owner-supplied report and pinned public source reconciliation` | `yes` |
+| `project-docs/UPSTREAM_RECONCILIATION_2026-12-30.md` | `public-tree/docs/UPSTREAM_RECONCILIATION_2026-12-30.md` | `no` |
+| `research-evidence/portz3r0-console-v2-audit-2026-12-30.md` | `public-tree/R&D/research-evidence/portz3r0-console-v2-audit-2026-12-30.md` | `no` |
+| `research-evidence/console-glitch-v2-audit-2026-12-30.md` | `public-tree/R&D/research-evidence/console-glitch-v2-audit-2026-12-30.md` | `no` |
+| `research-evidence/upstream-refresh-2026-12-30-console.md` | `public-tree/R&D/research-evidence/upstream-refresh-2026-12-30-console.md` | `no` |

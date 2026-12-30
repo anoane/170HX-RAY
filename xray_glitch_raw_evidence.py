@@ -267,6 +267,12 @@ def verify_retained_response(
         raise RawEvidenceError("response attempt exceeds compiled campaign")
     if attempt == 1 and item["previous_response_sha256"] is not None:
         raise RawEvidenceError("first response claims a previous response")
+    # Compare retained native bytes before applying the adapter's typed
+    # contract. A forged parsed field should be identified as a byte/claim
+    # mismatch even when it also violates the newer receipt grammar.
+    native = verify_native_reply(
+        item.get("native_observation"), raw_reply, profile.protocol_family
+    )
     try:
         adapters._validate_response(
             item,
@@ -278,9 +284,6 @@ def verify_retained_response(
         )
     except adapters.GlitchAdapterError as exc:
         raise RawEvidenceError(f"adapter response contract differs: {exc}") from exc
-    native = verify_native_reply(
-        item.get("native_observation"), raw_reply, profile.protocol_family
-    )
     trace = verify_normalized_adc_trace(item.get("electrical"), normalized_adc_trace)
     return {
         "schema": SCHEMA,

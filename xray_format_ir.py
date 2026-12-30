@@ -801,6 +801,27 @@ def parse_pico_console_dump(value, bound=None):
         raise FormatIRError("console row_count disagrees with rows container")
     if bound and document.get("passes_agree") is not True:
         raise FormatIRError("bound console dump does not attest passes_agree=true")
+    declared_untrusted = document.get("untrusted_rows")
+    if declared_untrusted is not None:
+        if not isinstance(declared_untrusted, list):
+            raise FormatIRError("console untrusted_rows must be a row list")
+        untrusted = {
+            _row_index(row, "untrusted_rows") for row in declared_untrusted
+        }
+        if len(untrusted) != len(declared_untrusted):
+            raise FormatIRError("console untrusted_rows repeats a row")
+    else:
+        untrusted = set()
+    if "dsov" in document and document["dsov"] is not None:
+        _u32(document["dsov"], "console dsov")
+    if "read_stable" in document and not isinstance(
+        document["read_stable"], bool
+    ):
+        raise FormatIRError("console read_stable must be boolean")
+    if "read_passes" in document:
+        _bounded(document["read_passes"], 0xFFFF, "console read_passes")
+    if "rows_note" in document and not isinstance(document["rows_note"], str):
+        raise FormatIRError("console rows_note must be text")
     absent = set(range(MAIN_ROWS)) - set(rows) - set(unknown)
     losses = []
     if absent:
@@ -812,6 +833,26 @@ def parse_pico_console_dump(value, bound=None):
         losses.append(
             "passes_agree is a producer claim; only one row vector is serialized"
         )
+        missing_context = sorted(
+            {"dsov", "untrusted_rows", "rows_note"} - set(document)
+        )
+        if missing_context:
+            losses.append(
+                "guarded capture omitted %s; IFF tail trust cannot be reconstructed"
+                % ", ".join(missing_context)
+            )
+    else:
+        missing_context = []
+    # Current console artifacts serialize just one row vector. Its
+    # read_stable/passes_agree fields cannot independently attest the second
+    # vector, and guarded.py explicitly permits an unreadable IFF tail when
+    # DSOV is nonzero. Keep every raw value for lossless import, but refuse
+    # the entire FF/IFF interval as an exact-current planning baseline.
+    losses.append(
+        "console MAIN rows 222..511 are raw observations, not a certified "
+        "exact-current FF/IFF planning baseline"
+    )
+    planning_unknown = set(range(FF_FIRST, MAIN_ROWS))
     return DumpIR(
         producer="pico-ga100vfi-console",
         variant=(
@@ -820,7 +861,7 @@ def parse_pico_console_dump(value, bound=None):
             else "pico-console-fusedump-vcurrent"
         ),
         rows=rows,
-        unknown_rows=tuple(sorted(unknown | absent)),
+        unknown_rows=tuple(sorted(unknown | absent | untrusted | planning_unknown)),
         original=document,
         roundtrip_levels=_levels(source_bytes, "B2"),
         projection_losses=tuple(losses),
@@ -828,6 +869,12 @@ def parse_pico_console_dump(value, bound=None):
             "bound": bool(bound),
             "serialized_passes": 1,
             "declared_passes_agree": document.get("passes_agree"),
+            "declared_read_stable": document.get("read_stable"),
+            "declared_read_passes": document.get("read_passes"),
+            "declared_untrusted_rows": sorted(untrusted),
+            "missing_guarded_context": missing_context,
+            "raw_row_values_preserved": True,
+            "exact_current_planning_eligible": False,
         },
         source_bytes=source_bytes,
     )

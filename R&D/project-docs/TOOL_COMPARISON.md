@@ -2,6 +2,36 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Why 170HX-XRAY exists
 
+## December 30 pico-console 2.0 comparison
+
+The newly audited [console `160ae9a`](UPSTREAM_RECONCILIATION_2026-12-30.md)
+is a substantial operational release, not merely a new fuse table. It adds a
+guided UI, SS0/SS1 four-word IFF proposal, per-field conventional-column
+refusals, a master plan, Hunt scheduling, BAR1 maintenance, InfoROM
+provisioning, OC controls and a short OpenCL benchmark. XRAY has now added
+strict **offline** compatibility/review for the SS tuple, saved dumps,
+conventional columns, runtime HBM CFG1, flat-IFR candidates and console shot
+receipts. It retains its per-card multi-epoch planning and sampled benchmark
+power envelope. Those two tools do not yet have identical live operational
+coverage: XRAY does not offer a live BAR resizer, live OC/PLL controller,
+InfoROM flasher or live console campaign transport.
+
+| Disagreement or missing proof | Exact console behavior | XRAY boundary |
+|---|---|---|
+| FF placement/reserve | `ga100_ff.py` uses a global blank suffix; `service.py`'s normal known-value queue permits per-block holes and bypasses buffer/SM/revert-tail reserves. | Report the policy conflict; preserve live-boundary and recovery-reserve admission. |
+| Locked IFF trust | `guarded.py` permits row 488–511 disagreement while DSOV is locked, but `bound_dump_api` discards `untrusted_rows` and saves one vector with `read_stable=true`. | Preserve raw rows for format round-trip, refuse such a single-vector dump as an exact-current plan baseline. |
+| Whole-block target | The master plan adds zero-valued chain-1 blocks 9/26/27 from absent private comparisons. | Keep unknown whole-word effects review-only; no silent target import. |
+| Signed plan | Source comments cite signed batch2 plans; the public tree has no GA100PLN parser, Ed25519 verifier or native plan/key bytes. | Signature and approval stay separate from semantic replay and physical qualification. |
+| InfoROM identity | Flat offsets 136/140 are assumed; the patch changes device-ID low byte and subsystem ID. | Resolve the IMG directory and verify both full 16-bit fields in an external candidate, with no flash authority. |
+| ECC/remapper | Per-field ECC undo/remapper guard is useful, but isolated ECC correction and software-ECC interaction are unshown. | Keep typed column diagnostic; do not promote ECC/remapper burn or functional state. |
+| Benchmark/operation | OpenCL smoke covers FP16/32/64, INT32, memory and PCIe, reporting peak power; BAR/OC/flash/OTP paths are active userspace controls. | ArchBench/full-report retains broader workload and min/mean/max sampled power; active maintenance and irreversible operations need independent gates. |
+
+The console's fixed 222–487 FF range and one-card claims are source facts,
+not a universal GA100 physical descriptor. Its public tree contains no tracked
+tests or native same-die pre/post/cold result bundle for independent review.
+See the [source audit](../research-evidence/portz3r0-console-v2-audit-2026-12-30.md)
+and [glitch audit](../research-evidence/console-glitch-v2-audit-2026-12-30.md).
+
 ## December 29 exact-source update
 
 The [new 45-ref audit](UPSTREAM_RECONCILIATION_2026-12-29.md) found one

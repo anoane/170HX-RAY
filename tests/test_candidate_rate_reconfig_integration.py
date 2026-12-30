@@ -168,6 +168,24 @@ class CandidateRateReconfigIntegrationTests(unittest.TestCase):
             self.assertEqual(review["source"]["sha256"], digest)
             self.assertEqual(review["physical_writes"], [])
             self.assertFalse(review["execution_eligible"])
+            native = card["native_column_target_review"]
+            self.assertFalse(native["authority"])
+            self.assertFalse(native["evidence_stages"]["plannable"])
+            self.assertEqual(native["details"]["main_sha256"],
+                             card["baseline"]["complete_main_u32le_sha256"])
+            self.assertEqual(native["details"]["rir_sha256"],
+                             card["baseline"]["complete_rir_u32le_sha256"])
+            self.assertEqual(
+                candidate["sources"]["native_column_reviewer"]["sha256"],
+                PLANNER.sha256_file(ROOT / "xray_storage_planes.py"),
+            )
+            cfg1 = card["hbm_cfg1_runtime_review"]
+            self.assertFalse(cfg1["physical_package_density_proven"])
+            self.assertFalse(cfg1["addressability_proven"])
+            self.assertEqual(
+                candidate["sources"]["hbm_cfg1_runtime_reviewer"]["sha256"],
+                PLANNER.sha256_file(ROOT / "xray_hbm_cfg1.py"),
+            )
 
 
 if __name__ == "__main__":

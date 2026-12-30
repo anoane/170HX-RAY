@@ -67,7 +67,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Union
 
 
 def _load_ga100_artifact_module():
@@ -138,7 +138,7 @@ FORMAT_IR = _load_format_ir_module()
 
 
 TOOL_NAME = "170HX-XRAY"
-TOOL_VERSION = "4.6.6"
+TOOL_VERSION = "4.7.0"
 SCHEMA_VERSION = "170hx-xray-v1"
 # Read-only compatibility with immutable evidence produced by the final RAY
 # release. New documents are always emitted with the XRAY identity above.
@@ -4365,6 +4365,19 @@ def capture_card(card, backend, passes_count, register_profile="core"):
         gib_per_subpartition=topology_density,
         density_provenance=topology_density_provenance,
     )
+    from xray_hbm_cfg1 import review_cfg1
+
+    cfg1_reading = stable.get("FBPA_CFG1_BROADCAST", {})
+    cfg1_raw = (int(cfg1_reading["raw"], 0)
+                if cfg1_reading.get("status") == "ok" else None)
+    effective_memory = normalized_topology["memory"]["layers"]["effective"]
+    enabled_subpartitions = effective_memory["enabled_subpartitions"]
+    hbm_cfg1_review = review_cfg1(
+        cfg1_raw,
+        enabled_fbps=(enabled_subpartitions // 2
+                      if enabled_subpartitions is not None else None),
+        topology_capacity_gib=effective_memory["capacity_gib"],
+    )
     result = {
         "card": public_card_metadata(card),
         "capture": {
@@ -4389,6 +4402,7 @@ def capture_card(card, backend, passes_count, register_profile="core"):
         },
         "tpc_layer_analysis": analyze_tpc_layers(stable),
         "ga100_topology_analysis": normalized_topology,
+        "hbm_cfg1_runtime_review": hbm_cfg1_review,
         "topology_density_qualification": topology_density_provenance,
         "physical_rows": {
             "available": False,
@@ -8000,6 +8014,7 @@ def _inspect_cimp_tengb(args, source):
     import xray_cimp_tengb_format as tengb
     import xray_format_ir as ir
 
+    result: Union[ir.DumpIR, ir.PlanIR]
     try:
         if args.variant == "cimp-10g-intake-json-5ae5a44":
             if args.kind != "dump":
@@ -10893,11 +10908,11 @@ PUBLIC_MODEL_CLAIMS = {
             "disposition": "confirmed implementation behavior; this corrects the pre-7a3c7a3 every-shot EN_SW write, while an operator-selected write still changes the boot-session state and is not a passive persistence test",
         },
         {
-            "claim": "The current public campaign defaults to a 10-second inter-shot cooldown after a reported 100-shot/two-minute run fatigued the VRM.",
-            "source": "portz3r0/pico-ga100vfi-console at aba33dc",
-            "source_date": "2026-11-26",
-            "confidence_percent": 90,
-            "disposition": "the code/default and incident report are direct; ten seconds is a conservative project default, not an electrically qualified universal minimum for every board or fixture",
+            "claim": "Console 2.0 defaults to a one-second inter-shot cooldown; Hunt short-pulse proposals request four seconds of rest. Older console research documented a ten-second cooldown after a VRM-fatigue report.",
+            "source": "portz3r0/pico-ga100vfi-console@160ae9a:service.py:7387,7741,7801; adaptive.py:778-898",
+            "source_date": "2026-12-30",
+            "confidence_percent": 100,
+            "disposition": "these are source defaults, not a measured safe cooldown for this board/VRM/fixture; XRAY requires an exact profile and retains stop-on-uncertainty",
         },
         {
             "claim": "The repeated ROM tuple at 0x6896 is condition-table entry 147 testing (EN_SW_OVERRIDE & 1) == 0, not an EN_SW write.",
@@ -16642,6 +16657,60 @@ def command_inforom_compare(args):
     return 0
 
 
+def command_inforom_candidate_review(args):
+    """Admit only the narrow offline EEN/ECC provisioning delta."""
+    from xray_inforom_compare import read_flat_ifr
+    from xray_inforom_semantics import review_provision_candidate
+
+    try:
+        before = read_flat_ifr(args.before)
+        after = read_flat_ifr(args.after)
+        result = review_provision_candidate(before, after, args.expect_ecc)
+    except ValueError as exc:
+        raise AuditError(str(exc)) from exc
+    if args.output != "-" and Path(args.output).resolve() in (
+        Path(args.before).resolve(), Path(args.after).resolve()
+    ):
+        raise AuditError("output must not replace either IFR input")
+    emit_json(result, args.output)
+    return 0
+
+
+def command_inforom_id_review(args):
+    """Admit only an object-relative IMG identity edit in a saved IFR copy."""
+    from xray_inforom_compare import read_flat_ifr
+    from xray_inforom_semantics import review_identity_candidate
+
+    try:
+        before = read_flat_ifr(args.before)
+        after = read_flat_ifr(args.after)
+        result = review_identity_candidate(
+            before, after, args.pci_device, args.pci_subsystem_device,
+        )
+    except ValueError as exc:
+        raise AuditError(str(exc)) from exc
+    if args.output != "-" and Path(args.output).resolve() in (
+        Path(args.before).resolve(), Path(args.after).resolve()
+    ):
+        raise AuditError("output must not replace either IFR input")
+    emit_json(result, args.output)
+    return 0
+
+
+def command_console_master_plan_review(args):
+    """Review a console 2.0 grouped plan against MAIN and explicit row trust."""
+    script = Path(__file__).resolve().parent / "tools" / "170hx_console_master_plan_review.py"
+    spec = importlib.util.spec_from_file_location("xray_console_master_plan_cli", str(script))
+    if spec is None or spec.loader is None:
+        raise AuditError("cannot load console master-plan reviewer: %s" % script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.main([
+        "--plan", args.plan, "--main", args.main,
+        "--trusted-rows", args.trusted_rows, "--output", args.output,
+    ])
+
+
 def command_inforom_inspect(args):
     """Decode supported saved IFR fields and optional ECC route prerequisites."""
     from xray_inforom_compare import read_flat_ifr
@@ -17503,6 +17572,41 @@ def build_parser():
     inforom_compare.add_argument("--after", required=True, help="later flat .ifr")
     inforom_compare.add_argument("--output", default="-", help="new JSON report path or - for stdout")
     inforom_compare.set_defaults(handler=command_inforom_compare)
+
+    inforom_candidate = subparsers.add_parser(
+        "inforom-candidate-review",
+        help="offline byte-level admission of an external EEN/ECC IFR candidate",
+    )
+    inforom_candidate.add_argument("--before", required=True, help="original flat .ifr")
+    inforom_candidate.add_argument("--after", required=True, help="external candidate flat .ifr")
+    inforom_candidate.add_argument("--expect-ecc", required=True,
+                                    choices=("on", "off", "preserve"),
+                                    help="expected EEN request after provisioning")
+    inforom_candidate.add_argument("--output", default="-")
+    inforom_candidate.set_defaults(handler=command_inforom_candidate_review)
+
+    inforom_id = subparsers.add_parser(
+        "inforom-id-review",
+        help="offline directory-relative IMG identity candidate comparison",
+    )
+    inforom_id.add_argument("--before", required=True, help="original flat .ifr")
+    inforom_id.add_argument("--after", required=True, help="external candidate flat .ifr")
+    inforom_id.add_argument("--pci-device", required=True, type=lambda text: int(text, 0))
+    inforom_id.add_argument("--pci-subsystem-device", required=True,
+                            type=lambda text: int(text, 0))
+    inforom_id.add_argument("--output", default="-")
+    inforom_id.set_defaults(handler=command_inforom_id_review)
+
+    console_master = subparsers.add_parser(
+        "console-master-plan-review",
+        help="offline console 2.0 grouped-plan review with explicit MAIN row trust",
+    )
+    console_master.add_argument("--plan", required=True, help="saved console master-plan JSON")
+    console_master.add_argument("--main", required=True, help="complete MAIN JSON or .bin")
+    console_master.add_argument("--trusted-rows", required=True,
+                                help="512-entry boolean JSON or 0/1 .bin; no default trust")
+    console_master.add_argument("--output", default="-")
+    console_master.set_defaults(handler=command_console_master_plan_review)
 
     inforom_inspect = subparsers.add_parser(
         "inforom-inspect", help="offline EEN/IMG mapping and optional A100 ECC route review",

@@ -8,9 +8,16 @@ It is documentation and evidence analysis, **not authorization to perform irreve
 fuse operations**. Any irreversible operation can permanently damage a CMP 170HX or
 A100-class device.
 
-The current frontend release is **4.6.6** and the candidate planner is **0.6.3**.
+The current frontend release is **4.7.0** and the candidate planner is **0.6.3**.
 Dated research notes retain the software versions they described at the time;
 their earlier "current" labels are historical.
+
+The [30 December narrow source ledger](research-evidence/upstream-refresh-2026-12-30-console.md)
+updates the `portz3r0/pico-ga100vfi-console` priority pin to `160ae9a`.
+Only that repo was freshly reviewed on December 30; the other eight entries
+retain their December 29 observation dates. The [full v2 source audit](research-evidence/portz3r0-console-v2-audit-2026-12-30.md)
+and [glitch audit](research-evidence/console-glitch-v2-audit-2026-12-30.md)
+record code behavior, contradictions and missing physical result artifacts.
 
 The [29 December GitHub refresh](research-evidence/upstream-refresh-2026-12-29.md)
 checked 45 exact refs and nine priority refs. CiMP added interrupted-burn

@@ -8,7 +8,6 @@ import unittest
 from pathlib import Path
 from types import ModuleType
 
-
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "170HX-XRAY.py"
 
@@ -81,7 +80,9 @@ class PublicModelTests(unittest.TestCase):
         claims = self.xray.PUBLIC_MODEL_CLAIMS["persistent_dsov0"]
         joined = "\n".join(item["claim"] + " " + item["disposition"] for item in claims)
         self.assertIn("makes the EN_SW_OVERRIDE=1 classification write opt-in", joined)
-        self.assertIn("10-second inter-shot cooldown", joined)
+        self.assertIn("one-second inter-shot cooldown", joined)
+        self.assertIn("four seconds of rest", joined)
+        self.assertIn("ten-second cooldown", joined)
         self.assertIn("pre-7a3c7a3 every-shot EN_SW write", joined)
         self.assertNotIn("current public console's classifier writes EN_SW_OVERRIDE=1", joined)
 

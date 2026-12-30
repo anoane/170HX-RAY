@@ -319,6 +319,83 @@ class DumpIRTests(unittest.TestCase):
         parsed_bound = IR.parse_pico_console_dump(bound, bound=True)
         self.assertEqual(parsed_bound.variant, "pico-console-bound-dump-vcurrent")
         self.assertIn("only one row vector", " ".join(parsed_bound.projection_losses))
+        self.assertIn(222, parsed_bound.unknown_rows)
+        self.assertFalse(parsed_bound.metadata["exact_current_planning_eligible"])
+
+    def test_console_2_guarded_read_stable_is_not_exact_current_certification(self):
+        source = {
+            "bdf": "0000:01:00.0",
+            "rows": {str(row): value for row, value in main_rows().items()},
+            "row_count": 512,
+            "driver_bound": True,
+            "passes_agree": True,
+            "read_stable": True,
+            "read_passes": 2,
+            "verified": False,
+            "unknown_extension": {"kept": [1, 2, 3]},
+        }
+        raw = json.dumps(source, indent=2).encode()
+        parsed = IR.parse_pico_console_dump(raw)
+        self.assertEqual(len(parsed.rows), 512)
+        self.assertEqual(parsed.to_source_bytes(), raw)
+        self.assertEqual(parsed.to_source_document(), source)
+        self.assertTrue(set(range(222, 512)).issubset(parsed.unknown_rows))
+        self.assertFalse(parsed.complete_main)
+        self.assertFalse(parsed.metadata["exact_current_planning_eligible"])
+        self.assertEqual(
+            parsed.metadata["missing_guarded_context"],
+            ["dsov", "rows_note", "untrusted_rows"],
+        )
+        self.assertIn("B2", parsed.roundtrip_levels)
+        self.assertNotIn("B3", parsed.roundtrip_levels)
+        with self.assertRaisesRegex(IR.FormatIRError, "lacks exact rows"):
+            IR._require_baseline(parsed)
+
+        complete_context = dict(source)
+        complete_context.update(dsov=0, untrusted_rows=[], rows_note="")
+        still_single = IR.parse_pico_console_dump(complete_context)
+        self.assertEqual(still_single.metadata["missing_guarded_context"], [])
+        self.assertFalse(still_single.complete_main)
+        with self.assertRaisesRegex(IR.FormatIRError, "lacks exact rows"):
+            IR._require_baseline(still_single)
+
+    def test_console_2_untrusted_tail_and_malformed_context(self):
+        source = {
+            "rows": {str(row): value for row, value in main_rows().items()},
+            "row_count": 512,
+            "driver_bound": True,
+            "passes_agree": True,
+            "read_stable": True,
+            "read_passes": 2,
+            "dsov": 1,
+            "untrusted_rows": list(range(488, 512)),
+            "rows_note": "tail unreadable without the held window",
+        }
+        parsed = IR.parse_pico_console_dump(source)
+        self.assertEqual(parsed.metadata["declared_untrusted_rows"], list(range(488, 512)))
+        self.assertTrue(set(range(222, 512)).issubset(parsed.unknown_rows))
+        for field, value in (
+            ("untrusted_rows", [488, 488]),
+            ("untrusted_rows", "488"),
+            ("read_stable", 1),
+            ("read_passes", True),
+            ("rows_note", 1),
+        ):
+            bad = dict(source)
+            bad[field] = value
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(IR.FormatIRError):
+                    IR.parse_pico_console_dump(bad)
+
+        # A cropped artifact with only read_stable=true must not sneak into
+        # the unbound profile as an exact-current plan baseline either.
+        cropped = dict(source)
+        for key in ("driver_bound", "passes_agree", "dsov", "untrusted_rows", "rows_note"):
+            cropped.pop(key)
+        cropped_ir = IR.parse_pico_console_dump(cropped, bound=False)
+        self.assertFalse(cropped_ir.complete_main)
+        with self.assertRaisesRegex(IR.FormatIRError, "lacks exact rows"):
+            IR._require_baseline(cropped_ir)
 
 
 class PlanIRTests(unittest.TestCase):

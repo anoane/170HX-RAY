@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import xray_storage_planes as PLANES
+import xray_storage_planes as PLANES  # noqa: E402
 
 
 def ff_word(chain, block, data):
@@ -124,6 +124,97 @@ class FFPlaneTests(StoragePlaneTestCase):
 
 
 class FPFPlaneTests(StoragePlaneTestCase):
+    @staticmethod
+    def native_review_image():
+        rows = [0] * PLANES.MAIN_ROWS
+        rows[16] = rows[17] = 1 << 31  # post-ECO subrevision 1
+        live = {
+            "NV_FUSE_OPT_SUBREVISION": 1,
+            "OPT_ECC_EN": 0,
+            "OPT_ROW_REMAPPER_EN": 0,
+            "OPT_SM_TTU_EN": 0,
+            "OPT_SM_SPEED_SELECT_DP": 0,
+            "OPT_OPENGL_EN": 0,
+            "OPT_VGX_EN": 0,
+        }
+        return rows, live
+
+    @staticmethod
+    def native_fields(result):
+        return {entry["field_id"]: entry
+                for entry in result["details"]["field_reviews"]}
+
+    def test_native_target_review_is_hardware_inert_and_granular(self):
+        rows, live = self.native_review_image()
+        result = PLANES.review_native_column_targets(
+            rows, [0] * PLANES.RIR_ROWS, live, 512)
+        self.assert_contract(result)
+        self.assertFalse(result["evidence_stages"]["plannable"])
+        fields = self.native_fields(result)
+        self.assertEqual(fields["OPT_ECC_EN"]["status"], "review-candidate")
+        self.assertEqual(fields["OPT_ROW_REMAPPER_EN"]["status"], "review-candidate")
+        self.assertEqual(fields["OPT_SM_TTU_EN"]["status"], "at-target")
+        self.assertEqual(fields["OPT_SM_SPEED_SELECT_DP"]["status"], "at-target")
+        self.assertEqual(fields["OPT_OPENGL_EN"]["status"], "review-candidate")
+        self.assertEqual(fields["OPT_VGX_EN"]["status"], "review-candidate")
+        self.assertEqual(fields["OPT_ECC_EN"]["burn_columns"],
+                         [6 * 32 + 28, 7 * 32 + 28])
+
+    def test_ecc_undo_refuses_ecc_and_remapper_without_blocking_other_features(self):
+        rows, live = self.native_review_image()
+        rows[6] |= 1 << 29
+        rows[7] |= 1 << 29
+        result = PLANES.review_native_column_targets(
+            rows, [0] * PLANES.RIR_ROWS, live, 512)
+        fields = self.native_fields(result)
+        self.assertEqual(fields["OPT_ECC_EN"]["status"], "refused")
+        self.assertEqual(fields["OPT_ROW_REMAPPER_EN"]["status"], "refused")
+        self.assertIn("software ECC", fields["OPT_ROW_REMAPPER_EN"]["field_refusals"][0])
+        self.assertEqual(fields["OPT_OPENGL_EN"]["status"], "review-candidate")
+
+    def test_native_target_copy_mismatch_refuses_only_field_and_dependent_remap(self):
+        rows, live = self.native_review_image()
+        rows[6] |= 1 << 28
+        result = PLANES.review_native_column_targets(
+            rows, [0] * PLANES.RIR_ROWS, live, 512, features=("ecc",))
+        fields = self.native_fields(result)
+        self.assertEqual(fields["OPT_ECC_EN"]["status"], "refused")
+        self.assertEqual(fields["OPT_ROW_REMAPPER_EN"]["status"], "refused")
+        self.assertEqual(fields["OPT_SM_TTU_EN"]["status"], "at-target")
+
+    def test_native_target_existing_iff_conflict_blocks_bundle(self):
+        rows, live = self.native_review_image()
+        rows[510:512] = iff_write(0x00820228, 0)
+        result = PLANES.review_native_column_targets(
+            rows, [0] * PLANES.RIR_ROWS, live, 510, features=("ecc",))
+        fields = self.native_fields(result)
+        self.assertEqual(fields["OPT_ECC_EN"]["status"], "blocked")
+        self.assertIn("IFF", fields["OPT_ECC_EN"]["field_blockers"][0])
+        self.assertEqual(result["details"]["feature_reviews"][0]["status"], "blocked")
+
+    def test_native_target_rir_collision_and_live_mismatch_are_blockers(self):
+        rows, live = self.native_review_image()
+        live["OPT_ECC_EN"] = 1
+        rir = [0] * PLANES.RIR_ROWS
+        rir[0] = ((6 * 32 + 29) << 2) | 1
+        result = PLANES.review_native_column_targets(
+            rows, rir, live, 512, features=("ecc",))
+        fields = self.native_fields(result)
+        self.assertEqual(fields["OPT_ECC_EN"]["status"], "blocked")
+        self.assertEqual(len(fields["OPT_ECC_EN"]["rir_collisions"]), 1)
+        self.assertTrue(any("physical/live" in blocker
+                            for blocker in fields["OPT_ECC_EN"]["field_blockers"]))
+
+    def test_native_target_missing_live_and_bad_iff_suffix_fail_closed(self):
+        rows, _live = self.native_review_image()
+        rows[511] = 0x3D  # truncated WRITE_DW command
+        result = PLANES.review_native_column_targets(
+            rows, [0] * PLANES.RIR_ROWS,
+            {"NV_FUSE_OPT_SUBREVISION": 1}, 511, features=("ecc",))
+        fields = self.native_fields(result)
+        self.assertEqual(fields["OPT_ECC_EN"]["status"], "blocked")
+        self.assertTrue(result["details"]["feature_reviews"][0]["blockers"])
+
     def test_typed_control_and_rchk_include_both_copies_and_data_neighbors(self):
         result = PLANES.plan_fpf_actions(
             [0] * PLANES.MAIN_ROWS,

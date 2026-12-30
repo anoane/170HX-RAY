@@ -13,8 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import xray_glitch_adapters as ADAPTERS
-import xray_glitch_bench as BENCH
+import xray_glitch_adapters as ADAPTERS  # noqa: E402
+import xray_glitch_bench as BENCH  # noqa: E402
 
 DIGESTS = [str(index) * 64 for index in range(6)]
 
@@ -235,6 +235,75 @@ class TranscriptTests(unittest.TestCase):
         self.assertFalse(first["verification"]["execution_authorized"])
         self.assertEqual(first["verification"]["pulses_issued"], 0)
 
+    def test_bad_console_receipt_cannot_replay_as_goldilocks(self):
+        campaign, profile = parsed_pair(family="portz3r0-timing1-observation-v1")
+        transcript = ADAPTERS.loopback_transcript(campaign, profile, ["goldilocks"])[
+            "transcript"
+        ]
+        bad = PublicObservationParserTests.PORTZ_TIMING1_SAMPLE.replace(
+            "e1=0xc2fa", "e1=0xc2ea"
+        )
+        response = transcript["responses"][0]
+        response["native_observation"] = ADAPTERS.parse_portz3r0_observation(bad)
+        reseal_response(response)
+        reseal_transcript(transcript)
+        reviewed = ADAPTERS.verify_transcript(transcript, campaign, profile)
+        self.assertEqual(reviewed["stop_reason"], "controller-uncertain")
+        self.assertFalse(reviewed["successful_glitch"])
+        self.assertFalse(reviewed["eligible_to_burn"])
+
+    def test_console_echo_voltage_cannot_be_repaired_by_rehashing(self):
+        campaign, profile = parsed_pair(family="portz3r0-timing1-observation-v1")
+        transcript = ADAPTERS.loopback_transcript(campaign, profile, ["goldilocks"])[
+            "transcript"
+        ]
+        response = transcript["responses"][0]
+        response["native_observation"] = ADAPTERS.parse_portz3r0_observation(
+            PublicObservationParserTests.PORTZ_TIMING1_SAMPLE
+        )
+        reseal_response(response)
+        reseal_transcript(transcript)
+        reviewed = ADAPTERS.verify_transcript(transcript, campaign, profile)
+        self.assertEqual(reviewed["stop_reason"], "controller-uncertain")
+        self.assertFalse(reviewed["successful_glitch"])
+
+        aligned = campaign_document()
+        aligned["strategy"]["parameters"]["voltage_mv"] = 354
+        matching_campaign = BENCH.parse_campaign(aligned)
+        matching_profile = ADAPTERS.parse_profile(
+            profile_document(matching_campaign, "portz3r0-timing1-observation-v1"),
+            matching_campaign,
+        )
+        transcript = ADAPTERS.loopback_transcript(
+            matching_campaign, matching_profile, ["goldilocks"]
+        )["transcript"]
+        response = transcript["responses"][0]
+        response["native_observation"] = ADAPTERS.parse_portz3r0_observation(
+            PublicObservationParserTests.PORTZ_TIMING1_SAMPLE
+        )
+        reseal_response(response)
+        reseal_transcript(transcript)
+        reviewed = ADAPTERS.verify_transcript(
+            transcript, matching_campaign, matching_profile
+        )
+        self.assertEqual(reviewed["stop_reason"], "goldilocks")
+        self.assertFalse(reviewed["eligible_to_burn"])
+
+    def test_rehashed_console_timing_tamper_is_rejected(self):
+        campaign, profile = parsed_pair(family="portz3r0-timing1-observation-v1")
+        transcript = ADAPTERS.loopback_transcript(campaign, profile, ["ordinary"])[
+            "transcript"
+        ]
+        response = transcript["responses"][0]
+        response["native_observation"] = ADAPTERS.parse_portz3r0_observation(
+            PublicObservationParserTests.PORTZ_TIMING1_SAMPLE
+        )
+        response["native_observation"]["parsed"]["timing"][5]["start_us"] = -1
+        reseal_response(response)
+        reseal_transcript(transcript)
+        with self.assertRaisesRegex(ADAPTERS.GlitchAdapterError, "timing step order"):
+            ADAPTERS.verify_transcript(transcript, campaign, profile)
+
     def test_adapter_safety_states_stop_immediately(self):
         for field, reason in (
             ("profile_match", "profile-mismatch"),
@@ -404,6 +473,108 @@ class PublicObservationParserTests(unittest.TestCase):
         crlf = ADAPTERS.parse_portz3r0_observation(raw.replace("\n", "\r\n"))
         self.assertEqual(crlf["parsed"], result["parsed"])
         self.assertNotEqual(crlf["raw_sha256"], result["raw_sha256"])
+
+    def test_console_shot_receipt_is_ack_only_and_bad_reports_fail_closed(self):
+        raw = self.PORTZ_TIMING1_SAMPLE
+        native = ADAPTERS.parse_portz3r0_observation(raw)
+        review = ADAPTERS.review_portz3r0_shot(native)
+        self.assertTrue(review["reported_controller_ack"])
+        self.assertIsNone(review["stop_reason"])
+        self.assertFalse(review["physical_dip_proven"])
+        self.assertFalse(review["physical_reset_edge_proven"])
+        self.assertFalse(review["eligible_to_burn"])
+        for label, bad in {
+            "mode mismatch": raw.replace("e1=0xc2fa", "e1=0xc2ea"),
+            "password absent": raw.replace("pwd=1", "pwd=0"),
+            "failed write": raw.replace("writes_failed=0", "writes_failed=1"),
+            "failed timing step": raw.replace("end=70 ok=1", "end=70 ok=0"),
+            "near-zero rail average": raw.replace("nvvdd=0.3540", "nvvdd=0.0410"),
+        }.items():
+            with self.subTest(label=label):
+                result = ADAPTERS.review_portz3r0_shot(
+                    ADAPTERS.parse_portz3r0_observation(bad)
+                )
+                self.assertEqual(result["stop_reason"], "controller-uncertain")
+                self.assertFalse(result["reported_controller_ack"])
+        handback = raw.replace("revert=0", "revert=1").replace("e1=0xc2fa", "e1=0xc2ea")
+        self.assertTrue(
+            ADAPTERS.review_portz3r0_shot(
+                ADAPTERS.parse_portz3r0_observation(handback)
+            )["reported_controller_ack"]
+        )
+
+    def test_console_sentinel_and_reported_boot_ledger_are_review_only(self):
+        sentinel = ADAPTERS.review_portz3r0_fuse_status(0, 0x55, 0xFFFFFEFE)
+        self.assertTrue(sentinel["sentinel"])
+        self.assertEqual(sentinel["classification"], "partial")
+        self.assertFalse(sentinel["eligible_to_burn"])
+        self.assertFalse(
+            ADAPTERS.review_portz3r0_fuse_status(0, 0x55, 0xFFFFFFFF)["sentinel"]
+        )
+        under = ADAPTERS.review_portz3r0_boot_ledger(
+            {"boot_id": "boot-a", "shots": 449, "lost": 149}
+        )
+        self.assertFalse(under["reported_limit_reached"])
+        self.assertFalse(under["physical_pulse_total_known"])
+        self.assertFalse(under["safe_to_continue_inferred"])
+        custom = ADAPTERS.review_portz3r0_boot_ledger(
+            {"boot_id": "boot-a", "shots": 449, "lost": 149},
+            maximum_scored_shots=400,
+            maximum_lost_shots=200,
+        )
+        self.assertTrue(custom["reported_limit_reached"])
+        over = ADAPTERS.review_portz3r0_boot_ledger(
+            {"boot_id": "boot-a", "shots": 450, "lost": 150}
+        )
+        self.assertTrue(over["reported_limit_reached"])
+        with self.assertRaises(ADAPTERS.GlitchAdapterError):
+            ADAPTERS.review_portz3r0_boot_ledger(
+                {"boot_id": "boot-a", "shots": True, "lost": 1}
+            )
+
+    def test_console_known_winners_are_serial_clues_not_bound_profiles(self):
+        def line(time, serial, voltage):
+            return (
+                json.dumps(
+                    {
+                        "time": time,
+                        "serial": serial,
+                        "bdf": "0000:01:00.0",
+                        "adaptive": True,
+                        "attempts": 5,
+                        "profile": {
+                            "v_dip_mv": voltage,
+                            "v_restore_mv": 780,
+                            "t_dip_us": -58,
+                            "delay": 0,
+                            "pw": 82,
+                            "gap": 150,
+                            "pulses": 1,
+                        },
+                    }
+                )
+                + "\n"
+            )
+
+        history = (
+            line("2026-12-20T10:00:00+00:00", "other", 344)
+            + line("2026-12-21T10:00:00+00:00", "card-a", 325)
+            + line("2026-12-22T10:00:00+00:00", "card-a", 344)
+        )
+        reviewed = ADAPTERS.review_portz3r0_goldilocks_history(history, "card-a")
+        self.assertEqual(reviewed["matching_records"], 2)
+        self.assertEqual(reviewed["newest_serial_match"]["profile"]["v_dip_mv"], 344)
+        self.assertFalse(reviewed["board_vrm_firmware_waveform_bound"])
+        self.assertFalse(reviewed["execution_authorized"])
+        self.assertFalse(reviewed["eligible_to_burn"])
+        self.assertEqual(ADAPTERS.PORTZ_SHORT_PULSE_HYPOTHESIS["pulse_count"], 1)
+        self.assertFalse(ADAPTERS.PORTZ_SHORT_PULSE_HYPOTHESIS["execution_authorized"])
+        with self.assertRaises(ADAPTERS.GlitchAdapterError):
+            ADAPTERS.review_portz3r0_goldilocks_history(history.rstrip(), "card-a")
+        numeric_serial = line("2026-12-20T10:00:00+00:00", "card-a", 344)
+        numeric_serial = numeric_serial.replace('"serial": "card-a"', '"serial": 123')
+        with self.assertRaisesRegex(ADAPTERS.GlitchAdapterError, "winner serial"):
+            ADAPTERS.review_portz3r0_goldilocks_history(numeric_serial, "123")
 
     def test_portz3r0_timing1_rejects_malformed_and_truncated_replies(self):
         raw = self.PORTZ_TIMING1_SAMPLE

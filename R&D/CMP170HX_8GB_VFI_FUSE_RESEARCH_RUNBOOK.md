@@ -6,7 +6,7 @@
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60 onward contain later dated addenda through 2026-12-12. Sections 148–149 record newly located native A100 primary captures, exact CMP comparisons and bounded HULK disassembly. They supersede earlier blanket statements that no native physical image was available or that `DEVIDB` has only a virtual-function role. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
+**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60 onward contain dated addenda through 2026-12-30. Sections 148–149 record newly located native A100 primary captures, exact CMP comparisons and bounded HULK disassembly. They supersede earlier blanket statements that no native physical image was available or that `DEVIDB` has only a virtual-function role. Section 161 reconciles the large console 2.0 release; it supersedes older console source-tip descriptions but does not make its author-reported physical outcomes independently proven. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
 
 **Scope:** CMP 170HX 8 GB (`10de:20c2`), Pico 2 implementation of the GA100 voltage-fault-injection technique, post-glitch state preservation, GA100 fuse reconstruction, and permanent-feature planning
 
@@ -9348,3 +9348,70 @@ bounded campaign.
 The separate hardware-inert `pico-timing-review` command calculates the
 pinned source's nominal command schedule while marking the missing evidence;
 it does not alter the generic campaign grammar or issue Pico commands.
+
+## 161. 30 December console 2.0: plan, read, glitch and maintenance reconciliation
+
+The [narrow source ledger](research-evidence/upstream-refresh-2026-12-30-console.md)
+pins `portz3r0/pico-ga100vfi-console` at
+`160ae9a518e1b96299ed14c429a21f5ecf0de369`, committed 2026-12-30
+15:16:42 UTC. Only this repo was freshly reviewed in this addendum; the other
+priority tips retain their December 29 observation dates. The
+[line-level source audit](research-evidence/portz3r0-console-v2-audit-2026-12-30.md)
+and [glitch audit](research-evidence/console-glitch-v2-audit-2026-12-30.md)
+separate visible code behavior from absent native result artifacts. The public
+release has no tracked tests, signed plan bytes, complete same-die pre/post/cold
+MAIN/RIR captures, per-step journals or measured rail/reset waveforms.
+
+**IFF and columns.** The source's exact SS0/SS1 four-word IFF proposal is
+`484=0x082381fd`, `485=0x88888888`, `486=0x0823823d`,
+`487=0x00000008`. A new XRAY typed-console append requires those four rows
+blank and live IFF start 488; an already exact tuple needs no duplicate
+append. Partial or foreign tuples refuse. This raises confidence in the *source target encoding*, not universal
+row allocation, cold compute effect or post-A100 stability. The new source's
+granular conventional-column diagnostics cover ECC row 6/7 bits 28 and 29,
+SM_TTU row 2/3 bits 20 and 21, DP row 6/7 bits 26 and 27, row remapper row
+48/49 bit 5, OpenGL row 6/7 bits 18 and 19, and VGX row 22/23 bits 19 and 20.
+Primary/redundant mismatch and a spent or preexisting undo bit are field-level
+refusals. Adjacent RIR collision checks matter. Row-remapper review must also
+refuse if ECC undo bit 29 is set or ECC is neither active nor separately
+planned; this does not prove that ECC correction works or that remapper is safe
+with software ECC. There is still no isolated cold injection/counter test in
+this public source.
+
+**Plan and ordering.** The source sorts memory child FF blocks before their
+parents and DEVID last *among FF records*. Its queue places IFF after those
+FF identity records, so the phrase “DEVID last” is not a universal OTP order.
+More seriously, `ga100_ff.py` allocates from a global blank FF suffix while
+the normal `service.py` known-value queue permits per-block holes and bypasses
+buffer, SM and revert-tail reserves. They are not equivalent admission rules.
+The service also inserts all-zero whole-block targets at chain-1 blocks
+9/26/27 based on private comparisons unavailable in the public tree. XRAY
+retains separate topology, PCIe and identity epochs and does not silently
+accept those records or reserve-bypassing row placement. Its append backend
+remains narrow and no console plan gains execution authority through import.
+
+**Captured state.** With locked DSOV, `guarded.py` can tolerate disagreement
+in fixed rows 488–511 and label them untrusted. `service.py` drops that label
+when it saves a bound `dump.json`, then marks the one-vector output stable.
+XRAY round-trips those raw bytes but refuses a single-vector console saved
+dump as an exact-current MAIN/IFF planning baseline, regardless of a
+`read_stable` flag. The console's CFG1 `0x009a0204` table is useful as a
+runtime geometry witness: on the same board stock `0x02449000` and a
+software-unlocked `0x02779000` describe different configured capacities.
+Neither value proves physical package density or addressability; XRAY keeps
+defect/disable/effective topology and package-density provenance separate.
+
+**Glitch and maintenance.** The new Hunt schedule, shot ACK, software timing
+steps, near-miss sentinel and per-host-boot ledger are recorded as offline
+diagnostics. The short one-pulse candidate is a board-unbound hypothesis; a
+controller ACK is not a physical trough measurement. The source's poison
+continuation and automatic short-pulse schedule are not XRAY live defaults.
+InfoROM flat offsets 136/140 correspond to IMG+24/+28 only when the IMG
+object begins at 112; XRAY resolves the object directory and reviews external
+identity/EEN/ECC candidate files without flashing. The source's patcher is
+GPL-2.0-only and stays external to this AGPL project. BAR resize, PCI
+remove/rescan, OC/PLL controls, DKMS memory-clock changes, active InfoROM
+flash and the quick OpenCL smoke suite are separate operational work, not
+new fuse-map evidence. The console still assumes FF rows 222–487 and has no
+public GA100PLN/Ed25519 parser. Its one-card ECC/HBM/SM outcome remains an
+author report until complete same-die and functional evidence is supplied.

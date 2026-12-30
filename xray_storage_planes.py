@@ -487,6 +487,21 @@ FPF_FIELD_POLICIES = MappingProxyType({
     for field_id, policy in _FPF_FIELD_POLICY_DATA.items()
 })
 
+# Native-target review is deliberately separate from typed FPF placement.  The
+# targets are the console v2 proposal, not proof of isolated cold behavior or
+# of a working ECC/DP/graphics datapath.  A reviewer sees the physical and
+# loaded senses independently; a physical target alone is never called done.
+_NATIVE_COLUMN_TARGET_DATA = {
+    "OPT_ECC_EN": ("ecc", 1, "primary", 0x00820228),
+    "OPT_ROW_REMAPPER_EN": ("ecc", 1, "primary", 0x0082102C),
+    "OPT_SM_TTU_EN": ("ecc", 0, "adjacent", 0x00820168),
+    "OPT_SM_SPEED_SELECT_DP": ("dp", 0, "adjacent", 0x00820224),
+    "OPT_OPENGL_EN": ("opengl", 1, "primary", 0x00820200),
+    "OPT_VGX_EN": ("vgx", 1, "primary", 0x00820510),
+}
+NATIVE_COLUMN_TARGETS = MappingProxyType(_NATIVE_COLUMN_TARGET_DATA)
+NATIVE_COLUMN_REVIEW_GRAMMAR = "xray-native-column-target-review-v1"
+
 FPF_ACTION_ROLE = {
     "assert-primary": "primary",
     "assert-adjacent": "adjacent",
@@ -511,6 +526,208 @@ def _decode_rir_targets(rir_words):
                 "target_column": (value >> 2) if value & 1 else None,
             })
     return rir, records
+
+
+def _native_option_value(readouts, field_id):
+    """Use explicit live readouts; never substitute a physical-row inference."""
+    aliases = (field_id, "NV_FUSE_" + field_id)
+    values = [readouts[name] for name in aliases if name in readouts]
+    if not values or any(type(value) is not int or value not in (0, 1)
+                         for value in values) or len(set(values)) != 1:
+        return None
+    return values[0]
+
+
+def review_native_column_targets(column_words, rir_words, live_readouts,
+                                 active_iff_start, features=("ecc", "dp", "opengl", "vgx")):
+    """Review console-v2 native column targets against complete supplied images.
+
+    The result is hardware inert and cannot authorize a burn.  A missing live
+    readout, uncertain IFF suffix, ECC subrevision, or RIR conflict is a
+    blocker; no default-zero or optimistic physical-to-live inference exists.
+    """
+    base = _words(column_words, MAIN_ROWS, "native column MAIN image")
+    rir, rir_records = _decode_rir_targets(rir_words)
+    _require(isinstance(live_readouts, Mapping),
+             "native column live_readouts must be a mapping")
+    _require(isinstance(features, (list, tuple)) and features,
+             "native column features must be a non-empty sequence")
+    _require(all(isinstance(feature, str) for feature in features)
+             and len(set(features)) == len(features)
+             and all(feature in ("ecc", "dp", "opengl", "vgx") for feature in features),
+             "native column features contain a duplicate or unknown feature")
+    _require(type(active_iff_start) is int
+             and 0 <= active_iff_start <= MAIN_ROWS,
+             "native column active_iff_start must be 0..512")
+    try:
+        iff_records = _decode_iff_stream(base[active_iff_start:], active_iff_start)
+        iff_error = None
+    except StoragePlaneError as exc:
+        iff_records = []
+        iff_error = str(exc)
+    # SET_FIELD cannot be mapped to these register addresses here.
+    field_reviews = []
+    feature_blockers: Dict[str, List[str]] = {feature: [] for feature in features}
+    if iff_error is not None:
+        for feature in features:
+            feature_blockers[feature].append("IFF suffix cannot be decoded: " + iff_error)
+    elif any(record["active"] and record["operation"] == "set-field"
+             for record in iff_records):
+        for feature in features:
+            feature_blockers[feature].append(
+                "active SET_FIELD effect is not resolved against the target register")
+    if "ecc" in features:
+        physical_subrevision = (
+            (((base[16] | base[17]) >> 31) & 1)
+            | (((base[18] | base[19]) & 7) << 1)
+        )
+        live_subrevision = live_readouts.get(
+            "NV_FUSE_OPT_SUBREVISION", live_readouts.get("subrevision")
+        )
+        if type(live_subrevision) is not int or not 0 <= live_subrevision <= 15:
+            feature_blockers["ecc"].append("missing or invalid live subrevision")
+        elif live_subrevision != physical_subrevision:
+            feature_blockers["ecc"].append("physical/live subrevision differs")
+        elif physical_subrevision < 1:
+            feature_blockers["ecc"].append(
+                "post-ECO ECC prerequisite subrevision >= 1 is absent")
+    else:
+        physical_subrevision = None
+
+    for field_id, (feature, target, burn_role, address) in NATIVE_COLUMN_TARGETS.items():
+        if feature not in features:
+            continue
+        policy = FPF_FIELD_POLICIES[field_id]
+        primary = policy["primary"]
+        adjacent = policy["adjacent"]
+        relevant = tuple(zip(primary, adjacent)) if adjacent else tuple((x, None) for x in primary)
+        raw_copies = []
+        for primary_coord, adjacent_coord in relevant:
+            row, bit = primary_coord
+            data = (base[row] >> bit) & 1
+            undo = ((base[adjacent_coord[0]] >> adjacent_coord[1]) & 1
+                    if adjacent_coord is not None else 0)
+            raw_copies.append((data, undo))
+        copies_agree = len(set(raw_copies)) == 1
+        physical = (raw_copies[0][0] & ~raw_copies[0][1]
+                    if copies_agree else None)
+        live = _native_option_value(live_readouts, field_id)
+        blockers = []
+        refusal = []
+        if not copies_agree:
+            refusal.append("primary/redundant copies disagree; no retry inferred")
+        if live is None:
+            blockers.append("missing, invalid, or conflicting live option readout")
+        elif physical is not None and live != physical:
+            blockers.append("physical/live option senses differ")
+        if target == 1 and raw_copies[0][1]:
+            refusal.append("adjacent control/undo is asserted; data bit cannot reach target")
+        burn_coords = policy[burn_role]
+        burn_before = [((base[row] >> bit) & 1) for row, bit in burn_coords]
+        if physical != target and any(burn_before):
+            refusal.append("selected burn column already asserted without target effect")
+        protected = {_column(row, bit) for role in policy["rchk_roles"]
+                     for row, bit in policy[role]}
+        collisions = [record for record in rir_records
+                      if record["valid"] and record["target_column"] in protected]
+        if collisions:
+            blockers.append("RIR targets a data/control/undo column")
+        if iff_error is None and not any(record["active"]
+                                         and record["operation"] == "set-field"
+                                         for record in iff_records):
+            # Start from the desired native target, as a counterfactual, then
+            # ask whether the already-burned IFF suffix would override it.
+            state = (U32_MAX, target)
+            for record in iff_records:
+                if not record["active"] or record.get("address") != _hex32(address):
+                    continue
+                if record["operation"] == "write-dword":
+                    state = (U32_MAX, int(record["value"], 16))
+                elif record["operation"] == "modify-dword":
+                    known, value = state
+                    and_mask = int(record["and_mask"], 16)
+                    or_mask = int(record["or_mask"], 16)
+                    state = ((known & and_mask) | (~and_mask & U32_MAX) | or_mask,
+                             (value & and_mask) | or_mask)
+            if not (state[0] & 1) or (state[1] & 1) != target:
+                blockers.append("existing IFF stream conflicts with native target")
+        status = ("refused" if refusal else "blocked" if blockers
+                  else "at-target" if physical == target else "review-candidate")
+        field_reviews.append({
+            "field_id": field_id,
+            "feature": feature,
+            "target_register_mmio": _hex32(address),
+            "target_option_bit": target,
+            "physical_option_bit": physical,
+            "live_option_bit": live,
+            "primary_redundant_data_undo": [list(value) for value in raw_copies],
+            "burn_role": burn_role,
+            "burn_columns": [_column(row, bit) for row, bit in burn_coords],
+            "rchk_columns": sorted(protected),
+            "rir_collisions": collisions,
+            "status": status,
+            "field_refusals": refusal,
+            "field_blockers": blockers,
+        })
+
+    # Native remapping is proposed only with physically present or separately
+    # reviewable ECC and an unasserted ECC control/undo bit.  A software ECC
+    # override does not satisfy this irreversible dependency.
+    if "ecc" in features:
+        by_name = {field["field_id"]: field for field in field_reviews}
+        remap = by_name["OPT_ROW_REMAPPER_EN"]
+        ecc = by_name["OPT_ECC_EN"]
+        ecc_undo = bool((base[6] | base[7]) & (1 << 29))
+        if remap["status"] not in ("at-target", "refused"):
+            if ecc_undo:
+                remap["field_refusals"].append(
+                    "ECC control/undo is asserted; remapper could break software ECC")
+                remap["status"] = "refused"
+            elif ecc["status"] not in ("at-target", "review-candidate"):
+                remap["field_refusals"].append(
+                    "ECC is neither physically on nor an unblocked candidate")
+                remap["status"] = "refused"
+    for feature in features:
+        feature_fields = [field for field in field_reviews if field["feature"] == feature]
+        if any(field["field_blockers"] for field in feature_fields):
+            feature_blockers[feature].append("one or more field-level review blockers")
+        if feature_blockers[feature]:
+            for field in feature_fields:
+                if field["status"] == "review-candidate":
+                    field["status"] = "blocked"
+    feature_reviews = [
+        {
+            "feature": feature,
+            "status": ("blocked" if feature_blockers[feature] else
+                       "partial-refusal" if any(field["status"] == "refused"
+                                                for field in field_reviews
+                                                if field["feature"] == feature) else
+                       "review-candidate" if any(field["status"] == "review-candidate"
+                                                 for field in field_reviews
+                                                 if field["feature"] == feature) else
+                       "at-target"),
+            "blockers": feature_blockers[feature],
+            "fields": [field["field_id"] for field in field_reviews
+                       if field["feature"] == feature],
+        }
+        for feature in features
+    ]
+    return _result(
+        "fpf-native-target-review", NATIVE_COLUMN_REVIEW_GRAMMAR,
+        True, True, False,
+        details={
+            "main_sha256": words_sha256(base),
+            "rir_sha256": words_sha256(rir),
+            "active_iff_start": active_iff_start,
+            "physical_subrevision": physical_subrevision,
+            "source_revision": "portz3r0/pico-ga100vfi-console@160ae9a518e1b96299ed14c429a21f5ecf0de369",
+            "feature_reviews": feature_reviews,
+            "field_reviews": field_reviews,
+            "review_only": True,
+        },
+        blockers=["native target review cannot authorize a physical column burn"],
+        warnings=["column aliases and target senses remain feature-level hypotheses"],
+    )
 
 
 def plan_fpf_actions(column_words, actions, rir_words):
@@ -1955,6 +2172,7 @@ __all__ = [
     "FPF_FIELD_POLICIES",
     "IFF_RETARGET_POLICIES",
     "IFF_TARGET_POLICIES",
+    "NATIVE_COLUMN_TARGETS",
     "FFRecordIntent",
     "FFReservePolicy",
     "FFWindowDescriptor",
@@ -1976,6 +2194,7 @@ __all__ = [
     "plan_iff_prefix",
     "plan_iff_replacement",
     "plan_iff_retargets",
+    "review_native_column_targets",
     "review_rir_change",
     "words_sha256",
 ]

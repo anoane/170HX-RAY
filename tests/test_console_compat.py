@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from dataclasses import asdict
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT.parent / "research-sources"
@@ -318,6 +319,142 @@ class ConsoleTypedCodecTests(unittest.TestCase):
             [asdict(column) for column in native_columns], plan["column_records"]
         )
         self.assertEqual(asdict(native_patch), plan["iff_patches"][0])
+
+
+class ConsoleSSOverrideTests(unittest.TestCase):
+    UPSTREAM = (
+        SOURCES
+        / "portz3r0-pico-ga100vfi-console-2026-12-30"
+        / "host"
+        / "ga100vfi"
+        / "console"
+        / "ga100_ff.py"
+    )
+    UPSTREAM_SHA256 = "44e86babb9d4f9f173268d5446e995b88e58fcd53ec36079ed44c3858a2da417"
+
+    @staticmethod
+    def plan(snapshot, *, appended=True):
+        occupied = [
+            row
+            for row in range(CONSOLE.FF_START, snapshot.physical_iff_start)
+            if snapshot.rows[row]
+        ]
+        free_before = snapshot.physical_iff_start - (
+            max(occupied, default=CONSOLE.FF_START - 1) + 1
+        )
+        records = (
+            [
+                {
+                    "row": row,
+                    "word": word,
+                    "address": CONSOLE.SS0_ADDRESS if row < 486 else CONSOLE.SS1_ADDRESS,
+                    "role": "WRITE_DW header" if row % 2 == 0 else "data",
+                }
+                for row, word in CONSOLE.SS_OVERRIDE_ROWS.items()
+            ]
+            if appended
+            else []
+        )
+        return {
+            "bdf": snapshot.bdf,
+            "boot_id": snapshot.boot_id,
+            "source_sha256": snapshot.source_sha256,
+            "features": ["ss_override"],
+            "targets": {},
+            "records": [],
+            "free_before": free_before,
+            "gen3_bit": None,
+            "iff_records": records,
+            "iff_start_after": 484 if appended else snapshot.physical_iff_start,
+            "column_records": [],
+            "iff_patches": [],
+        }
+
+    def test_exact_conditional_tuple_round_trips_with_complete_post(self):
+        snapshot = CONSOLE.parse_console_snapshot(snapshot_document())
+        source = self.plan(snapshot)
+        expected = apply_typed_plan(source)
+        source_bytes = json.dumps(source, indent=2).encode()
+        parsed = CONSOLE.parse_console_plan(source_bytes, snapshot, expected)
+        self.assertEqual(parsed.to_source_bytes(), source_bytes)
+        self.assertEqual(parsed.post_rows, tuple(expected))
+        self.assertIn("B4", parsed.roundtrip_levels)
+        self.assertTrue(parsed.validation["exact_ss_override_tuple"])
+        self.assertFalse(parsed.validation["execution_eligible"])
+        self.assertEqual(
+            [(op.row, op.after) for op in parsed.operations],
+            list(CONSOLE.SS_OVERRIDE_ROWS.items()),
+        )
+
+    def test_already_recorded_tuple_is_not_appended_again(self):
+        rows = base_rows()
+        for row, word in CONSOLE.SS_OVERRIDE_ROWS.items():
+            rows[row] = word
+        snapshot = CONSOLE.parse_console_snapshot(snapshot_document(rows))
+        source = self.plan(snapshot, appended=False)
+        parsed = CONSOLE.parse_console_plan(source, snapshot, rows)
+        self.assertEqual(parsed.operations, ())
+        self.assertEqual(parsed.post_rows, tuple(rows))
+        duplicate = self.plan(snapshot)
+        for record in duplicate["iff_records"]:
+            record["row"] -= 4
+        duplicate["iff_start_after"] = 480
+        with self.assertRaisesRegex(CONSOLE.ConsoleCompatError, "duplicate append"):
+            CONSOLE.parse_console_plan(duplicate, snapshot)
+
+    def test_partial_foreign_and_wrong_target_are_refused(self):
+        snapshot = CONSOLE.parse_console_snapshot(snapshot_document())
+        bad = self.plan(snapshot)
+        bad["iff_records"][-1]["word"] = 9
+        with self.assertRaisesRegex(CONSOLE.ConsoleCompatError, "exact blank"):
+            CONSOLE.parse_console_plan(bad, snapshot)
+
+        half = base_rows()
+        half[484] = CONSOLE.SS_OVERRIDE_ROWS[484]
+        half[485] = CONSOLE.SS_OVERRIDE_ROWS[485]
+        half_snapshot = CONSOLE.parse_console_snapshot(snapshot_document(half))
+        with self.assertRaisesRegex(CONSOLE.ConsoleCompatError, "partially present"):
+            CONSOLE.parse_console_plan(self.plan(half_snapshot, appended=False), half_snapshot)
+
+        foreign = base_rows()
+        foreign[484] = 0x10
+        foreign_snapshot = CONSOLE.parse_console_snapshot(snapshot_document(foreign))
+        with self.assertRaisesRegex(CONSOLE.ConsoleCompatError, "foreign word"):
+            CONSOLE.parse_console_plan(self.plan(foreign_snapshot, appended=False), foreign_snapshot)
+
+    def test_native_console_2_planner_emits_identical_tuple(self):
+        if not self.UPSTREAM.is_file():
+            self.skipTest("pinned console 2.0 source checkout is unavailable")
+        self.assertEqual(
+            hashlib.sha256(self.UPSTREAM.read_bytes()).hexdigest(),
+            self.UPSTREAM_SHA256,
+        )
+        producer = load_module("pico_console_2_ss_override_fixture", self.UPSTREAM)
+        native_snapshot = producer.Snapshot(**snapshot_document())
+        native_feature = producer.ss_override_feature(native_snapshot)
+        self.assertFalse(native_feature.blocked)
+        self.assertEqual(
+            native_feature.iff_targets,
+            dict(CONSOLE.SS_OVERRIDE_TARGETS),
+        )
+        with patch.object(
+            producer,
+            "inventory",
+            return_value=({"ss_override": native_feature}, {}),
+        ):
+            native_plan = producer.make_plan(native_snapshot, ["ss_override"])
+        self.assertEqual(
+            [(record.row, record.word) for record in native_plan.iff_records],
+            list(CONSOLE.SS_OVERRIDE_ROWS.items()),
+        )
+        snapshot = CONSOLE.parse_console_snapshot(snapshot_document())
+        native_bytes = json.dumps(asdict(native_plan), indent=2).encode()
+        expected = list(native_snapshot.rows)
+        for record in native_plan.iff_records:
+            expected[record.row] = record.word
+        parsed = CONSOLE.parse_console_plan(native_bytes, snapshot, expected)
+        self.assertEqual(parsed.to_source_bytes(), native_bytes)
+        self.assertEqual(parsed.post_rows, tuple(expected))
 
 
 class ConsoleQueueAndJournalTests(unittest.TestCase):

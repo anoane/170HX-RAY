@@ -373,6 +373,8 @@ sources:
   `2a07acca721723a2a29f0f014e54d250db41a9ee`,
   `docs/PROTOCOL.md` and `firmware/pwmvid.c` for the legacy reply; commit
   `5575e2d93bf345bb3051f6797f1a42cdd97b3e6c` for the timing-build reply;
+  `e3e4f28a1a69369aebe9bfe7ce34f0eb14f6761b` for the 2.0 hunt and
+  `160ae9a518e1b96299ed14c429a21f5ecf0de369` for the audited public HEAD;
 - `JosiahWhite/rp2040-glitch-tool` commit
   `09f26ef2021dcc65792ff0bc074b07f55e3f378e`,
   `docs/protocol.md` and `protocol.c`;
@@ -383,6 +385,29 @@ sources:
 They parse already-retained output only. They do not emit `g`, Wire Protocol 3,
 UART, HTTP, I2C, or PMBus requests. The source commits document syntax, not
 electrical correctness or XRAY execution eligibility.
+
+XRAY also reviews a parsed console reply as a **reported controller ACK**, not
+as a measured voltage dip. A missing password indication, unexpected MP2888B
+mode word, failed PMBus/timing step, or near-zero debug-build rail average
+causes `controller-uncertain` during offline transcript replay, even when the
+separate observation claims Goldilocks. The expectation is `0xc2fa` while
+PMBus mode is held (`revert=0`) and `0xc2ea` after the firmware's PWM-VID
+hand-back (`revert=1`). Software-call timestamps do not prove physical rail or
+reset-edge timing. A valid ACK never grants burn eligibility.
+
+The console's `0xfffffefe` privilege-mask sentinel is recorded as a partial
+state only. Its `shot-ledger.json` counts classified and lost shots but does
+not establish a total of physical pulses; it also suppresses ledger write
+errors and pools cards under one host boot ID. XRAY's ledger review therefore
+never infers that another shot is safe. XRAY's separate first-shot auditor
+retains card and boot identities for supplied attempt logs.
+`goldilocks.jsonl` can yield a newest exact-serial winner *clue*, but the
+console record lacks board, VRM, firmware and waveform digests; XRAY does not
+automatically schedule it. The new one-user short single-pulse recipe in
+`adaptive.py` is retained as a versioned hypothesis and never compiled into
+an executable campaign without separate board-specific qualification. The
+console's 0xBADF poison-flap continuation is not adopted: XRAY remains
+fail-stop on controller uncertainty.
 
 The separate [retained raw binding checker](GLITCH_RAW_BINDING.md) now
 reparses supplied reply bytes and checks a normalized ADC CSV against the

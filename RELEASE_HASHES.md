@@ -1,9 +1,37 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.6.6 public source identity
+# 170HX-XRAY 4.7.0 public source identity
 
-## 2026-12-29 single-pulse timing review (current)
+## 2026-12-30 pico-console 2.0 reconciliation (current)
+
+The public `portz3r0/pico-ga100vfi-console` source is pinned at
+`160ae9a518e1b96299ed14c429a21f5ecf0de369`. The dated source and glitch
+audits inspect six commits since `5575e2d`; all nine priority upstream refs
+were rechecked with no tip drift. The new offline compatibility paths review
+typed SS0/SS1 and grouped master-plan artifacts, native option columns,
+runtime HBM CFG1, complete InfoROM candidate deltas, and retained Pico shot
+receipts. Source claims and imported confidence labels do not grant physical
+burn, flash, voltage, clock or BAR-write authority. The console's GPL-2.0-only
+InfoROM patcher is kept external to this AGPL tree.
+
+Frontend **4.7.0** adds source-shaped tests for direct-column rebasing and
+the distinct optional-group baseline, TTU/DP serialized undo-bit semantics,
+IFF-tail row trust, SS tuple collision, and candidate byte-delta refusal.
+The final full Python suite passed **1,380 tests with six expected skips**;
+135 focused Python 3.9 tests also passed. Changed Python paths passed Ruff,
+Mypy and Pylint errors-only; new offline modules passed Bandit. The
+generated-plan contract and checksum manifests passed their checks. No live GPU,
+voltage, PMBus, reset, SPI or OTP operation ran during this integration.
+
+| Indexed regular files | Root manifest entries | Gitlinks | `SHA256SUMS` SHA-256 |
+|---:|---:|---:|---|
+| 697 | 695 | 1 | `09cefbe6fa03ebb6b1350a6ff4c1db0b186ab3d5cf1bddd381d11c4bf99e3e27` |
+
+The R&D archive contains 321 Markdown files; its manifest SHA-256 is
+`c1a8c27894b8b7a376e2c27c06088114ab546683bfec9c009ad4b0c2f01bd7d2`.
+
+## 2026-12-29 single-pulse timing review (previous)
 
 A newly supplied six-die claim motivates a separate hardware-inert Pico
 timing review. Its original author, date, shot log, firmware/VRM binding and

@@ -184,6 +184,26 @@ PUBLIC_PROTOCOL_EVIDENCE = {
     },
 }
 
+# These are observations reported by the console's December 2026 hunt, not
+# voltage or timing limits qualified for another board.  They are never used
+# by compile_frames() or any transport (this module has no transport).
+PORTZ_SHORT_PULSE_HYPOTHESIS = {
+    "source_commit": "e3e4f28a1a69369aebe9bfe7ce34f0eb14f6761b",
+    "source_path": "host/ga100vfi/adaptive.py",
+    "reported_scope": "one user report; board and VRM profile not supplied",
+    "pulse_count": 1,
+    "t_dip_us": -58,
+    "delay_us": 0,
+    "width_us": 82,
+    "restore_mv": 780,
+    "reported_dip_range_mv": (312, 354),
+    "rest_ms": 4000,
+    "execution_authorized": False,
+}
+PORTZ_SENTINEL_PRIV_MASK = 0xFFFFFEFE
+PORTZ_MP2888B_PM_MODE = 0xC2FA
+PORTZ_MP2888B_PWM_MODE = 0xC2EA
+
 
 class GlitchAdapterError(ValueError):
     """Malformed, unbound, replayed, or unsafe adapter artifact."""
@@ -853,13 +873,32 @@ def _validate_response(
     for key in safety:
         _boolean(safety[key], f"response.safety.{key}")
     _validate_electrical(response.get("electrical"), profile, campaign, frame)
-    _validate_native_observation(response.get("native_observation"), profile)
+    native = _validate_native_observation(response.get("native_observation"), profile)
+    shot_review = None
+    if native["format"] in (
+        "portz3r0-glitch-done-vcurrent",
+        "portz3r0-timing1-line-v1",
+    ):
+        shot_review = review_portz3r0_shot(native)
     body = dict(response)
     claimed = body.pop("response_sha256", None)
     if claimed != _hash_domain(RESPONSE_DOMAIN, body):
         raise GlitchAdapterError("adapter response digest mismatch")
 
     stop = _adapter_stop_reason(safety)
+    if (
+        shot_review is not None
+        and shot_review["stop_reason"] is not None
+        and stop is None
+    ):
+        stop = shot_review["stop_reason"]
+    if shot_review is not None and stop is None:
+        # Console `vd` and the generic campaign voltage are both requested
+        # millivolts. The console `delay` is rail-response compensation, not
+        # the generic campaign delay; do not pretend those fields match.
+        echo = native["parsed"]["echo"]
+        if echo["vd"] != frame["parameters"]["voltage_mv"]:
+            stop = "controller-uncertain"
     status = _mapping(response.get("adapter_status"), "adapter_status")
     if status.get("connected") is not True:
         stop = "disconnect"
@@ -1346,6 +1385,314 @@ def parse_portz3r0_timing_observation(data: Any) -> Mapping[str, Any]:
             "timing": timing,
             "completion": legacy["parsed"]["completion"],
         },
+    }
+
+
+# Every input field is named explicitly so a bad native reply cannot be
+# silently collapsed into a favorable status.
+# pylint: disable-next=too-many-locals,too-many-branches,too-many-statements
+def review_portz3r0_shot(value: Any) -> Mapping[str, Any]:
+    """Review a retained console reply without equating a PMBus ACK to a dip.
+
+    The completion word describes reported controller state.  The optional
+    ``nvvdd`` value is a debug-build average, and timing1 timestamps describe
+    software calls.  Neither proves a physical rail minimum or reset edge.
+    Bad receipts, failed steps and a near-zero reported rail all force an
+    uncertain result during transcript replay; they never authorize a burn.
+    """
+    native = _mapping(value, "portz3r0 native observation")
+    if native.get("format") not in (
+        "portz3r0-glitch-done-vcurrent",
+        "portz3r0-timing1-line-v1",
+    ):
+        raise GlitchAdapterError("shot review requires a portz3r0 observation")
+    parsed = _mapping(native.get("parsed"), "portz3r0 parsed observation")
+    timed = native["format"] == "portz3r0-timing1-line-v1"
+    _exact(
+        parsed,
+        ("echo", "timing_basis", "timing", "completion")
+        if timed
+        else ("echo", "completion"),
+        "portz3r0 parsed observation",
+    )
+    echo = _mapping(parsed["echo"], "portz3r0 echo")
+    _exact(
+        echo,
+        ("vd", "td", "vr", "tr", "tv", "fast", "hold", "pw", "gap", "delay", "revert"),
+        "portz3r0 echo",
+    )
+    for name in echo:
+        _integer(echo[name], f"portz3r0 echo.{name}", -(1 << 31), (1 << 31) - 1)
+    if echo["revert"] not in (0, 1):
+        raise GlitchAdapterError("portz3r0 echo.revert is invalid")
+    completion = _mapping(parsed["completion"], "portz3r0 completion")
+    _exact(
+        completion,
+        ("pwd", "e1", "nvvdd_mv", "writes_failed"),
+        "portz3r0 completion",
+    )
+    pwd = _boolean(completion["pwd"], "portz3r0 completion.pwd")
+    e1 = _integer(completion["e1"], "portz3r0 completion.e1", 0, 0xFFFF)
+    writes_failed = _integer(
+        completion["writes_failed"], "portz3r0 completion.writes_failed", 0, 0xFFFFFFFF
+    )
+    rail_mv = completion["nvvdd_mv"]
+    if rail_mv is not None:
+        rail_mv = _integer(rail_mv, "portz3r0 completion.nvvdd_mv", 0, 10**7)
+    expected_mode = (
+        PORTZ_MP2888B_PM_MODE if echo["revert"] == 0 else PORTZ_MP2888B_PWM_MODE
+    )
+    reasons = []
+    if not pwd:
+        reasons.append("password-not-reported-unlocked")
+    if e1 != expected_mode:
+        reasons.append("controller-mode-mismatch")
+    if writes_failed:
+        reasons.append("reported-write-failure")
+    if rail_mv is not None and rail_mv < 100:
+        reasons.append("near-zero-debug-rail-average")
+    if not all((200 <= echo["vd"] <= 500, 500 <= echo["vr"] <= 787)):
+        reasons.append("voltage-request-outside-console-guard")
+    if not all((1 <= echo["pw"] <= 2000, 0 <= echo["delay"] <= 1000)):
+        reasons.append("timing-request-outside-reviewed-range")
+    if echo["td"] <= -1000 or echo["td"] > 500:
+        reasons.append("reset-relative-dip-outside-reviewed-range")
+    timing_step_failures = None
+    reset_release_call_us = None
+    if timed:
+        if parsed["timing_basis"] != "software-call-microseconds":
+            raise GlitchAdapterError("portz3r0 timing basis differs")
+        steps = parsed["timing"]
+        if not isinstance(steps, list) or not 9 <= len(steps) <= 42:
+            raise GlitchAdapterError("portz3r0 timing steps are incomplete")
+        timing_step_failures = 0
+        assert_count = 0
+        release_count = 0
+        previous_scheduled = -(1 << 31)
+        previous_end = -(1 << 63)
+        for expected_index, step in enumerate(steps):
+            step = _mapping(step, "portz3r0 timing step")
+            _exact(
+                step,
+                (
+                    "index",
+                    "scheduled_us",
+                    "action",
+                    "argument",
+                    "start_us",
+                    "end_us",
+                    "ok",
+                ),
+                "portz3r0 timing step",
+            )
+            index = _integer(step["index"], "portz3r0 timing index", 0, 41)
+            scheduled = _integer(
+                step["scheduled_us"],
+                "portz3r0 scheduled time",
+                -(1 << 31),
+                (1 << 31) - 1,
+            )
+            action = _integer(step["action"], "portz3r0 action", 1, 8)
+            _integer(step["argument"], "portz3r0 argument", -(1 << 31), (1 << 31) - 1)
+            start = _integer(
+                step["start_us"], "portz3r0 call start", -(1 << 63), (1 << 63) - 1
+            )
+            end = _integer(
+                step["end_us"], "portz3r0 call end", -(1 << 63), (1 << 63) - 1
+            )
+            if (
+                index != expected_index
+                or scheduled < previous_scheduled
+                or start < scheduled
+                or start < previous_end
+                or end < start
+            ):
+                raise GlitchAdapterError("portz3r0 timing step order differs")
+            previous_scheduled, previous_end = scheduled, end
+            if not _boolean(step["ok"], "portz3r0 timing step.ok"):
+                timing_step_failures += 1
+            if action == 3:
+                assert_count += 1
+                if scheduled != -1000:
+                    raise GlitchAdapterError(
+                        "portz3r0 reset assertion schedule differs"
+                    )
+            elif action == 4:
+                release_count += 1
+                reset_release_call_us = start
+                if scheduled != 0:
+                    raise GlitchAdapterError("portz3r0 reset release schedule differs")
+        if assert_count != 1 or release_count != 1:
+            raise GlitchAdapterError(
+                "portz3r0 timing needs one reset assertion and release"
+            )
+        if timing_step_failures:
+            reasons.append("reported-timing-step-failure")
+    return {
+        "schema": "170hx-xray-portz3r0-shot-review-v1",
+        "reported_controller_ack": not reasons,
+        "expected_controller_mode": f"0x{expected_mode:04x}",
+        "reported_debug_rail_average_mv": rail_mv,
+        "reported_timing_step_failures": timing_step_failures,
+        "reset_release_software_call_us": reset_release_call_us,
+        "physical_dip_proven": False,
+        "physical_reset_edge_proven": False,
+        "pulse_count_proven": False,
+        "stop_reason": "controller-uncertain" if reasons else None,
+        "reasons": reasons,
+        "eligible_to_burn": False,
+    }
+
+
+def review_portz3r0_fuse_status(
+    dsov: int, crc_status: int, privilege_mask: int
+) -> Mapping[str, Any]:
+    """Classify the console's near-miss mask as review-only partial state."""
+    dsov = _integer(dsov, "DSOV", 0, 1)
+    crc_status = _integer(crc_status, "CRC status", 0, 0xFF)
+    privilege_mask = _integer(privilege_mask, "privilege mask", 0, 0xFFFFFFFF)
+    is_sentinel = (
+        dsov == 0 and crc_status == 0x55 and privilege_mask == PORTZ_SENTINEL_PRIV_MASK
+    )
+    return {
+        "schema": "170hx-xray-portz3r0-fuse-status-review-v1",
+        "sentinel": is_sentinel,
+        "classification": "partial" if is_sentinel else "unqualified-observation",
+        "eligible_to_burn": False,
+        "source_claim": "near-miss mask observed by the console; not a burn gate",
+    }
+
+
+def review_portz3r0_boot_ledger(
+    value: Any, maximum_scored_shots: int = 450, maximum_lost_shots: int = 150
+) -> Mapping[str, Any]:
+    """Read the console ledger, explicitly retaining its undercount caveat."""
+    ledger = _mapping(value, "portz3r0 boot ledger")
+    _exact(ledger, ("boot_id", "shots", "lost"), "portz3r0 boot ledger")
+    _string(ledger["boot_id"], "portz3r0 boot ID", 128)
+    shots = _integer(ledger["shots"], "portz3r0 scored shots", 0)
+    lost = _integer(ledger["lost"], "portz3r0 lost shots", 0)
+    maximum_scored_shots = _integer(
+        maximum_scored_shots, "maximum scored shots", 1, 1_000_000
+    )
+    maximum_lost_shots = _integer(
+        maximum_lost_shots, "maximum lost shots", 1, 1_000_000
+    )
+    return {
+        "schema": "170hx-xray-portz3r0-boot-ledger-review-v1",
+        "boot_id": ledger["boot_id"],
+        "reported_scored_shots": shots,
+        "reported_lost_shots": lost,
+        "maximum_scored_shots": maximum_scored_shots,
+        "maximum_lost_shots": maximum_lost_shots,
+        "reported_limit_reached": (
+            shots >= maximum_scored_shots or lost >= maximum_lost_shots
+        ),
+        "physical_pulse_total_known": False,
+        "safe_to_continue_inferred": False,
+        "reason": (
+            "console counts only successfully classified shots and lost shots; "
+            "other fired or ambiguous attempts may be absent, the boot ID pools "
+            "cards, and ledger persistence is not guaranteed"
+        ),
+    }
+
+
+def review_portz3r0_goldilocks_history(
+    data: Any, expected_serial: str
+) -> Mapping[str, Any]:
+    """Import exact-serial winner clues without treating them as bound shots.
+
+    Console ``goldilocks.jsonl`` has a die serial and request parameters but
+    no board/VRM/firmware/waveform digests or measured waveform.  The newest
+    serial match is useful for human review, never for automatic campaign or
+    irreversible-plan authority.
+    """
+    _string(expected_serial, "expected serial", 128)
+    if isinstance(data, str):
+        try:
+            data = data.encode("utf-8", errors="strict")
+        except UnicodeError as exc:
+            raise GlitchAdapterError("goldilocks history is not UTF-8") from exc
+    if not isinstance(data, bytes) or len(data) > 2 * 1024 * 1024:
+        raise GlitchAdapterError("goldilocks history has invalid type or size")
+    if data and not data.endswith(b"\n"):
+        raise GlitchAdapterError("goldilocks history has an incomplete last line")
+    matches = []
+    for line_number, raw_line in enumerate(data.splitlines(), 1):
+        if not raw_line:
+            raise GlitchAdapterError("goldilocks history has a blank line")
+        try:
+            record = bench.strict_json_loads(raw_line)
+        except bench.GlitchBenchError as exc:
+            raise GlitchAdapterError(
+                f"goldilocks history line {line_number} is invalid: {exc}"
+            ) from exc
+        record = _mapping(record, "goldilocks history record")
+        serial = _string(record.get("serial"), "winner serial", 128)
+        if serial != expected_serial:
+            continue
+        timestamp = _string(record.get("time"), "winner timestamp", 64)
+        try:
+            parsed_time = datetime.datetime.fromisoformat(
+                timestamp.replace("Z", "+00:00")  # noqa: FURB162 -- Python 3.9
+            )
+        except ValueError as exc:
+            raise GlitchAdapterError("winner timestamp is invalid") from exc
+        if parsed_time.tzinfo is None:
+            raise GlitchAdapterError("winner timestamp lacks a timezone")
+        profile = _mapping(record.get("profile"), "winner profile")
+        names = ("v_dip_mv", "v_restore_mv", "t_dip_us", "delay", "pw", "gap", "pulses")
+        if not set(names) <= set(profile):
+            raise GlitchAdapterError("winner profile lacks waveform parameters")
+        wave = {
+            name: _integer(
+                profile[name],
+                f"winner profile.{name}",
+                -1000 if name == "t_dip_us" else 0,
+                5000,
+            )
+            for name in names
+        }
+        if not all(
+            (
+                200 <= wave["v_dip_mv"] <= 500,
+                500 <= wave["v_restore_mv"] <= 787,
+                -1000 < wave["t_dip_us"] <= 500,
+                0 <= wave["delay"] <= 1000,
+                36 <= wave["pw"] <= 2000,
+                0 <= wave["gap"] <= 5000,
+                1 <= wave["pulses"] <= 16,
+            )
+        ):
+            raise GlitchAdapterError("winner profile is outside reviewed bounds")
+        matches.append(
+            (
+                parsed_time,
+                line_number,
+                {
+                    "time": timestamp,
+                    "line_number": line_number,
+                    "raw_line_sha256": hashlib.sha256(raw_line).hexdigest(),
+                    "profile": dict(profile),
+                    "reviewed_hunt_shape": wave,
+                },
+            )
+        )
+    selected = max(matches, default=None, key=lambda item: (item[0], item[1]))
+    return {
+        "schema": "170hx-xray-portz3r0-winner-history-review-v1",
+        "source_sha256": hashlib.sha256(data).hexdigest(),
+        "serial": expected_serial,
+        "matching_records": len(matches),
+        "newest_serial_match": selected[2] if selected else None,
+        "board_vrm_firmware_waveform_bound": False,
+        "execution_authorized": False,
+        "eligible_to_burn": False,
+        "reason": (
+            "console winner logs bind serial but omit the exact board, VRM, "
+            "firmware, waveform and measured rail state"
+        ),
     }
 
 

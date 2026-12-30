@@ -166,6 +166,31 @@ result = planes.plan_fpf_actions(
 columns. It does not prove the name, polarity, sufficiency, health, or safety of
 the field.
 
+### Console 2.0 native-target review
+
+`review_native_column_targets(main, rir, live_readouts, iff_start)` adds a
+read-only, source-pinned diagnostic for the six native column targets proposed
+by `portz3r0/pico-ga100vfi-console@160ae9a`. The result is included in each
+candidate card as `native_column_target_review`; its evidence stage always has
+`plannable=false` and `execution_eligible=false`. It does not create an OTP
+operation or turn any of these proposals into an approved burn.
+
+For each field it reports both physical copies, the explicit live option bit,
+the target bit, the selected and related RCHK columns, and one of
+`at-target`, `review-candidate`, `blocked`, or `refused`. A mismatched copy,
+pre-asserted undo/control bit, or already-asserted burn bit without the target
+effect refuses that field. Missing or disagreeing live senses, an uncertain
+IFF suffix, conflicting IFF writes, RIR collisions, and a missing/mismatched
+post-ECO ECC subrevision block the relevant feature. The remapper requires
+physically present or separately reviewable ECC and an unasserted ECC
+control/undo bit; a software ECC override is insufficient. A field refusal is
+kept distinct from a feature-wide blocker, so other independent targets remain
+visible without treating a partial ECC bundle as usable.
+
+The candidate card also reports `hbm_cfg1_runtime_review`. CFG1 is mutable
+runtime geometry, so it can corroborate an observed boot configuration but
+cannot prove package density, addressability, or an HBM unlock ceiling.
+
 ## 3. Permanent IFF
 
 IFF is a variable-length early-reset command stream, not an FF chain. The

@@ -448,6 +448,43 @@ The RRL/EEN/ECC entries are object inventories and byte differences, not
 decoded row retirement or proof of ECC behavior. Do not treat nonzero RRL bytes
 as dispensable data.
 
+For an **externally generated** InfoROM provisioning candidate, check the
+complete flat `.ifr` byte delta before any flash review. This admits only an
+unchanged existing object set (except the supported one-bit EEN parity step)
+and optional default EEN/ECC objects appended with exact directory entries:
+
+```sh
+python3 "$XRAY" inforom-candidate-review \
+  --before "$XRAY_OUT/before/nvflash/original.ifr" \
+  --after "$XRAY_OUT/review/patched.ifr" \
+  --expect-ecc on \
+  --output "$XRAY_OUT/review/inforom-candidate-review.json"
+```
+
+Use `--expect-ecc off` for a provisioned but disabled EEN object, or
+`--expect-ecc preserve` to require its request state to remain unchanged.
+This command does not create an IFR, bind it to a card, run NVFlash or
+authorize flashing. The console 2.0 InfoROM patcher is GPL-2.0-only and is
+kept external to this AGPL project; its output can be checked independently
+with this command and `inforom-compare`.
+
+For an external A100 identity candidate, review the complete byte delta against
+the card's **current** PCI device and subsystem device IDs. XRAY locates IMG
+through the flat IFR directory. The console's flat offsets 136/140 apply only
+when IMG begins at byte 112; another valid object order moves those fields.
+
+```sh
+python3 "$XRAY" inforom-id-review \
+  --before "$XRAY_OUT/before/nvflash/original.ifr" \
+  --after "$XRAY_OUT/review/identity-candidate.ifr" \
+  --pci-device 0x20b5 --pci-subsystem-device 0x1533 \
+  --output "$XRAY_OUT/review/inforom-id-review.json"
+```
+
+The command accepts only the two object-relative IMG identity words and never
+flashes or authorizes flashing. The target subsystem value above is an
+**example**; obtain the exact current value separately for each card.
+
 If the card's serial has been independently recorded, add
 `--backup-serial "$XRAY_BDF=ACTUAL_SERIAL"` to the creation command;
 XRAY labels this value as caller asserted.
@@ -712,6 +749,45 @@ Every command is read-only. Optional `--reemit` is exact B0 byte preservation
 to a new file; it refuses overwrite and does not edit, sign, authorize, or
 execute an artifact. B4 requires the complete expected post image. Missing RIR
 is an explicit collision-check loss, not an assumed all-zero image.
+
+Console 2.0 `ss_override` plans are replayed as one exact four-word IFF
+candidate at rows 484–487. A new append requires blank rows and live IFF
+start 488; an existing exact tuple needs no duplicate append. The check
+refuses partial tuples, foreign words and conflicting target claims.
+It does not prove a cold-boot compute result. To inspect the console's saved
+single-vector fuse dump separately, use its explicit format:
+
+```sh
+python3 "$XRAY" inspect-public-format dump.json \
+  --kind dump --variant pico-console-bound-dump-vcurrent \
+  --output "$XRAY_OUT/console-bound-dump-review.json"
+```
+
+This import preserves all raw rows and any serialized trust metadata. It
+**cannot** certify an exact-current planning baseline: console 2.0 can omit
+locked IFF-tail trust details and saves only one row vector even when
+`read_stable=true`. A native, card-bound complete MAIN/RIR capture is still
+needed before a physical candidate plan. The [dated source review](docs/UPSTREAM_RECONCILIATION_2026-12-30.md)
+also explains why its queue's row-eligibility flag cannot replace XRAY's
+reserve and live-boundary checks.
+
+Review a saved console 2.0 `/api/master_plan` grouping against the exact MAIN
+bytes it cites. Supply an **independently established** 512-row trust vector;
+XRAY never assumes that `read_stable=true` makes the IFF tail trusted:
+
+```sh
+python3 "$XRAY" console-master-plan-review \
+  --plan "$XRAY_OUT/console-master-plan.json" \
+  --main "$XRAY_OUT/card/main.bin" \
+  --trusted-rows "$XRAY_OUT/card/main-row-trust.bin" \
+  --output "$XRAY_OUT/console-master-plan-review.json"
+```
+
+`--main` accepts a complete 2048-byte little-endian MAIN image or a complete
+512-row JSON array/map. `--trusted-rows` accepts 512 bytes, each 0 or 1, or
+a 512-boolean JSON array. The review binds the source digest, IFF boundary,
+group order and typed record grammar, and explicitly flags synthetic
+whole-block zero records and untrusted IFF rows. It is not a burn plan.
 
 ## Offline row analysis and planning
 
@@ -1847,6 +1923,17 @@ observation needs an adapter profile with
 `protocol.version=lab-psr1-timing1` for bound replay. Its timestamps measure
 software calls, not the physical NVVDD or reset edges. Truncated, reordered
 or duplicate timing lines are refused.
+
+The December 30 console 2.0 audit adds **library-level offline** review of
+native shot ACK and failed timing steps, near-zero debug-rail readings,
+`0xfffffefe` near-miss sentinel, per-boot shot ledger and exact-serial winner
+history. `xray_glitch_adapters.review_portz3r0_shot`,
+`review_portz3r0_boot_ledger` and `review_portz3r0_goldilocks_history`
+return diagnostic records; the short single-pulse shape is an unbound
+hypothesis, not a live command or default campaign. The console ACK confirms
+only a reported controller reply, not the physical NVVDD trough. The
+[glitch audit](R&D/research-evidence/console-glitch-v2-audit-2026-12-30.md)
+records the source's serial/boot and cooldown gaps.
 
 There is no live pulse or adapter transport command. Every mandatory stop is
 replay-checked, malformed or out-of-order input fails closed, and a Goldilocks

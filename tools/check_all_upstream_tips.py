@@ -28,11 +28,12 @@ from tools import check_upstream_tips as priority  # noqa: E402
 MANIFEST_PATH = Path(__file__).with_name("all_upstream_tip_pins.json")
 MANIFEST_SCHEMA = "170hx-xray-all-upstream-pins-v2"
 RESULT_SCHEMA = "170hx-xray-all-upstream-check-v1"
-SOURCE = "R&D/research-evidence/upstream-refresh-2026-12-29.md"
+SOURCE = "R&D/research-evidence/upstream-refresh-2026-12-30-console.md"
 BASELINE_SOURCE = "R&D/research-evidence/repository-refresh-ledger-2026-12-10.md"
 PIN_BASIS = (
-    "remote_exact_refs_observed_2026-12-29; baseline checkout commits retained "
-    "from 2026-12-10 ledger; source semantics independently reviewed"
+    "console_ref_observed_2026-12-30; other_refs_retained_from_2026-12-29; "
+    "baseline checkout commits retained from 2026-12-10 ledger; "
+    "source semantics independently reviewed"
 )
 CHECKOUT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*\Z")
 PIN_ID_RE = re.compile(r"git-[0-9]{3}\Z")

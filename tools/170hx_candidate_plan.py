@@ -23,12 +23,11 @@ import importlib.util
 import json
 import math
 import os
-from pathlib import Path
 import stat
 import struct
 import sys
+from pathlib import Path
 from typing import Any, Optional, TypedDict
-
 
 SCHEMA = "170hx-xray-candidate-plan-v1"
 SCRIPT_VERSION = "0.6.3"
@@ -3689,6 +3688,52 @@ def build_card_report(xray, physical, live_card, field_evidence, public_hashes, 
         normalized=(topology, density, density_provenance),
     )
     field_review = rate_reconfig_review(baseline_state, live_card)
+    package_root = Path(__file__).resolve().parents[1]
+    storage_review = load_python_module(
+        package_root / "xray_storage_planes.py", "xray_candidate_native_column_review"
+    )
+    hbm_cfg1_review = load_python_module(
+        package_root / "xray_hbm_cfg1.py", "xray_candidate_hbm_cfg1_review"
+    )
+    raw_readouts = {}
+    for name in (
+        "OPT_ECC_EN", "NV_FUSE_OPT_ECC_EN",
+        "OPT_ROW_REMAPPER_EN", "NV_FUSE_OPT_ROW_REMAPPER_EN",
+        "OPT_SM_TTU_EN", "NV_FUSE_OPT_SM_TTU_EN",
+        "OPT_SM_SPEED_SELECT_DP", "NV_FUSE_OPT_SM_SPEED_SELECT_DP",
+        "OPT_OPENGL_EN", "NV_FUSE_OPT_OPENGL_EN",
+        "OPT_VGX_EN", "NV_FUSE_OPT_VGX_EN",
+        "NV_FUSE_OPT_SUBREVISION", "subrevision",
+    ):
+        reading = live_card.get("registers", {}).get(name)
+        if isinstance(reading, dict) and reading.get("status") == "ok":
+            try:
+                raw_readouts[name] = parse_int(reading.get("raw"), name)
+            except (PlanFailure, TypeError, ValueError):
+                pass
+    native_columns = storage_review.review_native_column_targets(
+        rows, physical["rir"], raw_readouts, boundary
+    )
+    cfg1_reading = live_card.get("registers", {}).get("FBPA_CFG1_BROADCAST")
+    cfg1_raw = None
+    if isinstance(cfg1_reading, dict) and cfg1_reading.get("status") == "ok":
+        try:
+            cfg1_raw = parse_int(cfg1_reading.get("raw"), "FBPA_CFG1_BROADCAST")
+        except (PlanFailure, TypeError, ValueError):
+            pass
+    memory_effective = topology["memory"]["layers"]["effective"]
+    enabled_fbps = (
+        12 - popcount(memory_effective["masks"]["fbp"])
+        if (memory_effective["pairing_exact"]
+            and topology["memory"]["half_fbpa"]["complete"]
+            and not topology["memory"]["half_fbpa"]["any_nonzero"])
+        else None
+    )
+    cfg1_review = hbm_cfg1_review.review_cfg1(
+        cfg1_raw,
+        enabled_fbps=enabled_fbps,
+        topology_capacity_gib=memory_effective["capacity_gib"],
+    )
     result = {
         "bdf": physical["bdf"],
         "identity_binding": {
@@ -3726,6 +3771,8 @@ def build_card_report(xray, physical, live_card, field_evidence, public_hashes, 
         "physical_entry_to_live_controller_context": context_crosscheck,
         "specimen_ceiling_projection": ceiling_projection,
         "rate_reconfig_review": field_review,
+        "native_column_target_review": native_columns,
+        "hbm_cfg1_runtime_review": cfg1_review,
         "profiles": profiles,
         "dual_path_plans": dual_path_plan_models(ceiling_projection, profiles),
         "profile_comparison": comparisons,
@@ -4119,6 +4166,21 @@ def build_report(root, physical_dir, live_path, xray_path, selected_profile_ids=
                 Path(__file__).resolve().parents[1] / "xray_rate_reconfig_review.py"
             ),
             "offline_only": True,
+        },
+        "native_column_reviewer": {
+            "path": "xray_storage_planes.py",
+            "sha256": sha256_file(
+                Path(__file__).resolve().parents[1] / "xray_storage_planes.py"
+            ),
+            "offline_only": True,
+        },
+        "hbm_cfg1_runtime_reviewer": {
+            "path": "xray_hbm_cfg1.py",
+            "sha256": sha256_file(
+                Path(__file__).resolve().parents[1] / "xray_hbm_cfg1.py"
+            ),
+            "offline_only": True,
+            "package_density_authority": False,
         },
         "public_models": public_hashes,
     }
