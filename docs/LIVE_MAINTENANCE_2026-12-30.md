@@ -41,6 +41,7 @@ its original path is not used after the copy.
 | `bar-review` | Parses BAR1 Resizable BAR extended capability and supported size codes | Offline; does not prove host aperture placement |
 | `bar-resize` | One card's BAR1 control change with decoding disabled, PCI remove/rescan and resource check | Bridge routing is not rewritten or proven; failure leaves a recovery hold |
 | `core-power-apply` | Driver-mediated NVML core limit, power limit and optional GPC offset | Power and offset have readback; exact locked-clock readback is unavailable, so workload frequency remains unverified |
+| `oc-override-stage-review` / `oc-override-stage` / `oc-override-verify` | Console 2.1 exact-ROM review, guarded host firmware/config/initramfs staging and separate post-load range observation | Experimental host stage; loaded VBIOS bytes and board power safety remain unproven |
 | `memory-pll-review` | Offline console PLL lock/coefficient/fence source plan from a supplied snapshot | No hardware access or write authorization |
 | `pcie-e1-review` | Offline CiMP seven-step E1 source plan with exact Gen23, DSOV, link and owner preconditions | No hardware access or write authorization |
 | `pcie-retrain-review` | Offline CiMP post-E1 Gen4 endpoint/root retrain source plan | No hardware access or write authorization |
@@ -86,6 +87,15 @@ locked-clock readback in this route; successful setter return is only a driver
 acknowledgement. A partial application remains explicit in the journal and
 does not trigger an automatic cascade of rollback writes.
 
+Console 2.1 corrected the order for a core-clock target above the current
+driver maximum when applying an offset. XRAY now stages the clock at the
+current maximum, applies power and offset, reads the new NVML maximum, and
+issues the final clock command only if the new maximum admits it. The
+preflight additive bound is a hypothesis; the second NVML read is decisive.
+If the maximum does not move, the journal marks a partial volatile profile
+and no above-limit clock request is sent. This behavior has synthetic driver
+tests, not a loaded-GPU frequency or stability result.
+
 ## Separate unqualified control paths
 
 - The console's direct memory PLL route writes BAR0 through userspace
@@ -100,6 +110,10 @@ does not trigger an automatic cascade of rollback writes.
   card/port-bound kernel transaction and power-cycle recovery. XRAY models
   its E1 and retrain source sequences offline. It is not a BAR1 resize or a
   generic MMIO command.
-- Console ROM registry overrides and startup-service installation modify
-  driver boot policy and initrd state. They require a separate exact VBIOS
-  version and driver hash review; the live NVML command does not install them.
+- Console ROM registry overrides modify driver boot policy and initrd state.
+  XRAY's [separate experimental host stage](OC_OVERRIDE_INSTALL.md) binds the
+  exact A100 image, current-kernel inputs and per-card NVFlash exports, then
+  verifies archive contents and later observes the driver option and NVML
+  range. It does not prove which VBIOS image the driver loaded or qualify the
+  board for the selected power ceiling. The live NVML command does not
+  install these overrides.

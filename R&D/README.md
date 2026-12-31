@@ -8,19 +8,27 @@ It is documentation and evidence analysis, **not authorization to perform irreve
 fuse operations**. Any irreversible operation can permanently damage a CMP 170HX or
 A100-class device.
 
-The current frontend release is **4.8.0** and the candidate planner is **0.6.3**.
+The current frontend release is **4.9.0** and the candidate planner is **0.6.3**.
 Dated research notes retain the software versions they described at the time;
 their earlier "current" labels are historical.
+
+The [31 December Console 2.1 source check](research-evidence/upstream-refresh-2026-12-31-console.md)
+pins the current Console commit, while retaining the other priority refs at
+their verified tips. The [feature reconciliation](project-docs/UPSTREAM_RECONCILIATION_2026-12-31.md)
+separates new operational diagnostics from unchanged fuse and glitch code.
+The [experimental ROM host stage](project-docs/OC_OVERRIDE_INSTALL.md) records
+its slot/ROM-bound checks and the missing loaded-image and board-power proof.
+The runbook's section 165 records the remaining physical limits.
 
 The [three-source live-path reconciliation](research-evidence/three-source-live-integration-2026-12-30.md)
 pins console, dalzyu Pico and CiMP separately, records protocol and BAR
 corrections, and distinguishes software-tested transport from missing physical
-qualification. The runbook's sections 162–164 are its current research summary;
+qualification. The runbook's sections 162–165 are its current research summary;
 the [typed cold verifier](project-docs/LIVE_TYPED_OTP_COLD.md) and
 [volatile source plans](project-docs/CLOCK_PCIE_SOURCE_PLANS.md) retain their
 separate evidence limits.
 
-The [30 December narrow source ledger](research-evidence/upstream-refresh-2026-12-30-console.md)
+The historical [30 December narrow source ledger](research-evidence/upstream-refresh-2026-12-30-console.md)
 updates the `portz3r0/pico-ga100vfi-console` priority pin to `160ae9a`.
 Only that repo was freshly reviewed on December 30; the other eight entries
 retain their December 29 observation dates. The [full v2 source audit](research-evidence/portz3r0-console-v2-audit-2026-12-30.md)

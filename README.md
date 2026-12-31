@@ -165,6 +165,20 @@ BAR resizing, live overclock controls, InfoROM flashing and its direct OTP
 writer are separate unqualified operations. The source's reported one-card
 unlock has no native public evidence bundle in this revision.
 
+The [31 December Console 2.1 reconciliation](docs/UPSTREAM_RECONCILIATION_2026-12-31.md)
+reviews the exact `18d3692` release diff. The new source adds sustained HBM/FP64
+stress, multi-boot system logs, broader private support data and selectable
+300/325/350 W driver ROM override records. It changes no fuse, glitch, OTP,
+InfoROM or planner source. XRAY 4.9.0 adds independently implemented optional
+stress and bounded host diagnostics, private support collection, exact-image
+ROM override review, an experimental host stager for converted A100 cards,
+post-load range checks, and a two-stage NVML clock/offset sequence. Host
+staging writes firmware/configuration files and rebuilds the current initramfs;
+it does not reload the driver or raise the card's power limit. The staging
+tests do **not** prove which image NVIDIA loads or that 300–350 W is safe for
+the board. See the [usage examples](USAGE.md#console-21-diagnostics-and-rom-override-review)
+and [host-stage limits](docs/OC_OVERRIDE_INSTALL.md).
+
 **Version 4.8.0 live integration:** XRAY now has separately gated commands for
 source-pinned Pico experiments, typed OTP review and experimental execution,
 InfoROM/VBIOS maintenance, BAR1 resizing, and NVML power/core controls. The
@@ -222,7 +236,7 @@ functional workload suite, and a physically qualified permanent writer.
 The intended two-window order and exact missing evidence are in the
 [staged workflow](docs/STAGED_UNLOCK_WORKFLOW.md).
 
-The current tool is version 4.8.0. Its Python entry point is
+The current tool is version 4.9.0. Its Python entry point is
 [`170HX-XRAY.py`](./170HX-XRAY.py), and its integrated Linux observation helper is
 version 4.2.0 with native LP64 ABI 6 in [`kernel/`](./kernel/). Helper 4.2.0
 adds sixteen raw pure-read runtime observations, expands only the fixed READ32
@@ -2776,7 +2790,7 @@ derived artifact or evidence report and preserve the source hash.
 
 The immutable RAY 3.4.0/3.7.0 capture and predecessor-release hashes remain in
 the legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is the
-current XRAY 4.8.0 public identity ledger. Recoverable pre-migration archives
+current XRAY 4.9.0 public identity ledger. Recoverable pre-migration archives
 and their checksums are under
 [`release-backups/pre-xray-3.7.0-2026-11-23`](docs/PROVENANCE.md#workspace-only-evidence).
 The legacy manifest separately identifies
@@ -2860,7 +2874,7 @@ present but has not yet been run on GitHub.
 | [Kate Land, “Using voltage glitching to unlock the A100”](https://blog.kate.land/posts/using-voltage-glitching-to-unlock-the-a100/) | accessed 2026-11-17 | Primary account and conceptual VFI provenance; not a complete permanent-fuse procedure. |
 | [kate-land/ga100vfi](https://github.com/kate-land/ga100vfi) | current `39b7bfe5a148731d90a052b13cad6d69188c59bf`; historical tree preserved locally at `b71e3990cc652a07cdbb5c6d1192e3e8116692d2` | Current upstream withdraws the obsolete PCB/firmware and redirects to community implementations. Technical analysis of Kate's original hardware, firmware and captures uses the separately pinned historical tree; it contains no complete FF writer. |
 | [dalzyu/pico-ga100vfi](https://github.com/dalzyu/pico-ga100vfi) | `f342d996c02b63a09430febb7a725c271ef13591` (2026-12-01) | Current 3-D adaptive Pico search/telemetry implementation. The latest delta is documentation/funding only; its classifier still writes EN_SW, and a favorable result is not fuse-write authorization. |
-| [portz3r0/pico-ga100vfi-console](https://github.com/portz3r0/pico-ga100vfi-console) | `160ae9a518e1b96299ed14c429a21f5ecf0de369` (2026-12-30 UTC); [audit](docs/UPSTREAM_RECONCILIATION_2026-12-30.md) | Console 2.0 adds SS0/SS1 IFF, column refusal rules, Hunt, InfoROM/BAR/OC workflows and a master planner. XRAY imports bounded offline review and retains stricter row trust, reserve and execution gates. Public native result artifacts and tests are absent; fixed 222–487 allocation, conflicting queue/planner policies and saved-dump IFF trust loss remain open. |
+| [portz3r0/pico-ga100vfi-console](https://github.com/portz3r0/pico-ga100vfi-console) | `18d36920e896ccbff45aea7e720834c9bfede17f` (2026-12-31 +11:00); [2.1 audit](docs/UPSTREAM_RECONCILIATION_2026-12-31.md), [2.0 audit](docs/UPSTREAM_RECONCILIATION_2026-12-30.md) | Console 2.1 adds stress, system logs, support data and 300/325/350 W ROM override choices; it does not change fuse/glitch/OTP/InfoROM/planner source. XRAY independently ports bounded diagnostics and review while retaining stricter row trust and execution gates. Its fixed 222–487 allocation, conflicting queue/planner policies and saved-dump IFF trust loss remain open. |
 | [darkmaniac7/cmp170hx-8gb-vfi-tools](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools) | `00ae163296bfd2f23e58e493fc73ee523fb99a0b` (2026-12-26, −06:00); [latest audit](R&D/research-evidence/upstream-refresh-2026-12-29.md) | Latest commit adds interrupted-burn guidance and 10 GB completion checks; 8 GB map, burner and firmware unchanged. XRAY ports conservative recovery guidance and complete-image pair review without importing missing-row-as-parity behavior. |
 | [repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock](https://github.com/repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock) | `e3826fee39583f1e8f03ef97c1914f3631f1c005` (2026-11-22) | One-card SYS_PIPE/NVDEC/NVJPG/OFA burn-and-function report. It raises coordinate confidence but does not separate the two NVJPG/OFA bits or supply an independently sealed campaign bundle. |
 | [repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper](https://github.com/repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper) | `b6c2b169a58e6f784fd44aeb2b467e1da6e6a70c` (2026-12-14); [audit](docs/HBM_POWER_RRL_RESEARCH_2026-12-15.md) | Candidate HBM VRM, timing and InfoROM RRL observation points. Its control paths have voltage-result, readback, ownership and raw IFR comparison gaps; XRAY imports no voltage, clock, timing or SPI writer. |

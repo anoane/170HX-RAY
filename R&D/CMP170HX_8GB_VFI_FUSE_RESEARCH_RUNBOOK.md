@@ -9506,3 +9506,56 @@ XRAY's lock can still race the userspace BAR mapping; kernel-owned PCI
 transactions remain the architectural answer. Firmware flashing continues to
 rely on an explicit operator assertion that the card is parked; XRAY has not
 measured the rail or qualified that assertion for a live board.
+
+## 165. 31 December Console 2.1 operational update
+
+The [nine-ref read-only check](research-evidence/upstream-refresh-2026-12-31-console.md)
+observed Console commit `18d36920e896ccbff45aea7e720834c9bfede17f` and
+no change in the other eight priority Git refs. The [source reconciliation](../docs/UPSTREAM_RECONCILIATION_2026-12-31.md)
+is scoped to the single Console 2.1 commit after `160ae9a`. The changed files
+add sustained memory/FP64 workload tests, multi-boot system logs, private
+support case data, a 300/325/350 W driver ROM override choice, and a core
+clock ordering correction. The commit does not change the fuse map, FF/IFF
+planner, OTP executor, InfoROM patcher, Pico firmware, glitch transport or
+BAR maintenance code. **No new fuse coordinate or irreversible sequence was
+discovered in this update.** Confidence in that Git-diff statement is 99%; it
+is not a claim about unpublished hardware results.
+
+XRAY 4.9.0 independently adds a bounded, opt-in CUDA HBM-retention/FP64
+consistency diagnostic, summary-first Xid/AER/journal observations, a private
+host support ZIP without raw backups or log messages, and an exact-image
+offline review of the six Console power override records. The ROM review
+reproduces all 300/325/350 W wire records and driver option text, with the
+1,024-byte option limit, but does not install them. The pinned 1 MiB A100 ROM
+hash is `4f0e65452a5ebf5ad8c3c5f27c683ccdc52fa8bfd1330883959bbf81d6a0602c`;
+the two identical embedded 0x42400-byte VBIOS images start at raw `0x5e00`
+and `0x65e00`. Console virtual offset `0x40c2d` maps to raw `0x46a2d` and
+`0xa6a2d`, where the **original** low/default/high values are
+150/300/300 W. Its first record is the desired **after-image** of
+100/300/300 W, not a missing preimage. The virtual checksum byte at
+`0x423ff` maps to raw `0x481ff` and `0xa81ff`. Applying all six records in
+order to each embedded image makes the full 0x42400-byte additive checksum
+zero after record indices 1, 3 and 5 for 300, 325 and 350 W. This strongly
+supports the exact-ROM byte mapping and source record arithmetic, with 99%
+confidence by bytewise tests. It does **not** show which copy the live driver
+loads, whether the override is accepted on a particular card, or whether the
+board can safely sustain its new high power limit. Those questions remain
+unqualified. XRAY has a separate experimental host-stage route that requires
+an exact current-kernel initramfs, fresh double NVFlash backups, and archive
+byte closure of six records plus the driver option. It does not reload the
+driver, change the power limit, establish die UUID while unbound, or prove
+which image the bootloader and NVIDIA driver use. Post-load checks can observe
+the driver option and the 100 W/selected-maximum NVML range; they do not prove
+board power safety. No live host stage was run in this source-integration pass.
+
+XRAY's volatile NVML path now stages a requested clock above the current
+maximum: set the current maximum first, apply the selected offset, re-read
+NVML's maximum, and issue the final clock only if the new live maximum admits
+it. Synthetic tests cover refusal when the maximum fails to move. A driver
+acknowledgement is not frequency-under-load or long-run stability evidence.
+The optional stress workload requires an exact BDF/UUID, idle-owner checks,
+observed power limit and thermal sampling; its memory coverage is restricted
+to allocated bytes, and FP64 consensus cannot detect every correlated error.
+It does not establish hidden-SM health, ECC correction, NVLink routing, MIG,
+media capability or post-cold unlock persistence. No live GPU stress or
+350 W board qualification was performed in this source-integration pass.

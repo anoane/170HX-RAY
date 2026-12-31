@@ -698,6 +698,52 @@ class ApiTests(unittest.TestCase):
             "disabled-by-default",
         )
 
+    def test_system_log_requires_opt_in_auth_and_csrf(self):
+        body = {"boot": 0, "source": "gpu", "level": 7, "find": "",
+                "max_events": 10,
+                "include_messages": False}
+        _, session = self.request("GET", "/api/v1/session")
+        csrf = json.loads(session)["csrf_token"]
+        status, _ = self.request("POST", "/api/v1/system-log", body, csrf=csrf)
+        self.assertEqual(status, 404)
+        fake = mock.Mock()
+        fake.collect_log_snapshot.return_value = {
+            "schema": "170hx-xray-system-log-snapshot-v1", "events": [],
+            "read_only_observation": True, "sampled_incomplete": True,
+        }
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        with mock.patch.object(CONSOLE, "_load_system_diagnostics", return_value=fake):
+            self.server = CONSOLE.make_server(
+                self.store, self.token, "127.0.0.1", 0,
+                enable_system_log=True,
+            )
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.port = self.server.server_address[1]
+        status, _ = self.request("POST", "/api/v1/system-log", body, auth=False)
+        self.assertEqual(status, 401)
+        status, _ = self.request("POST", "/api/v1/system-log", body, csrf="wrong")
+        self.assertEqual(status, 403)
+        self.assertEqual(fake.collect_log_snapshot.call_count, 0)
+        status, payload = self.request("POST", "/api/v1/system-log", body, csrf=csrf)
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(json.loads(payload)["events"], [])
+        fake.collect_log_snapshot.assert_called_once_with(**body)
+        status, payload = self.request("GET", "/api/v1/capabilities")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(payload)["operations"]["system-log-summary"],
+                         "implemented-read-only-observation")
+        self.assertEqual(json.loads(payload)["hardware_transport"],
+                         "local-host-log-read")
+        self.assertIn("readonly-system-log-summary",
+                      json.loads(payload)["completion_claim"])
+        bad = dict(body, max_events=5000)
+        status, _ = self.request("POST", "/api/v1/system-log", bad, csrf=csrf)
+        self.assertEqual(status, 422)
+        self.assertEqual(fake.collect_log_snapshot.call_count, 1)
+
     def test_opt_in_hbm_preflight_is_authenticated_read_only_and_exact_bdf(self):
         hbm = CONSOLE._load_hbm_preflight()
         self.enable_hbm_preflight(hbm)

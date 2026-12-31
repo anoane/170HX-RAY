@@ -12,11 +12,12 @@ from xray_core_power import CorePowerError, apply_core_power
 
 
 class FakeNvml:
-    def __init__(self):
+    def __init__(self, *, dynamic_max=False):
         self.calls = []
         self.current_power = 150000
         self.current_offset = 0
         self.loaded_path = None
+        self.dynamic_max = dynamic_max
 
     def card(self, bdf):
         self.calls.append(("card", bdf))
@@ -31,7 +32,7 @@ class FakeNvml:
         return 100000, 250000
 
     def max_core_clock(self):
-        return 1410
+        return 1410 + self.current_offset if self.dynamic_max else 1410
 
     def current_core_clock(self):
         return 600
@@ -72,7 +73,8 @@ def fixtures(base):
 
 
 class CorePowerTests(unittest.TestCase):
-    def invoke(self, base, fake, *, allow=True, uuid="GPU-test-uuid", offset=100):
+    def invoke(self, base, fake, *, allow=True, uuid="GPU-test-uuid",
+               offset=100, clock=1200):
         bdf, device, library = fixtures(base)
         digest = hashlib.sha256(library.read_bytes()).hexdigest()
         def load_pinned(path):
@@ -84,9 +86,9 @@ class CorePowerTests(unittest.TestCase):
             expected_device=0x20C2, expected_subsystem=0x1585,
             expected_physical_path=str(device.resolve()),
             nvml_path=library, nvml_sha256=digest,
-            power_watts=175, core_max_mhz=1200, offset_mhz=offset,
+            power_watts=175, core_max_mhz=clock, offset_mhz=offset,
             output_dir=base / "out",
-            confirm=f"CORE-POWER:{bdf}:{uuid}:175:1200:{offset}:{digest}",
+            confirm=f"CORE-POWER:{bdf}:{uuid}:175:{clock}:{offset}:{digest}",
             sysfs_root=base / "pci", sys_module_root=base / "modules",
             lock_path=base / "lock", interactive_confirm=lambda _prompt: allow,
             backend_factory=load_pinned,
@@ -127,6 +129,29 @@ class CorePowerTests(unittest.TestCase):
             with self.assertRaisesRegex(CorePowerError, "UUID"):
                 self.invoke(base, fake, uuid="GPU-other")
             self.assertFalse(any(x[0] in ("clock", "power", "offset") for x in fake.calls))
+
+    def test_post_offset_clock_uses_staged_max_then_rechecks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            fake = FakeNvml(dynamic_max=True)
+            result = self.invoke(base, fake, clock=1500)
+            self.assertEqual(result["core_max_mhz_driver_ack"], 1500)
+            self.assertEqual(
+                [x for x in fake.calls if x[0] in ("clock", "power", "offset")],
+                [("clock", 1410), ("power", 175000),
+                 ("offset", 100), ("clock", 1500)],
+            )
+
+    def test_post_offset_clock_refuses_if_live_max_did_not_move(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            fake = FakeNvml()
+            with self.assertRaisesRegex(CorePowerError, "post-offset maximum"):
+                self.invoke(base, fake, clock=1500)
+            self.assertNotIn(("clock", 1500), fake.calls)
+            events = [json.loads(row)["event"] for row in
+                      (base / "out" / "journal.jsonl").read_text().splitlines()]
+            self.assertIn("partial-volatile-profile", events)
 
 
 if __name__ == "__main__":

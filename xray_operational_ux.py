@@ -332,7 +332,8 @@ def _protected_system_alias(path, info):
     """
     aliases = {
         Path("/etc"): "private/etc",
-        Path("/tmp"): "private/tmp",
+        # Fixed Darwin symlink identity, never an output directory.
+        Path("/tmp"): "private/tmp",  # nosec B108
         Path("/var"): "private/var",
     }
     expected_target = aliases.get(Path(path))
@@ -1049,7 +1050,7 @@ def initialize_state_root(path):
     _reject_symlink_components(root)
     root_fd = _open_directory(root)
     try:
-        os.fchmod(root_fd, 0o700)
+        os.fchmod(root_fd, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
         for name in DIRECTORIES:
             try:
                 os.mkdir(name, mode=0o700, dir_fd=root_fd)
@@ -1063,7 +1064,7 @@ def initialize_state_root(path):
             try:
                 if not _directory_mode(os.fstat(child_fd).st_mode):
                     raise OperationalUXError(f"state subdirectory {name} is unsafe")
-                os.fchmod(child_fd, 0o700)
+                os.fchmod(child_fd, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
             finally:
                 os.close(child_fd)
         marker_value = {
@@ -1627,6 +1628,7 @@ def capabilities():
         "planner-integration": "implemented-offline-admission",
         "report-integration": "implemented-offline-admission",
         "hbm-preflight": "disabled-by-default",
+        "system-log-summary": "disabled-by-default",
         "driver-management": "manual-only",
         "cold-power-cycle": "manual-only",
         "pico-firmware-flashing": "not-supported",
@@ -1647,10 +1649,11 @@ def capabilities():
                 "no generation, promotion, execution, or physical truth claim"
             ),
             "implemented-read-only-observation": (
-                "bounded sysfs and nvidia-smi queries; no CUDA context or workload"
+                "bounded host observations; no CUDA context or workload"
             ),
             "disabled-by-default": (
-                "start serve with --enable-hbm-preflight to permit queries"
+                "start serve with the relevant --enable-hbm-preflight or "
+                "--enable-system-log flag to permit queries"
             ),
             "manual-only": "operator coordination outside this service",
             "not-supported": "no implementation or execution surface",

@@ -11,6 +11,98 @@ must not be run merely because they parse.
 
 All output paths must be new. XRAY refuses to overwrite evidence.
 
+## Console 2.1 diagnostics and ROM override review
+
+The [31 December source audit](docs/UPSTREAM_RECONCILIATION_2026-12-31.md)
+separates Console 2.1's new stress, logs, support and power features from its
+unchanged fuse/glitch code. The following commands are part of XRAY 4.9.0.
+Only `stress-optional` starts a CUDA workload. The log and ROM review commands
+are read-only; a separate experimental ROM stage writes host files and rebuilds
+the initramfs. The support command writes a private ZIP containing summary
+classifications and backup hashes, with no raw log text or ROM bytes.
+
+```sh
+# Query a bounded log sample. Messages are omitted unless explicitly requested.
+python3 -B 170HX-XRAY.py system-diagnostics -- boots
+python3 -B 170HX-XRAY.py system-diagnostics -- logs \
+  --boot 0 --source gpu --level 4 --max-events 100
+
+# Hash backup files without copying their contents.
+python3 -B 170HX-XRAY.py system-diagnostics -- backup-inventory \
+  --root /secure/card-specific-backups
+
+# Create a new, mode-0600 host support archive with explicit omissions.
+python3 -B 170HX-XRAY.py system-diagnostics -- support-collect \
+  --output /secure/new-host-support.zip \
+  --backup-root /secure/card-specific-backups --boot-count 2
+
+# Offline review only: six uninstalled driver ROM override records for one card.
+python3 -B 170HX-XRAY.py live-maintenance -- oc-override-review \
+  --rom /secure/A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom \
+  --watts 325 --bdf 0000:01:00.0 \
+  --out-dir /secure/new-override-review
+
+# Offline exact-manifest review for the separate experimental host stage.
+python3 -B 170HX-XRAY.py live-maintenance -- oc-override-stage-review \
+  --manifest /secure/card-specific-oc-stage.json
+
+# On a dedicated, idle Linux GPU host only: optional CUDA workload.
+# Set and verify the chosen power limit separately before invoking it.
+python3 -B 170HX-XRAY.py stress-optional -- \
+  --mode both --bdf 0000:01:00.0 \
+  --uuid GPU-00000000-0000-0000-0000-000000000000 \
+  --minutes 5 --max-gib 64 --power-limit-watts 150 \
+  --acknowledge-exclusive --output /secure/new-stress-report.json
+```
+
+`--minutes` applies to each selected mode; `both` runs memory then FP64.
+The stress command requires a matching observed power limit, idle owner
+preflight, core/HBM temperature samples, and valid in-window sensor and ECC
+evidence. It does not change the power limit itself. A passing result covers
+only allocated bytes and the tested operation class. See the
+[stress adapter](docs/CONSOLE_2_1_STRESS_ADAPTER.md),
+[system diagnostics](docs/SYSTEM_DIAGNOSTICS_2026-12-31.md), and
+[ROM override review](docs/OC_OVERRIDE_REVIEW.md) for gates and limits.
+
+The host stage is restricted to converted `20b5` A100 cards with the exact
+pinned ROM, matching current-kernel module/initramfs inputs, fresh double
+NVFlash exports and a new private recovery directory. The following is a
+**template for an idle, controlled Linux host**, not a tested live operation:
+
+```sh
+sudo python3 -B 170HX-XRAY.py live-maintenance -- oc-override-stage \
+  --manifest /secure/card-specific-oc-stage.json \
+  --rom /secure/A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom \
+  --nvflash /secure/pinned/nvflash \
+  --driver-module /lib/modules/RUNNING_KERNEL/path/to/nvidia.ko \
+  --initramfs-tool /usr/sbin/update-initramfs \
+  --initramfs-extractor /usr/bin/unmkinitramfs \
+  --initrd /boot/initrd.img-RUNNING_KERNEL \
+  --output-dir /secure/new-oc-stage-recovery \
+  --confirm 'OC-OVERRIDE:REVIEWED_MANIFEST_SHA256:325'
+
+# Read-only post-load check after a separate operator-managed driver load.
+python3 -B 170HX-XRAY.py live-maintenance -- oc-override-verify \
+  --manifest /secure/card-specific-oc-stage.json \
+  --stage-result /secure/new-oc-stage-recovery/result.json \
+  --stage-result-sha256 EXACT_STAGE_RESULT_SHA256 \
+  --nvidia-smi /usr/bin/nvidia-smi \
+  --nvidia-smi-sha256 EXACT_NVIDIA_SMI_SHA256 \
+  --output-dir /secure/new-oc-postload-check
+```
+
+Replace every uppercase placeholder with a measured exact value. The review
+command prints the confirmation token. The stage does not reload the driver or
+raise power. Post-load checks observe a driver option and NVML range; they do
+not establish loaded VBIOS bytes, bootloader-selected initrd, or board power
+safety. See the [host-stage guide](docs/OC_OVERRIDE_INSTALL.md).
+
+The authenticated loopback console can expose a system-log summary only when
+started with `--enable-system-log`. Its UI omits messages by default; the
+default API remains offline. Host support collection is a separate explicit
+CLI command, so the existing offline support ZIP never silently acquires
+system logs or backup files.
+
 ## Version 4.8.0 source-pinned live adapters
 
 The frontend groups the experimental adapters under `live-glitch`,

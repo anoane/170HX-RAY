@@ -138,7 +138,7 @@ FORMAT_IR = _load_format_ir_module()
 
 
 TOOL_NAME = "170HX-XRAY"
-TOOL_VERSION = "4.8.0"
+TOOL_VERSION = "4.9.0"
 SCHEMA_VERSION = "170hx-xray-v1"
 # Read-only compatibility with immutable evidence produced by the final RAY
 # release. New documents are always emitted with the XRAY identity above.
@@ -16799,6 +16799,24 @@ def command_live_maintenance(args):
     return xray_live_maintenance.main(_live_tool_args(args))
 
 
+def command_system_diagnostics(args):
+    """Collect a bounded host log or backup inventory without GPU writes."""
+    import xray_system_diagnostics
+
+    return xray_system_diagnostics.main(_live_tool_args(args))
+
+
+def command_optional_stress(args):
+    """Run exact-card opt-in HBM retention and FP64 consistency diagnostics."""
+    script = Path(__file__).resolve().parent / "diagnostics" / "xray_stress_optional.py"
+    spec = importlib.util.spec_from_file_location("xray_stress_optional_cli", str(script))
+    if spec is None or spec.loader is None:
+        raise AuditError("cannot load optional stress diagnostic: %s" % script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.main(_live_tool_args(args))
+
+
 def command_inforom_inspect(args):
     """Decode supported saved IFR fields and optional ECC route prerequisites."""
     from xray_inforom_compare import read_flat_ifr
@@ -17719,6 +17737,20 @@ def build_parser():
     )
     live_maintenance.add_argument("tool_args", nargs=argparse.REMAINDER)
     live_maintenance.set_defaults(handler=command_live_maintenance)
+
+    system_diagnostics = subparsers.add_parser(
+        "system-diagnostics",
+        help="read-only bounded host GPU logs and backup inventory",
+    )
+    system_diagnostics.add_argument("tool_args", nargs=argparse.REMAINDER)
+    system_diagnostics.set_defaults(handler=command_system_diagnostics)
+
+    optional_stress = subparsers.add_parser(
+        "stress-optional",
+        help="experimental opt-in exact-card HBM retention and FP64 consistency stress",
+    )
+    optional_stress.add_argument("tool_args", nargs=argparse.REMAINDER)
+    optional_stress.set_defaults(handler=command_optional_stress)
 
     inforom_inspect = subparsers.add_parser(
         "inforom-inspect", help="offline EEN/IMG mapping and optional A100 ECC route review",

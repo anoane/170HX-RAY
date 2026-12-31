@@ -38,6 +38,7 @@ h1{color:#76d7ff}.warn{border:2px solid #ffbf69;background:#2b1d08;padding:1rem}
 <div class="card"><h2>Session</h2><label>API token <input id="token" type="password" size="55"></label><button onclick="connect()">Connect</button><span id="state"></span></div>
 <div class="card"><h2>Status</h2><button onclick="get('/api/v1/status')">Refresh</button><button onclick="get('/api/v1/capabilities')">Capabilities</button><button onclick="get('/api/v1/history')">History</button><button onclick="get('/api/v1/artifact-admissions')">Artifact admissions</button><button onclick="get('/api/v1/vbios/backups')">VBIOS backups</button><button onclick="get('/api/v1/support-bundles')">Support bundles</button></div>
 <div class="card"><h2>Read-only HBM owner preflight</h2><input id="hbm-bdf" placeholder="0000:01:00.0" required aria-label="Full PCI BDF"><input id="hbm-bytes" type="number" value="1073741824" min="4096" step="4096" aria-label="Requested bytes"><button id="hbm-check" onclick="hbmPreflight()" disabled>Check owners</button><span>Available only when the server starts with --enable-hbm-preflight. A clear result is one instant, not an exclusive GPU lock.</span></div>
+<div class="card"><h2>System log summary</h2><button id="log-check" onclick="systemLog()" disabled>Read GPU/Xid/AER summary</button><span>Available only with --enable-system-log. Messages are omitted by default and the result is a bounded sample, not proof that no errors occurred.</span></div>
 <div class="card"><h2>Guided workflow</h2><select id="kind"><option>driver-management</option><option>cold-power-cycle</option><option>pico-firmware-flash</option><option>vbios-backup</option><option>vbios-restore</option><option>vbios-flash</option><option>irreversible-otp</option></select><input id="campaign" value="review-001"><button onclick="workflow()">Review</button></div>
 <div class="card"><h2>Recovery guidance</h2><select id="scenario"><option>controller-uncertain</option><option>link-loss</option><option>failed-vbios</option><option>ambiguous-pulse</option><option>post-cold-mismatch</option></select><button onclick="recovery()">Review stop-first guidance</button></div>
 <div class="card"><h2>Campaign history</h2><input id="summary" value="Offline review recorded" size="45"><button onclick="historyAdd()">Append immutable observation</button></div>
@@ -46,7 +47,7 @@ h1{color:#76d7ff}.warn{border:2px solid #ffbf69;background:#2b1d08;padding:1rem}
 <script>
 let bearer='',csrf=''; const out=document.getElementById('output');
 async function request(path,options={}){options.headers=Object.assign({'Authorization':'Bearer '+bearer},options.headers||{});let r=await fetch(path,options);let t=await r.text();let v;try{v=JSON.parse(t)}catch(e){v={error:t}}out.textContent=JSON.stringify(v,null,2);if(!r.ok)throw new Error(v.error||r.status);return v}
-async function connect(){bearer=document.getElementById('token').value;try{let v=await request('/api/v1/session');csrf=v.csrf_token;document.getElementById('state').textContent=' connected';document.getElementById('state').className='ok';let caps=await request('/api/v1/capabilities');document.getElementById('hbm-check').disabled=caps.operations['hbm-preflight']!=='implemented-read-only-observation';await get('/api/v1/status')}catch(e){document.getElementById('state').textContent=' refused';document.getElementById('state').className='bad'}}
+async function connect(){bearer=document.getElementById('token').value;try{let v=await request('/api/v1/session');csrf=v.csrf_token;document.getElementById('state').textContent=' connected';document.getElementById('state').className='ok';let caps=await request('/api/v1/capabilities');document.getElementById('hbm-check').disabled=caps.operations['hbm-preflight']!=='implemented-read-only-observation';document.getElementById('log-check').disabled=caps.operations['system-log-summary']!=='implemented-read-only-observation';await get('/api/v1/status')}catch(e){document.getElementById('state').textContent=' refused';document.getElementById('state').className='bad'}}
 async function get(path){try{return await request(path)}catch(e){}}
 async function post(path,value){try{return await request(path,{method:'POST',headers:{'Content-Type':'application/json','X-XRAY-CSRF':csrf},body:JSON.stringify(value)})}catch(e){}}
 async function workflow(){let campaign=document.getElementById('campaign').value;await post('/api/v1/workflows/preflight',{kind:document.getElementById('kind').value,context:{campaign_id:campaign,card_identity_sha256:null,artifact_sha256:null}})}
@@ -55,6 +56,7 @@ async function historyAdd(){let now=new Date();await post('/api/v1/history',{sch
 async function supportCreate(){await post('/api/v1/support-bundles',{bundle_id:document.getElementById('bundle').value})}
 async function supportInspect(){await get('/api/v1/support-bundles/'+encodeURIComponent(document.getElementById('bundle').value+'.zip'))}
 async function hbmPreflight(){await post('/api/v1/hbm/preflight',{bdf:document.getElementById('hbm-bdf').value,requested_bytes:Number(document.getElementById('hbm-bytes').value)})}
+async function systemLog(){await post('/api/v1/system-log',{boot:0,source:'gpu',level:7,find:'',max_events:100,include_messages:false})}
 </script></body></html>"""
 
 
@@ -88,12 +90,31 @@ def _load_hbm_preflight():
     return module
 
 
+def _load_system_diagnostics():
+    spec = importlib.util.spec_from_file_location(
+        "xray_system_diagnostics_console", ROOT / "xray_system_diagnostics.py"
+    )
+    if spec is None or spec.loader is None:
+        raise UX.OperationalUXError("system diagnostics module is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 if TYPE_CHECKING:
     class ReadOnlyPreflightError(Exception):
         """The read-only query was attempted but could not establish a result."""
 else:
     class ReadOnlyPreflightError(UX.OperationalUXError):
         """The read-only query was attempted but could not establish a result."""
+
+
+if TYPE_CHECKING:
+    class HostLogReadError(Exception):
+        """The opt-in host-log read was attempted but did not complete."""
+else:
+    class HostLogReadError(UX.OperationalUXError):
+        """The opt-in host-log read was attempted but did not complete."""
 
 
 def _observe_hbm_preflight(body, hbm):
@@ -147,7 +168,7 @@ def _observe_hbm_preflight(body, hbm):
     }
 
 
-def handler_factory(store, token, hbm_preflight=None):
+def handler_factory(store, token, hbm_preflight=None, system_log=None):
     csrf = UX.csrf_for_token(token)
     hbm_preflight_lock = threading.Lock()
 
@@ -299,6 +320,10 @@ def handler_factory(store, token, hbm_preflight=None):
                     }
                 elif path == "/api/v1/capabilities":
                     value = UX.capabilities()
+                    value["operations"]["system-log-summary"] = (
+                        "implemented-read-only-observation"
+                        if system_log is not None else "disabled-by-default"
+                    )
                     if hbm_preflight is not None:
                         value["operations"]["hbm-preflight"] = (
                             "implemented-read-only-observation"
@@ -308,6 +333,12 @@ def handler_factory(store, token, hbm_preflight=None):
                             "operational-ux-offline-artifact-integration"
                             "+readonly-hbm-owner-preflight"
                         )
+                    if system_log is not None:
+                        value["hardware_transport"] = (
+                            "sysfs-and-nvidia-smi-query-plus-local-host-log-read"
+                            if hbm_preflight is not None else "local-host-log-read"
+                        )
+                        value["completion_claim"] += "+readonly-system-log-summary"
                 elif path == "/api/v1/status":
                     value = store.status()
                 elif path == "/api/v1/history":
@@ -377,11 +408,32 @@ def handler_factory(store, token, hbm_preflight=None):
                         value = hbm_preflight(body)
                     finally:
                         hbm_preflight_lock.release()
+                elif path == "/api/v1/system-log":
+                    if system_log is None:
+                        self._error(404, "system log is disabled")
+                        return
+                    UX._exact(body, ("boot", "source", "level", "find",
+                                     "max_events", "include_messages"),
+                              "system log request")
+                    if (type(body["boot"]) is not int or not -11 <= body["boot"] <= 0
+                            or body["source"] not in ("gpu", "kernel", "xray", "console", "all")
+                            or type(body["level"]) is not int
+                            or body["level"] not in (3, 4, 7)
+                            or type(body["find"]) is not str
+                            or len(body["find"]) > 200
+                            or not body["find"].isprintable()
+                            or type(body["max_events"]) is not int
+                            or not 1 <= body["max_events"] <= 200
+                            or type(body["include_messages"]) is not bool):
+                        raise UX.OperationalUXError("system log request is outside bounded choices")
+                    value = system_log(**body)
                 else:
                     self._error(404, "endpoint not found")
                     return
                 self._json(200, value)
             except ReadOnlyPreflightError as exc:
+                self._error(422, str(exc), hardware_access_performed=True)
+            except HostLogReadError as exc:
                 self._error(422, str(exc), hardware_access_performed=True)
             except (OSError, ValueError) as exc:
                 self._error(422, str(exc))
@@ -424,7 +476,8 @@ class SafeThreadingHTTPServer(ThreadingHTTPServer):
 
 
 def make_server(
-    store, token, host="127.0.0.1", port=8765, *, enable_hbm_preflight=False
+    store, token, host="127.0.0.1", port=8765, *,
+    enable_hbm_preflight=False, enable_system_log=False
 ):
     try:
         address = ipaddress.ip_address(host)
@@ -445,9 +498,21 @@ def make_server(
 
         hbm_preflight = bound_hbm_preflight
 
+    system_log = None
+    if enable_system_log:
+        diagnostics = _load_system_diagnostics()
+
+        def bound_system_log(**request):
+            try:
+                return diagnostics.collect_log_snapshot(**request)
+            except Exception as exc:
+                raise HostLogReadError("system log collection failed") from exc
+
+        system_log = bound_system_log
+
     try:
         return SafeThreadingHTTPServer(
-            (host, port), handler_factory(store, token, hbm_preflight)
+            (host, port), handler_factory(store, token, hbm_preflight, system_log)
         )
     except OSError as exc:
         raise UX.OperationalUXError(f"could not bind loopback API: {exc}") from exc
@@ -498,6 +563,10 @@ def parser():
         "--enable-hbm-preflight",
         action="store_true",
         help="opt in to authenticated, query-only PCI/power/compute-owner checks",
+    )
+    serve.add_argument(
+        "--enable-system-log", action="store_true",
+        help="opt in to authenticated bounded host journal summaries",
     )
     return ap
 
@@ -574,6 +643,7 @@ def main(argv=None):
                     args.host,
                     args.port,
                     enable_hbm_preflight=args.enable_hbm_preflight,
+                    enable_system_log=args.enable_system_log,
                 ) as server:
                     print(
                         "{} console: http://{}:{}/".format(

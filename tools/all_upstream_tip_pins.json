@@ -1,8 +1,8 @@
 {
   "schema": "170hx-xray-all-upstream-pins-v2",
-  "constructed_utc": "2026-12-30T16:50:16Z",
-  "source": "R&D/research-evidence/upstream-refresh-2026-12-30-console.md",
-  "pin_basis": "console_ref_observed_2026-12-30; other_refs_retained_from_2026-12-29; baseline checkout commits retained from 2026-12-10 ledger; source semantics independently reviewed",
+  "constructed_utc": "2026-12-31T09:41:01Z",
+  "source": "R&D/research-evidence/upstream-refresh-2026-12-31-console.md",
+  "pin_basis": "console_ref_observed_2026-12-31; other_refs_retained_from_2026-12-29; baseline checkout commits retained from 2026-12-10 ledger; source semantics independently reviewed",
   "remotes": [
     {
       "id": "git-001",
@@ -239,7 +239,7 @@
       "id": "git-034",
       "url": "https://github.com/portz3r0/pico-ga100vfi-console.git",
       "ref": "refs/heads/main",
-      "commit": "160ae9a518e1b96299ed14c429a21f5ecf0de369",
+      "commit": "18d36920e896ccbff45aea7e720834c9bfede17f",
       "baseline_commit": "5575e2d93bf345bb3051f6797f1a42cdd97b3e6c"
     },
     {

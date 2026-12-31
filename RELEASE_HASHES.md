@@ -1,9 +1,50 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.8.0 public source identity
+# 170HX-XRAY 4.9.0 public source identity
 
-## 2026-12-30 three-source live-path integration (current)
+## 2026-12-31 Console 2.1 integration (current)
+
+`portz3r0/pico-ga100vfi-console` advanced from `160ae9a` to release 2.1.0
+commit `18d36920e896ccbff45aea7e720834c9bfede17f`. The exact diff adds
+stress testing, multi-boot system logs, support data, 300/325/350 W driver
+ROM override choices and a two-stage clock/offset order. It does not change
+the fuse map, glitch transport, OTP executor, InfoROM patcher or planner.
+All nine priority refs still matched their reviewed tips at final drift check;
+the 45-ref broad manifest was validated without new remote claims. The
+[dated reconciliation](docs/UPSTREAM_RECONCILIATION_2026-12-31.md) and
+[source ledger](R&D/research-evidence/upstream-refresh-2026-12-31-console.md)
+preserve the exact scope.
+
+XRAY 4.9.0 adds an optional exact-card CUDA HBM/FP64 stress diagnostic,
+bounded read-only host-log and backup inventory, a private summary-first
+support ZIP, exact-ROM override record review, an experimental guarded host
+stager with post-load range observation, and the two-stage NVML clock path.
+The host stage has synthetic tests but has **not** been run on a GPU host.
+It does not reload the driver or raise a power limit. UUID while unbound,
+bootloader-selected initrd, loaded driver VBIOS bytes, and board power safety
+remain unproven. No GPU workload, host override stage, VRM, fuse, SPI or
+InfoROM write was run during this release.
+
+The complete Python suite passed **1,542 tests** on Python 3.9 (17 expected
+skips) and **1,542 tests** on Python 3.15 (7 expected skips). Ruff `E9,F`,
+Mypy across 237 indexed/new Python files, Pylint errors-only, Bandit
+medium/high and targeted Semgrep `p/python` passed; Semgrep found zero
+findings in eight affected source files. The CUDA worker is clang-formatted
+and compiled on ai-ws with CUDA 13.5 `nvcc` from source SHA-256
+`d53c04dc86081462faf97347c2e272a22d744babfc4a2f5d80ce2d74e1bf3dba`;
+the temporary binary SHA-256 was
+`e921acf6e7a91aecd2f9977db250602c15832a8f563787ecbbb92bdfdd7eea80`.
+It was not executed on a GPU. The available LLVM 19 clang-tidy cannot parse
+CUDA 13.5 headers, so its CUDA audit is toolchain-blocked rather than passed.
+The generated unlock-plan contract, self-test, registry audit, documentation
+mirrors, public provenance boundary and both checksum manifests passed.
+
+| Indexed regular files | Root manifest entries | R&D Markdown | Gitlinks | `SHA256SUMS` SHA-256 | `R&D/SHA256SUMS` SHA-256 |
+|---:|---:|---:|---:|---|---|
+| 754 | 752 | 334 | 1 | `5564618bb69dcbfbb5508890a8961e620ed8864b873852a56860e762e951a65f` | `02e07f5a6cecff2318b0c9776c3026a4ac061bf621b49bd5319c725ef609e2eb` |
+
+## 2026-12-30 three-source live-path integration (previous)
 
 The public console, dalzyu Pico and CiMP sources are pinned at
 `160ae9a518e1b96299ed14c429a21f5ecf0de369`,

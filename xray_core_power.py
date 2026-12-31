@@ -246,8 +246,14 @@ def apply_core_power(*, bdf: str, expected_uuid: str,
             current_offset = backend.offset()
             if not low <= power_watts * 1000 <= high:
                 raise CorePowerError("power target is outside live NVML limits")
-            if core_max_mhz and not 210 <= core_max_mhz <= max_core:
-                raise CorePowerError("core clock target is outside live NVML limits")
+            # A newly applied offset can raise the driver's reported maximum.
+            # The additive bound is only a preflight hypothesis: query NVML
+            # again after the offset before asking for the higher clock.
+            post_offset_bound = max_core
+            if offset_mhz is not None and current_offset is not None:
+                post_offset_bound = max_core - current_offset[0] + offset_mhz
+            if core_max_mhz and not 210 <= core_max_mhz <= post_offset_bound:
+                raise CorePowerError("core clock target is outside the offset-adjusted NVML bound")
             if (offset_mhz is not None and
                     (current_offset is None or offset_mhz > current_offset[2]
                      or offset_mhz < max(0, current_offset[1]))):
@@ -270,9 +276,11 @@ def apply_core_power(*, bdf: str, expected_uuid: str,
                     or backend.uuid() != expected_uuid
                     or hashlib.sha256(pinned_nvml.read_bytes()).hexdigest() != nvml_sha256):
                 raise CorePowerError("card or NVML library changed before action")
-            _journal(journal, "core-clock-command-begun", target_mhz=core_max_mhz)
+            staged_core = min(core_max_mhz, max_core) if core_max_mhz else 0
+            _journal(journal, "core-clock-command-begun", target_mhz=staged_core,
+                     final_target_mhz=core_max_mhz)
             commands_started.append("core-clock")
-            backend.set_clock(core_max_mhz)
+            backend.set_clock(staged_core)
             _journal(journal, "core-clock-command-returned")
             _journal(journal, "power-command-begun", target_mw=power_watts * 1000)
             commands_started.append("power")
@@ -288,6 +296,19 @@ def apply_core_power(*, bdf: str, expected_uuid: str,
                 if final_offset is None or final_offset[0] != offset_mhz:
                     raise CorePowerError("offset readback differs")
                 _journal(journal, "offset-command-verified")
+            if core_max_mhz > max_core:
+                observed_max = backend.max_core_clock()
+                _journal(journal, "post-offset-max-read", observed_max_mhz=observed_max,
+                         requested_mhz=core_max_mhz)
+                if observed_max < core_max_mhz:
+                    raise CorePowerError("NVML did not expose the requested post-offset maximum")
+                if _pci_identity(bdf, sysfs_root) != identity or backend.uuid() != expected_uuid:
+                    raise CorePowerError("card identity changed before final core-clock command")
+                _journal(journal, "final-core-clock-command-begun",
+                         target_mhz=core_max_mhz)
+                commands_started.append("final-core-clock")
+                backend.set_clock(core_max_mhz)
+                _journal(journal, "final-core-clock-command-returned")
             if _pci_identity(bdf, sysfs_root) != identity or backend.uuid() != expected_uuid:
                 raise CorePowerError("card identity changed after profile")
             post_clock = backend.current_core_clock()

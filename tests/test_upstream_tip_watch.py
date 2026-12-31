@@ -17,7 +17,7 @@ from unittest import mock
 from tools import check_upstream_tips as watch
 
 ROOT = Path(__file__).resolve().parents[1]
-LEDGER = ROOT / "R&D/research-evidence/upstream-refresh-2026-12-30-console.md"
+LEDGER = ROOT / "R&D/research-evidence/upstream-refresh-2026-12-31-console.md"
 WORKFLOW = ROOT / ".github/workflows/upstream-tip-watch.yml"
 
 
@@ -28,7 +28,7 @@ class UpstreamTipWatchTests(unittest.TestCase):
     def test_exact_pins_are_present_in_dated_read_only_ledger(self):
         ledger = LEDGER.read_text(encoding="utf-8")
         self.assertEqual(len(self.manifest["remotes"]), 9)
-        self.assertEqual(self.manifest["observed_utc"], "2026-12-30T16:50:16Z")
+        self.assertEqual(self.manifest["observed_utc"], "2026-12-31T09:41:01Z")
         for pin in self.manifest["remotes"]:
             with self.subTest(name=pin["name"]):
                 self.assertIn(

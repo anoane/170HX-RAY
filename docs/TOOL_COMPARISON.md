@@ -2,6 +2,31 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Why 170HX-XRAY exists
 
+## December 31 pico-console 2.1 comparison
+
+Console [`18d3692`](UPSTREAM_RECONCILIATION_2026-12-31.md) advances the
+operational surface without changing its fuse, glitch, OTP or InfoROM code.
+It adds sustained HBM/FP64 stress, system logs, broader support data and
+300/325/350 W driver ROM override choices. XRAY 4.9.0 independently adds
+an exact-card optional CUDA stress worker with sampled power and ECC gates,
+bounded summary-first logs, a private host support ZIP and exact-ROM record
+replay. Its existing NVML path now rechecks the maximum clock after an offset
+before issuing an above-current-maximum request.
+
+The upstream stress test can continue without an initial sensor reading and
+reports peak power alone; a matching FP64 consensus is not an independent
+answer or per-SM-ID proof. Its support case can include raw state bytes and
+best-effort masking, so XRAY's host support archive omits log text and raw
+backup bytes. The exact A100 ROM contains two embedded images whose original
+150/300/300 W power entries and checksums match the source's ordered
+replacement-record arithmetic at 300, 325 and 350 W. That is strong byte
+compatibility, not a loaded-driver or board power result. The ROM installer
+is experimental: XRAY requires a current-kernel initramfs, fresh double
+NVFlash exports, exact ROM/window comparison, a journal and seven-file
+archive byte closure, then separately observes the loaded driver option and
+NVML range. A driver-accepted 300, 325 or 350 W ceiling remains unqualified
+without the intended board's VRM, cooling and workload measurements.
+
 ## December 30 pico-console 2.0 comparison
 
 The newly audited [console `160ae9a`](UPSTREAM_RECONCILIATION_2026-12-30.md)
@@ -12,9 +37,10 @@ provisioning, OC controls and a short OpenCL benchmark. XRAY has now added
 strict **offline** compatibility/review for the SS tuple, saved dumps,
 conventional columns, runtime HBM CFG1, flat-IFR candidates and console shot
 receipts. It retains its per-card multi-epoch planning and sampled benchmark
-power envelope. Those two tools do not yet have identical live operational
-coverage: XRAY does not offer a live BAR resizer, live OC/PLL controller,
-InfoROM flasher or live console campaign transport.
+power envelope. At the time of this 2.0 audit the tools lacked identical live
+operational coverage. XRAY's subsequent 4.8.0 integration added separately
+gated BAR1, NVML core/power, InfoROM and Pico transport paths; direct memory
+PLL and Gen4 register writes still remain review-only.
 
 | Disagreement or missing proof | Exact console behavior | XRAY boundary |
 |---|---|---|
