@@ -188,6 +188,21 @@ def complete_console_ecc_pair(plan):
 
 
 class TypedOtpImportTests(unittest.TestCase):
+    def test_categorical_never_write_gate_precedes_live_dispatch(self):
+        from xray_live_otp_import import _reject_never_write
+
+        for plane, row, after in (
+            ("fpf", 0, 1),
+            ("ff", 223, 0x21),
+            ("iff", 484, ((0x823824 >> 2) << 6) | 0x3D),
+            ("iff", 484, ((0x823808 >> 2) << 6) | 0x3D),
+        ):
+            with self.subTest(plane=plane, row=row, after=after):
+                with self.assertRaises(TypedOtpImportError):
+                    _reject_never_write({"plane": plane, "row": row,
+                                         "after": after})
+        _reject_never_write({"plane": "fpf", "row": 48, "after": 1 << 5})
+
     def test_typed_otp_uses_the_shared_maintenance_host_lock(self):
         self.assertEqual(str(HOST_LIVE_LOCK), "/run/lock/170hx-xray-live.lock")
         with tempfile.TemporaryDirectory() as temporary:

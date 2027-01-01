@@ -28,7 +28,8 @@ from pathlib import Path
 from typing import Any
 
 import otp_vfi_append as otp
-from xray_console_compat import COLUMN_ALLOWLIST, SS_OVERRIDE_ROWS, strict_json_loads
+from xray_console_compat import (COLUMN_ALLOWLIST, SS_OVERRIDE_ROWS,
+                                 never_write_reason, strict_json_loads)
 from xray_console_master_plan import review_master_plan
 from xray_inforom_apply import InfoRomApplyError, _host_lock
 
@@ -39,6 +40,14 @@ SCHEMA = "170hx-xray-upstream-typed-otp-intent-v1"
 CANONICAL_TRUST_STORE = "/etc/170hx-xray/typed-otp-trust.json"
 HOST_LIVE_LOCK = Path("/run/lock/170hx-xray-live.lock")
 SOURCE_VARIANTS = ("console", "cimp")
+
+
+def _reject_never_write(op: dict[str, Any]) -> None:
+    plane = op.get("plane")
+    kind = "direct" if plane == "fpf" else plane if isinstance(plane, str) else "unknown"
+    reason = never_write_reason(op.get("row"), op.get("after", 0), kind)
+    if reason is not None:
+        raise TypedOtpImportError(reason)
 GPIO_REG, GPIO_TRIGGER, GPIO_MASK = 0xD65C, 0xD604, 0x30FF
 GPIO_POLL_SECONDS = 2.0
 CIMP_COLUMN_GROUPS = {
@@ -240,6 +249,7 @@ def review_typed_burn(plan: dict[str, Any], rows: list[int],
             else:
                 op.update(word=item["word"], before=rows[item["row"]],
                           after=item["word"])
+            _reject_never_write(op)
             operations.append(op)
     # Console emits direct, FF chain-1/chain-2, then IFF.  Keep the exact
     # sequence, including multiple additive direct bits on one physical row.
@@ -551,6 +561,8 @@ def review_cimp_burn(plan: dict[str, Any], snapshot: dict[str, Any],
     # CiMP vfi_burn.py 00ae runs ordinary FF first, direct columns second,
     # red FF last.  This differs materially from the console queue.
     operations = pre_column_ff + column_ops + red_ff
+    for operation in operations:
+        _reject_never_write(operation)
     payload: dict[str, Any] = {
         "schema": SCHEMA, "source_format": "cimp-vfi-burn-00ae163",
         "source_variant": "cimp",
@@ -822,6 +834,7 @@ def _validate_typed_live_intent(intent: dict[str, Any]) -> None:
     for op in operations:
         if not isinstance(op, dict) or op.get("plane") not in ("fpf", "ff", "iff"):
             raise TypedOtpImportError("typed live path accepts only FPF/FF/IFF")
+        _reject_never_write(op)
         row, before, after = op.get("row"), op.get("before"), op.get("after")
         if (type(row) is not int or type(before) is not int or type(after) is not int
                 or not 0 <= row < 512 or not 0 <= before <= 0xFFFFFFFF
@@ -912,6 +925,7 @@ def _validate_typed_live_intent(intent: dict[str, Any]) -> None:
 def _program_typed_one(session: otp.VfiAppendSession, op: dict[str, Any],
                        expected: list[int]) -> dict[str, Any]:
     """Issue one source-typed row pulse with journal-before-command discipline."""
+    _reject_never_write(op)
     row, old, target = op["row"], op["before"], op["after"]
     session._attest_ownership()
     session.gate_snapshot(require_armed=True)
@@ -1162,6 +1176,7 @@ def _program_console_one(session: ConsoleTypedSession, op: dict[str, Any],
     """One direct/IFF pulse or the console's FF inert then arm pair."""
     if session.journal is None:
         raise TypedOtpImportError("console OTP requires a durable journal")
+    _reject_never_write(op)
     row, target = op["row"], op["after"]
     steps = ([target & ~0x1F, target] if op["plane"] == "ff" else [target])
     prior = op["before"]

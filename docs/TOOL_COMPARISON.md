@@ -2,6 +2,24 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Why 170HX-XRAY exists
 
+## January 1 pico-console 2.1.1 comparison
+
+Console [`f0b199b`](UPSTREAM_RECONCILIATION_2027-01-01.md) adds a volatile
+fuse-controller mask opener, P2P/startup display, 24-partition HBM PLL scan,
+host bridge error masking during Hunt, a driver 615 ROM-override gate and a
+two-flash ECC InfoROM reset proposal. XRAY 4.10.0 adds a separately enabled
+typed mask/address-latch probe, offline P2P/startup/SM views, 24-partition
+PLL review, strict installed/loaded driver version checks, and offline bridge
+and InfoROM reset reviews. It also narrows its BAR store primitive and rejects
+rows 0/1, FF bit 5, and two hazardous IFF targets at import and live dispatch.
+
+The upstream bridge routine clears `0x0400` as PCI Command SERR#, but SERR#
+is `0x0100`; `0x0400` is INTx Disable. Its FBPA temperature DATA latch is
+stateful, so XRAY does not add it to passive read. The source's unknown
+driver version passes its “too old” test, whereas XRAY refuses staging. The
+InfoROM sequence has no same-card physical reset/cold-recovery evidence here.
+No new public fuse coordinate or proven OTP sequence appears in this diff.
+
 ## December 31 pico-console 2.1 comparison
 
 Console [`18d3692`](UPSTREAM_RECONCILIATION_2026-12-31.md) advances the

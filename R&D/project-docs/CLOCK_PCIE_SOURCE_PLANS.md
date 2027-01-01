@@ -28,7 +28,7 @@ execute a candidate.
 
 | Route | Pinned source | Ordered action modeled | Required new evidence |
 |---|---|---|---|
-| Memory PLL | [console `160ae9a`, `host/ga100vfi/overclock.py`](https://github.com/portz3r0/pico-ga100vfi-console/blob/160ae9a518e1b96299ed14c429a21f5ecf0de369/host/ga100vfi/overclock.py) | Read lock `0x903C7C`, cfg `0x903C90`, coeff `0x903C98`; substitute multiplier in coeff bits 15:8; broadcast one value to `0x98BC98`; write zero fence at `0x1211FC`; 500 cfg reads plus timed stable poll; exact coeff readback; one attempt to restore old value on failure | Exclusive card/driver coordination, exact board clock profile, journaled write, full HBM/ECC validation, cold recovery |
+| Memory PLL | [console `f0b199b`, `host/ga100vfi/overclock.py`](https://github.com/portz3r0/pico-ga100vfi-console/blob/f0b199bdb0c44999f9668da016d5604b67c6fa0f/host/ga100vfi/overclock.py) | Inspect all 24 FBPA partitions because partition 0 may be off; select a stable active coefficient, require active multipliers to agree, substitute bits 15:8; broadcast one value to `0x98BC98`; write zero fence at `0x1211FC`; poll and read back at the selected partition | Exclusive card/driver coordination, exact board clock profile, journaled write, full HBM/ECC validation, cold recovery |
 | E1 PHY init | [CiMP `00ae163`, `tools/pcie/cmp-e1steps`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/00ae163296bfd2f23e58e493fc73ee523fb99a0b/tools/pcie/cmp-e1steps) | Seven masked BAR0 read-modify-writes below, on a driver-bound idle `10de:20c2` at Gen3 with `GEN23_DISABLE=0` and `DISABLE_SW_OVERRIDE` bit 0 set | Exclusive coordination with bound NVIDIA driver, exact card/root binding, one-store semantics, per-step journal/readback and host recovery |
 | Gen4 retrain | [CiMP `00ae163`, `tools/pcie/cmp-gen4retrain`](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools/blob/00ae163296bfd2f23e58e493fc73ee523fb99a0b/tools/pcie/cmp-gen4retrain) | On a fresh **post-E1** capture advertising 16 GT/s at both ends: root LnkCtl2 target 4, endpoint LnkCtl2 target 4, root LnkCtl Retrain Link bit 5; one attempt and 60 s settle | Root-port ownership, link-loss containment, signal-margin and repeated-cold-boot qualification |
 
@@ -63,11 +63,11 @@ mapping with a bound driver, but it does not own or serialize the driver's
 state. The current user-space BAR and config routes therefore cannot meet
 this operation's ownership boundary. The memory PLL writer has the same
 bound-driver race. An interactive confirmation alone cannot remove it.
-The console PLL writer itself uses `struct.pack_into` on BAR0. CiMP reports a
-transient zero-store hazard from that primitive on its E1 path. Whether the
-same behavior affects the PLL route is unmeasured, so the two public sources
-cannot be combined into an executable writer without a qualified store
-primitive and electrical observation.
+Console 2.1.1 changed its BAR0 writer from `struct.pack_into` to an aligned
+native `u32` memoryview store after reporting a transient zero-store hazard.
+XRAY also changed its narrow userspace blank-FF append transport to this
+primitive. The actual PLL waveform and bound-driver ownership remain
+unmeasured, so this is still a review-only route.
 
 ## Strict offline input examples
 
@@ -87,6 +87,15 @@ recommended clock settings. The `identity` object is repeated in each file:
   "memory_pll": {"lock":4294967295,"configuration":32,"coefficient":305412096,"stock_multiplier":56,"target_multiplier":60}
 }
 ```
+
+That v1 example remains importable for historical artifacts but carries a
+partition-zero-only blocker. The preferred v2 schema replaces `lock`,
+`configuration`, and `coefficient` with `partitions`: exactly 24 ordered objects
+`{"index":0..23,"lock":u32,"configuration":u32,"coefficient":u32}`.
+Unavailable partitions may report `0`, `0xffffffff`, or a `0xbad...`
+coefficient. Every active partition must have a stable configuration and the
+same multiplier. V2 can select a nonzero active partition; neither schema
+authorizes a live PLL write.
 
 `e1.json`:
 

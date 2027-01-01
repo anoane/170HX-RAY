@@ -10,19 +10,22 @@ clock, flash a ROM or fuse a card. Staging and post-load observation do not
 qualify a board for operation at the selected maximum.
 
 The upstream record grammar and values are credited to
-[portz3r0/pico-ga100vfi-console at `18d36920`](https://github.com/portz3r0/pico-ga100vfi-console/blob/18d36920e896ccbff45aea7e720834c9bfede17f/host/ga100vfi/overclock.py).
+[portz3r0/pico-ga100vfi-console at `f0b199bd`](https://github.com/portz3r0/pico-ga100vfi-console/blob/f0b199bdb0c44999f9668da016d5604b67c6fa0f/host/ga100vfi/overclock.py).
 XRAY independently derives the six records, checks their byte replay on both
 embedded VBIOS windows of the exact full-SPI image, and implements the host
 stage under AGPL-3.0-or-later. See [the record review](OC_OVERRIDE_REVIEW.md).
+The source now requires NVIDIA driver **615 or newer** for these overrides.
+XRAY refuses staging when the driver version is missing, malformed, or older.
 
 ## Stage manifest
 
 The manifest is strict JSON: duplicate or unknown keys are refused. Its exact
 top-level keys are `schema`, `boot_id`, `cards`, `watts`, `rom_sha256`,
-`nvflash_sha256`, `driver_module_sha256`, `initramfs_tool_sha256`,
+`nvflash_sha256`, `driver_module_sha256`, `modinfo_sha256`,
+`driver_version`, `initramfs_tool_sha256`,
 `initramfs_extractor_sha256`, `initrd_sha256`, `initramfs_mode`, and
 `kernel_release`. `schema` is
-`170hx-xray-oc-override-host-stage-v1`; `initramfs_mode` is
+`170hx-xray-oc-override-host-stage-v2`; `initramfs_mode` is
 `update-initramfs`. Each of one to four `cards` has exactly `bdf`, `uuid`,
 `subsystem_device`, and `physical_path`. The BDF is canonical
 `domain:bus:device.function`; the UUID is a **prior driver-bound claim**, not
@@ -34,8 +37,14 @@ to the manifest. The ROM SHA-256 must be
 for the 1 MiB `A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom`.
 
 The driver module must be a `nvidia.ko` file or supported compressed variant
-under the selected kernel's module tree. Its hash binds an **on-disk file**;
-it does not prove which module bytes are later loaded. The exact
+under the selected kernel's module tree. Its hash binds an **on-disk file**.
+The manifest also binds the exact module version and the SHA-256 of the
+`modinfo` executable. Stage resolves a distribution `modinfo` symlink to its
+regular executable, verifies those bytes, copies them under the required
+`modinfo` basename, and invokes that private copy with `-F version` and the
+**exact pinned module path**. The result must match the manifest and have a
+major version of at least 615 before any host files are changed. This does
+not prove which module bytes are later loaded. The exact
 `/boot/initrd.img-<running-kernel-release>` file is required. `dracut` is not
 supported because this implementation has not qualified an equally exact
 rebuild-and-archive-closure path for it.
@@ -61,6 +70,7 @@ python3 xray_live_maintenance.py oc-override-stage \
   --rom A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom \
   --nvflash PINNED_NVFLASH \
   --driver-module PINNED_NVIDIA_MODULE \
+  --modinfo PINNED_MODINFO \
   --initramfs-tool PINNED_UPDATE_INITRAMFS \
   --initramfs-extractor PINNED_UNMKINITRAMFS \
   --initrd /boot/initrd.img-RUNNING_KERNEL_RELEASE \
@@ -75,8 +85,9 @@ exceeds 1,024 bytes with these six records per card.
 
 The stage takes a host maintenance lock, checks the boot ID and unbound PCI
 identity/subsystem/path, scans bounded modprobe configuration for another
-override option, and rereads the pinned inputs immediately before the first
-host write. It obtains two NVFlash InfoROM and VBIOS exports per card. Each
+override option, and rereads the pinned inputs and on-disk module version
+immediately before the first host write. It obtains two NVFlash InfoROM and
+VBIOS exports per card. Each
 VBIOS export must be byte-identical to either the pinned **full 1 MiB SPI**
 image or the exact `0x42400` embedded VBIOS window of that image. The result
 records which form each card produced. A window export does not prove the
@@ -102,7 +113,7 @@ the final poison record, which is why the journal entry before each command
 and the original initramfs copy are retained.
 
 After a **separately controlled** driver load, a read-only check can observe
-the selected option and NVML power range:
+the selected option, loaded driver version, and NVML power range:
 
 ```text
 python3 xray_live_maintenance.py oc-override-verify \
@@ -115,9 +126,11 @@ python3 xray_live_maintenance.py oc-override-verify \
 ```
 
 The check requires exact PCI identity/path, prior UUID, VBIOS version,
+an observed loaded NVIDIA driver version matching the manifest and at least 615,
 `/proc/driver/nvidia/params` option text, and a 100 W lower plus the selected
-upper NVML limit. It reports refusal if the driver does not expose the chosen
-range, including 325 or 350 W. It still cannot prove the driver's loaded
+upper NVML limit. An unknown, old, or mismatched loaded version produces a
+non-success report. It also reports refusal if the driver does not expose the
+chosen range, including 325 or 350 W. It still cannot prove the driver's loaded
 VBIOS image bytes, the loaded kernel module hash, that the bootloader used
 this rebuilt initramfs, or electrical and thermal safety at that limit.
 No power limit is raised by the stage or verification commands.
@@ -129,7 +142,8 @@ modify modprobe files or driver state between checks; userspace cannot make
 that global state atomic. The stage therefore rechecks just before writes,
 but it cannot claim kernel-owned transaction isolation. A per-card UUID is
 verified only after the driver is loaded. Synthetic filesystem and command
-tests cover successful closure, changed-image enforcement, missing archive
+tests cover successful closure, missing/old/mismatched driver versions,
+modinfo digest mismatch, changed-image enforcement, missing archive
 config, decoy paths, option collisions, interruption poisoning, option
 refusal, and the 1–4 card cap. No live host stage or board power qualification
 has been performed by these tests.

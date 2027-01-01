@@ -273,6 +273,24 @@ class MemoryJournal(object):
         return record
 
 
+class BarTransportUnitTests(unittest.TestCase):
+    def test_native_u32_store_preserves_adjacent_bytes(self):
+        bar = BACKEND.MappedBar0("unused")
+        bar.mapping = bytearray(b"\xaa" * 12)
+        bar.write32(4, 0x12345678)
+        self.assertEqual(bytes(bar.mapping),
+                         b"\xaa" * 4 + b"\x78\x56\x34\x12" + b"\xaa" * 4)
+
+    def test_native_u32_store_rejects_bad_offset_and_value(self):
+        bar = BACKEND.MappedBar0("unused")
+        bar.mapping = bytearray(12)
+        for offset, value in ((1, 0), (-4, 0), (0, -1),
+                              (0, 0x100000000), (0, True)):
+            with self.subTest(offset=offset, value=value):
+                with self.assertRaises(BACKEND.VfiAppendError):
+                    bar.write32(offset, value)
+
+
 class CompilerPolicyUnitTests(unittest.TestCase):
     def test_runtime_row_space_rejects_old_holes_and_unstable_tail(self):
         baseline = [0] * 512

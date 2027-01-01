@@ -28,6 +28,7 @@ from pathlib import Path
 import re
 import stat
 import struct
+import sys
 import time
 import uuid
 from typing import Any, Optional
@@ -1453,7 +1454,22 @@ class MappedBar0(object):
     def write32(self, offset, value):
         if self.mapping is None:
             raise VfiAppendError("BAR0 mapping is unavailable")
-        struct.pack_into("<I", self.mapping, offset, value & 0xFFFFFFFF)
+        # A packed-struct destination may be cleared before the final value
+        # is stored. That intermediate zero is a separate MMIO operation for
+        # a BAR mapping and can close a privilege mask. Keep this transport
+        # restricted to aligned little-endian 32-bit native stores. The
+        # controller transaction still needs independent electrical review.
+        _require(type(offset) is int and 0 <= offset <= MAP_SIZE - 4 and
+                 offset % 4 == 0, "BAR0 write requires an aligned u32 offset")
+        _require(type(value) is int and 0 <= value <= 0xFFFFFFFF,
+                 "BAR0 write requires a u32 value")
+        _require(sys.byteorder == "little" and struct.calcsize("I") == 4,
+                 "BAR0 native u32 store requires a little-endian host")
+        words = memoryview(self.mapping)[offset:offset + 4].cast("I")
+        try:
+            words[0] = value
+        finally:
+            words.release()
 
 
 def _journal_name_pattern(bdf):

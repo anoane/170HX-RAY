@@ -15,7 +15,7 @@ All output paths must be new. XRAY refuses to overwrite evidence.
 
 The [31 December source audit](docs/UPSTREAM_RECONCILIATION_2026-12-31.md)
 separates Console 2.1's new stress, logs, support and power features from its
-unchanged fuse/glitch code. The following commands are part of XRAY 4.9.0.
+unchanged fuse/glitch code. The following commands are part of XRAY 4.10.0.
 Only `stress-optional` starts a CUDA workload. The log and ROM review commands
 are read-only; a separate experimental ROM stage writes host files and rebuilds
 the initramfs. The support command writes a private ZIP containing summary
@@ -75,6 +75,7 @@ sudo python3 -B 170HX-XRAY.py live-maintenance -- oc-override-stage \
   --rom /secure/A100_80GB_PCIe_92.00.A0.00.03_full_spi.rom \
   --nvflash /secure/pinned/nvflash \
   --driver-module /lib/modules/RUNNING_KERNEL/path/to/nvidia.ko \
+  --modinfo /usr/sbin/modinfo \
   --initramfs-tool /usr/sbin/update-initramfs \
   --initramfs-extractor /usr/bin/unmkinitramfs \
   --initrd /boot/initrd.img-RUNNING_KERNEL \
@@ -2601,6 +2602,92 @@ python3 tools/update_unlock_plan_contract.py --check
 
 Regeneration updates documentation only; it does not validate a physical
 coordinate, sign a plan, authorize execution or regenerate release hashes.
+
+## Console 2.1.1 controller access and review tools
+
+These commands are independent of normal `capture`, `full-report` and `plan`.
+They are not called automatically by those modes. On a Linux maintenance host,
+the first controller command reads allowlisted registers only:
+
+```sh
+python3 tools/170hx_controller_access.py --bdf 0000:01:00.0
+```
+
+After unloading the NVIDIA driver for that exact card, an operator may load
+the XRAY helper with `allow_ctrl_access=1` and explicitly request a volatile
+mask/address-latch probe. This command has **not** been run on a physical card
+in 4.10.0; it requires a terminal and a new secure receipt path:
+
+```sh
+python3 tools/170hx_controller_access.py --bdf 0000:01:00.0 \
+  --open --expected-mask 0xfffffffe \
+  --output /secure/card-01-ctrl-access.json
+```
+
+The tool writes `/secure/card-01-ctrl-access.json.journal.jsonl` with intent
+before the ioctl. It may make one volatile `CTRL_PLM` store and two
+`FUSEADDR` stores, but no fuse-controller command. Check `mask_fully_open`
+and `access_probe_succeeded` separately. A partial mask with a verified
+address latch is not permission to burn. See
+[the controller-access boundary](docs/CTRL_ACCESS_2_1_1.md).
+
+For a complete existing MAIN capture, decode the startup/tail count, P2P
+record state and conditional SM topology without a live write:
+
+```sh
+python3 xray_console_observation.py --input capture.json \
+  --output console-observation.json
+```
+
+The optional temperature decoder accepts separately acquired stateful
+maintenance latch samples. It never silently reads `FBPA+0x3cbc` during a
+passive report. The format and provenance requirements are in
+[the observation guide](docs/CONSOLE_2_1_1_READ_OBSERVATION.md).
+
+For a volatile NVML core offset, inspect the exact-card command first:
+
+```sh
+python3 -B 170HX-XRAY.py live-maintenance -- core-power-apply --help
+```
+
+An explicit `--offset-mhz` now requires a loaded NVIDIA driver with a
+well-formed version at least 615 before any NVML setter. This is a
+conservative compatibility gate; it does not prove that the requested clock
+is stable. Power and clock requests without an offset still use their live
+NVML bounds. See the [core-offset gate](docs/CORE_POWER_DRIVER_GATE.md).
+
+For a complete 24-partition HBM PLL observation, use the v2 schema in
+[the PLL review guide](docs/CLOCK_PCIE_SOURCE_PLANS.md):
+
+```sh
+python3 xray_clock_pcie_review.py memory-pll \
+  --input pll-24-partitions.json --output pll-review.json
+```
+
+Host bridge changes are a read-only proposal with a corrected SERR bit:
+
+```sh
+python3 xray_pcie_bridge_error_review.py capture --bdf 0000:01:00.0 \
+  --out card-01-ancestor-config.json
+python3 xray_pcie_bridge_error_review.py review \
+  --snapshot card-01-ancestor-config.json --out card-01-bridge-review.json
+```
+
+To prepare **offline** ECC InfoROM reset images from a native IFR backup:
+
+```sh
+python3 xray_inforom_ecc_reset.py review --backup card-01-native.ifr \
+  --identity-json card-01-identity.json --output card-01-ecc-review
+python3 xray_inforom_ecc_reset.py verify-readback \
+  --bundle card-01-ecc-review --stage 1 --readback supplied-stage1.ifr \
+  --identity-json card-01-identity.json
+```
+
+The InfoROM module cannot flash; its `execute_live()` returns `EOPNOTSUPP`.
+These examples are syntax-checked and unit-tested, while the live controller
+probe, bridge capture on a target host, and InfoROM effect remain untested on
+hardware. See [the InfoROM review](docs/INFOROM_ECC_RESET_REVIEW.md) and
+[bridge review](docs/PCIE_BRIDGE_ERROR_MASK_REVIEW.md).
 
 ## Interpreting success
 

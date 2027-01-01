@@ -2,12 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Offline safety/provenance tests for the XRAY registry and helper boundary."""
 
+import ctypes
 import importlib.util
 import json
 import re
 import subprocess
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -274,13 +276,14 @@ class RegistryAccessTests(unittest.TestCase):
 
     def test_kernel_exposes_no_programming_ioctl_or_generic_write(self):
         ioctl_names = re.findall(
-            r"^#define\s+(XRAY_IOC_[A-Z0-9_]+)\s+_IO",
+            r"^#define\s+(XRAY_IOC_[A-Z0-9_]+)\s+(?:\\\s*)?_IO",
             self.uapi_text,
             re.MULTILINE,
         )
         self.assertEqual(
             set(ioctl_names),
-            {"XRAY_IOC_INFO", "XRAY_IOC_READ32", "XRAY_IOC_DUMP", "XRAY_IOC_LAST"},
+            {"XRAY_IOC_INFO", "XRAY_IOC_READ32", "XRAY_IOC_DUMP",
+             "XRAY_IOC_LAST", "XRAY_IOC_CTRL_ACCESS"},
         )
         self.assertNotRegex(self.kernel_text, r"\.compat_ioctl\s*=")
         self.assertNotRegex(self.kernel_text, r"#define\s+XRAY_FUSEWDATA\s")
@@ -316,7 +319,9 @@ class RegistryAccessTests(unittest.TestCase):
         self.assertEqual(self.xray.XRAY_IOC_READ32, 0xC0305802)
         self.assertEqual(self.xray.XRAY_IOC_DUMP, 0xD0E05803)
         self.assertEqual(self.xray.XRAY_IOC_LAST, 0xD0E05804)
+        self.assertEqual(self.xray.XRAY_IOC_CTRL_ACCESS, 0xC0D85805)
         self.assertEqual(self.xray.XRAY_CAP_A100_CONTROLLER, 1 << 6)
+        self.assertEqual(self.xray.XRAY_CAP_CTRL_ACCESS, 1 << 7)
         self.assertRegex(
             self.uapi_text,
             r"#define\s+XRAY_CAP_A100_CONTROLLER\s+\(1U\s*<<\s*6\)",
@@ -331,6 +336,7 @@ class RegistryAccessTests(unittest.TestCase):
             ("xray_reg32", 48),
             ("xray_controller_snapshot", 64),
             ("xray_dump", 4320),
+            ("xray_ctrl_access", 216),
         ):
             self.assertIn(
                 "BUILD_BUG_ON(sizeof(struct %s) != %d);" % (structure, expected_size),
@@ -353,6 +359,58 @@ class RegistryAccessTests(unittest.TestCase):
         self.assertTrue(
             helper.info_document()["capability_flags"]["a100_20b5_controller"]
         )
+
+    def test_typed_controller_access_receipt_checks_exact_latch_and_mask(self):
+        xray = self.xray
+        helper = object.__new__(xray.XrayHelperDevice)
+        helper.fd = 1
+        helper.capabilities = xray.XRAY_CAP_CTRL_ACCESS
+        identity = xray.XrayIdentity()
+        identity.generation = 1
+        identity.bus = 1
+        identity.vendor = 0x10DE
+        identity.device = 0x20C2
+        identity.subvendor = 0x10DE
+        identity.subdevice = 0x1585
+        helper._identities = {"0000:01:00.0": identity}
+
+        def fake_ioctl(_fd, _cmd, request):
+            response = xray.XrayCtrlAccess.from_buffer_copy(
+                ctypes.string_at(ctypes.addressof(request), ctypes.sizeof(request)))
+            response.observed_mask = 0xFFFFFFFE
+            response.after_mask = 0xFFFFFFFF
+            response.addr_before = 7
+            response.addr_probe = 6
+            response.addr_after = 7
+            response.writes_issued = 3
+            response.latch_verified = 1
+            response.mask_open_attempted = 1
+            response.entry_snapshot_valid = 1
+            response.exit_snapshot_valid = 1
+            response.entry.pmc_boot0 = 0x17000000
+            response.entry.fusectrl = 0xE0040000
+            response.entry.fuseaddr = 7
+            response.entry.crc_status = 0x55
+            response.entry.fusectrl_priv_mask = 0xFFFFFFFE
+            response.exit = response.entry
+            response.exit.fusectrl_priv_mask = 0xFFFFFFFF
+            return response
+
+        with mock.patch.object(xray, "_ioctl_structure", side_effect=fake_ioctl):
+            receipt = helper.open_ctrl_access("0000:01:00.0", 0xFFFFFFFE)
+        self.assertTrue(receipt["access_probe_succeeded"])
+        self.assertEqual(receipt["writes_issued"], 3)
+        self.assertFalse(receipt["fuse_write_eligible"])
+
+        def bad_ioctl(fd, cmd, request):
+            response = fake_ioctl(fd, cmd, request)
+            response.addr_after = 8
+            return response
+
+        with mock.patch.object(xray, "_ioctl_structure", side_effect=bad_ioctl):
+            bad = helper.open_ctrl_access("0000:01:00.0", 0xFFFFFFFE)
+        self.assertFalse(bad["access_probe_succeeded"])
+        self.assertIn("address probe/restoration mismatch", bad["protocol_errors"])
 
     def test_every_access_name_fails_closed_without_a_live_backend(self):
         for requested in self.xray.ACCESS_LEVELS:

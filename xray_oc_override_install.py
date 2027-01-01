@@ -55,10 +55,12 @@ from xray_oc_override_review import (
 )
 from xray_vbios_catalog import A100_80GB_PCIE_SHA256, A100_80GB_PCIE_SIZE_BYTES
 
-SCHEMA = "170hx-xray-oc-override-host-stage-v1"
+SCHEMA = "170hx-xray-oc-override-host-stage-v2"
 UUID_RE = re.compile(r"GPU-[0-9a-fA-F-]{36}\Z")
 BDF_RE = re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]\Z")
 HEX_SHA = re.compile(r"[0-9a-f]{64}\Z")
+DRIVER_VERSION = re.compile(r"[0-9]{3,4}(?:\.[0-9]{1,4}){1,3}\Z")
+MIN_DRIVER_MAJOR = 615
 OPTION = "NVreg_RegistryBinaryFilePerDevice"
 MAX_INITRD_BYTES = 512 * 1024 * 1024
 MAX_CONF_BYTES = 1024 * 1024
@@ -187,6 +189,42 @@ def _read_pinned(path: Path, digest: str, *, maximum: int = 1024 * 1024 * 1024) 
     return data
 
 
+def _read_pinned_modinfo(path: Path, digest: str) -> bytes:
+    """Resolve a kmod-backed modinfo symlink before copying its pinned bytes.
+
+    kmod dispatches by argv[0], so the private copy must be named `modinfo`.
+    """
+    try:
+        resolved = path.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise OverrideInstallError("modinfo path cannot be resolved") from exc
+    return _read_pinned(resolved, digest, maximum=64 * 1024 * 1024)
+
+
+def _driver_major(version: str) -> int | None:
+    if not DRIVER_VERSION.fullmatch(version):
+        return None
+    return int(version.split(".", 1)[0])
+
+
+def _module_version(*, pinned_modinfo: Path, module: Path,
+                    runner: Callable[..., Any]) -> str:
+    completed = runner([str(pinned_modinfo), "-F", "version", str(module)],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, timeout=15, check=False)
+    output = completed.stdout or b""
+    if (completed.returncode or not isinstance(output, bytes) or
+            len(output) > 512):
+        raise OverrideInstallError("pinned modinfo could not identify NVIDIA module version")
+    try:
+        version = output.decode("ascii").strip()
+    except UnicodeError as exc:
+        raise OverrideInstallError("NVIDIA module version is not ASCII") from exc
+    if _driver_major(version) is None:
+        raise OverrideInstallError("NVIDIA module version is absent or malformed")
+    return version
+
+
 def _snapshot_identity(card: dict[str, Any], paths: HostPaths) -> dict[str, Any]:
     bdf = card["bdf"]
     identity = _read_pci_identity(bdf, paths.pci, frozenset((0x20B5,)))
@@ -199,7 +237,8 @@ def _snapshot_identity(card: dict[str, Any], paths: HostPaths) -> dict[str, Any]
 def _validate_manifest(value: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(value, dict) or set(value) != {
             "schema", "boot_id", "cards", "watts", "rom_sha256",
-            "nvflash_sha256", "driver_module_sha256", "initramfs_tool_sha256",
+            "nvflash_sha256", "driver_module_sha256", "modinfo_sha256",
+            "driver_version", "initramfs_tool_sha256",
             "initrd_sha256", "initramfs_mode", "initramfs_extractor_sha256",
             "kernel_release"}:
         raise OverrideInstallError("exact host-stage manifest shape is required")
@@ -207,10 +246,14 @@ def _validate_manifest(value: dict[str, Any]) -> dict[str, Any]:
         raise OverrideInstallError("stage schema or power choice is unsupported")
     if (value["rom_sha256"] != A100_80GB_PCIE_SHA256 or
             any(not isinstance(value[k], str) or not HEX_SHA.fullmatch(value[k])
-                for k in ("nvflash_sha256", "driver_module_sha256",
+                for k in ("nvflash_sha256", "driver_module_sha256", "modinfo_sha256",
                           "initramfs_tool_sha256", "initrd_sha256",
                           "initramfs_extractor_sha256"))):
         raise OverrideInstallError("exact ROM or tool digests are invalid")
+    if (not isinstance(value["driver_version"], str) or
+            (major := _driver_major(value["driver_version"])) is None or
+            major < MIN_DRIVER_MAJOR):
+        raise OverrideInstallError("NVIDIA driver version 615 or newer is required")
     if (not isinstance(value["boot_id"], str) or
             not re.fullmatch(r"[0-9a-f-]{36}", value["boot_id"])):
         raise OverrideInstallError("current host boot ID is required")
@@ -354,7 +397,7 @@ def _verify_extracted_closure(extracted: Path, expected: dict[str, bytes]) -> di
 
 
 def stage_overrides(*, manifest: dict[str, Any], rom_path: Path,
-                    nvflash_path: Path, driver_module_path: Path,
+                    nvflash_path: Path, driver_module_path: Path, modinfo_path: Path,
                     initramfs_tool_path: Path, initramfs_extractor_path: Path,
                     initrd_path: Path,
                     output_dir: Path, confirm: str,
@@ -398,6 +441,7 @@ def stage_overrides(*, manifest: dict[str, Any], rom_path: Path,
     replay_embedded_images(rom, records)
     nvflash = _read_pinned(nvflash_path, value["nvflash_sha256"])
     _read_pinned(driver_module_path, value["driver_module_sha256"])
+    modinfo = _read_pinned_modinfo(modinfo_path, value["modinfo_sha256"])
     _read_pinned(initramfs_tool_path, value["initramfs_tool_sha256"])
     _read_pinned(initramfs_extractor_path, value["initramfs_extractor_sha256"])
     if initramfs_tool_path.name != value["initramfs_mode"]:
@@ -420,8 +464,17 @@ def stage_overrides(*, manifest: dict[str, Any], rom_path: Path,
         _exclusive_bytes(directory / "original-initramfs.img", initrd)
         _exclusive_bytes(directory / "nvflash.pinned", nvflash)
         (directory / "nvflash.pinned").chmod(0o700)
+        pinned_modinfo = directory / "modinfo"
+        _exclusive_bytes(pinned_modinfo, modinfo)
+        pinned_modinfo.chmod(0o700)
+        module_version = _module_version(pinned_modinfo=pinned_modinfo,
+                                         module=module_resolved, runner=runner)
+        if module_version != value["driver_version"]:
+            raise OverrideInstallError("on-disk NVIDIA module version differs from manifest")
         _journal(journal, "preflight", manifest_sha256=manifest_hash,
                  initial_initrd_sha256=_sha(initrd), option_ascii_bytes=len(option),
+                 driver_version=module_version,
+                 modinfo_sha256=value["modinfo_sha256"],
                  cards=identities, prior_uuid_claims=[card["uuid"] for card in value["cards"]],
                  prior_uuid_live_verified=False)
         backup_forms: dict[str, str] = {}
@@ -486,6 +539,11 @@ def stage_overrides(*, manifest: dict[str, Any], rom_path: Path,
         _check_nvidia_modules(paths.proc_modules, paths.sys_modules)
         _option_conflicts(paths)
         _read_pinned(driver_module_path, value["driver_module_sha256"])
+        if (_read_pinned_modinfo(modinfo_path, value["modinfo_sha256"]) != modinfo or
+                _module_version(pinned_modinfo=pinned_modinfo,
+                                module=module_resolved, runner=runner) !=
+                value["driver_version"]):
+            raise OverrideInstallError("modinfo or NVIDIA module version changed before host writes")
         _read_pinned(initramfs_extractor_path, value["initramfs_extractor_sha256"])
         _read_pinned(rom_path, A100_80GB_PCIE_SHA256,
                      maximum=A100_80GB_PCIE_SIZE_BYTES)
@@ -573,6 +631,7 @@ def stage_overrides(*, manifest: dict[str, Any], rom_path: Path,
                     bdf: form == "exact-1MiB-full-SPI"
                     for bdf, form in backup_forms.items()},
                 "selected_highest_watts": value["watts"],
+                "on_disk_driver_version": module_version,
                 "power_limit_changed": False, "driver_reloaded": False,
                 "initramfs_before_sha256": _sha(initrd),
                 "initramfs_after_sha256": _sha(rebuilt),
@@ -652,7 +711,7 @@ def verify_overrides(*, manifest: dict[str, Any], stage_result_path: Path,
                     identity["physical_path"] != card["physical_path"]):
                 raise OverrideInstallError("post-load PCI identity differs")
             command = [str(pinned_smi), "-i", card["uuid"],
-                       "--query-gpu=uuid,pci.bus_id,vbios_version,power.min_limit,power.max_limit,power.limit",
+                       "--query-gpu=uuid,pci.bus_id,vbios_version,driver_version,power.min_limit,power.max_limit,power.limit",
                        "--format=csv,noheader,nounits"]
             completed = runner(command, stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -666,9 +725,9 @@ def verify_overrides(*, manifest: dict[str, Any], stage_result_path: Path,
             if len(lines) != 1:
                 raise OverrideInstallError("post-load nvidia-smi returned multiple rows")
             fields = [part.strip() for part in lines[0].split(",")]
-            if len(fields) != 6:
+            if len(fields) != 7:
                 raise OverrideInstallError("post-load nvidia-smi row is malformed")
-            observed_uuid, observed_bdf, version = fields[:3]
+            observed_uuid, observed_bdf, version, loaded_driver_version = fields[:4]
             domain, sep, rest = observed_bdf.lower().partition(":")
             if (not sep or not re.fullmatch(r"[0-9a-f]{4}|[0-9a-f]{8}", domain)
                     or not re.fullmatch(r"[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]", rest)):
@@ -678,14 +737,20 @@ def verify_overrides(*, manifest: dict[str, Any], stage_result_path: Path,
                     version != "92.00.A0.00.03"):
                 raise OverrideInstallError("post-load UUID/BDF/VBIOS version differs")
             try:
-                minimum, maximum, current = [float(item) for item in fields[3:]]
+                minimum, maximum, current = [float(item) for item in fields[4:]]
             except ValueError as exc:
                 raise OverrideInstallError("post-load power range is unavailable") from exc
             if not (all(math.isfinite(x) for x in (minimum, maximum, current)) and
                     0 < minimum <= current <= maximum <= 500):
                 raise OverrideInstallError("post-load power range is incoherent")
             rows.append({"bdf": bdf, "uuid": observed_uuid,
-                         "vbios_version": version, "minimum_watts": minimum,
+                         "vbios_version": version,
+                         "loaded_driver_version": loaded_driver_version,
+                         "driver_version_accepted": (
+                             loaded_driver_version == value["driver_version"] and
+                             (major := _driver_major(loaded_driver_version)) is not None and
+                             major >= MIN_DRIVER_MAJOR),
+                         "minimum_watts": minimum,
                          "maximum_watts": maximum, "current_watts": current,
                          "selected_maximum_accepted": abs(maximum - value["watts"]) <= 0.5,
                          "100w_floor_accepted": abs(minimum - 100.0) <= 0.5})
@@ -694,9 +759,10 @@ def verify_overrides(*, manifest: dict[str, Any], stage_result_path: Path,
             "schema": "170hx-xray-oc-override-postload-v1",
             "status": ("driver-option-and-range-observed; image-and-board-unqualified"
                        if option_stable and option_loaded == expected_option and
-                       all(row["selected_maximum_accepted"] and
+                       all(row["driver_version_accepted"] and
+                           row["selected_maximum_accepted"] and
                            row["100w_floor_accepted"] for row in rows)
-                       else "driver-option-or-power-choice-refused"),
+                       else "driver-option-version-or-power-choice-refused"),
             "stage_result_sha256": stage_result_sha256,
             "loaded_option_exact": option_stable and option_loaded == expected_option,
             "option_ascii_bytes": len(expected_option.encode("ascii")),
@@ -720,6 +786,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     stage.add_argument("--rom", type=Path, required=True)
     stage.add_argument("--nvflash", type=Path, required=True)
     stage.add_argument("--driver-module", type=Path, required=True)
+    stage.add_argument("--modinfo", type=Path, required=True)
     stage.add_argument("--initramfs-tool", type=Path, required=True)
     stage.add_argument("--initramfs-extractor", type=Path, required=True)
     stage.add_argument("--initrd", type=Path, required=True)
@@ -749,6 +816,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             report = stage_overrides(
                 manifest=manifest, rom_path=args.rom, nvflash_path=args.nvflash,
                 driver_module_path=args.driver_module,
+                modinfo_path=args.modinfo,
                 initramfs_tool_path=args.initramfs_tool,
                 initramfs_extractor_path=args.initramfs_extractor,
                 initrd_path=args.initrd, output_dir=args.output_dir,

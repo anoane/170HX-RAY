@@ -9,12 +9,18 @@ driver options, rebuild an initramfs, change a clock, load a driver, access a
 GPU, or flash a ROM. The JSON always reports `installation_authorized: false`.
 
 Source: [portz3r0/pico-ga100vfi-console, commit
-`18d36920e896ccbff45aea7e720834c9bfede17f`,
-`host/ga100vfi/overclock.py`](https://github.com/portz3r0/pico-ga100vfi-console/blob/18d36920e896ccbff45aea7e720834c9bfede17f/host/ga100vfi/overclock.py).
+`f0b199bdb0c44999f9668da016d5604b67c6fa0f`,
+`host/ga100vfi/overclock.py`](https://github.com/portz3r0/pico-ga100vfi-console/blob/f0b199bdb0c44999f9668da016d5604b67c6fa0f/host/ga100vfi/overclock.py).
 The upstream repository's MIT license credits DaLZy and other contributors;
 its six record payloads are credited here. XRAY's parser, byte binding,
 checksum checks, option-length and filename checks, evidence labels and tests
 were written independently under XRAY's AGPL license.
+The newer Console requires NVIDIA driver **615 or newer** for these override
+features. An offline record replay cannot establish the installed or loaded
+driver version; it is not an install authorization. XRAY's separate host stage
+checks a digest-bound `modinfo` query of the exact on-disk NVIDIA module and
+the post-load check requires a matching observed driver version. Neither
+observation proves the bytes of the module actually loaded.
 
 ## Exact input and record grammar
 
@@ -126,7 +132,7 @@ Do not pass these review files to host staging on the strength of this offline
 check. The installer independently derives and validates its own records, and
 requires exact card and host evidence before any host files are changed.
 
-## Coverage against console 2.1
+## Coverage against console 2.1 and later updates
 
 The December 31 release also adds OpenCL memory/compute stress, system-log
 search and expanded support bundles. Those are separate live features and are

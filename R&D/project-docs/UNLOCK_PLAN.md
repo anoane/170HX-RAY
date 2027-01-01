@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 170HX-XRAY unlock-plan contract
 
-<!-- XRAY-PLAN-CONTRACT-SHA256: c88774e602e41a775f460e20ed8e9b34e0292594931d9828ccdbc73756878e50 -->
+<!-- XRAY-PLAN-CONTRACT-SHA256: ea7656cb7335a1d87d0f914bbd01f7ee1d1203b346052f04ddc564225111317e -->
 
 This document is the code-level contract for XRAY planning. It describes what
 the software actually represents, which coordinates it uses, which ordering it
@@ -58,12 +58,20 @@ metadata and physical ECC enable/control prerequisites; it has no flash path.
 
 Current inventory: 11 observation goals, 26 candidate profiles, fourteen of them
 zero-operation review-only profiles, and seven compiler/runtime-eligible
-profiles. The frontend is version `4.9.0`; the candidate planner is version
+profiles. The frontend is version `4.10.0`; the candidate planner is version
 `0.6.3`, the compiler is version `0.6.1`, and the backend is version `1.1.2`. Its allowlist
 reduction is a safety policy and changes its source hash even though the backend
 ID remains `ga100-vfi-ff-append-v1`. The current sealed schema is
 `170hx-xray-otp-sealed-manifest-v3`; v2 is retired rather than silently
 reinterpreted.
+
+Console 2.1.1 adds a categorical import and dispatch floor: rows 0/1 are
+never physical targets; an FF word with bit 5 set is refused; IFF WRITE_DW
+headers targeting `0x823824` or `0x823808` are refused. XRAY applies this to
+typed console plans, both queue imports, and the experimental typed OTP
+dispatch. A direct option-column bit 5 remains permitted only through its
+separate paired-field allowlist. These checks do not enlarge the seven
+manifest/runtime profiles and do not authorize any remaining word.
 
 ## Three planning layers
 
@@ -3628,7 +3636,7 @@ release/PR gate.
     "backend_id": "ga100-vfi-ff-append-v1",
     "candidate": "0.6.3",
     "compiler": "0.6.1",
-    "frontend": "4.9.0"
+    "frontend": "4.10.0"
   }
 }
 ```

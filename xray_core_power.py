@@ -30,7 +30,9 @@ from xray_inforom_apply import (
 )
 
 _BDF = re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]\Z")
+_DRIVER_VERSION = re.compile(r"([0-9]+)(?:\.[0-9]+)+\Z")
 GA100_IDS = frozenset((0x20C2, 0x20B5, 0x2082, 0x20F1))
+MIN_OC_OVERRIDE_DRIVER_MAJOR = 615
 
 
 class CorePowerError(InfoRomApplyError):
@@ -97,6 +99,21 @@ class NvmlDriver:
         if self.library.nvmlDeviceGetUUID(self._handle(), buf, len(buf)):
             raise CorePowerError("NVML GPU UUID is unavailable")
         return buf.value.decode("ascii")
+
+    def driver_version(self) -> str:
+        """Version of the loaded driver as observed through NVML."""
+        get = getattr(self.library, "nvmlSystemGetDriverVersion", None)
+        if get is None:
+            raise CorePowerError("NVML loaded-driver version API is unavailable")
+        get.argtypes = [C.c_void_p, C.c_uint]
+        get.restype = C.c_int
+        buf = C.create_string_buffer(96)
+        if get(buf, len(buf)):
+            raise CorePowerError("NVML loaded-driver version is unavailable")
+        try:
+            return buf.value.decode("ascii")
+        except UnicodeDecodeError as exc:
+            raise CorePowerError("NVML loaded-driver version is not ASCII") from exc
 
     def power_limit(self) -> int:
         value = C.c_uint()
@@ -179,6 +196,14 @@ def _pci_identity(bdf: str, root: Path) -> dict[str, Any]:
     return {"bdf": bdf, **values, "physical_path": str(device.resolve())}
 
 
+def _driver_major(version: Any) -> int | None:
+    """Parse a full numeric NVIDIA version; unknown forms never pass a gate."""
+    if not isinstance(version, str):
+        return None
+    match = _DRIVER_VERSION.fullmatch(version)
+    return int(match.group(1)) if match else None
+
+
 def apply_core_power(*, bdf: str, expected_uuid: str,
                      expected_device: int, expected_subsystem: int,
                      expected_physical_path: str,
@@ -239,6 +264,29 @@ def apply_core_power(*, bdf: str, expected_uuid: str,
             backend.card(bdf)
             if backend.uuid() != expected_uuid:
                 raise CorePowerError("NVML UUID differs from exact-card profile")
+            try:
+                driver_version = backend.driver_version()
+            except (CorePowerError, AttributeError) as exc:
+                if offset_mhz is not None:
+                    raise CorePowerError(
+                        "core offset requires a verified loaded NVIDIA driver "
+                        f"version >= {MIN_OC_OVERRIDE_DRIVER_MAJOR}"
+                    ) from exc
+                driver_version = ""
+            driver_major = _driver_major(driver_version)
+            offset_gate_passed = (
+                offset_mhz is None
+                or driver_major is not None
+                and driver_major >= MIN_OC_OVERRIDE_DRIVER_MAJOR
+            )
+            _journal(journal, "loaded-driver-version-checked",
+                     driver_version=driver_version, driver_major=driver_major,
+                     offset_gate_passed=offset_gate_passed)
+            if not offset_gate_passed:
+                raise CorePowerError(
+                    "core offset requires a verified loaded NVIDIA driver "
+                    f"version >= {MIN_OC_OVERRIDE_DRIVER_MAJOR}; observed {driver_version!r}"
+                )
             current_power = backend.power_limit()
             current_clock = backend.current_core_clock()
             low, high = backend.power_range()
@@ -264,6 +312,7 @@ def apply_core_power(*, bdf: str, expected_uuid: str,
                             "current_core_mhz": current_clock,
                             "locked_clock_bounds": "NVML exact readback unavailable",
                             "offset": current_offset,
+                            "loaded_driver_version": driver_version,
                             "power_range_mw": [low, high],
                             "max_core_mhz": max_core},
                            sort_keys=True, indent=2) + "\n").encode())
@@ -322,6 +371,7 @@ def apply_core_power(*, bdf: str, expected_uuid: str,
         report = {
             "schema": "170hx-xray-core-power-profile-v1",
             "bdf": bdf, "uuid": expected_uuid,
+            "loaded_driver_version": driver_version,
             "previous_power_limit_mw": current_power,
             "applied_power_limit_mw": power_watts * 1000,
             "core_max_mhz_driver_ack": core_max_mhz,

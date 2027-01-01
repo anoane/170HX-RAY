@@ -138,7 +138,7 @@ FORMAT_IR = _load_format_ir_module()
 
 
 TOOL_NAME = "170HX-XRAY"
-TOOL_VERSION = "4.9.0"
+TOOL_VERSION = "4.10.0"
 SCHEMA_VERSION = "170hx-xray-v1"
 # Read-only compatibility with immutable evidence produced by the final RAY
 # release. New documents are always emitted with the XRAY identity above.
@@ -235,6 +235,7 @@ XRAY_CAP_BOUND_READ32 = 1 << 3
 XRAY_CAP_BOUND_CONTROLLER = 1 << 4
 XRAY_CAP_LAST_JOURNAL = 1 << 5
 XRAY_CAP_A100_CONTROLLER = 1 << 6
+XRAY_CAP_CTRL_ACCESS = 1 << 7
 XRAY_DUMP_MAIN = 1
 XRAY_DUMP_RIR = 2
 XRAY_DUMP_F_ALLOW_BOUND = 1 << 0
@@ -342,10 +343,33 @@ class XrayDump(ctypes.Structure):
     ]
 
 
+class XrayCtrlAccess(ctypes.Structure):
+    _fields_ = [
+        ("abi_version", ctypes.c_uint32),
+        ("struct_size", ctypes.c_uint32),
+        ("identity", XrayIdentity),
+        ("expected_mask", ctypes.c_uint32),
+        ("observed_mask", ctypes.c_uint32),
+        ("after_mask", ctypes.c_uint32),
+        ("addr_before", ctypes.c_uint32),
+        ("addr_probe", ctypes.c_uint32),
+        ("addr_after", ctypes.c_uint32),
+        ("writes_issued", ctypes.c_uint32),
+        ("status", ctypes.c_int32),
+        ("latch_verified", ctypes.c_uint32),
+        ("mask_open_attempted", ctypes.c_uint32),
+        ("entry_snapshot_valid", ctypes.c_uint32),
+        ("exit_snapshot_valid", ctypes.c_uint32),
+        ("entry", XrayControllerSnapshot),
+        ("exit", XrayControllerSnapshot),
+    ]
+
+
 XRAY_IOC_INFO = _linux_ioc(2, ord("X"), 0x01, ctypes.sizeof(XrayInfo))
 XRAY_IOC_READ32 = _linux_ioc(3, ord("X"), 0x02, ctypes.sizeof(XrayReg32))
 XRAY_IOC_DUMP = _linux_ioc(3, ord("X"), 0x03, ctypes.sizeof(XrayDump))
 XRAY_IOC_LAST = _linux_ioc(3, ord("X"), 0x04, ctypes.sizeof(XrayDump))
+XRAY_IOC_CTRL_ACCESS = _linux_ioc(3, ord("X"), 0x05, ctypes.sizeof(XrayCtrlAccess))
 
 BDF_RE = re.compile(
     r"^(?P<domain>[0-9a-fA-F]{4}):(?P<bus>[0-9a-fA-F]{2}):"
@@ -2220,6 +2244,9 @@ class XrayHelperDevice:
                 "a100_20b5_controller": bool(
                     self.capabilities & XRAY_CAP_A100_CONTROLLER
                 ),
+                "typed_controller_access": bool(
+                    self.capabilities & XRAY_CAP_CTRL_ACCESS
+                ),
             },
             "cards": self.cards,
             "otp_programming_surface": False,
@@ -2271,6 +2298,98 @@ class XrayHelperDevice:
         ):
             raise AuditError("170hx_xray returned a mismatched READ32 response")
         return response.value
+
+    def open_ctrl_access(self, bdf, expected_mask):
+        """Explicit, unbound-only volatile CTRL_PLM opener/address-latch probe.
+
+        No controller command is issued. This method is not called by dumps,
+        reports, plans, or OTP execution; the caller must journal intent.
+        """
+        if self.fd is None or not self.capabilities & XRAY_CAP_CTRL_ACCESS:
+            raise AuditError("170hx_xray helper lacks typed controller access")
+        if type(expected_mask) is not int or not 0 <= expected_mask <= 0xFFFFFFFF:
+            raise AuditError("expected controller mask must be a u32")
+        request = XrayCtrlAccess()
+        request.abi_version = XRAY_HELPER_ABI
+        request.struct_size = ctypes.sizeof(XrayCtrlAccess)
+        request.identity = self.identity_for_bdf(bdf)
+        request.expected_mask = expected_mask
+        response = _ioctl_structure(self.fd, XRAY_IOC_CTRL_ACCESS, request)
+        errors = []
+        if (response.abi_version != XRAY_HELPER_ABI or
+                response.struct_size != ctypes.sizeof(XrayCtrlAccess)):
+            errors.append("ABI or structure size mismatch")
+        if not _xray_identity_equal(response.identity, request.identity):
+            errors.append("identity mismatch")
+        if response.expected_mask != expected_mask:
+            errors.append("expected-mask echo mismatch")
+        if response.observed_mask != response.entry.fusectrl_priv_mask:
+            errors.append("entry-mask mismatch")
+        if response.mask_open_attempted not in (0, 1) or response.latch_verified not in (0, 1):
+            errors.append("non-boolean status field")
+        if response.entry_snapshot_valid not in (0, 1) or response.exit_snapshot_valid not in (0, 1):
+            errors.append("non-boolean snapshot-validity field")
+        if not -4095 <= response.status <= 0:
+            errors.append("invalid kernel status")
+        if response.writes_issued > 3:
+            errors.append("impossible write count")
+        if response.status == 0:
+            if not response.entry_snapshot_valid or not response.exit_snapshot_valid:
+                errors.append("successful access probe lacks entry/exit snapshots")
+            if (response.mask_open_attempted == 0 and
+                    (response.observed_mask != 0xFFFFFFFF or
+                     response.after_mask != response.observed_mask)):
+                errors.append("mask changed without an opening attempt")
+            if (response.mask_open_attempted == 1 and
+                    response.observed_mask == 0xFFFFFFFF):
+                errors.append("unnecessary mask-opening attempt")
+            expected_writes = 2 + response.mask_open_attempted
+            if response.writes_issued != expected_writes or response.latch_verified != 1:
+                errors.append("successful access probe lacks exact write/latch proof")
+            if (response.addr_before >= XRAY_MAIN_ROWS or
+                    response.addr_probe != (response.addr_before ^ 1) or
+                    response.addr_after != response.addr_before or
+                    response.exit.fuseaddr != response.addr_before):
+                errors.append("address probe/restoration mismatch")
+            if (response.entry.fusectrl != 0xE0040000 or
+                    response.exit.fusectrl != 0xE0040000 or
+                    response.entry.crc_status & 0x77 != 0x55):
+                errors.append("controller entry/exit not clean idle")
+            if response.after_mask != response.exit.fusectrl_priv_mask:
+                errors.append("controller mask readback mismatch")
+            for name in (field[0] for field in XrayControllerSnapshot._fields_):
+                if name != "fusectrl_priv_mask" and (
+                    getattr(response.entry, name) != getattr(response.exit, name)
+                ):
+                    errors.append("entry/exit %s changed" % name)
+        return {
+            "schema": "170hx-xray-controller-access-receipt-v1",
+            "identity": _xray_identity_document(response.identity),
+            "expected_mask": hex32(response.expected_mask),
+            "observed_mask": hex32(response.observed_mask),
+            "after_mask": hex32(response.after_mask),
+            "address_before": hex32(response.addr_before),
+            "address_probe": hex32(response.addr_probe),
+            "address_after": hex32(response.addr_after),
+            "writes_issued": int(response.writes_issued),
+            "mask_open_attempted": bool(response.mask_open_attempted),
+            "latch_verified": bool(response.latch_verified),
+            "entry_snapshot_valid": bool(response.entry_snapshot_valid),
+            "exit_snapshot_valid": bool(response.exit_snapshot_valid),
+            "mask_fully_open": bool(response.after_mask == 0xFFFFFFFF),
+            "status": int(response.status),
+            "entry": (_xray_snapshot_document(response.entry)
+                      if response.entry_snapshot_valid else None),
+            "exit": (_xray_snapshot_document(response.exit)
+                     if response.exit_snapshot_valid else None),
+            "protocol_valid": not errors,
+            "protocol_errors": errors,
+            "access_probe_succeeded": response.status == 0 and not errors,
+            "controller_commands_issued": 0,
+            "otp_commands_issued": 0,
+            "fuse_write_eligible": False,
+            "address_latch_only_not_read_command_proof": True,
+        }
 
     def _dump_document(self, response, request, recovered_from_last=False,
                        transport_error=None):
@@ -4777,6 +4896,11 @@ def attach_serialized_helper_dumps(captured, helper, card, args):
     for assessment in captured.get("goal_assessments", {}).values():
         assessment["certified_physical_rows_available"] = main_available
         assessment["certified_rir_available"] = rir_available
+    # Descriptive P2P/startup/SM observations from already captured evidence.
+    # This offline review performs no additional BAR reads or controller writes.
+    from xray_console_observation import review_card as review_console_observation
+
+    captured["console_observation"] = review_console_observation(captured)
     return {
         "main": main_dump,
         "rir": rir_dump,
@@ -16367,12 +16491,16 @@ def command_self_test(args):
     _check(ctypes.sizeof(XrayControllerSnapshot) == 64,
            "170hx_xray snapshot ABI size")
     _check(ctypes.sizeof(XrayDump) == 4320, "170hx_xray dump ABI size")
+    _check(ctypes.sizeof(XrayCtrlAccess) == 216,
+           "170hx_xray controller-access ABI size")
     _check(XrayInfo.cards.offset == 32, "170hx_xray INFO card offset")
     _check(XrayDump.words.offset == 224, "170hx_xray DUMP word offset")
     _check(XRAY_IOC_INFO == 0x85A05801, "170hx_xray INFO ioctl")
     _check(XRAY_IOC_READ32 == 0xC0305802, "170hx_xray READ32 ioctl")
     _check(XRAY_IOC_DUMP == 0xD0E05803, "170hx_xray DUMP ioctl")
     _check(XRAY_IOC_LAST == 0xD0E05804, "170hx_xray LAST ioctl")
+    _check(XRAY_IOC_CTRL_ACCESS == 0xC0D85805,
+           "170hx_xray CTRL_ACCESS ioctl")
     _check(
         XRAY_CAP_A100_CONTROLLER == 1 << 6,
         "170hx_xray explicit 20b5 controller capability",

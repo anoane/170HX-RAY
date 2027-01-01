@@ -13,8 +13,10 @@ WORKSPACE = ROOT.parent
 KERNEL = ROOT / "kernel" / "170hx_xray.c"
 UAPI = ROOT / "kernel" / "170hx_xray_uapi.h"
 UAPI_ABI_TEST = ROOT / "kernel" / "170hx_xray_uapi_abi_test.c"
-PEER = WORKSPACE / (
-    "170HX-XRAY-SANITIZED" if ROOT.name == "170HX-XRAY" else "170HX-XRAY"
+PEER = (
+    WORKSPACE / "170HX-XRAY-SANITIZED" if ROOT.name == "170HX-XRAY"
+    else WORKSPACE / "170HX-XRAY" if ROOT.name == "170HX-XRAY-SANITIZED"
+    else None
 )
 
 
@@ -240,18 +242,20 @@ class KernelIdentityAttestationTests(unittest.TestCase):
         self.assertRegex(
             self.uapi, r"(?m)^#define\s+XRAY_ABI_VERSION\s+6U$"
         )
-        self.assertEqual(len(re.findall(r"^#define XRAY_IOC_", self.uapi, re.M)), 5)
+        self.assertEqual(len(re.findall(r"^#define XRAY_IOC_", self.uapi, re.M)), 6)
         self.assertIn("BUILD_BUG_ON(PCI_VENDOR_ID != 0x00)", self.source)
-        self.assertIn('MODULE_VERSION("4.2.0")', self.source)
+        self.assertIn('MODULE_VERSION("4.3.0")', self.source)
         self.assertIn(
             "READ_ONCE(card->pdev->dev.power.runtime_status)", self.source
         )
 
     @unittest.skipUnless(
-        PEER.is_dir(),
+        PEER is not None and PEER.is_dir(),
         "peer edition is intentionally absent from a standalone source release",
     )
     def test_normal_and_sanitized_kernel_abi_sources_match(self):
+        if PEER is None:
+            self.skipTest("standalone public release has no edition peer")
         self.assertTrue(PEER.is_dir())
         self.assertEqual(
             KERNEL.read_bytes(), (PEER / "kernel" / "170hx_xray.c").read_bytes()

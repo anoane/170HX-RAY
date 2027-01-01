@@ -69,6 +69,35 @@ SS_OVERRIDE_ROWS = {
     487: SS1_VALUE,
 }
 IFF_COUNTS = {0: 1, 0x1C: 3, 0x1D: 2, 0x1E: 1, 0x1F: 1}
+CONSOLE_GUARD_REVISION = "f0b199bdb0c44999f9668da016d5604b67c6fa0f"
+
+# Categorical prohibitions from console 2.1.1. They do not make any other
+# operation safe or authorized. Direct column bit 5 remains valid for typed
+# option pairs; FF bit 5 would change record/replay interpretation.
+NEVER_WRITE_IFF_TARGETS = {
+    0x823824: "FEAT_OVR_ROW_REMAP",
+    0x823808: "FEAT_OVR_QUADRO",
+}
+
+
+def never_write_reason(row: Optional[int], value: int, kind: str) -> Optional[str]:
+    """Return a categorical physical-write refusal, if present."""
+    if row in (0, 1):
+        return "physical fuse rows 0 and 1 are never write targets"
+    if kind in ("ff", "ff-append") and value & 0x20:
+        return "FF record bit 5 is set and would change replay interpretation"
+    if kind in ("iff", "iff-append", "iff-patch") and value & 0x3F == 0x3D:
+        address = ((value >> 6) & 0x3FFFFF) << 2
+        name = NEVER_WRITE_IFF_TARGETS.get(address)
+        if name is not None:
+            return f"IFF WRITE_DW to {name} (0x{address:06X}) is prohibited"
+    return None
+
+
+def require_not_never_write(row: Optional[int], value: int, kind: str) -> None:
+    reason = never_write_reason(row, value, kind)
+    if reason is not None:
+        raise ConsoleCompatError(reason)
 
 # ColumnField allowlist checked against console 2.0.0 at 160ae9a.
 # The relation is typed; never replace it with a generic bit^1 rule.
@@ -528,6 +557,7 @@ def _record_keys(value, required, label):
 
 
 def _operation(operations, plane, row, before, after, metadata):
+    require_not_never_write(row, after, plane)
     if (
         (after & before) != before
         or after == before
@@ -1013,6 +1043,7 @@ def parse_console_queue(value, variant, snapshot=None, expected_post=None, bdf=N
                 raise ConsoleCompatError(
                     "local queue item %d type flags are invalid" % index
                 )
+            require_not_never_write(row, word, kind)
             normalized.append(
                 {
                     "word": word,
@@ -1049,6 +1080,7 @@ def parse_console_queue(value, variant, snapshot=None, expected_post=None, bdf=N
                 raise ConsoleCompatError(
                     "API queue item %d type flags are invalid" % index
                 )
+            require_not_never_write(record["row"], record["value"], record["kind"])
             normalized.append(record)
         if not normalized:
             raise ConsoleCompatError("API queue is empty")

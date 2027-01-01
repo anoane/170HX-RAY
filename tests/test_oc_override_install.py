@@ -53,6 +53,12 @@ class SyntheticHost(unittest.TestCase):
         self.nvflash.write_bytes(b"nvflash-bin")
         self.mod = self.root / "lib/modules/test-kernel/kernel/drivers/video/nvidia.ko"
         self.mod.write_bytes(b"nvidia-ko")
+        self.modinfo_binary = self.root / "kmod"
+        self.modinfo_binary.write_bytes(b"kmod-bin")
+        self.modinfo = self.root / "modinfo"
+        self.modinfo.symlink_to(self.modinfo_binary)
+        self.module_version = "615.71.09"
+        self.loaded_driver_version = "615.71.09"
         self.tool = self.root / "update-initramfs"
         self.tool.write_bytes(b"update-initramfs")
         self.extractor = self.root / "unmkinitramfs"
@@ -79,6 +85,8 @@ class SyntheticHost(unittest.TestCase):
             "watts": 325, "rom_sha256": sha(self.rom),
             "nvflash_sha256": sha(self.nvflash.read_bytes()),
             "driver_module_sha256": sha(self.mod.read_bytes()),
+            "modinfo_sha256": sha(self.modinfo_binary.read_bytes()),
+            "driver_version": self.module_version,
             "initramfs_tool_sha256": sha(self.tool.read_bytes()),
             "initramfs_extractor_sha256": sha(self.extractor.read_bytes()),
             "initrd_sha256": sha(self.initrd.read_bytes()),
@@ -104,6 +112,9 @@ class SyntheticHost(unittest.TestCase):
 
     def runner(self, argv: list[str], **_kw: object) -> subprocess.CompletedProcess[bytes]:
         command = Path(argv[0]).name
+        if command == "modinfo":
+            return subprocess.CompletedProcess(argv, 0,
+                                               (self.module_version + "\n").encode())
         if command == "update-initramfs":
             self.initrd.write_bytes(b"rebuilt-initrd-with-target-files")
         elif command == "unmkinitramfs":
@@ -118,14 +129,15 @@ class SyntheticHost(unittest.TestCase):
         elif command == "nvidia-smi.pinned":
             return subprocess.CompletedProcess(argv, 0,
                 (f"{self.uuid}, {self.bdf}, 92.00.A0.00.03, "
-                 "100.00, 325.00, 150.00\n").encode())
+                 f"{self.loaded_driver_version}, 100.00, 325.00, 150.00\n").encode())
         return subprocess.CompletedProcess(argv, 0, b"ok")
 
     def stage(self, **overrides: Any) -> dict[str, Any]:
         arguments: dict[str, Any] = {
             "manifest": self.manifest, "rom_path": self.rom_path,
             "nvflash_path": self.nvflash,
-            "driver_module_path": self.mod, "initramfs_tool_path": self.tool,
+            "driver_module_path": self.mod, "modinfo_path": self.modinfo,
+            "initramfs_tool_path": self.tool,
             "initramfs_extractor_path": self.extractor, "initrd_path": self.initrd,
             "output_dir": self.root / "recovery", "confirm": self.confirm,
             "paths": self.paths, "lock_path": self.root / "maintenance.lock",
@@ -135,9 +147,31 @@ class SyntheticHost(unittest.TestCase):
         arguments.update(overrides)
         return install.stage_overrides(**arguments)
 
+    def refresh_confirmation(self) -> None:
+        canonical = (json.dumps(self.manifest, sort_keys=True,
+                                separators=(",", ":")) + "\n").encode()
+        self.confirm = f"OC-OVERRIDE:{sha(canonical)}:325"
+
+    def verify(self, *, output_dir: Path | None = None) -> dict[str, Any]:
+        driver = self.root / "nvidia"
+        driver.mkdir(exist_ok=True)
+        if not (self.physical / "driver").exists():
+            (self.physical / "driver").symlink_to(driver, target_is_directory=True)
+        option = install.encode_option_text([self.bdf], 325)
+        self.params.write_text(f'RegistryBinaryFilePerDevice: "{option}"\n')
+        stage_file = self.root / "recovery/result.json"
+        return install.verify_overrides(
+            manifest=self.manifest, stage_result_path=stage_file,
+            stage_result_sha256=sha(stage_file.read_bytes()),
+            nvidia_smi_path=self.smi, nvidia_smi_sha256=sha(self.smi.read_bytes()),
+            output_dir=output_dir or self.root / "verification", paths=self.paths,
+            proc_params=self.params, lock_path=self.root / "maintenance.lock",
+            runner=self.runner)
+
     def test_exact_window_stage_and_archive_closure(self) -> None:
         result = self.stage()
         self.assertIn("host-staged", str(result["status"]))
+        self.assertEqual(result["on_disk_driver_version"], "615.71.09")
         self.assertEqual(result["nvflash_vbios_export_forms"][self.bdf],
                          "exact-0x42400-embedded-VBIOS-window")
         self.assertFalse(result["full_spi_proven_per_card"][self.bdf])
@@ -149,6 +183,40 @@ class SyntheticHost(unittest.TestCase):
     def test_wrong_initrd_path_refused_without_host_writes(self) -> None:
         with self.assertRaisesRegex(install.OverrideInstallError, "running kernel"):
             self.stage(initrd_path=self.root / "other.img")
+        self.assertFalse(self.paths.firmware.exists())
+
+    def test_driver_below_615_manifest_refused_before_host_writes(self) -> None:
+        self.manifest["driver_version"] = "614.99.99"
+        self.refresh_confirmation()
+        with self.assertRaisesRegex(install.OverrideInstallError, "615 or newer"):
+            self.stage()
+        self.assertFalse(self.paths.firmware.exists())
+
+    def test_unknown_driver_version_manifest_refused(self) -> None:
+        for version in ("", "N/A", "615", "615.71.09 extra"):
+            with self.subTest(version=version):
+                value = {**self.manifest, "driver_version": version}
+                with self.assertRaisesRegex(install.OverrideInstallError, "615 or newer"):
+                    install._validate_manifest(value)
+
+    def test_modinfo_mismatch_refused_before_host_writes(self) -> None:
+        self.module_version = "616.01"
+        with self.assertRaisesRegex(install.OverrideInstallError, "on-disk NVIDIA module"):
+            self.stage()
+        self.assertFalse(self.paths.firmware.exists())
+
+    def test_modinfo_unreadable_or_old_refused_before_host_writes(self) -> None:
+        for version in ("", "unknown", "614.99.99"):
+            with self.subTest(version=version):
+                self.module_version = version
+                with self.assertRaises(install.OverrideInstallError):
+                    self.stage(output_dir=self.root / ("recovery-" + str(len(version))))
+                self.assertFalse(self.paths.firmware.exists())
+
+    def test_modinfo_digest_mismatch_refused_before_host_writes(self) -> None:
+        self.modinfo_binary.write_bytes(b"changed-kmod")
+        with self.assertRaisesRegex(install.OverrideInstallError, "SHA-256 differs"):
+            self.stage()
         self.assertFalse(self.paths.firmware.exists())
 
     def test_zero_exit_unchanged_initrd_poisoned(self) -> None:
@@ -254,6 +322,7 @@ class SyntheticHost(unittest.TestCase):
             runner=self.runner)
         self.assertTrue(report["loaded_option_exact"])
         self.assertTrue(report["cards"][0]["selected_maximum_accepted"])
+        self.assertTrue(report["cards"][0]["driver_version_accepted"])
         self.assertFalse(report["loaded_driver_module_hash_verified"])
 
     def test_postload_wrong_option_is_non_success(self) -> None:
@@ -272,6 +341,15 @@ class SyntheticHost(unittest.TestCase):
             runner=self.runner)
         self.assertFalse(report["loaded_option_exact"])
         self.assertIn("refused", report["status"])
+
+    def test_postload_driver_unknown_old_or_different_is_non_success(self) -> None:
+        self.stage()
+        for version in ("", "unknown", "614.99.99", "616.01"):
+            with self.subTest(version=version):
+                self.loaded_driver_version = version
+                report = self.verify(output_dir=self.root / f"verification-{len(version)}")
+                self.assertFalse(report["cards"][0]["driver_version_accepted"])
+                self.assertIn("refused", report["status"])
 
 
 if __name__ == "__main__":

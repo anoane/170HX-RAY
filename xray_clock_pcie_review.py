@@ -17,7 +17,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-CONSOLE_COMMIT = "160ae9a518e1b96299ed14c429a21f5ecf0de369"
+CONSOLE_COMMIT = "f0b199bdb0c44999f9668da016d5604b67c6fa0f"
 CIMP_COMMIT = "00ae163296bfd2f23e58e493fc73ee523fb99a0b"
 CONSOLE_SOURCE = (
     "https://github.com/portz3r0/pico-ga100vfi-console/blob/"
@@ -37,6 +37,8 @@ PLL_CFG = 0x903C90
 PLL_COEFF = 0x903C98
 PLL_COEFF_ALL = 0x98BC98
 PRI_FENCE = 0x1211FC
+PLL_PARTITIONS = 24
+PLL_PARTITION_STRIDE = 0x4000
 GEN23_DISABLE = 0x82057C
 DISABLE_SW_OVERRIDE = 0x820084
 
@@ -138,17 +140,51 @@ def review_memory_pll(document: Mapping[str, Any]) -> dict[str, Any]:
     """Model the console broadcast coefficient write, fence and readback."""
     doc = _mapping(document, "document")
     _fields(doc, "document", {"schema", "identity", "memory_pll"})
-    if doc["schema"] != "170hx-xray-memory-pll-observation-v1":
+    schema = doc["schema"]
+    if schema not in ("170hx-xray-memory-pll-observation-v1",
+                      "170hx-xray-memory-pll-observation-v2"):
         raise VolatileReviewError("unsupported memory PLL observation schema")
     identity = _identity(doc["identity"], cmp_only=False)
     raw = _mapping(doc["memory_pll"], "memory_pll")
-    _fields(raw, "memory_pll", {"lock", "configuration", "coefficient",
-                                  "stock_multiplier", "target_multiplier"})
-    # The pinned console treats 0xffffffff as a fully open write lock;
-    # independent CFG/COEFF checks remain mandatory before a review candidate.
-    lock = _word(raw["lock"], "memory_pll.lock", allow_all_ones=True)
-    cfg = _word(raw["configuration"], "memory_pll.configuration")
-    old = _word(raw["coefficient"], "memory_pll.coefficient")
+    legacy = schema.endswith("-v1")
+    if legacy:
+        _fields(raw, "memory_pll", {"lock", "configuration", "coefficient",
+                                      "stock_multiplier", "target_multiplier"})
+        # V1 preserves historical imports; it cannot establish that partition
+        # zero is active when another FBPA hosts the live PLL observation.
+        lock = _word(raw["lock"], "memory_pll.lock", allow_all_ones=True)
+        cfg = _word(raw["configuration"], "memory_pll.configuration")
+        old = _word(raw["coefficient"], "memory_pll.coefficient")
+        selected_partition = 0
+        observed_partitions = 1
+    else:
+        _fields(raw, "memory_pll", {"partitions", "stock_multiplier",
+                                      "target_multiplier"})
+        parts = raw["partitions"]
+        if not isinstance(parts, list) or len(parts) != PLL_PARTITIONS:
+            raise VolatileReviewError("memory_pll.partitions must contain all 24 FBPA samples")
+        active: list[tuple[int, int, int, int]] = []
+        for index, item in enumerate(parts):
+            sample = _mapping(item, f"memory_pll.partitions[{index}]")
+            _fields(sample, f"memory_pll.partitions[{index}]",
+                    {"index", "lock", "configuration", "coefficient"})
+            if _integer(sample["index"], "partition index", 23) != index:
+                raise VolatileReviewError("memory PLL partition samples must be in physical order")
+            coeff = _integer(sample["coefficient"], "partition coefficient")
+            if coeff in (0, 0xFFFFFFFF) or (coeff & 0xFFF00000) == 0xBAD00000:
+                continue
+            configuration = _word(sample["configuration"], "partition configuration")
+            if not configuration & 0x20:
+                raise VolatileReviewError(f"active memory PLL partition {index} is unstable")
+            permission = _word(sample["lock"], "partition lock", allow_all_ones=True)
+            active.append((index, permission, configuration, coeff))
+        if not active:
+            raise VolatileReviewError("no active memory PLL partition was observed")
+        selected_partition, lock, cfg, old = active[0]
+        multipliers = {(coeff >> 8) & 0xFF for _, _, _, coeff in active}
+        if len(multipliers) != 1:
+            raise VolatileReviewError("active memory PLL partitions disagree on multiplier")
+        observed_partitions = PLL_PARTITIONS
     if old == 0:
         raise VolatileReviewError("memory PLL coefficient zero is unavailable")
     stock = _integer(raw["stock_multiplier"], "memory_pll.stock_multiplier", 255)
@@ -165,8 +201,11 @@ def review_memory_pll(document: Mapping[str, Any]) -> dict[str, Any]:
     result = _base("console-memory-pll", identity, CONSOLE_SOURCE)
     result.update({
         "source_commit": CONSOLE_COMMIT,
-        "source_sha256": "d1345a50f9d979c3f395944b510838e251567b34cd19f1a60e99239c3ca5cdba",
+        "source_sha256": "99712b38b96ed005e1177d638160aa6e26fb2802de3c3bdd8814c616d21db872",
         "snapshot": {"lock": lock, "configuration": cfg, "coefficient": old,
+                     "selected_partition": selected_partition,
+                     "observed_partitions": observed_partitions,
+                     "legacy_partition0_only": legacy,
                      "current_multiplier": current, "stock_multiplier": stock,
                      "target_multiplier": target, "writable_lock_bit": writable},
         "candidate": None if not writable or new == old else {
@@ -174,10 +213,10 @@ def review_memory_pll(document: Mapping[str, Any]) -> dict[str, Any]:
                       "value": new, "width_bits": 32},
             "fence": {"name": "PRI_FENCE", "offset": PRI_FENCE,
                       "value": 0, "width_bits": 32},
-            "poll": {"name": "PLL_CFG", "offset": PLL_CFG,
+            "poll": {"name": "PLL_CFG", "offset": PLL_CFG + selected_partition * PLL_PARTITION_STRIDE,
                      "stable_mask": 0x20, "reads_before_timed_poll": 500,
                      "timeout_seconds": 0.5},
-            "readback": {"name": "PLL_COEFF", "offset": PLL_COEFF,
+            "readback": {"name": "PLL_COEFF", "offset": PLL_COEFF + selected_partition * PLL_PARTITION_STRIDE,
                          "expected": new},
             "on_failure": "Attempt old coefficient once; uncertain rollback requires cold restart.",
         },
@@ -192,13 +231,16 @@ def review_memory_pll(document: Mapping[str, Any]) -> dict[str, Any]:
             "A validated rollback or cold power-cycle path on this board.",
         ],
         "source_cross_check_warning": (
-            "The console maps BAR0 and uses struct.pack_into for writes. "
-            "CiMP reports a transient zero-store hazard from that primitive "
-            "on its E1 path; whether it also affects this PLL route is unmeasured."
+            "Console 2.1.1 replaced struct.pack_into with an aligned native "
+            "u32 memoryview store after a reported transient zero-store hazard. "
+            "The exact PLL waveform and bound-driver ownership remain unmeasured."
         ),
     })
     if not writable:
         result["execution_blockers"].append("Console PLL_LOCK bit 4 is closed on the supplied snapshot.")
+    if legacy:
+        result["execution_blockers"].append(
+            "V1 observed only partition zero; use V2 with all 24 FBPA samples before live review.")
     return result
 
 

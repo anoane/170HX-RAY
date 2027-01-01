@@ -9559,3 +9559,78 @@ to allocated bytes, and FP64 consensus cannot detect every correlated error.
 It does not establish hidden-SM health, ECC correction, NVLink routing, MIG,
 media capability or post-cold unlock persistence. No live GPU stress or
 350 W board qualification was performed in this source-integration pass.
+
+## 166. 1 January 2027 Console 2.1.1 delta and XRAY 4.10.0 boundary
+
+The public Console advanced from `18d36920` to `f0b199bd` in seven commits.
+The exact [source ledger](research-evidence/upstream-refresh-2027-01-01-console.md)
+and [integration audit](project-docs/UPSTREAM_RECONCILIATION_2027-01-01.md)
+identify all changed files. Confidence is **99%** that this public diff adds no
+new fuse coordinate or physical GA100 descriptor: neither fuse-map catalog nor
+Pico firmware changed, and the changed controller/InfoROM logic was inspected.
+This does not exclude private research after the public tip.
+
+`CTRL_PLM` (`0x008200f8`) can be *attempted* as a volatile controller-access
+mask when source-observed bit 4 is set. Confidence that Console implements
+this code path is **100%** by direct source reading. Confidence that it safely
+opens all cards is **below 50%** without an exact-card electrical trace. A
+partial mask with a successful `FUSEADDR` latch is address-latch evidence only,
+not proof that `CMD_READ` or OTP programming works. XRAY's new typed helper
+operation is disabled by default, unbound-only, and never issues a fuse
+command; its returned mask and snapshot-validity flags must be read literally.
+The normal two-pass 512-row MAIN/RIR capture remains a separate command-read
+test. The OTP append backend still requires `CTRL_PLM=0xffffffff`.
+
+The never-write floor now rejects physical rows 0/1, FF words with bit 5 set,
+and IFF WRITE_DW targets `0x823824` (row remapper override) and `0x823808`
+(Quadro override). Confidence in the source's exact software prohibition is
+**100%**; confidence that this list exhausts dangerous targets is **0%**.
+Typed direct option-column bit 5 is unaffected. XRAY enforces the floor in
+plan/queue import and again before experimental typed OTP dispatch.
+
+The source's P2P tail view writes `EN_SW_OVERRIDE=0` temporarily while
+reading rows 488–511. Confidence that this is an operational write is
+**100%** from source. XRAY uses its existing double-pass physical MAIN image
+for offline startup/P2P interpretation and does not add that store to passive
+read. P2P fuse interpretation is **conditional** on a complete valid IFF
+suffix; it does not demonstrate trained links or traffic.
+
+The source's Hunt bridge workaround clears PCI Command `0x0400` as “SERR#”.
+That mask is INTx Disable; SERR# is `0x0100` (`PCI_COMMAND_SERR`). Confidence
+in the bit mismatch is **100%** against the Linux PCI definitions. XRAY only
+emits a read-only exact-ancestor snapshot and proposed masked deltas/rollback;
+it does not silence bridge errors during a campaign. The current source also
+does not restore its bridge edits before reboot.
+
+Console now scans 24 FBPA PLL instances because partition zero may be off.
+Confidence in the 24-entry source algorithm is **100%**; confidence that a
+given card's active PLL can be safely changed is **unqualified**. XRAY's v2
+offline PLL review requires all 24 observations and active-multiplier
+agreement. Its historical partition-zero-only v1 input remains importable
+with an explicit blocker. The source's native aligned 32-bit BAR store also
+replaces its earlier `struct.pack_into`; XRAY's narrow userspace append
+transport now uses the same store shape. No claim of electrical waveform
+qualification follows from this software change.
+
+Driver ROM overrides now have a source-stated minimum NVIDIA driver 615.
+Confidence that the new public source enforces a numeric threshold is **100%**;
+confidence that every 615+ driver accepts the override on this board is
+**unproven**. XRAY additionally refuses unknown/malformed versions and binds
+the installed module and post-load observed version.
+
+The new two-flash ECC InfoROM reset is a **source hypothesis**: remove EEN/ECC,
+flash, then restore EEN plus blank ECC, because one blank ECC flash reportedly
+retains old lifetime counters. Confidence in the source's proposed sequence
+is **100%**; confidence in physical effect, safety and power-loss recovery is
+**below 50%** without same-die native before/after IFR and counter evidence.
+XRAY provides only a byte-preserving offline two-stage image/review bundle;
+live execution returns `EOPNOTSUPP`. The source's driver-hold creation can
+fail without aborting, so that behavior must not be copied.
+
+Console's HBM temperature path reads FBPA `+0x3cbc` DATA latches. XRAY retains
+its **read-to-advance** classification; temperature decoding accepts separately
+supplied maintenance samples with exact-card provenance rather than treating
+that latch as an ordinary passive register. Full physical validation of the
+new paths remains open: no held `2080`/converted `20b5` specimen, electrical
+waveform, cold recovery, HBM/ECC stress or independent reproduction was added
+by this software merge.

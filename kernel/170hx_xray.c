@@ -37,7 +37,7 @@ MODULE_LICENSE("GPL");
 MODULE_AUTHOR("170HX-XRAY contributors; gpcprobe lineage credited above");
 MODULE_DESCRIPTION(
 	"Bounded GA100 FF/RIR observation helper; no programming surface");
-MODULE_VERSION("4.2.0");
+MODULE_VERSION("4.3.0");
 
 #define XRAY_VENDOR_NVIDIA 0x10de
 #define XRAY_DEVICE_A100_PCIE 0x20b5
@@ -92,6 +92,13 @@ MODULE_PARM_DESC(
 	allow_a100_controller,
 	"permit MAIN/RIR controller transactions on post-conversion 20b5 "
 	"(unvalidated, default false; READ32 remains available)");
+
+static bool allow_ctrl_access;
+module_param(allow_ctrl_access, bool, 0400);
+MODULE_PARM_DESC(
+	allow_ctrl_access,
+	"permit explicit unbound-only volatile CTRL_PLM/address-latch probe "
+	"(default false; no fuse command is issued)");
 
 struct xray_card {
 	struct pci_dev *pdev;
@@ -387,13 +394,19 @@ static u32 xray_rd(struct xray_card *card, u32 offset)
 	return readl(card->bar0 + offset);
 }
 
-static void xray_wr(struct xray_card *card, u32 offset, u32 value,
-		    struct xray_dump *journal)
+static void xray_wr_count(struct xray_card *card, u32 offset, u32 value,
+			  u32 *writes_issued)
 {
 	writel(value, card->bar0 + offset);
 	/* Flush the posted write through the same BAR. */
 	(void)readl(card->bar0 + offset);
-	journal->writes_issued++;
+	(*writes_issued)++;
+}
+
+static void xray_wr(struct xray_card *card, u32 offset, u32 value,
+		    struct xray_dump *journal)
+{
+	xray_wr_count(card, offset, value, &journal->writes_issued);
 }
 
 static void xray_snapshot(struct xray_card *card,
@@ -790,6 +803,8 @@ static long xray_ioctl_info(unsigned long arg)
 	info->struct_size = sizeof(*info);
 	info->capabilities = XRAY_CAP_READ32 | XRAY_CAP_DUMP_MAIN |
 			     XRAY_CAP_DUMP_RIR | XRAY_CAP_LAST_JOURNAL;
+	if (allow_ctrl_access)
+		info->capabilities |= XRAY_CAP_CTRL_ACCESS;
 	if (allow_bound_read32)
 		info->capabilities |= XRAY_CAP_BOUND_READ32;
 	if (allow_bound_controller)
@@ -1031,6 +1046,202 @@ free:
 	return ret;
 }
 
+static void xray_run_ctrl_access(struct xray_card *card,
+				 struct xray_ctrl_access *request)
+{
+	struct xray_controller_snapshot expected;
+	u32 probe;
+	int ret = 0;
+	bool poison = false;
+
+	if (card->poisoned) {
+		request->status = -EUCLEAN;
+		return;
+	}
+	xray_snapshot(card, &request->entry);
+	request->entry_snapshot_valid = 1;
+	request->observed_mask = request->entry.fusectrl_priv_mask;
+	request->after_mask = request->observed_mask;
+	request->addr_before = request->entry.fuseaddr;
+	request->addr_after = request->addr_before;
+	if (request->entry.pmc_boot0 == 0 ||
+	    request->entry.pmc_boot0 == U32_MAX) {
+		ret = -ENXIO;
+		goto snapshot_exit;
+	}
+	if (!xray_controller_idle(request->entry.fusectrl) ||
+	    request->entry.debugctrl || request->entry.iff_sw_fusing ||
+	    request->entry.en_sw_override) {
+		ret = -EBUSY;
+		goto snapshot_exit;
+	}
+	if ((request->entry.crc_status & 0x77) != XRAY_CRC_CLEAN) {
+		ret = -EBADMSG;
+		goto snapshot_exit;
+	}
+	if (request->expected_mask != request->observed_mask) {
+		ret = -ESTALE;
+		goto snapshot_exit;
+	}
+	if (request->addr_before > XRAY_ADDR_MASK) {
+		ret = -ERANGE;
+		goto snapshot_exit;
+	}
+	if (request->observed_mask != U32_MAX) {
+		if ((request->observed_mask >> 16) == 0xbadf ||
+		    (request->observed_mask >> 16) == 0xbad0 ||
+		    !(request->observed_mask & 0x10)) {
+			ret = -EACCES;
+			goto snapshot_exit;
+		}
+		/* One typed volatile mask write after exact-card/idle checks. */
+		if (xray_validate_device_state(card)) {
+			ret = -EUCLEAN;
+			poison = true;
+			goto snapshot_exit;
+		}
+		request->mask_open_attempted = 1;
+		xray_wr_count(card, XRAY_FUSECTRL_PRIV_MASK, U32_MAX,
+			      &request->writes_issued);
+		request->after_mask = xray_rd(card, XRAY_FUSECTRL_PRIV_MASK);
+		if ((request->after_mask >> 16) == 0xbadf ||
+		    (request->after_mask >> 16) == 0xbad0) {
+			ret = -EUCLEAN;
+			poison = true;
+			goto snapshot_exit;
+		}
+	}
+	/* Probe only FUSEADDR latching. No controller command is issued, and a
+	 * failed probe does not write a speculative restore over uncertain state. */
+	probe = request->addr_before ^ 1U;
+	request->addr_probe = probe;
+	if (xray_validate_device_state(card)) {
+		ret = -EUCLEAN;
+		poison = true;
+		goto snapshot_exit;
+	}
+	xray_wr_count(card, XRAY_FUSEADDR, probe, &request->writes_issued);
+	if (xray_rd(card, XRAY_FUSEADDR) != probe) {
+		ret = -EUCLEAN;
+		poison = true;
+		goto snapshot_exit;
+	}
+	if (xray_validate_device_state(card)) {
+		ret = -EUCLEAN;
+		poison = true;
+		goto snapshot_exit;
+	}
+	xray_wr_count(card, XRAY_FUSEADDR, request->addr_before,
+		      &request->writes_issued);
+	request->addr_after = xray_rd(card, XRAY_FUSEADDR);
+	if (request->addr_after != request->addr_before) {
+		ret = -EUCLEAN;
+		poison = true;
+		goto snapshot_exit;
+	}
+	request->latch_verified = 1;
+
+snapshot_exit:
+	if (poison)
+		goto done;
+	xray_snapshot(card, &request->exit);
+	request->exit_snapshot_valid = 1;
+	expected = request->entry;
+	expected.fusectrl_priv_mask = request->exit.fusectrl_priv_mask;
+	if (request->writes_issued &&
+	    (memcmp(&expected, &request->exit, sizeof(expected)) ||
+	     request->exit.fusectrl_priv_mask != request->after_mask ||
+	     (!request->mask_open_attempted &&
+	      request->exit.fusectrl_priv_mask != request->observed_mask))) {
+		ret = -EUCLEAN;
+		poison = true;
+	}
+done:
+	if (poison)
+		card->poisoned = true;
+	request->status = ret;
+}
+
+static long xray_ioctl_ctrl_access(unsigned long arg)
+{
+	struct xray_ctrl_access request;
+	struct xray_identity identity;
+	struct xray_card *card;
+	u32 expected_mask;
+	long ret = 0;
+	int pm_ref = 0;
+	bool device_locked = false;
+	bool region_claimed = false;
+
+	if (!allow_ctrl_access)
+		return -EOPNOTSUPP;
+	if (copy_from_user(&request, (void __user *)arg, sizeof(request)))
+		return -EFAULT;
+	if (request.abi_version != XRAY_ABI_VERSION ||
+	    request.struct_size != sizeof(request))
+		return -EPROTO;
+	identity = request.identity;
+	expected_mask = request.expected_mask;
+	memset(&request, 0, sizeof(request));
+	request.abi_version = XRAY_ABI_VERSION;
+	request.struct_size = sizeof(request);
+	request.identity = identity;
+	request.expected_mask = expected_mask;
+	card = xray_find_card(&identity);
+	if (!card)
+		return -ENODEV;
+	if (mutex_lock_interruptible(&card->lock))
+		return -ERESTARTSYS;
+	if (!device_trylock(&card->pdev->dev)) {
+		ret = -EBUSY;
+		goto unlock;
+	}
+	device_locked = true;
+	if (!xray_identity_matches(card, &identity)) {
+		ret = -ESTALE;
+		goto unlock_device;
+	}
+	if (card->pdev->device == XRAY_DEVICE_A100_PCIE &&
+	    !allow_a100_controller) {
+		ret = -EOPNOTSUPP;
+		goto unlock_device;
+	}
+	/* No bound-driver access exception for this volatile write. */
+	if (xray_driver_bound(card)) {
+		ret = -EBUSY;
+		goto unlock_device;
+	}
+	xray_fill_identity(card, &request.identity);
+	ret = xray_validate_live_device(card, &pm_ref);
+	if (ret)
+		goto unlock_device;
+	ret = pci_request_region(card->pdev, 0, "170hx_xray-controller-access");
+	if (ret)
+		goto put_pm;
+	region_claimed = true;
+	ret = xray_attest_card_identity(card);
+	if (ret)
+		goto release_region;
+	xray_run_ctrl_access(card, &request);
+	if (xray_validate_device_state(card)) {
+		request.status = -EUCLEAN;
+		card->poisoned = true;
+	}
+release_region:
+	if (region_claimed)
+		pci_release_region(card->pdev, 0);
+put_pm:
+	xray_put_runtime_ref(card, pm_ref);
+unlock_device:
+	if (device_locked)
+		device_unlock(&card->pdev->dev);
+unlock:
+	mutex_unlock(&card->lock);
+	if (!ret && copy_to_user((void __user *)arg, &request, sizeof(request)))
+		ret = -EFAULT;
+	return ret;
+}
+
 static long xray_ioctl_last(unsigned long arg)
 {
 	struct xray_dump *request;
@@ -1089,6 +1300,8 @@ static long xray_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 		return xray_ioctl_dump(arg);
 	case XRAY_IOC_LAST:
 		return xray_ioctl_last(arg);
+	case XRAY_IOC_CTRL_ACCESS:
+		return xray_ioctl_ctrl_access(arg);
 	default:
 		return -ENOTTY;
 	}
@@ -1241,11 +1454,14 @@ static int __init xray_init(void)
 	BUILD_BUG_ON(sizeof(struct xray_reg32) != 48);
 	BUILD_BUG_ON(sizeof(struct xray_controller_snapshot) != 64);
 	BUILD_BUG_ON(sizeof(struct xray_dump) != 4320);
+	BUILD_BUG_ON(sizeof(struct xray_ctrl_access) != 216);
 	BUILD_BUG_ON(PCI_VENDOR_ID != 0x00);
 	BUILD_BUG_ON(offsetof(struct xray_info, cards) != 32);
 	BUILD_BUG_ON(offsetof(struct xray_reg32, offset) != 40);
 	BUILD_BUG_ON(offsetof(struct xray_dump, entry) != 96);
 	BUILD_BUG_ON(offsetof(struct xray_dump, words) != 224);
+	BUILD_BUG_ON(offsetof(struct xray_ctrl_access, entry) != 88);
+	BUILD_BUG_ON(offsetof(struct xray_ctrl_access, exit) != 152);
 
 	get_random_bytes(&xray_generation, sizeof(xray_generation));
 	if (!xray_generation)

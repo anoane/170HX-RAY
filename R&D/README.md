@@ -8,9 +8,16 @@ It is documentation and evidence analysis, **not authorization to perform irreve
 fuse operations**. Any irreversible operation can permanently damage a CMP 170HX or
 A100-class device.
 
-The current frontend release is **4.9.0** and the candidate planner is **0.6.3**.
+The current frontend release is **4.10.0** and the candidate planner is **0.6.3**.
 Dated research notes retain the software versions they described at the time;
 their earlier "current" labels are historical.
+
+The [1 January Console 2.1.1 source check](research-evidence/upstream-refresh-2027-01-01-console.md)
+pins the current public Console tip and records the controller-mask, P2P,
+PCIe bridge, driver-version, InfoROM and HBM-PLL deltas. The
+[feature reconciliation](project-docs/UPSTREAM_RECONCILIATION_2027-01-01.md)
+separates implemented typed observations from review-only procedures. The
+runbook's section 166 records confidence and physical boundaries.
 
 The [31 December Console 2.1 source check](research-evidence/upstream-refresh-2026-12-31-console.md)
 pins the current Console commit, while retaining the other priority refs at

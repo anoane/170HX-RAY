@@ -21,6 +21,7 @@
 #define XRAY_CAP_BOUND_CONTROLLER (1U << 4)
 #define XRAY_CAP_LAST_JOURNAL (1U << 5)
 #define XRAY_CAP_A100_CONTROLLER (1U << 6)
+#define XRAY_CAP_CTRL_ACCESS (1U << 7)
 
 #define XRAY_DUMP_MAIN 1U
 #define XRAY_DUMP_RIR 2U
@@ -125,10 +126,35 @@ struct xray_dump {
 	__u32 words[XRAY_MAX_PASSES][XRAY_MAIN_ROWS];
 };
 
+/* Explicit volatile controller-access probe. This never issues READ, SENSE
+ * or PROGRAM and is only accepted for an unbound, idle exact card. It may
+ * open FUSECTRL_PRIV_MASK, then tests/restores FUSEADDR without a command. */
+struct xray_ctrl_access {
+	__u32 abi_version;
+	__u32 struct_size;
+	struct xray_identity identity;
+	__u32 expected_mask;
+	__u32 observed_mask;
+	__u32 after_mask;
+	__u32 addr_before;
+	__u32 addr_probe;
+	__u32 addr_after;
+	__u32 writes_issued;
+	__s32 status;
+	__u32 latch_verified;
+	__u32 mask_open_attempted;
+	__u32 entry_snapshot_valid;
+	__u32 exit_snapshot_valid;
+	struct xray_controller_snapshot entry;
+	struct xray_controller_snapshot exit;
+};
+
 #define XRAY_IOC_MAGIC 'X'
 #define XRAY_IOC_INFO _IOR(XRAY_IOC_MAGIC, 0x01, struct xray_info)
 #define XRAY_IOC_READ32 _IOWR(XRAY_IOC_MAGIC, 0x02, struct xray_reg32)
 #define XRAY_IOC_DUMP _IOWR(XRAY_IOC_MAGIC, 0x03, struct xray_dump)
 #define XRAY_IOC_LAST _IOWR(XRAY_IOC_MAGIC, 0x04, struct xray_dump)
+#define XRAY_IOC_CTRL_ACCESS \
+	_IOWR(XRAY_IOC_MAGIC, 0x05, struct xray_ctrl_access)
 
 #endif /* _UAPI_170HX_XRAY_H */

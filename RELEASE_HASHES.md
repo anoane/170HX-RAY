@@ -1,9 +1,53 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.9.0 public source identity
+# 170HX-XRAY 4.10.0 public source identity
 
-## 2026-12-31 Console 2.1 integration (current)
+## 2027-01-01 Console 2.1.1 integration (current)
+
+`portz3r0/pico-ga100vfi-console` advanced from `18d36920e896ccbff45aea7e720834c9bfede17f`
+to `f0b199bdb0c44999f9668da016d5604b67c6fa0f`. The reviewed range has
+seven commits across 17 files. A second exact-ref query during release work
+still returned `f0b199b`. The source adds no newly proven fuse coordinates or
+new Pico firmware. The [dated reconciliation](docs/UPSTREAM_RECONCILIATION_2027-01-01.md)
+and [source ledger](R&D/research-evidence/upstream-refresh-2027-01-01-console.md)
+record the individual changes and their evidence limits.
+
+XRAY 4.10.0 adds a disabled-by-default typed kernel controller-mask/address
+latch probe, strict never-write guards, complete-row startup/P2P and SM
+observation, 24-partition HBM PLL review, a driver 615+ gate for host ROM
+override staging and requested NVML offsets, aligned native-u32 BAR store,
+read-only ancestor-bridge error-mask review, and offline two-stage InfoROM ECC
+reset review. The bridge review corrects Console's `0x0400`/SERR# mismatch.
+The InfoROM reset remains execution-ineligible; XRAY's separate single-image
+InfoROM flash path does not imply a qualified two-stage reset. Source-specific
+GUI and self-update behavior are documented without weakening XRAY's release
+gate.
+
+No live controller access, GPU workload, bridge mask, memory PLL store,
+InfoROM flash, glitch or fuse program ran in this integration. The typed ioctl
+was compiled and ABI-tested, but not loaded or exercised against a GPU. Its
+address-latch result is distinct from a proven controller read or burn window.
+Live thermal sampling remains a stateful maintenance action; offline candidates
+do not prove a fresh reading from the same die and boot.
+
+Pre-release software validation: the complete suite passed **1,580 tests**
+on Python 3.9 (18 expected skips) and **1,580 tests** on Python 3.15 (8
+expected skips). Ruff `E9,F`,
+Mypy across 242 Python files, Pylint errors-only, Bandit medium/high and
+targeted Semgrep `p/python` passed; Semgrep found zero results in eight changed
+source files. `UNLOCK_PLAN.md` generated contract, exact-ref manifests,
+R&D mirrors and both checksum manifests passed. The Linux 6.12.116 Debian
+module and ABI-6 layout test passed on `ai-ws`; the final module SHA-256 is
+`fa9565151c7ebf5c1d5711911bfb6b03462a7d3b9045fd5d404144beb2c78349`.
+Changed kernel lines pass the Linux 6.12 clang-format style; clang-tidy passes
+the ABI host test. The complete module clang-tidy audit is not claimed.
+
+| Indexed regular files | Root manifest entries | R&D Markdown | Gitlinks | `SHA256SUMS` SHA-256 | `R&D/SHA256SUMS` SHA-256 |
+|---:|---:|---:|---:|---|---|
+| 775 | 773 | 341 | 1 | `5b3242b7bea85fa1210d76539c912764c1075fe324a9b450c8e031f056fba1a2` | `565e76ebb773c9fce5110d1f9030dce4aee53217109d921b6694c8fc3047a5be` |
+
+## 2026-12-31 Console 2.1 integration (previous)
 
 `portz3r0/pico-ga100vfi-console` advanced from `160ae9a` to release 2.1.0
 commit `18d36920e896ccbff45aea7e720834c9bfede17f`. The exact diff adds

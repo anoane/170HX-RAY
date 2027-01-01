@@ -143,6 +143,56 @@ def apply_typed_plan(document, rows=None):
 
 
 class ConsoleTypedCodecTests(unittest.TestCase):
+    def test_never_write_guard_is_typed(self):
+        for row in (0, 1):
+            for kind in ("ff", "direct", "iff"):
+                with self.subTest(row=row, kind=kind):
+                    with self.assertRaisesRegex(CONSOLE.ConsoleCompatError, "rows 0 and 1"):
+                        CONSOLE.require_not_never_write(row, 1, kind)
+        with self.assertRaisesRegex(CONSOLE.ConsoleCompatError, "FF record bit 5"):
+            CONSOLE.require_not_never_write(223, 0x21, "ff")
+        self.assertIsNone(CONSOLE.never_write_reason(48, 1 << 5, "direct"))
+        for address, name in CONSOLE.NEVER_WRITE_IFF_TARGETS.items():
+            header = ((address >> 2) << 6) | 0x3D
+            with self.subTest(address=address):
+                with self.assertRaisesRegex(CONSOLE.ConsoleCompatError, name):
+                    CONSOLE.require_not_never_write(484, header, "iff")
+
+        snapshot = CONSOLE.parse_console_snapshot(snapshot_document())
+        plan = typed_plan_document(snapshot, full=False)
+        plan["column_records"] = [
+            {"row": row, "bit": 5, "before": 0, "after": 1 << 5,
+             "name": "OPT_ROW_REMAPPER_EN"} for row in (48, 49)
+        ]
+        parsed = CONSOLE.parse_console_plan(plan, snapshot)
+        self.assertEqual([op.row for op in parsed.operations[:2]], [48, 49])
+
+    def test_never_write_guard_covers_all_import_boundaries(self):
+        snapshot = CONSOLE.parse_console_snapshot(snapshot_document())
+        address = 0x823824
+        header = ((address >> 2) << 6) | 0x3D
+        plan = typed_plan_document(snapshot, full=False)
+        plan["iff_start_after"] = 486
+        plan["iff_records"] = [
+            {"row": 486, "word": header, "address": address,
+             "role": "WRITE_DW header"},
+            {"row": 487, "word": 1, "address": address, "role": "data"},
+        ]
+        with self.assertRaisesRegex(CONSOLE.ConsoleCompatError, "ROW_REMAP"):
+            CONSOLE.parse_console_plan(plan, snapshot)
+        with self.assertRaisesRegex(CONSOLE.ConsoleCompatError, "ROW_REMAP"):
+            CONSOLE.parse_console_queue(
+                [{"word": header, "src": "test", "customRow": 484,
+                  "kind": "iff"}], "localstorage"
+            )
+        with self.assertRaisesRegex(CONSOLE.ConsoleCompatError, "ROW_REMAP"):
+            CONSOLE.parse_console_queue(
+                {"bdf": snapshot.bdf, "records": [
+                    {"row": 484, "value": header, "kind": "iff"},
+                    {"row": 485, "value": 1, "kind": "iff"},
+                ]}, "api"
+            )
+
     def test_snapshot_plan_all_planes_and_unknown_members_round_trip(self):
         snapshot_source = snapshot_document()
         snapshot_source["future_snapshot_member"] = {"kept": [1, 2]}

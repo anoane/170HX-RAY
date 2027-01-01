@@ -2,6 +2,24 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Fuse-plan models
 
+## January 1 Console 2.1.1 categorical write floor
+
+The [source reconciliation](UPSTREAM_RECONCILIATION_2027-01-01.md) adds four
+typed refusals: physical rows 0/1, FF words with bit 5 set, and IFF WRITE_DW
+headers targeting `0x823824` or `0x823808`. XRAY checks them during Console
+plan and queue import, while compiling a typed live intent, validating the
+signed intent, and immediately before experimental typed OTP dispatch. Direct
+option-column bit 5 is not an FF type bit; it remains governed by the
+field-specific paired-column allowlist. These are prohibitions, not a complete
+hardware allowlist or proof that any remaining operation is safe.
+
+The new volatile `CTRL_PLM` opener is an independent read-access observation.
+Its successful address latch cannot be treated as an OTP plan gate; the
+existing sealed append backend still requires a fully open mask and all its
+other exact-current checks. The new two-stage InfoROM ECC reset images, PLL
+partition scan and bridge proposals are review artifacts outside the fuse
+planner and do not add physical rows to a route.
+
 ## December 30 console 2.0 plan and format boundary
 
 The [source reconciliation](UPSTREAM_RECONCILIATION_2026-12-30.md) pins

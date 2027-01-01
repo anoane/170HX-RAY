@@ -110,6 +110,36 @@ class MemoryPllReviewTest(unittest.TestCase):
                 with self.assertRaises(VolatileReviewError):
                     review_memory_pll(obs)
 
+    def test_v2_selects_live_nonzero_partition(self) -> None:
+        parts = [{"index": i, "lock": 0, "configuration": 0,
+                  "coefficient": 0xBADF0000} for i in range(24)]
+        parts[5] = {"index": 5, "lock": 0xFFFFFFFF,
+                    "configuration": 0x20, "coefficient": 0x12343800}
+        obs = copy.deepcopy(self.obs)
+        obs["schema"] = "170hx-xray-memory-pll-observation-v2"
+        obs["memory_pll"] = {"partitions": parts, "stock_multiplier": 56,
+                             "target_multiplier": 60}
+        result = review_memory_pll(obs)
+        self.assertEqual(result["snapshot"]["selected_partition"], 5)
+        self.assertEqual(result["snapshot"]["observed_partitions"], 24)
+        self.assertFalse(result["snapshot"]["legacy_partition0_only"])
+        self.assertEqual(result["candidate"]["poll"]["offset"],
+                         0x903C90 + 5 * 0x4000)
+        self.assertEqual(result["candidate"]["readback"]["offset"],
+                         0x903C98 + 5 * 0x4000)
+
+        conflicting = copy.deepcopy(obs)
+        conflicting["memory_pll"]["partitions"][6] = {
+            "index": 6, "lock": 0xFFFFFFFF, "configuration": 0x20,
+            "coefficient": 0x12343900}
+        with self.assertRaisesRegex(VolatileReviewError, "disagree"):
+            review_memory_pll(conflicting)
+
+        incomplete = copy.deepcopy(obs)
+        incomplete["memory_pll"]["partitions"].pop()
+        with self.assertRaisesRegex(VolatileReviewError, "all 24"):
+            review_memory_pll(incomplete)
+
 
 class CimpE1ReviewTest(unittest.TestCase):
     def test_seven_ordered_masked_steps(self) -> None:

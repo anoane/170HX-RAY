@@ -12,18 +12,22 @@ from xray_core_power import CorePowerError, apply_core_power
 
 
 class FakeNvml:
-    def __init__(self, *, dynamic_max=False):
+    def __init__(self, *, dynamic_max=False, driver_version="615.1"):
         self.calls = []
         self.current_power = 150000
         self.current_offset = 0
         self.loaded_path = None
         self.dynamic_max = dynamic_max
+        self.loaded_driver_version = driver_version
 
     def card(self, bdf):
         self.calls.append(("card", bdf))
 
     def uuid(self):
         return "GPU-test-uuid"
+
+    def driver_version(self):
+        return self.loaded_driver_version
 
     def power_limit(self):
         return self.current_power
@@ -100,6 +104,7 @@ class CorePowerTests(unittest.TestCase):
             fake = FakeNvml()
             report = self.invoke(base, fake)
             self.assertEqual(report["applied_power_limit_mw"], 175000)
+            self.assertEqual(report["loaded_driver_version"], "615.1")
             self.assertEqual(report["core_locked_clock_readback"],
                              "unavailable; driver acknowledgement only")
             loaded_path = fake.loaded_path
@@ -152,6 +157,34 @@ class CorePowerTests(unittest.TestCase):
             events = [json.loads(row)["event"] for row in
                       (base / "out" / "journal.jsonl").read_text().splitlines()]
             self.assertIn("partial-volatile-profile", events)
+
+    def test_core_offset_requires_known_loaded_driver_615_or_newer(self):
+        for version in ("614.99", "", "615.beta", "garbage", None):
+            with self.subTest(version=version), tempfile.TemporaryDirectory() as temporary:
+                fake = FakeNvml(driver_version=version)
+                with self.assertRaisesRegex(CorePowerError, "version >= 615"):
+                    self.invoke(Path(temporary), fake)
+                self.assertFalse(any(call[0] in ("clock", "power", "offset")
+                                     for call in fake.calls))
+                events = [json.loads(row) for row in
+                          (Path(temporary) / "out" / "journal.jsonl").read_text().splitlines()]
+                self.assertTrue(any(event["event"] == "loaded-driver-version-checked"
+                                    and event["offset_gate_passed"] is False
+                                    for event in events))
+
+    def test_core_offset_accepts_615_and_later(self):
+        for version in ("615.0", "616.2.3"):
+            with self.subTest(version=version), tempfile.TemporaryDirectory() as temporary:
+                fake = FakeNvml(driver_version=version)
+                result = self.invoke(Path(temporary), fake)
+                self.assertEqual(result["loaded_driver_version"], version)
+
+    def test_plain_power_and_clock_can_use_older_driver_if_live_limits_admit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            fake = FakeNvml(driver_version="614.99")
+            result = self.invoke(Path(temporary), fake, offset=None)
+            self.assertEqual(result["loaded_driver_version"], "614.99")
+            self.assertFalse(any(call[0] == "offset" for call in fake.calls))
 
 
 if __name__ == "__main__":

@@ -154,6 +154,21 @@ complete-image 10 GB primary/redundant column review and explicit ambiguous
 transaction guidance. These remain offline diagnostics and fail-closed handling,
 not new physical fuse qualification.
 
+The [1 January Console 2.1.1 reconciliation](docs/UPSTREAM_RECONCILIATION_2027-01-01.md)
+reviews the new controller-access mask handling, P2P/startup-row display,
+24-partition HBM PLL scan, PCIe Hunt bridge workaround, driver 615 gate,
+InfoROM ECC reset proposal, live temperature/SM telemetry, and BAR store
+change. XRAY 4.10.0 adds a separately enabled typed volatile access probe,
+offline P2P/startup/SM and maintenance-temperature interpretation, strict
+driver-version checks, 24-partition PLL review, never-write guards, an aligned
+BAR store, and typed offline bridge and InfoROM reset reviews. The bridge
+workaround's SERR mask is wrong in the upstream source; XRAY does not run
+host-wide bridge masking. InfoROM ECC reset remains review-only. See the
+[source ledger](R&D/research-evidence/upstream-refresh-2027-01-01-console.md),
+[controller-access boundary](docs/CTRL_ACCESS_2_1_1.md),
+[loaded-driver core-offset gate](docs/CORE_POWER_DRIVER_GATE.md), and
+[usage examples](USAGE.md#console-211-controller-access-and-review-tools).
+
 The [30 December pico-console 2.0 reconciliation](docs/UPSTREAM_RECONCILIATION_2026-12-30.md)
 audits `portz3r0/pico-ga100vfi-console` at `160ae9a` in full. XRAY adds
 typed SS0/SS1 artifact replay, strict saved-dump trust handling, runtime HBM
@@ -236,7 +251,7 @@ functional workload suite, and a physically qualified permanent writer.
 The intended two-window order and exact missing evidence are in the
 [staged workflow](docs/STAGED_UNLOCK_WORKFLOW.md).
 
-The current tool is version 4.9.0. Its Python entry point is
+The current tool is version 4.10.0. Its Python entry point is
 [`170HX-XRAY.py`](./170HX-XRAY.py), and its integrated Linux observation helper is
 version 4.2.0 with native LP64 ABI 6 in [`kernel/`](./kernel/). Helper 4.2.0
 adds sixteen raw pure-read runtime observations, expands only the fixed READ32
@@ -2790,7 +2805,7 @@ derived artifact or evidence report and preserve the source hash.
 
 The immutable RAY 3.4.0/3.7.0 capture and predecessor-release hashes remain in
 the legacy evidence tree. [`RELEASE_HASHES.md`](./RELEASE_HASHES.md) is the
-current XRAY 4.9.0 public identity ledger. Recoverable pre-migration archives
+current XRAY 4.10.0 public identity ledger. Recoverable pre-migration archives
 and their checksums are under
 [`release-backups/pre-xray-3.7.0-2026-11-23`](docs/PROVENANCE.md#workspace-only-evidence).
 The legacy manifest separately identifies
@@ -2874,7 +2889,7 @@ present but has not yet been run on GitHub.
 | [Kate Land, “Using voltage glitching to unlock the A100”](https://blog.kate.land/posts/using-voltage-glitching-to-unlock-the-a100/) | accessed 2026-11-17 | Primary account and conceptual VFI provenance; not a complete permanent-fuse procedure. |
 | [kate-land/ga100vfi](https://github.com/kate-land/ga100vfi) | current `39b7bfe5a148731d90a052b13cad6d69188c59bf`; historical tree preserved locally at `b71e3990cc652a07cdbb5c6d1192e3e8116692d2` | Current upstream withdraws the obsolete PCB/firmware and redirects to community implementations. Technical analysis of Kate's original hardware, firmware and captures uses the separately pinned historical tree; it contains no complete FF writer. |
 | [dalzyu/pico-ga100vfi](https://github.com/dalzyu/pico-ga100vfi) | `f342d996c02b63a09430febb7a725c271ef13591` (2026-12-01) | Current 3-D adaptive Pico search/telemetry implementation. The latest delta is documentation/funding only; its classifier still writes EN_SW, and a favorable result is not fuse-write authorization. |
-| [portz3r0/pico-ga100vfi-console](https://github.com/portz3r0/pico-ga100vfi-console) | `18d36920e896ccbff45aea7e720834c9bfede17f` (2026-12-31 +11:00); [2.1 audit](docs/UPSTREAM_RECONCILIATION_2026-12-31.md), [2.0 audit](docs/UPSTREAM_RECONCILIATION_2026-12-30.md) | Console 2.1 adds stress, system logs, support data and 300/325/350 W ROM override choices; it does not change fuse/glitch/OTP/InfoROM/planner source. XRAY independently ports bounded diagnostics and review while retaining stricter row trust and execution gates. Its fixed 222–487 allocation, conflicting queue/planner policies and saved-dump IFF trust loss remain open. |
+| [portz3r0/pico-ga100vfi-console](https://github.com/portz3r0/pico-ga100vfi-console) | `f0b199bdb0c44999f9668da016d5604b67c6fa0f` (2027-01-01 +11:00); [2.1.1 audit](docs/UPSTREAM_RECONCILIATION_2027-01-01.md), [2.1 audit](docs/UPSTREAM_RECONCILIATION_2026-12-31.md) | Console 2.1.1 adds controller-mask access, P2P/startup display, telemetry, 24-partition PLL selection, a bridge workaround, InfoROM ECC reset proposal and driver 615 gate. XRAY ports guarded observations and reviews, corrects the SERR-bit and unknown-driver mismatches, and retains exact-card execution gates. No new fuse coordinate or physical qualification follows from this diff. |
 | [darkmaniac7/cmp170hx-8gb-vfi-tools](https://github.com/darkmaniac7/cmp170hx-8gb-vfi-tools) | `00ae163296bfd2f23e58e493fc73ee523fb99a0b` (2026-12-26, −06:00); [latest audit](R&D/research-evidence/upstream-refresh-2026-12-29.md) | Latest commit adds interrupted-burn guidance and 10 GB completion checks; 8 GB map, burner and firmware unchanged. XRAY ports conservative recovery guidance and complete-image pair review without importing missing-row-as-parity behavior. |
 | [repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock](https://github.com/repeaterdroid/cmp170hx-mig-nvdec-nvjpg-ofa-unlock) | `e3826fee39583f1e8f03ef97c1914f3631f1c005` (2026-11-22) | One-card SYS_PIPE/NVDEC/NVJPG/OFA burn-and-function report. It raises coordinate confidence but does not separate the two NVJPG/OFA bits or supply an independently sealed campaign bundle. |
 | [repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper](https://github.com/repeaterdroid/cmp170hx-hbm-vhbm-timings-remapper) | `b6c2b169a58e6f784fd44aeb2b467e1da6e6a70c` (2026-12-14); [audit](docs/HBM_POWER_RRL_RESEARCH_2026-12-15.md) | Candidate HBM VRM, timing and InfoROM RRL observation points. Its control paths have voltage-result, readback, ownership and raw IFR comparison gaps; XRAY imports no voltage, clock, timing or SPI writer. |
