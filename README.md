@@ -161,9 +161,12 @@ for driver blacklisting, P-state, a direct memory-clock lowering path and
 expanded crash evidence. Its Hunt bridge workaround now suppresses more
 error classes on shared host bridges while still using the wrong PCI Command
 SERR bit. XRAY keeps bridge changes review-only, checks upstream link state
-before endpoint access where that state is available, and treats row prose
-and ECC/flash UI success as source interpretations rather than physical
-feature proof. No new fuse coordinates or proven OTP sequence appeared.
+before endpoint access where that state is available, and adds an offline
+`console-rowinfo` classifier that keeps physical words separate from burn
+history. Its offline web console shows its own version and source SHA-256;
+its host support collector records bounded crash hashes without raw text.
+Row prose and ECC/flash UI success remain source interpretations rather than
+physical feature proof. No new fuse coordinates or proven OTP sequence appeared.
 
 The [1 January Console 2.1.1 reconciliation](docs/UPSTREAM_RECONCILIATION_2027-01-01.md)
 reviews the new controller-access mask handling, P2P/startup-row display,

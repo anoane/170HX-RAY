@@ -8,9 +8,13 @@ Console [`6afdf815`](UPSTREAM_RECONCILIATION_2027-01-02.md) adds valuable
 operator feedback: grouped burn receipts, 512-line row explanations,
 version/build display, blacklist startup-image handling, P-state and crash
 support. XRAY retains an exact-card read/plan/evidence workflow; its new
-root-first upstream-link guard checks before endpoint PCI/BAR access, and its
-support ZIP records bounded pstore metadata and hashes without raw crash text
-by default. A row explanation based on existing fields is not a new field map
+offline `console-rowinfo` classifier requires two agreeing complete physical
+passes and never overlays burn history on the captured words. Its offline web
+console displays its on-disk version and source SHA-256 without an updater.
+The root-first upstream-link guard checks before endpoint PCI/BAR access, and
+the host `system-diagnostics support-collect` ZIP records bounded pstore
+metadata and hashes without raw crash text by default. A row explanation
+based on existing fields is not a new field map
 or hardware validation. Legacy Console journal reconciliation matches
 BDF/row/word, not immutable die identity.
 

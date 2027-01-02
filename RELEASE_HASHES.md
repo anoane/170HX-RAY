@@ -32,9 +32,12 @@ after a per-shot bridge-mask failure. XRAY keeps host bridge mutation and the
 two-stage ECC InfoROM reset review-only. No live GPU, glitch, PCIe bridge
 write, InfoROM flash or fuse program ran in this integration.
 
-The Linux 6.12.116 Debian module and ABI-6 layout test passed on `ai-ws`;
-the final helper module SHA-256 is
-`ffce0cdfaea6d346a2b14f7f67e239026cb416f2bf595c6f553a0904230b379d`.
+The Linux 6.12.116 Debian module and ABI-6 layout test passed on `ai-ws`.
+One working-tree module build had SHA-256
+`ffce0cdfaea6d346a2b14f7f67e239026cb416f2bf595c6f553a0904230b379d`;
+the fresh public-clone build had SHA-256
+`902fc174fc57695b7d1989867fc0f7010c848437c9bab4925dc48d8167455051`.
+The source and ABI checks passed; these module binaries are not byte-identical.
 Changed kernel lines pass the Linux 6.12 clang-format style. Ruff `E9,F`,
 Mypy, Pylint errors-only and Bandit medium/high passed. Semgrep `p/python`
 and `p/c` reported three existing `0700` directory-permission findings in
@@ -42,12 +45,18 @@ unchanged frontend lines; `0700` restricts those directories to their owner.
 The full workspace suite passed 1,602 tests on Python 3.9 (18 expected
 skips) and 1,602 on Python 3.15 (8 expected skips) before the final bounded
 row-input reader; its subsequent 41 focused row/bridge/system tests, Mypy,
-Ruff, Pylint, Bandit and Semgrep checks passed. Exact clean-clone results
-and checksum closure are recorded in the final release addendum below.
+Ruff, Pylint, Bandit and Semgrep checks passed. The exact public-review clone
+at `76efcf6b3f99f57f72a8b43e92aedb026ba2e54b` restored the locked
+ArchBench submodule, passed the public release integrity gate, and passed
+1,603 tests on Python 3.9 and 1,603 on Python 3.15 (126 skips in each; the
+public clone lacks private external research checkouts). Its 244 Python files
+passed Mypy and Ruff `E9,F`; its separately built kernel module passed the
+ABI-6 layout test. The final documentation-only commit changes no tested
+code. Its exact source identity and checksum closure are verified separately.
 
 | Indexed regular files | Root manifest entries | R&D Markdown | Gitlinks | `SHA256SUMS` SHA-256 | `R&D/SHA256SUMS` SHA-256 |
 |---:|---:|---:|---:|---|---|
-| 782 | 780 | 344 | 1 | `b69084ae54c0e3e8863c8462b7b5e0cca03d35ede7427addc437a912691878bc` | `41c822dceeff43e010118bd79a5a6dca3e6043ba536c4c8f8cf30cf8f4021a42` |
+| 782 | 780 | 344 | 1 | `a9350ac57d9a95bdcf842bbdc1b337045e4ab872ee37778398269f57bc8bb07f` | `6b444c69a356debf8f827d4604f3e20e93be602b234bb402fd41243f563c8372` |
 
 ## 2027-01-01 Console 2.1.1 integration (previous)
 
