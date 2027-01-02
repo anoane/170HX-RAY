@@ -37,7 +37,7 @@ MODULE_LICENSE("GPL");
 MODULE_AUTHOR("170HX-XRAY contributors; gpcprobe lineage credited above");
 MODULE_DESCRIPTION(
 	"Bounded GA100 FF/RIR observation helper; no programming surface");
-MODULE_VERSION("4.3.0");
+MODULE_VERSION("4.4.0");
 
 #define XRAY_VENDOR_NVIDIA 0x10de
 #define XRAY_DEVICE_A100_PCIE 0x20b5
@@ -505,6 +505,45 @@ static int xray_validate_bar(struct xray_card *card)
 	return decoded == (u64)start ? 0 : -ESTALE;
 }
 
+/* A reset can drop the endpoint link before its config space reports absence.
+ * Read reporting-capable ancestor ports from the host side, root first, before
+ * any endpoint config or BAR access.  This is a guard, not a link guarantee:
+ * older ports may lack DLL Link Active reporting and the link can drop later. */
+static int xray_validate_upstream_links(struct pci_dev *pdev)
+{
+	struct pci_dev *bridges[32];
+	struct pci_dev *bridge;
+	u32 link_cap;
+	u16 link_status;
+	int count = 0;
+	int ret;
+
+	for (bridge = pci_upstream_bridge(pdev); bridge;
+	     bridge = pci_upstream_bridge(bridge)) {
+		if (count == (int)ARRAY_SIZE(bridges))
+			return -ELOOP;
+		bridges[count++] = bridge;
+	}
+	while (count--) {
+		bridge = bridges[count];
+		if (!pci_is_pcie(bridge))
+			continue;
+		ret = pcie_capability_read_dword(bridge, PCI_EXP_LNKCAP,
+						 &link_cap);
+		if (ret || link_cap == U32_MAX)
+			return -EIO;
+		if (!(link_cap & PCI_EXP_LNKCAP_DLLLARC))
+			continue;
+		ret = pcie_capability_read_word(bridge, PCI_EXP_LNKSTA,
+						&link_status);
+		if (ret || link_status == U16_MAX)
+			return -EIO;
+		if (!(link_status & PCI_EXP_LNKSTA_DLLLA))
+			return -ENOLINK;
+	}
+	return 0;
+}
+
 /* device_lock must be held.  This does not change runtime-PM accounting. */
 static int xray_validate_device_state(struct xray_card *card)
 {
@@ -512,6 +551,9 @@ static int xray_validate_device_state(struct xray_card *card)
 	u16 command;
 	int ret;
 
+	ret = xray_validate_upstream_links(pdev);
+	if (ret)
+		return ret;
 	if (!pci_device_is_present(pdev) || pci_channel_offline(pdev))
 		return -ENODEV;
 	ret = xray_attest_card_identity(card);

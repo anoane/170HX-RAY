@@ -1665,6 +1665,32 @@ class ReceiptAuthorizationJournalTests(unittest.TestCase):
         with self.assertRaises(BACKEND.VfiAppendError):
             BACKEND.verify_journal(journal_path)
 
+    def test_malformed_journal_line_cannot_be_downgraded_by_later_terminal(self):
+        journal_path = Path(self.directory.name) / (
+            BACKEND._journal_name_prefix(BDF) + "damaged-before-terminal.jsonl"
+        )
+        with BACKEND.DurableJournal(
+            journal_path, self.validated,
+            "12345678-1234-1234-1234-123456789abc",
+            hashlib.sha256(BACKEND_PATH.read_bytes()).hexdigest(),
+        ) as journal:
+            journal.append("CREATED", "session-created")
+            journal.append("REFUSED", "session-terminal", reason="offline test")
+        records = journal_path.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(records), 2)
+        journal_path.write_text(
+            records[0] + "\n{damaged-json\n" + records[1] + "\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(BACKEND.VfiAppendError, "invalid journal JSON"):
+            BACKEND.verify_journal(journal_path)
+        with self.assertRaisesRegex(BACKEND.VfiAppendError, "earlier unresolved"):
+            BACKEND.assert_no_unresolved_journals(
+                self.directory.name, self.validated,
+                Path(self.directory.name) /
+                (BACKEND._journal_name_prefix(BDF) + "next-session.jsonl"),
+            )
+
     def test_exact_bdf_device_lock_excludes_second_owner(self):
         lock_root = Path(self.directory.name) / "locks"
         lock_root.mkdir(mode=0o700)

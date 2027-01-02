@@ -244,7 +244,7 @@ class KernelIdentityAttestationTests(unittest.TestCase):
         )
         self.assertEqual(len(re.findall(r"^#define XRAY_IOC_", self.uapi, re.M)), 6)
         self.assertIn("BUILD_BUG_ON(PCI_VENDOR_ID != 0x00)", self.source)
-        self.assertIn('MODULE_VERSION("4.3.0")', self.source)
+        self.assertIn('MODULE_VERSION("4.4.0")', self.source)
         self.assertIn(
             "READ_ONCE(card->pdev->dev.power.runtime_status)", self.source
         )

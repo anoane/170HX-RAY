@@ -12,15 +12,24 @@ The current frontend release is **4.10.0** and the candidate planner is **0.6.3*
 Dated research notes retain the software versions they described at the time;
 their earlier "current" labels are historical.
 
+The [2 January Console 2.1.2 source check](research-evidence/upstream-refresh-2027-01-02-console.md)
+pins the current public Console tip at `6afdf815` and retains the other eight
+priority refs at their earlier observation dates. The
+[feature reconciliation](project-docs/UPSTREAM_RECONCILIATION_2027-01-02.md)
+records new row explanations, host/link controls, crash evidence and UI changes
+without treating them as new fuse coordinates or physical OTP proof. The
+[offline row guide](project-docs/CONSOLE_2_1_2_ROWINFO.md) keeps missing rows
+and source interpretations separate from captured words.
+
 The [1 January Console 2.1.1 source check](research-evidence/upstream-refresh-2027-01-01-console.md)
-pins the current public Console tip and records the controller-mask, P2P,
+pins the then-current public Console tip and records the controller-mask, P2P,
 PCIe bridge, driver-version, InfoROM and HBM-PLL deltas. The
 [feature reconciliation](project-docs/UPSTREAM_RECONCILIATION_2027-01-01.md)
 separates implemented typed observations from review-only procedures. The
 runbook's section 166 records confidence and physical boundaries.
 
 The [31 December Console 2.1 source check](research-evidence/upstream-refresh-2026-12-31-console.md)
-pins the current Console commit, while retaining the other priority refs at
+pins that day's Console commit, while retaining the other priority refs at
 their verified tips. The [feature reconciliation](project-docs/UPSTREAM_RECONCILIATION_2026-12-31.md)
 separates new operational diagnostics from unchanged fuse and glitch code.
 The [experimental ROM host stage](project-docs/OC_OVERRIDE_INSTALL.md) records

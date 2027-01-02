@@ -2,6 +2,29 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Why 170HX-XRAY exists
 
+## January 2 pico-console 2.1.2 comparison
+
+Console [`6afdf815`](UPSTREAM_RECONCILIATION_2027-01-02.md) adds valuable
+operator feedback: grouped burn receipts, 512-line row explanations,
+version/build display, blacklist startup-image handling, P-state and crash
+support. XRAY retains an exact-card read/plan/evidence workflow; its new
+root-first upstream-link guard checks before endpoint PCI/BAR access, and its
+support ZIP records bounded pstore metadata and hashes without raw crash text
+by default. A row explanation based on existing fields is not a new field map
+or hardware validation. Legacy Console journal reconciliation matches
+BDF/row/word, not immutable die identity.
+
+The Console Hunt path now suppresses more error classes on shared ancestor
+bridges before every shot. It still clears PCI Command `0x0400` as “SERR#”,
+although SERR# is `0x0100`; it continues even if a bridge reports that masking
+failed. XRAY's bridge tool proposes masked deltas offline and performs no host
+bridge write. Its current proposal covers the earlier narrow mask set, so it
+is **not** feature parity with 2.1.2's broad host mutation. Console's normal
+restart instruction for an ECC InfoROM patch, live flash progress, and memory
+clock lowering without a stress test are source workflows, not independently
+qualified ECC, power, or memory-health results. No new fuse coordinates or
+proven OTP sequence appear in the three-commit 2.1.2 range.
+
 ## January 1 pico-console 2.1.1 comparison
 
 Console [`f0b199b`](UPSTREAM_RECONCILIATION_2027-01-01.md) adds a volatile

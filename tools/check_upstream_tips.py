@@ -88,10 +88,10 @@ def load_manifest(path=PIN_PATH):
         raise PinError("manifest observed_utc must be an explicit UTC second")
     if (
         document["source"]
-        != "R&D/research-evidence/upstream-refresh-2027-01-01-console.md"
+        != "R&D/research-evidence/upstream-refresh-2027-01-02-console.md"
     ):
         raise PinError(
-            "manifest source is not the reviewed January 1 console refresh"
+            "manifest source is not the reviewed January 2 console refresh"
         )
     remotes = document["remotes"]
     if not isinstance(remotes, list) or len(remotes) != 9:

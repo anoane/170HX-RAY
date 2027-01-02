@@ -6,7 +6,7 @@
 > **Public provenance note:** Private recovered-source file, path, and class citations were replaced with generic evidence labels. Technical conclusions, limitations, and confidence language were retained.
 
 
-**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60 onward contain dated addenda through 2026-12-30. Sections 148–149 record newly located native A100 primary captures, exact CMP comparisons and bounded HULK disassembly. They supersede earlier blanket statements that no native physical image was available or that `DEVIDB` has only a virtual-function role. Section 161 reconciles the large console 2.0 release; section 162 tracks the separately gated live-source integration. These supersede older source-tip descriptions but do not make author-reported physical outcomes independently proven. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
+**Research snapshot:** sections 1–59 retain their historical evidence context; sections 60 onward contain dated addenda through 2027-01-02. Sections 148–149 record newly located native A100 primary captures, exact CMP comparisons and bounded HULK disassembly. They supersede earlier blanket statements that no native physical image was available or that `DEVIDB` has only a virtual-function role. Section 161 reconciles the large console 2.0 release; section 162 tracks the separately gated live-source integration; sections 165–167 cover Console 2.1 through 2.1.2. These supersede older source-tip descriptions but do not make author-reported physical outcomes independently proven. The [current roadmap](project-docs/ROADMAP_COMPLETION_2026-12-10.md) controls open qualification gates.
 
 **Scope:** CMP 170HX 8 GB (`10de:20c2`), Pico 2 implementation of the GA100 voltage-fault-injection technique, post-glitch state preservation, GA100 fuse reconstruction, and permanent-feature planning
 
@@ -9634,3 +9634,56 @@ that latch as an ordinary passive register. Full physical validation of the
 new paths remains open: no held `2080`/converted `20b5` specimen, electrical
 waveform, cold recovery, HBM/ECC stress or independent reproduction was added
 by this software merge.
+
+## 167. 2 January 2027 Console 2.1.2 delta and XRAY 4.11.0 boundary
+
+Console advanced from `f0b199bd` to `6afdf815` in three public commits.
+The [source ledger](research-evidence/upstream-refresh-2027-01-02-console.md)
+and [adversarial reconciliation](project-docs/UPSTREAM_RECONCILIATION_2027-01-02.md)
+record the exact changes. Confidence that this diff contains **no new fuse
+coordinate, Pico firmware, OTP waveform or independently proven burn sequence**
+is **99%**: the changed files and `ga100_ff.py` were compared against the
+previous tip, and the new row-description module uses existing field tables.
+The remaining 1% allows for a missed implication in the changed source; it
+does not suggest a hidden new map.
+
+The new row-description UI is useful for review, but its prose is not physical
+truth. Console overlays journaled burn words on a later physical scan, which
+can conceal a contradiction, and its FF supersession key retains payload bits
+instead of using `(chain, block)`. Confidence in both source behaviors is
+**100%** by direct code inspection. XRAY 4.11.0 adds a separate offline row
+classifier that never overlays history, uses the FF address as its replay key,
+requires explicit card selection from multi-card captures, and certifies a
+physical image only from two agreeing complete 512-row passes. Its named
+fields remain observation labels; the chain-1 positions 146 and 371 are an
+ambiguous NVJPG/OFA pair, not independently validated feature switches.
+
+Console's keyless legacy journal reconciliation can clear malformed-journal
+doubt after a later matching `verified` event. Confidence is **100%** for the
+reproduced source-code case, but no claim is made about every possible live
+journal. XRAY's strict chain treats a malformed line as permanent uncertainty
+for that attempted execution; a focused regression prevents later terminal
+events from downgrading it. Any uncertain pulse still needs exact-card physical
+readback and cold evidence.
+
+The new Console Hunt helper checks the immediate upstream link before BAR0
+access, then broadens PCIe error suppression on ancestor bridges. Its
+`quiet_link_errors()` result is discarded before subsequent shots, so a failed
+mask application need not stop the campaign. It still clears PCI Command
+`0x0400` as “SERR#”, although SERR# is `0x0100`. Confidence in these code
+paths and bit mismatch is **100%**. XRAY instead checks reporting-capable
+ancestors root-first before kernel endpoint config/BAR access and refuses a
+reported-down bridge before a read-only endpoint-config snapshot. Links with
+no DLL Link Active reporting remain **unknown**, and no software precheck can
+guarantee the link stays up during a shot. XRAY does not apply the broad host
+bridge masks or claim host-crash prevention.
+
+Console now exports raw saved-crash records and hardware-error text in support
+bundles. XRAY adds bounded pstore filename/content hashes to private host
+`system-diagnostics support-collect` bundles while omitting raw crash text by
+default. An empty or unavailable
+pstore is never proof that no crash occurred. The visible XRAY console version
+and on-disk source SHA-256 are provenance aids, not signatures or write
+authority. Console's new blacklist/initramfs sync, direct memory-clock lowering,
+normal-restart ECC instruction and InfoROM flash progress remain source
+behaviors without new same-die physical, functional or recovery evidence.

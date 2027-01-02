@@ -367,3 +367,6 @@ source corpus.
 | `research-evidence/goldilocks-71-card-field-report-2026-12-13.md` | `public-tree/R&D/research-evidence/goldilocks-71-card-field-report-2026-12-13.md` | `no` |
 | `research-evidence/three-source-live-integration-2026-12-30.md` | `public-tree/R&D/research-evidence/three-source-live-integration-2026-12-30.md` | `no` |
 | `project-docs/CORE_POWER_DRIVER_GATE.md` | `public-tree/docs/CORE_POWER_DRIVER_GATE.md` | `no` |
+| `research-evidence/upstream-refresh-2027-01-02-console.md` | `public-tree/R&D/research-evidence/upstream-refresh-2027-01-02-console.md` | `no` |
+| `project-docs/UPSTREAM_RECONCILIATION_2027-01-02.md` | `public-tree/docs/UPSTREAM_RECONCILIATION_2027-01-02.md` | `no` |
+| `project-docs/CONSOLE_2_1_2_ROWINFO.md` | `public-tree/docs/CONSOLE_2_1_2_ROWINFO.md` | `no` |

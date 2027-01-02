@@ -1,7 +1,7 @@
 {
   "schema": "170hx-xray-upstream-tip-pins-v1",
-  "observed_utc": "2027-01-01T12:45:15Z",
-  "source": "R&D/research-evidence/upstream-refresh-2027-01-01-console.md",
+  "observed_utc": "2027-01-02T10:35:54Z",
+  "source": "R&D/research-evidence/upstream-refresh-2027-01-02-console.md",
   "remotes": [
     {
       "name": "cmp170hx-ffcalc",
@@ -19,7 +19,7 @@
       "name": "pico-ga100vfi-console",
       "url": "https://github.com/portz3r0/pico-ga100vfi-console.git",
       "ref": "HEAD",
-      "commit": "f0b199bdb0c44999f9668da016d5604b67c6fa0f"
+      "commit": "6afdf81594f35ce2d0d6761694eb0aa8ee5c449b"
     },
     {
       "name": "JRex286-fuse-gist",

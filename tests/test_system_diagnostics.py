@@ -158,6 +158,32 @@ class SystemLogTests(unittest.TestCase):
 
 
 class BackupInventoryTests(unittest.TestCase):
+    def test_pstore_inventory_hashes_only_bounded_regular_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            record = root / "dmesg-efi-secretToken"
+            record.write_bytes(b"GHES secretToken crash text")
+            (root / "latest").symlink_to(record)
+            result = diag.collect_pstore_inventory((("test-pstore", root),))
+        self.assertEqual(result["status"], "bounded-scan")
+        self.assertFalse(result["absence_proven"])
+        self.assertEqual(result["entries"][0]["content_sha256"],
+                         hashlib.sha256(b"GHES secretToken crash text").hexdigest())
+        self.assertEqual(result["entries"][0]["size_bytes"], 27)
+        self.assertNotIn("secretToken", json.dumps(result))
+        self.assertFalse(result["raw_content_included"])
+        self.assertFalse(result["raw_filenames_included"])
+
+    def test_pstore_budget_failure_is_incomplete_not_absence(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "record").write_bytes(b"abc")
+            with mock.patch.object(diag, "MAX_PSTORE_FILE_BYTES", 2):
+                result = diag.collect_pstore_inventory((("test-pstore", root),))
+        self.assertEqual(result["status"], "incomplete")
+        self.assertFalse(result["absence_proven"])
+        self.assertEqual(result["sources"][0]["status"], "incomplete")
+
     def test_hashes_files_and_skips_symlinks_without_copying(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "state"
@@ -197,17 +223,22 @@ class BackupInventoryTests(unittest.TestCase):
                       "summary": {"sampled_events": 0, "absence_proven": False}}
             host = {"missing_sources": [{"source": "nvidia_module_version",
                                          "reason": "FileNotFoundError"}]}
+            pstore = {"status": "bounded-scan", "sources": [
+                {"source": "test-pstore", "status": "bounded-scan"}],
+                "entries": [], "raw_content_included": False}
             with (mock.patch.object(diag, "collect_host_inventory", return_value=host),
+                  mock.patch.object(diag, "collect_pstore_inventory", return_value=pstore),
                   mock.patch.object(diag, "list_journal_boots", return_value=boots),
                   mock.patch.object(diag, "collect_log_snapshot", return_value=sample)):
                 receipt = diag.write_support_bundle(
                     output, backup_root=backup, boot_count=2)
             self.assertEqual(receipt["mode"], 0o600)
-            self.assertEqual(receipt["entry_count"], 8)
+            self.assertEqual(receipt["entry_count"], 9)
             with zipfile.ZipFile(output) as archive:
                 self.assertEqual(archive.testzip(), None)
                 manifest = json.loads(archive.read("manifest.json"))
                 inventory = json.loads(archive.read("backup-inventory.json"))
+                crash = json.loads(archive.read("crash-pstore.json"))
                 combined = b"".join(archive.read(name) for name in archive.namelist())
             self.assertEqual(len(manifest["entries"]), receipt["entry_count"] - 1)
             self.assertEqual(manifest["manifest_self_hash"], "omitted-by-design")
@@ -215,6 +246,7 @@ class BackupInventoryTests(unittest.TestCase):
                              hashlib.sha256(b"raw-rom-secretToken").hexdigest())
             self.assertNotIn(b"raw-rom-secretToken", combined)
             self.assertNotIn(b"secretToken", combined)
+            self.assertFalse(crash["raw_content_included"])
             self.assertIn({"source": "journal-boot:-1",
                            "reason": "not-listed-or-list-unavailable"},
                           manifest["missing_sources"])

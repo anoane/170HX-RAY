@@ -4,10 +4,13 @@
 """Loopback operational API; optional read-only HBM owner preflight."""
 
 import argparse
+import hashlib
 import hmac
+import html
 import importlib.util
 import ipaddress
 import json
+import re
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -34,6 +37,7 @@ body{font:15px system-ui,sans-serif;background:#0b1020;color:#e8ecf5;max-width:1
 h1{color:#76d7ff}.warn{border:2px solid #ffbf69;background:#2b1d08;padding:1rem}.card{background:#151d32;padding:1rem;margin:1rem 0;border-radius:8px}input,button,select{padding:.55rem;margin:.25rem;background:#202b48;color:#fff;border:1px solid #577}button{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#060a12;padding:1rem}.bad{color:#ff8e8e}.ok{color:#83f3b4}
 </style></head><body>
 <h1>170HX-XRAY offline operational console</h1>
+<p id="frontend-build">%%XRAY_FRONTEND_BUILD%%</p>
 <div class="warn"><strong>Hardware-inert by default:</strong> this console cannot bind drivers, power-cycle a card, flash Pico/VBIOS, write MMIO, or program OTP. An explicitly enabled HBM preflight only queries PCI identity, power limit and compute owners; it never creates a CUDA context. A completed UI workflow is never execution authorization.</div>
 <div class="card"><h2>Session</h2><label>API token <input id="token" type="password" size="55"></label><button onclick="connect()">Connect</button><span id="state"></span></div>
 <div class="card"><h2>Status</h2><button onclick="get('/api/v1/status')">Refresh</button><button onclick="get('/api/v1/capabilities')">Capabilities</button><button onclick="get('/api/v1/history')">History</button><button onclick="get('/api/v1/artifact-admissions')">Artifact admissions</button><button onclick="get('/api/v1/vbios/backups')">VBIOS backups</button><button onclick="get('/api/v1/support-bundles')">Support bundles</button></div>
@@ -58,6 +62,42 @@ async function supportInspect(){await get('/api/v1/support-bundles/'+encodeURICo
 async function hbmPreflight(){await post('/api/v1/hbm/preflight',{bdf:document.getElementById('hbm-bdf').value,requested_bytes:Number(document.getElementById('hbm-bytes').value)})}
 async function systemLog(){await post('/api/v1/system-log',{boot:0,source:'gpu',level:7,find:'',max_events:100,include_messages:false})}
 </script></body></html>"""
+
+
+def frontend_source_info():
+    """Describe the current on-disk XRAY frontend; never grant execution trust."""
+    result = {
+        "schema": "170hx-xray-frontend-source-v1",
+        "source_file": "170HX-XRAY.py",
+        "tool_version": None,
+        "sha256": None,
+        "identity_scope": "on-disk source bytes at request time",
+        "execution_authorized": False,
+        "hardware_access_performed": False,
+    }
+    try:
+        source = (ROOT / "170HX-XRAY.py").read_bytes()
+    except OSError:
+        return result
+    result["sha256"] = hashlib.sha256(source).hexdigest()
+    matches = re.findall(
+        rb'^TOOL_VERSION = "([0-9A-Za-z][0-9A-Za-z.+_-]*)"$',
+        source, re.MULTILINE,
+    )
+    if len(matches) == 1:
+        result["tool_version"] = matches[0].decode("ascii")
+    return result
+
+
+def _html_with_frontend_info():
+    info = frontend_source_info()
+    version = info["tool_version"] or "unavailable"
+    digest = info["sha256"] or "unavailable"
+    label = (f"Frontend version {version} · on-disk source SHA-256 {digest}"
+             " · source identity only; not hardware execution authority")
+    return HTML.replace(
+        b"%%XRAY_FRONTEND_BUILD%%", html.escape(label).encode("utf-8")
+    )
 
 
 def emit(value):
@@ -305,8 +345,9 @@ def handler_factory(store, token, hbm_preflight=None, system_log=None):
                 return
             path = urlsplit(self.path).path
             if path == "/":
-                self._headers(200, "text/html; charset=utf-8", len(HTML))
-                self.wfile.write(HTML)
+                page = _html_with_frontend_info()
+                self._headers(200, "text/html; charset=utf-8", len(page))
+                self.wfile.write(page)
                 return
             if not self._authorized():
                 return
@@ -340,7 +381,8 @@ def handler_factory(store, token, hbm_preflight=None, system_log=None):
                         )
                         value["completion_claim"] += "+readonly-system-log-summary"
                 elif path == "/api/v1/status":
-                    value = store.status()
+                    value = dict(store.status())
+                    value["frontend_source"] = frontend_source_info()
                 elif path == "/api/v1/history":
                     value = {
                         "schema": "170hx-xray-history-index-v1",

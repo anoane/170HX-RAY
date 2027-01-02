@@ -138,7 +138,7 @@ FORMAT_IR = _load_format_ir_module()
 
 
 TOOL_NAME = "170HX-XRAY"
-TOOL_VERSION = "4.10.0"
+TOOL_VERSION = "4.11.0"
 SCHEMA_VERSION = "170hx-xray-v1"
 # Read-only compatibility with immutable evidence produced by the final RAY
 # release. New documents are always emitted with the XRAY identity above.
@@ -16934,6 +16934,13 @@ def command_system_diagnostics(args):
     return xray_system_diagnostics.main(_live_tool_args(args))
 
 
+def command_console_rowinfo(args):
+    """Explain saved MAIN row words without treating prose as physical proof."""
+    import xray_console_rowinfo
+
+    return xray_console_rowinfo.main(_live_tool_args(args))
+
+
 def command_optional_stress(args):
     """Run exact-card opt-in HBM retention and FP64 consistency diagnostics."""
     script = Path(__file__).resolve().parent / "diagnostics" / "xray_stress_optional.py"
@@ -17872,6 +17879,12 @@ def build_parser():
     )
     system_diagnostics.add_argument("tool_args", nargs=argparse.REMAINDER)
     system_diagnostics.set_defaults(handler=command_system_diagnostics)
+
+    console_rowinfo = subparsers.add_parser(
+        "console-rowinfo", help="offline row annotations with preserved physical provenance",
+    )
+    console_rowinfo.add_argument("tool_args", nargs=argparse.REMAINDER)
+    console_rowinfo.set_defaults(handler=command_console_rowinfo)
 
     optional_stress = subparsers.add_parser(
         "stress-optional",

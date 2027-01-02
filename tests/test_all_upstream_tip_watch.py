@@ -54,7 +54,13 @@ class AllUpstreamTipWatchTests(unittest.TestCase):
         self.assertEqual(len(self.manifest["checkouts"]), 57)
         self.assertEqual(len(self.manifest["remotes"]), 45)
         self.assertEqual(self.manifest["schema"], broad.MANIFEST_SCHEMA)
+        self.assertEqual(self.manifest["constructed_utc"], "2027-01-02T10:35:54Z")
+        self.assertEqual(self.manifest["source"], broad.SOURCE)
         self.assertEqual(self.manifest["baseline_source"], broad.BASELINE_SOURCE)
+        console = next(pin for pin in self.manifest["remotes"]
+                       if pin["id"] == "git-034")
+        self.assertEqual(console["commit"],
+                         "6afdf81594f35ce2d0d6761694eb0aa8ee5c449b")
         self.assertTrue(any(
             pin["commit"] != pin["baseline_commit"]
             for pin in self.manifest["remotes"]

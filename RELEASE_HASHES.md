@@ -1,9 +1,55 @@
 <!-- SPDX-FileCopyrightText: 2026 Fabiano Anemone <fabiano.anemone@gmail.com> -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# 170HX-XRAY 4.10.0 public source identity
+# 170HX-XRAY 4.11.0 public source identity
 
-## 2027-01-01 Console 2.1.1 integration (current)
+## 2027-01-02 Console 2.1.2 integration (current)
+
+`portz3r0/pico-ga100vfi-console` advanced from `f0b199bdb0c44999f9668da016d5604b67c6fa0f`
+to `6afdf81594f35ce2d0d6761694eb0aa8ee5c449b` in three public commits.
+The [source ledger](R&D/research-evidence/upstream-refresh-2027-01-02-console.md)
+and [dated reconciliation](docs/UPSTREAM_RECONCILIATION_2027-01-02.md)
+record the 20 changed files and individual claims. No newly established fuse
+coordinate, Pico firmware, OTP waveform or cold-persisted conversion specimen
+entered this source range.
+
+XRAY 4.11.0 adds offline MAIN row annotations with explicit multi-card
+selection, a measured FF boundary input, strict two-pass 512-row certification
+and no burn-history overlay of physical truth. Its kernel helper 4.4.0 checks
+reporting-capable upstream links root-first before endpoint PCI/BAR access;
+the read-only bridge snapshot refuses a reported-down link before endpoint
+config reads. Host support collection now inventories bounded pstore hashes
+without exporting raw crash text. The offline web console displays the
+on-disk frontend version and source SHA-256 without granting execution
+authority. A regression covers a malformed legacy journal line that Console's
+new keyless reconciliation can incorrectly downgrade.
+
+The broad 2.1.2 ancestor-bridge error masks, live InfoROM/ECC/flash claims,
+blacklist/initramfs UI, self-updater and memory-PLL write path were not
+imported as automatic operations. The source still clears PCI Command
+`0x0400` as “SERR#” although SERR# is `0x0100`; its Hunt path can continue
+after a per-shot bridge-mask failure. XRAY keeps host bridge mutation and the
+two-stage ECC InfoROM reset review-only. No live GPU, glitch, PCIe bridge
+write, InfoROM flash or fuse program ran in this integration.
+
+The Linux 6.12.116 Debian module and ABI-6 layout test passed on `ai-ws`;
+the final helper module SHA-256 is
+`ffce0cdfaea6d346a2b14f7f67e239026cb416f2bf595c6f553a0904230b379d`.
+Changed kernel lines pass the Linux 6.12 clang-format style. Ruff `E9,F`,
+Mypy, Pylint errors-only and Bandit medium/high passed. Semgrep `p/python`
+and `p/c` reported three existing `0700` directory-permission findings in
+unchanged frontend lines; `0700` restricts those directories to their owner.
+The full workspace suite passed 1,602 tests on Python 3.9 (18 expected
+skips) and 1,602 on Python 3.15 (8 expected skips) before the final bounded
+row-input reader; its subsequent 41 focused row/bridge/system tests, Mypy,
+Ruff, Pylint, Bandit and Semgrep checks passed. Exact clean-clone results
+and checksum closure are recorded in the final release addendum below.
+
+| Indexed regular files | Root manifest entries | R&D Markdown | Gitlinks | `SHA256SUMS` SHA-256 | `R&D/SHA256SUMS` SHA-256 |
+|---:|---:|---:|---:|---|---|
+| 782 | 780 | 344 | 1 | `b69084ae54c0e3e8863c8462b7b5e0cca03d35ede7427addc437a912691878bc` | `41c822dceeff43e010118bd79a5a6dca3e6043ba536c4c8f8cf30cf8f4021a42` |
+
+## 2027-01-01 Console 2.1.1 integration (previous)
 
 `portz3r0/pico-ga100vfi-console` advanced from `18d36920e896ccbff45aea7e720834c9bfede17f`
 to `f0b199bdb0c44999f9668da016d5604b67c6fa0f`. The reviewed range has

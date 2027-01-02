@@ -1001,6 +1001,28 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(result["status"], "not-supported")
         self.assertFalse(result["execution_authorized"])
 
+    def test_header_and_status_bind_current_on_disk_frontend_bytes(self):
+        source_root = Path(self.temporary.name) / "frontend"
+        source_root.mkdir()
+        source_path = source_root / "170HX-XRAY.py"
+        with mock.patch.object(CONSOLE, "ROOT", source_root):
+            for version in ("4.11.0", "4.11.1"):
+                source = f'TOOL_VERSION = "{version}"\n# test source\n'.encode()
+                source_path.write_bytes(source)
+                digest = hashlib.sha256(source).hexdigest()
+                status, page = self.request("GET", "/", auth=False)
+                self.assertEqual(status, 200)
+                self.assertIn(f"Frontend version {version}".encode(), page)
+                self.assertIn(digest.encode(), page)
+                self.assertIn(b"not hardware execution authority", page)
+                status, payload = self.request("GET", "/api/v1/status")
+                self.assertEqual(status, 200)
+                info = json.loads(payload)["frontend_source"]
+                self.assertEqual(info["tool_version"], version)
+                self.assertEqual(info["sha256"], digest)
+                self.assertFalse(info["execution_authorized"])
+                self.assertFalse(info["hardware_access_performed"])
+
     def test_nonloopback_bind_is_refused(self):
         with self.assertRaisesRegex(CONSOLE.UX.OperationalUXError, "loopback"):
             # This all-interface literal must be rejected before bind.

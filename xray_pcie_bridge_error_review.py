@@ -73,18 +73,20 @@ def capture_snapshot(bdf: str, *, sysfs_root: Path = Path("/sys/bus/pci/devices"
     chain = [part for part in endpoint.parts if BDF_RE.fullmatch(part)]
     if not chain or chain[-1] != bdf or not chain[:-1]:
         raise BridgeReviewError("endpoint has no trustworthy PCI ancestor chain")
-    endpoint_config = _read_config(sysfs_root / bdf / "config")
-    if struct.unpack_from("<H", endpoint_config)[0] in (0, 0xffff):
-        raise BridgeReviewError("endpoint PCI config identity is unavailable")
     bridges = []
     for bridge_bdf in chain[:-1]:
         physical = (sysfs_root / bridge_bdf).resolve(strict=True)
         if physical not in endpoint.parents or physical.name != bridge_bdf:
             raise BridgeReviewError("ancestor alias does not match endpoint path")
         data = _read_config(sysfs_root / bridge_bdf / "config")
+        if _bridge_link_state(data) == "down":
+            raise BridgeReviewError("upstream PCIe link reports down; endpoint not read")
         bridges.append({"bdf": bridge_bdf, "physical_path": str(physical),
                         "config_size": len(data), "config_sha256": _sha(data),
                         "config_hex": data.hex()})
+    endpoint_config = _read_config(sysfs_root / bdf / "config")
+    if struct.unpack_from("<H", endpoint_config)[0] in (0, 0xffff):
+        raise BridgeReviewError("endpoint PCI config identity is unavailable")
     return {"schema": SNAPSHOT_SCHEMA,
             "captured_at_utc": datetime.now(timezone.utc).isoformat(),  # noqa: UP017 (Python 3.9)
             "endpoint_bdf": bdf, "endpoint_physical_path": str(endpoint),
@@ -185,6 +187,22 @@ def _extended_capability(data: bytes, wanted: int) -> int | None:
     return None
 
 
+def _bridge_link_state(data: bytes) -> str:
+    """Decode the captured bridge's DLL report without claiming live state."""
+    pcie = _capability(data, 0x10)
+    if pcie is None:
+        return "unavailable"
+    link_cap = _read(data, pcie + 0x0c, 4)
+    if link_cap == 0xffffffff:
+        raise BridgeReviewError("upstream PCIe link capability unavailable")
+    if not link_cap & (1 << 20):
+        return "not-reported"
+    link_status = _read(data, pcie + 0x12, 2)
+    if link_status == 0xffff:
+        raise BridgeReviewError("upstream PCIe link status unavailable")
+    return "active" if link_status & (1 << 13) else "down"
+
+
 def _delta(data: bytes, offset: int, width: int, *, clear: int, set_bits: int,
            name: str) -> dict[str, Any]:
     old = _read(data, offset, width)
@@ -227,6 +245,7 @@ def review_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
                                   name="AER_UNCOR_ERROR_MASK"))
         reviewed.append({"bdf": entry["bdf"], "physical_path": entry["physical_path"],
                          "vendor_id": vendor, "device_id": device,
+                         "captured_dll_link_state": _bridge_link_state(data),
                          "config_sha256": entry["config_sha256"],
                          "config_size": len(data), "changes": changes,
                          "unavailable": unavailable})

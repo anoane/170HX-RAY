@@ -15,7 +15,7 @@ All output paths must be new. XRAY refuses to overwrite evidence.
 
 The [31 December source audit](docs/UPSTREAM_RECONCILIATION_2026-12-31.md)
 separates Console 2.1's new stress, logs, support and power features from its
-unchanged fuse/glitch code. The following commands are part of XRAY 4.10.0.
+unchanged fuse/glitch code. The following commands are part of XRAY 4.11.0.
 Only `stress-optional` starts a CUDA workload. The log and ROM review commands
 are read-only; a separate experimental ROM stage writes host files and rebuilds
 the initramfs. The support command writes a private ZIP containing summary
@@ -26,6 +26,9 @@ classifications and backup hashes, with no raw log text or ROM bytes.
 python3 -B 170HX-XRAY.py system-diagnostics -- boots
 python3 -B 170HX-XRAY.py system-diagnostics -- logs \
   --boot 0 --source gpu --level 4 --max-events 100
+
+# Read saved-crash file metadata and hashes, without exporting crash text.
+python3 -B 170HX-XRAY.py system-diagnostics -- pstore
 
 # Hash backup files without copying their contents.
 python3 -B 170HX-XRAY.py system-diagnostics -- backup-inventory \
@@ -2688,6 +2691,52 @@ These examples are syntax-checked and unit-tested, while the live controller
 probe, bridge capture on a target host, and InfoROM effect remain untested on
 hardware. See [the InfoROM review](docs/INFOROM_ECC_RESET_REVIEW.md) and
 [bridge review](docs/PCIE_BRIDGE_ERROR_MASK_REVIEW.md).
+
+## Console 2.1.2 source changes
+
+The [2 January reconciliation](docs/UPSTREAM_RECONCILIATION_2027-01-02.md)
+records Console's new grouped burn receipts, 512-line fuse explanation file,
+version/build banner, blacklist startup-image handling, P-state, lower-memory
+clock path, and crash evidence. These are source behavior changes. A row
+description is not a new fuse coordinate or proof of a working ECC, media,
+NVLink or P2P feature. If an older scan lacks rows, a 512-line display can
+still contain `not read` placeholders; preserve the raw MAIN/RIR capture.
+
+XRAY's separate offline row explanation command labels each observed row and
+the fields its FF payload may touch. Supply the **measured** FF start for that
+specimen; `222` below is only an example. The optional baseline must be kept
+as separate evidence, and row prose never replaces the physical scan:
+
+```sh
+python3 -B 170HX-XRAY.py console-rowinfo -- \
+  --input /secure/after-capture.json --card-index 0 --ff-start 222 \
+  --baseline /secure/before-capture.json --baseline-card-index 0 \
+  --output /secure/new-card-01-rowinfo.json
+```
+
+The indexes select one card from each multi-card capture; claimed card
+identities must agree. Direct single-card vectors need no index. Partial MAIN
+input remains labelled partial. The command keeps NVJPG/OFA
+candidate bits as an inseparable pair and records FF supersession by
+`(chain, block)` while leaving any contradictory physical baseline visible.
+See [row annotation limits](docs/CONSOLE_2_1_2_ROWINFO.md).
+
+XRAY's kernel helper now checks ancestor PCIe link state from root toward the
+card before endpoint PCI/BAR access. The bridge capture command above refuses
+a **known down** link before reading endpoint config. A bridge without DLL
+Link Active reporting remains **unknown**, and neither check guarantees the
+link cannot drop afterward. The Console workaround additionally masks broad
+error classes on shared ancestor bridges and still uses `0x0400` as SERR#,
+although SERR# is `0x0100`. XRAY does not run that host bridge mutation. The
+offline bridge review models the earlier narrow proposal only.
+
+The `pstore` command above and `support-collect` record bounded saved-crash
+metadata and hashes. The support ZIP does not export raw pstore messages by
+default. Its `crash-pstore.json` can show that a source was absent, inaccessible
+or truncated; absence of a readable file does not prove no crash happened.
+Review the private ZIP before sharing it. Console's raw crash-message bundle,
+normal-restart ECC instruction and live InfoROM flash progress do not change
+XRAY's separate InfoROM execution gate or qualify ECC correction.
 
 ## Interpreting success
 

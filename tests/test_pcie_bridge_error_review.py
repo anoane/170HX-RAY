@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 import xray_pcie_bridge_error_review as review
 
@@ -128,6 +129,30 @@ class BridgeErrorReviewTests(unittest.TestCase):
         (self.sysfs / self.gpu_bdf).symlink_to(standalone, target_is_directory=True)
         with self.assertRaisesRegex(review.BridgeReviewError, "no trustworthy"):
             self.snapshot()
+
+    def test_down_link_refused_before_endpoint_config_read(self) -> None:
+        bridge = bytearray(self.first)
+        bridge[0x4c:0x50] = (1 << 20).to_bytes(4, "little")
+        bridge[0x52:0x54] = (0).to_bytes(2, "little")
+        (self.root_path / "config").write_bytes(bridge)
+        original = review._read_config
+        with mock.patch.object(review, "_read_config", wraps=original) as reads:
+            with self.assertRaisesRegex(review.BridgeReviewError,
+                                        "upstream PCIe link reports down"):
+                self.snapshot()
+        self.assertEqual(reads.call_count, 1)
+        self.assertEqual(reads.call_args.args[0], self.sysfs / self.root_bdf / "config")
+
+    def test_active_link_report_is_snapshot_only(self) -> None:
+        bridge = bytearray(self.first)
+        bridge[0x4c:0x50] = (1 << 20).to_bytes(4, "little")
+        bridge[0x52:0x54] = (1 << 13).to_bytes(2, "little")
+        (self.root_path / "config").write_bytes(bridge)
+        reviewed = review.review_snapshot(self.snapshot())
+        self.assertEqual(reviewed["bridges"][0]["captured_dll_link_state"], "active")
+        self.assertEqual(reviewed["bridges"][1]["captured_dll_link_state"],
+                         "not-reported")
+        self.assertFalse(reviewed["execution_authorized"])
 
 
 if __name__ == "__main__":

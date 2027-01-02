@@ -38,6 +38,10 @@ MAX_BACKUP_ENTRIES = 4096
 MAX_BACKUP_FILE_BYTES = 256 * 1024 * 1024
 MAX_BACKUP_TOTAL_BYTES = 1024 * 1024 * 1024
 MAX_HOST_FILE_BYTES = 16 * 1024
+MAX_PSTORE_ENTRIES = 128
+MAX_PSTORE_FILES = 20
+MAX_PSTORE_FILE_BYTES = 2 * 1024 * 1024
+MAX_PSTORE_TOTAL_BYTES = 16 * 1024 * 1024
 COMMAND_TIMEOUT_SECONDS = 10.0
 SOURCES = frozenset(("all", "gpu", "kernel", "xray", "console"))
 LEVELS = frozenset((3, 4, 7))
@@ -52,6 +56,8 @@ HOST_FILES = {
     "bios_version": Path("/sys/class/dmi/id/bios_version"),
 }
 PCI_DEVICES = Path("/sys/bus/pci/devices")
+PSTORE_ROOTS = (("systemd-pstore", Path("/var/lib/systemd/pstore")),
+                ("kernel-pstore", Path("/sys/fs/pstore")))
 GPU_RE = re.compile(r"\bnvrm\b|\bnvidia\b|\bxid\b|\bga100\b|\b10de\b|gpu[-_]unlock", re.IGNORECASE)
 XID_RE = re.compile(r"\bXid\b(?:\s*\([^)]{0,80}\))?\s*:\s*(\d{1,4})?", re.IGNORECASE)
 AER_RE = re.compile(r"\bAER\b|PCIe Bus Error|bridge window|resource sanity", re.IGNORECASE)
@@ -598,6 +604,89 @@ def collect_host_inventory() -> dict[str, Any]:
     return output
 
 
+def collect_pstore_inventory(
+        roots: tuple[tuple[str, Path], ...] = PSTORE_ROOTS) -> dict[str, Any]:
+    """Hash bounded crash records without exporting filenames or log text.
+
+    Empty readable directories are not proof that no crash occurred: pstore
+    support, retention, and systemd collection policy vary by host.
+    """
+    entries: list[dict[str, Any]] = []
+    sources: list[dict[str, Any]] = []
+    total_bytes = 0
+    complete = True
+    for label, root in roots:
+        source: dict[str, Any] = {"source": label, "status": "unavailable"}
+        sources.append(source)
+        try:
+            if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
+                raise SystemDiagnosticsError("no-follow directory access unavailable")
+            directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                with os.scandir(directory) as iterator:
+                    names = []
+                    for child in iterator:
+                        names.append(child.name)
+                        if len(names) > MAX_PSTORE_ENTRIES:
+                            raise SystemDiagnosticsError("pstore entry budget exceeded")
+                source["status"] = "bounded-scan"
+                source["entries_examined"] = len(names)
+                for name in sorted(names):
+                    before_path = os.stat(name, dir_fd=directory, follow_symlinks=False)
+                    if not stat.S_ISREG(before_path.st_mode):
+                        continue
+                    if len(entries) >= MAX_PSTORE_FILES:
+                        raise SystemDiagnosticsError("pstore file count exceeded")
+                    if before_path.st_size > MAX_PSTORE_FILE_BYTES:
+                        raise SystemDiagnosticsError("pstore file size exceeded")
+                    fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW,
+                                 dir_fd=directory)
+                    try:
+                        before = os.fstat(fd)
+                        if not stat.S_ISREG(before.st_mode):
+                            raise SystemDiagnosticsError("pstore file changed type")
+                        if (before.st_dev, before.st_ino) != (
+                                before_path.st_dev, before_path.st_ino):
+                            raise SystemDiagnosticsError("pstore file changed before open")
+                        digest = hashlib.sha256()
+                        size = 0
+                        while True:
+                            chunk = os.read(fd, 65536)
+                            if not chunk:
+                                break
+                            size += len(chunk)
+                            total_bytes += len(chunk)
+                            if size > MAX_PSTORE_FILE_BYTES or total_bytes > MAX_PSTORE_TOTAL_BYTES:
+                                raise SystemDiagnosticsError("pstore byte budget exceeded")
+                            digest.update(chunk)
+                        after = os.fstat(fd)
+                        before_id = (before.st_dev, before.st_ino, before.st_size,
+                                     before.st_mtime_ns)
+                        after_id = (after.st_dev, after.st_ino, after.st_size,
+                                    after.st_mtime_ns)
+                        if before_id != after_id or size != before.st_size:
+                            raise SystemDiagnosticsError("pstore file changed during read")
+                        entries.append({"source": label,
+                                        "name_sha256": hashlib.sha256(name.encode()).hexdigest(),
+                                        "size_bytes": size, "content_sha256": digest.hexdigest()})
+                    finally:
+                        os.close(fd)
+            finally:
+                os.close(directory)
+        except (OSError, SystemDiagnosticsError) as exc:
+            complete = False
+            source["status"] = "incomplete"
+            source["reason"] = type(exc).__name__
+    return {"schema": "170hx-xray-pstore-inventory-v1",
+            "generated_utc": _utc_now(),
+            "status": "bounded-scan" if complete else "incomplete",
+            "sources": sources, "entries": entries,
+            "content_bytes_examined": total_bytes,
+            "raw_filenames_included": False, "raw_content_included": False,
+            "absence_proven": False, "hardware_access_performed": False,
+            "execution_authorized": False}
+
+
 def write_support_bundle(output: Path, *, backup_root: Path | None = None,
                          boot_count: int = 3) -> dict[str, Any]:
     # pylint: disable=too-many-locals,too-many-branches
@@ -622,6 +711,11 @@ def write_support_bundle(output: Path, *, backup_root: Path | None = None,
     host = collect_host_inventory()
     add("host.json", host)
     missing.extend(host["missing_sources"])
+    pstore = collect_pstore_inventory()
+    add("crash-pstore.json", pstore)
+    for source in pstore["sources"]:
+        if source["status"] != "bounded-scan":
+            missing.append({"source": source["source"], "reason": source["status"]})
     boots = list_journal_boots()
     add("journal-boots.json", boots)
     if boots["status"] != "complete":
@@ -692,6 +786,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("boots", help="list available systemd journal boots")
+    sub.add_parser("pstore", help="bounded saved-crash hashes, no raw log text")
     logs = sub.add_parser("logs", help="bounded journal/syslog sample, no GPU access")
     logs.add_argument("--boot", type=int, default=0)
     logs.add_argument("--source", choices=sorted(SOURCES), default="gpu")
@@ -709,6 +804,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.action == "boots":
             result = list_journal_boots()
+        elif args.action == "pstore":
+            result = collect_pstore_inventory()
         elif args.action == "logs":
             result = collect_log_snapshot(
                 boot=args.boot, source=args.source, level=args.level,
